@@ -53,6 +53,19 @@ Custom 18-glyph set drawn for Dayward (`index.html` sprite): 24px grid, 1.8px st
 | Last 7 days | the weave + two findings | sun / cyan |
 | Wrapped | full-bleed dot-matrix numerals | lime/forest/cream |
 
+## Onboarding (appkittie-onboarding patterns)
+
+Six steps, one question per screen, progress bar top, back arrow, skip, sticky 54px pill CTA (Wello / Wayk / Formo pattern; no paywall, because Dayward is local and free):
+
+0. **Welcome** — "One place for your whole day." with the Dayline drawn (Move 07:10, Supps 08:00, Screen 15:10, Sleep 23:00).
+1. **Focus areas** — 4 colour-coded multi-select rows (Move, Screen, Sleep, Supps). Changes which stations exist.
+2. **Sleep plan** — the moon fills as bedtime/wake steppers move (7h 30m ≈ 70% lit).
+3. **Train pick** — Push / Pull / Legs / Full body / Walk only — sets the first station and the readout copy.
+4. **What do you feel like?** — one mood disc, with the live readout line.
+5. **Your route is ready** — a mini Dayline built from the answers, then "Open my day".
+
+Re-open it any time from Week → "Set up my route". First run shows onboarding; after that the state (focus, movePick, mood, sleepPlan, onboarded) is stored in `dayward.v1`.
+
 ## Motion (animated-apps recipe)
 
 - `--spring: cubic-bezier(.34,1.56,.64,1)` for nodes, checks, mood discs, cards, moon phase, Wrapped dots.

@@ -23,6 +23,14 @@ Every fix from the design loop and the animated-apps recipe goes here so the nex
 - Respect `prefers-reduced-motion` (global 0.001ms rule at the bottom of styles.css).
 - Next pass: full de-carding (replace remaining card/pill/gradient surfaces with objects where it clarifies), per the recipe.
 
+## Onboarding
+
+- Overlay `#onboard` sits above Wrapped (z-index 50). Opens on first run (`state.onboarded` false) and from Week → `#openOnboard`.
+- Steps: welcome, focus, sleep, move, mood, ready. CTA `#obCta` advances; at the last step it calls `finishOb()` which writes `focus`, `movePick`, `mood`, `sleepPlan`, `onboarded:true` and re-renders.
+- `state.movePick` (Push / Pull / Legs / Full body / Walk only) only overrides the station + readout when mood is steady or bright; Wired / Flat / Foggy keep the mood plan.
+- Welcome SVG gradient needs `gradientUnits="userSpaceOnUse"` (a vertical line has zero-width bbox).
+- In Playwright tests, onboarding opens on a fresh profile — either click through `#obCta` five times or pre-seed `localStorage.setItem('dayward.v1', JSON.stringify({version:1, onboarded:true}))` before load.
+
 ## Workflow
 
 - Build + screenshot on openbot-dock (`/home/boxd/OPEN-225/check`, Playwright from `/home/boxd/arise-ui/node_modules/playwright`), 390×844 @2x; device shell wedges on heavy commands.

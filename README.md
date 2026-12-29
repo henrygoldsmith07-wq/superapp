@@ -18,6 +18,10 @@ The app works from `file://` too (classic scripts, relative fonts). `dist/daywar
 node --test tests/logic.test.mjs   # 5 tests: ported logic + demo-data consistency
 ```
 
+## Onboarding
+
+First run opens a 6-step onboarding (welcome → areas → sleep plan → train pick → mood → "your route is ready"): one question per screen, progress bar, sticky pill CTA. It writes `focus`, `movePick`, `mood` and `sleepPlan` into state (localStorage `dayward.v1`). Re-open it from Week → **Set up my route**.
+
 ## What shipped in the first cut
 
 | Module | What it does | Real logic reused | Where it came from |

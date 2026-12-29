@@ -17,6 +17,8 @@ Every pass was checked with Playwright Chromium at 390×844 @2x, `document.fonts
 
 | 11 | Motion felt eased, not weighted; Dayline static once logged; moon only answered steppers | Animated-apps recipe pass: `--spring` timing on nodes/checks/mood discs/cards; light traveller loops down the completed Dayline from wake to Now (7.5s); moon is draggable (15m per 14px, clamped 4–10h, saved on release) with spring `cx` and a 5.5s breathing glow; Wrapped dot-matrix circles land one by one with spring pop | Playwright: moon drag changes plan hours; traveller positioned (`--travel`); 0 console errors; tests 5/5 |
 
+| 12 | Welcome art line invisible (vertical path + objectBoundingBox gradient has zero width); ready-summary name/sub ran together as inline spans; readout said "Push day" after onboarding picked Pull day | `gradientUnits="userSpaceOnUse"` + station labels on the welcome art; `.ol-name/.ol-sub` display:block; readout replaces "Push day" with `movePick`; welcome order fixed to Move → Supps → Screen → Sleep | Onboarding run on dock: 6 steps, moon 7h 30m → 7h 15m, ready "Bright, pull day.", Today station "Pull day", readout "Bright Pull day. Screens off 22:00.", persisted `onboarded:true`, 0 console errors |
+
 ## Remaining known nits (next pass)
 
 - By-app screen split and blood-test card are fixed sample values (labelled sample) rather than editable inputs.

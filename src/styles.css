@@ -779,8 +779,11 @@ button:focus:not(:focus-visible){outline:none}
 .ob-line .ol-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:13px;background:linear-gradient(180deg,#151D2C,#111824);border:1px solid var(--line)}
 .ob-line .ol-tile{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--crgb),.14);color:rgb(var(--crgb));flex:none}
 .ob-line .ol-tile .ic{width:16px;height:16px}
-.ob-line .ol-name{font-size:13px;font-weight:600}
-.ob-line .ol-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.ob-art .ob-t{font-family:var(--mono);font-size:8.5px;fill:#6E7991}
+.ob-art .ob-n{font-family:var(--font);font-size:12px;font-weight:700;fill:#E7EBF3;letter-spacing:-.01em}
+.ob-art .ob-s{font-family:var(--mono);font-size:8px;fill:#939DB2}
+.ob-line .ol-name{display:block;font-size:13px;font-weight:600;line-height:1.25}
+.ob-line .ol-sub{display:block;font-size:11px;color:var(--muted);margin-top:1px;line-height:1.3}
 
 @keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 

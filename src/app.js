@@ -285,7 +285,9 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     $('#rtLabel').textContent = m.label;
-    $('#rtText').textContent = m.readout;
+    var rt = m.readout;
+    if (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) rt = rt.replace('Push day', state.movePick);
+    $('#rtText').textContent = rt;
     $('#rtGo').textContent = m.route.label;
     $('#readout').setAttribute('aria-label', m.route.label + ' — ' + m.label + ': ' + m.readout);
   }
@@ -376,7 +378,7 @@
   function renderMove() {
     var d = derive(), m = d.m;
     var count = state.exercises.filter(Boolean).length;
-    $('#moveTitle').textContent = m.moveTitle;
+    $('#moveTitle').textContent = d.moveTitle;
     $('#moveSource').textContent = DEMO.exercises.length + ' exercises · sample';
     $('#moveVol').textContent = fmtKg(d.weekVolume);
     $('#volMeta').textContent = 'Today ' + (d.volumeToday / 1000).toFixed(1) + 'k · kg';
@@ -955,10 +957,16 @@
       html += '<div class="ob-kicker">Dayward</div>';
       html += '<h2 class="ob-title">One place for your whole day.</h2>';
       html += '<p class="ob-sub">Move, Screen, Sleep, Supps — one route, one mood check. Six taps to set your route. Nothing leaves your phone.</p>';
-      html += '<div class="ob-body"><svg class="ob-art" width="230" height="196" viewBox="0 0 230 196" aria-hidden="true">' +
-        '<path d="M115 16v164" stroke="url(#obLine)" stroke-width="3" stroke-linecap="round"/>' +
-        '<circle cx="115" cy="30" r="11" fill="#FF9560"/><circle cx="115" cy="76" r="11" fill="#6CCBFF"/><circle cx="115" cy="122" r="11" fill="#B9E87A"/><circle cx="115" cy="168" r="11" fill="#9A97FF"/>' +
-        '<defs><linearGradient id="obLine" x1="0" y1="0" x2="0" y2="196"><stop stop-color="#FF9560"/><stop offset=".36" stop-color="#6CCBFF"/><stop offset=".66" stop-color="#B9E87A"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs></svg></div>';
+      html += '<div class="ob-body"><svg class="ob-art" width="250" height="236" viewBox="0 0 250 236" aria-hidden="true">' +
+        '<defs><linearGradient id="obLine" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="214"><stop stop-color="#FF9560"/><stop offset=".36" stop-color="#6CCBFF"/><stop offset=".66" stop-color="#B9E87A"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs>' +
+        '<path d="M70 22v192" stroke="url(#obLine)" stroke-width="3" stroke-linecap="round"/>' +
+        '<text x="52" y="26" text-anchor="end" class="ob-t">07:10</text><text x="52" y="82" text-anchor="end" class="ob-t">08:00</text><text x="52" y="138" text-anchor="end" class="ob-t">15:10</text><text x="52" y="194" text-anchor="end" class="ob-t">23:00</text>' +
+        '<circle cx="70" cy="22" r="10" fill="#FF9560"/><circle cx="70" cy="78" r="10" fill="#B9E87A"/><circle cx="70" cy="134" r="10" fill="#6CCBFF"/><circle cx="70" cy="190" r="10" fill="#9A97FF"/>' +
+        '<text x="92" y="14" class="ob-n">Move</text><text x="92" y="27" class="ob-s">Push day · 35 min</text>' +
+        '<text x="92" y="70" class="ob-n">Supps</text><text x="92" y="83" class="ob-s">3 of 4 taken</text>' +
+        '<text x="92" y="126" class="ob-n">Screen</text><text x="92" y="139" class="ob-s">2h 18m · cap 3h</text>' +
+        '<text x="92" y="182" class="ob-n">Sleep</text><text x="92" y="195" class="ob-s">23:00 lights out</text>' +
+        '</svg></div>';
       cta.textContent = 'Get started'; cta.disabled = false;
     } else if (id === 'focus') {
       html += '<div class="ob-kicker">Step 1 · Your areas</div>';
