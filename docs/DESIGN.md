@@ -53,6 +53,12 @@ Custom 18-glyph set drawn for Dayward (`index.html` sprite): 24px grid, 1.8px st
 | Last 7 days | the weave + two findings | sun / cyan |
 | Wrapped | full-bleed dot-matrix numerals | lime/forest/cream |
 
+## Motion (animated-apps recipe)
+
+- `--spring: cubic-bezier(.34,1.56,.64,1)` for nodes, checks, mood discs, cards, moon phase, Wrapped dots.
+- Object-first: the Dayline is a grooved track with a light traveller running wake → now; the Moon is the Sleep object — drag it horizontally to shift bedtime (15m per 14px, clamped 4–10h, saved on release); Wrapped dots land one by one.
+- One thing still moves at rest: Now-node pulse + traveller loop (7.5s), moon glow breath (5.5s). Reduced-motion stops all of it.
+
 ## Principles audit
 
 - **Unslop 1–10 + part 5**: no coloured left borders on cards (the line is a timeline spine, not a card accent); no extra helper copy; no nested modals (Wrapped is one takeover, Week one page); plain copy ("Push day. Screens off 22:30."); no badge spam — only exceptions are amber (over cap, low vitamin D); fixed sizes reserved (readout min-height 48px, no layout shift); whole rows are buttons (stations, exercises, stack rows, wind-down rows, mood discs); one skeleton (cards, 18px radius, inset top light, hairline border); one strong anchor per screen; not beige; no greeting; custom type + icons; no separator characters (space/type columns); controls next to what they change (±15m on Screen, steppers on Sleep plan, check circles on rows).

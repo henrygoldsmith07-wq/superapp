@@ -154,6 +154,7 @@
         </div>
 
         <div class="dayline" id="dayline">
+          <span class="rail-traveller" id="traveller" aria-hidden="true"></span>
           <div class="station" data-key="move" data-area="move" data-done="true">
             <div class="st-time"><span data-f="time">07:10</span></div>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
@@ -529,7 +530,7 @@
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot"></span>
-          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button></span>
+          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button></span>
         </div>
       </section>
 
@@ -553,6 +554,17 @@
         <span class="wrapped-note">Sample 2026 data · Dayward</span>
         <span class="wrapped-tap" id="wrappedTap">Tap to continue</span>
       </div>
+    </div>
+
+    <!-- onboarding: one question per screen, progress top, sticky CTA (appkittie-onboarding) -->
+    <div class="onboard" id="onboard" aria-hidden="true">
+      <div class="ob-top">
+        <button class="ob-back" id="obBack" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
+        <div class="ob-progress" id="obProgress"></div>
+        <button class="ob-skip" id="obSkip">Skip</button>
+      </div>
+      <div class="ob-stage" id="obStage"></div>
+      <div class="ob-foot"><button class="ob-cta" id="obCta">Continue</button></div>
     </div>
 
   </div>

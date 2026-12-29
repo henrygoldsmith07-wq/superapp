@@ -63,6 +63,9 @@
   function defaults() {
     return {
       version: 1,
+      onboarded: false,
+      focus: [true, true, true, true],
+      movePick: 'Push day',
       mood: 'steady',
       supps: TODAY_DATA.supps.slice(),
       exercises: DEMO.exercises.map(function () { return true; }),
@@ -82,6 +85,9 @@
       var saved = JSON.parse(raw);
       if (!saved || saved.version !== 1) return base;
       if (saved.mood && MOODS[saved.mood]) base.mood = saved.mood;
+      if (typeof saved.onboarded === 'boolean') base.onboarded = saved.onboarded;
+      if (Array.isArray(saved.focus) && saved.focus.length === 4) base.focus = saved.focus.map(Boolean);
+      if (typeof saved.movePick === 'string') base.movePick = saved.movePick;
       if (Array.isArray(saved.supps) && saved.supps.length === 4) base.supps = saved.supps.map(Boolean);
       if (Array.isArray(saved.exercises) && saved.exercises.length === DEMO.exercises.length) base.exercises = saved.exercises.map(Boolean);
       if (typeof saved.screenLogged === 'boolean') base.screenLogged = saved.screenLogged;
@@ -165,9 +171,11 @@
     var volumeEarlier = LAST7.slice(0, 6).reduce(function (s, d) { return s + d.volumeKg; }, 0);
     var weekVolume = volumeEarlier + volumeToday;
     var sessions = LAST7.slice(0, 6).filter(function (d) { return d.volumeKg > 0; }).length + (volumeToday > 0 ? 1 : 0);
+    var moveTitle = (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) ? state.movePick : m.moveTitle;
     return {
       m: m, moveDone: moveDone, suppsAM: suppsAM, suppsPM: suppsPM, sleepDone: sleepDone,
-      remaining: remaining, volumeToday: volumeToday, weekVolume: weekVolume, sessions: sessions
+      remaining: remaining, volumeToday: volumeToday, weekVolume: weekVolume, sessions: sessions,
+      moveTitle: moveTitle
     };
   }
 
@@ -259,7 +267,8 @@
           if (g[r].charAt(c) === '1') {
             var cx = (idx * 6 + c) * (cell + gapX) + dot;
             var cy = r * (cell + gapY) + dot;
-            dots.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + dot + '"/>');
+            var delay = (idx * 0.035 + r * 0.045 + c * 0.02).toFixed(3);
+            dots.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + dot + '" style="animation-delay:' + delay + 's"/>');
           }
         }
       }
@@ -288,7 +297,7 @@
       : (Math.abs(d.remaining) + 'm over ' + m.capLabel + ' cap');
     var exDone = state.exercises.filter(Boolean).length;
     var stations = {
-      move: { done: d.moveDone, title: m.moveTitle, detail: d.moveDone ? m.moveDetail : (exDone + ' of ' + DEMO.exercises.length + ' exercises') },
+      move: { done: d.moveDone, title: d.moveTitle, detail: d.moveDone ? m.moveDetail : (exDone + ' of ' + DEMO.exercises.length + ' exercises') },
       suppsAM: { done: d.suppsAM, title: 'Creatine + D3', detail: d.suppsAM ? '2 of 2 taken' : ((state.supps[0] ? 1 : 0) + (state.supps[1] ? 1 : 0)) + ' of 2 taken' },
       screen: { done: state.screenLogged, title: fmtMin(state.screenTodayMin) + ' so far', detail: screenDetail },
       suppsPM: { done: d.suppsPM, title: 'Magnesium 300mg', detail: d.suppsPM ? 'Taken' : 'Evening dose' },
@@ -325,6 +334,19 @@
       el.innerHTML = tk + '<span class="wm-day">' + DOW[dow] + '</span>';
       mini.appendChild(el);
     });
+    var trav = $('#traveller'), dl = $('#dayline');
+    if (trav && dl) {
+      var nodes = $$('.station .node', dl);
+      if (nodes.length > 2) {
+        var dlRect = dl.getBoundingClientRect();
+        var firstRect = nodes[0].getBoundingClientRect();
+        var nowRect = nodes[2].getBoundingClientRect();
+        var firstCenter = firstRect.top + firstRect.height / 2;
+        var nowCenter = nowRect.top + nowRect.height / 2;
+        trav.style.top = (firstCenter - dlRect.top - 3.5) + 'px';
+        trav.style.setProperty('--travel', Math.max(0, nowCenter - firstCenter).toFixed(1) + 'px');
+      }
+    }
     if (fMood) {
       $('#todayInsight').innerHTML = 'Mornings you train: mood <b>' + fMood.effect.aMean + '</b> vs <b>' + fMood.effect.bMean + '</b> · ' + fMood.sampleSize + ' days';
     }
@@ -476,7 +498,7 @@
     $('#moonDark').setAttribute('cx', String(70 + 84 * frac));
     $('#moonGlowC').setAttribute('opacity', String(0.35 + 0.65 * frac));
     $('#planHours').textContent = fmtMin(hours);
-    $('#planSub').textContent = fmtClock(bed) + ' → ' + fmtClock(wake) + ' · sample plan';
+    $('#planSub').textContent = fmtClock(bed) + ' → ' + fmtClock(wake) + ' · drag the moon';
     $('#planBed').textContent = fmtClock(bed);
     $('#planWake').textContent = fmtClock(wake);
     renderDial();
@@ -842,6 +864,30 @@
     if (ev.key === 'ArrowLeft') { wrapIndex = Math.max(0, wrapIndex - 1); renderWrapped(); }
   });
 
+  (function moonDrag() {
+    var moon = $('.moon-svg');
+    if (!moon) return;
+    var drag = null;
+    moon.addEventListener('pointerdown', function (ev) {
+      drag = { x: ev.clientX, bed: state.sleepPlan.bedtimeMin, wake: state.sleepPlan.wakeMin };
+      try { moon.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    moon.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var steps = Math.round((ev.clientX - drag.x) / 14);
+      if (!steps) return;
+      var nextBed = ((drag.bed + steps * 15) % 1440 + 1440) % 1440;
+      var hours = ((drag.wake - nextBed) % 1440 + 1440) % 1440;
+      if (hours < 240 || hours > 600) return;
+      if (nextBed !== state.sleepPlan.bedtimeMin) { state.sleepPlan.bedtimeMin = nextBed; renderSleep(); }
+    });
+    var end = function () { if (drag) { drag = null; save(); } };
+    moon.addEventListener('pointerup', end);
+    moon.addEventListener('pointercancel', end);
+  })();
+
+  $('#openOnboard').addEventListener('click', function () { setTab('today'); openOb(); });
+
   $('#resetDemo').addEventListener('click', function () {
     try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
     state = defaults();
@@ -850,5 +896,205 @@
     setTab('today');
   });
 
+  /* ================= onboarding (appkittie-onboarding: one question per screen) ================= */
+  var OB = {
+    step: 0,
+    focus: state.focus.slice(),
+    movePick: state.movePick || 'Push day',
+    mood: state.mood || 'steady',
+    sleep: { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin },
+    steps: ['welcome', 'focus', 'sleep', 'move', 'mood', 'ready']
+  };
+  var FOCUS_ITEMS = [
+    { key: 'move', name: 'Move', sub: 'Workouts, volume, weekly sets', rgb: '255,149,96', icon: 'i-move' },
+    { key: 'screen', name: 'Screen', sub: 'Cap, curfew, pickups', rgb: '108,203,255', icon: 'i-screen' },
+    { key: 'sleep', name: 'Sleep', sub: 'Stages, score, wind-down', rgb: '154,151,255', icon: 'i-sleep' },
+    { key: 'supps', name: 'Supps', sub: 'Stack, streak, blood test', rgb: '185,232,122', icon: 'i-supps' }
+  ];
+  var MOVE_PICKS = [
+    { name: 'Push day', sub: 'Chest, shoulders, triceps · 35 min' },
+    { name: 'Pull day', sub: 'Back, biceps · 35 min' },
+    { name: 'Leg day', sub: 'Quads, hamstrings, glutes · 40 min' },
+    { name: 'Full body', sub: 'Three compounds + accessories · 45 min' },
+    { name: 'Walk only', sub: 'Zone 2, 30 min · counts' }
+  ];
+
+  function fmtH(min) {
+    var h = Math.floor(min / 60), r = min % 60;
+    return h + 'h ' + (r < 10 ? '0' : '') + r + 'm';
+  }
+
+  function obSleepHours() {
+    var h = ((OB.sleep.wakeMin - OB.sleep.bedtimeMin) % 1440 + 1440) % 1440;
+    return h === 0 ? 1440 : h;
+  }
+
+  function obSleepSvg() {
+    var frac = clamp((obSleepHours() - 240) / 300, 0.08, 1);
+    return '<svg class="moon-svg" viewBox="0 0 140 140" aria-hidden="true">' +
+      '<defs><radialGradient id="obMoonG" cx="38%" cy="34%" r="75%"><stop offset="0%" stop-color="#EDECFF"/><stop offset="55%" stop-color="#B9B6FF"/><stop offset="100%" stop-color="#7C79F2"/></radialGradient>' +
+      '<radialGradient id="obMoonGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8E8CFF" stop-opacity=".55"/><stop offset="100%" stop-color="#8E8CFF" stop-opacity="0"/></radialGradient>' +
+      '<clipPath id="obMoonClip"><circle cx="70" cy="70" r="42"/></clipPath></defs>' +
+      '<circle cx="70" cy="70" r="66" fill="url(#obMoonGlow)"/>' +
+      '<g clip-path="url(#obMoonClip)"><circle cx="70" cy="70" r="42" fill="url(#obMoonG)"/>' +
+      '<circle id="obMoonDark" cx="' + (70 + 84 * frac).toFixed(1) + '" cy="70" r="42" fill="#0D1119"/></g>' +
+      '<circle cx="70" cy="70" r="42" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/></svg>';
+  }
+
+  function renderOb() {
+    var id = OB.steps[OB.step];
+    var prog = '';
+    OB.steps.forEach(function (s, i) { prog += '<i class="' + (i <= OB.step ? 'on' : '') + '"></i>'; });
+    $('#obProgress').innerHTML = prog;
+    $('#obBack').style.visibility = OB.step === 0 ? 'hidden' : 'visible';
+    var cta = $('#obCta'), skip = $('#obSkip');
+    skip.textContent = OB.step === 0 ? '' : (OB.step === OB.steps.length - 1 ? '' : 'Skip');
+    var html = '';
+
+    if (id === 'welcome') {
+      html += '<div class="ob-kicker">Dayward</div>';
+      html += '<h2 class="ob-title">One place for your whole day.</h2>';
+      html += '<p class="ob-sub">Move, Screen, Sleep, Supps — one route, one mood check. Six taps to set your route. Nothing leaves your phone.</p>';
+      html += '<div class="ob-body"><svg class="ob-art" width="230" height="196" viewBox="0 0 230 196" aria-hidden="true">' +
+        '<path d="M115 16v164" stroke="url(#obLine)" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="115" cy="30" r="11" fill="#FF9560"/><circle cx="115" cy="76" r="11" fill="#6CCBFF"/><circle cx="115" cy="122" r="11" fill="#B9E87A"/><circle cx="115" cy="168" r="11" fill="#9A97FF"/>' +
+        '<defs><linearGradient id="obLine" x1="0" y1="0" x2="0" y2="196"><stop stop-color="#FF9560"/><stop offset=".36" stop-color="#6CCBFF"/><stop offset=".66" stop-color="#B9E87A"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs></svg></div>';
+      cta.textContent = 'Get started'; cta.disabled = false;
+    } else if (id === 'focus') {
+      html += '<div class="ob-kicker">Step 1 · Your areas</div>';
+      html += '<h2 class="ob-title">What should Dayward watch?</h2>';
+      html += '<p class="ob-sub">Pick the parts of your day you want on the line. Switch any on later.</p>';
+      html += '<div class="ob-body"><div class="ob-choices">';
+      FOCUS_ITEMS.forEach(function (f, i) {
+        html += '<button class="ob-choice' + (OB.focus[i] ? ' sel' : '') + '" data-ob-focus="' + i + '" style="--crgb:' + f.rgb + '" aria-pressed="' + (OB.focus[i] ? 'true' : 'false') + '">' +
+          '<span class="oc-tile"><svg class="ic"><use href="#' + f.icon + '"/></svg></span>' +
+          '<span class="oc-body"><span class="oc-title">' + f.name + '</span><span class="oc-sub">' + f.sub + '</span></span>' +
+          '<span class="oc-tick"><svg class="ic"><use href="#i-check"/></svg></span></button>';
+      });
+      html += '</div></div>';
+      cta.textContent = 'Continue'; cta.disabled = !OB.focus.some(Boolean);
+    } else if (id === 'sleep') {
+      html += '<div class="ob-kicker">Step 2 · Sleep plan</div>';
+      html += '<h2 class="ob-title">When do you usually sleep?</h2>';
+      html += '<p class="ob-sub">The moon fills as the night grows. Set a rough bedtime — move it any night.</p>';
+      html += '<div class="ob-body"><div class="ob-sleep">' + obSleepSvg() +
+        '<div class="ob-sleep-hours"><b id="obSleepHours">' + fmtH(obSleepHours()) + '</b><span>' + fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + '</span></div>' +
+        '<div class="plan-rows" style="width:100%;margin-top:10px">' +
+        '<div class="plan-row"><span class="plan-label">Bedtime</span><div class="stepper"><button class="step-btn" data-ob-sleep="bed:-15" aria-label="Bedtime earlier">−</button><span class="plan-time" id="obBed">' + fmtClock(OB.sleep.bedtimeMin) + '</span><button class="step-btn" data-ob-sleep="bed:15" aria-label="Bedtime later">+</button></div></div>' +
+        '<div class="plan-row"><span class="plan-label">Wake</span><div class="stepper"><button class="step-btn" data-ob-sleep="wake:-15" aria-label="Wake earlier">−</button><span class="plan-time" id="obWake">' + fmtClock(OB.sleep.wakeMin) + '</span><button class="step-btn" data-ob-sleep="wake:15" aria-label="Wake later">+</button></div></div>' +
+        '</div></div></div>';
+      cta.textContent = 'Continue'; cta.disabled = false;
+    } else if (id === 'move') {
+      html += '<div class="ob-kicker">Step 3 · Move</div>';
+      html += '<h2 class="ob-title">How do you like to train?</h2>';
+      html += '<p class="ob-sub">Sets the first station on your route. The mood check can swap it any day.</p>';
+      html += '<div class="ob-body"><div class="ob-choices">';
+      MOVE_PICKS.forEach(function (p) {
+        html += '<button class="ob-choice' + (OB.movePick === p.name ? ' sel' : '') + '" data-ob-move="' + p.name + '" style="--crgb:255,149,96" aria-pressed="' + (OB.movePick === p.name ? 'true' : 'false') + '">' +
+          '<span class="oc-tile"><svg class="ic"><use href="#i-move"/></svg></span>' +
+          '<span class="oc-body"><span class="oc-title">' + p.name + '</span><span class="oc-sub">' + p.sub + '</span></span>' +
+          '<span class="oc-tick"><svg class="ic"><use href="#i-check"/></svg></span></button>';
+      });
+      html += '</div></div>';
+      cta.textContent = 'Continue'; cta.disabled = !OB.movePick;
+    } else if (id === 'mood') {
+      html += '<div class="ob-kicker">Step 4 · Right now</div>';
+      html += '<h2 class="ob-title">What do you feel like?</h2>';
+      html += '<p class="ob-sub">This is how every day starts: pick a feel, the rest of the route moves around it.</p>';
+      html += '<div class="ob-body"><div class="ob-mood" role="group" aria-label="How do you feel?">';
+      [['wired', 'i-bolt', 'Wired'], ['bright', 'i-sun', 'Bright'], ['steady', 'i-steady', 'Steady'], ['flat', 'i-flat', 'Flat'], ['foggy', 'i-fog', 'Foggy']].forEach(function (m) {
+        html += '<button class="mood-btn' + (OB.mood === m[0] ? ' sel' : '') + '" data-ob-mood="' + m[0] + '" aria-pressed="' + (OB.mood === m[0] ? 'true' : 'false') + '"><span class="disc"><svg class="ic"><use href="#' + m[1] + '"/></svg></span><span class="m-label">' + m[2] + '</span></button>';
+      });
+      html += '</div><div class="readout" style="margin-top:16px;cursor:default"><span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span><span class="rt-body"><span class="rt-label">' + MOODS[OB.mood].label + '</span><span class="rt-text">' + MOODS[OB.mood].readout + '</span></span></div></div>';
+      cta.textContent = 'Build my route'; cta.disabled = false;
+    } else {
+      var m = MOODS[OB.mood];
+      var title = OB.movePick || m.moveTitle;
+      var stations = [];
+      if (OB.focus[0]) stations.push({ area: 'move', rgb: '255,149,96', icon: 'i-move', time: '07:10', name: title, sub: (OB.focus[0] ? '35 min · sets your week' : '') });
+      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: '08:00', name: 'Creatine + D3', sub: '2 of 4 stack' });
+      if (OB.focus[1]) stations.push({ area: 'screen', rgb: '108,203,255', icon: 'i-screen', time: '15:10', name: 'Cap ' + m.capLabel + ' a day', sub: 'Curfew ' + m.curfew });
+      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: m.magnesium, name: 'Magnesium 300mg', sub: 'before bed' });
+      if (OB.focus[2]) stations.push({ area: 'sleep', rgb: '154,151,255', icon: 'i-sleep', time: m.lights, name: 'Lights out', sub: fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + ' · ' + fmtH(obSleepHours()) });
+      html += '<div class="ob-kicker">Step 5 · Your route is ready</div>';
+      html += '<h2 class="ob-title">' + m.label + ', ' + title.toLowerCase() + '.</h2>';
+      html += '<p class="ob-sub">Every station comes from your answers. Change any of them from Today.</p>';
+      html += '<div class="ob-body"><div class="ob-ready">';
+      stations.forEach(function (s) {
+        html += '<div class="ob-line" style="--crgb:' + s.rgb + '"><span class="ol-time">' + s.time + '</span><span class="ol-rail"><span class="ol-node"></span></span>' +
+          '<span class="ol-card"><span class="ol-tile"><svg class="ic"><use href="#' + s.icon + '"/></svg></span><span><span class="ol-name">' + s.name + '</span><span class="ol-sub">' + s.sub + '</span></span></span></div>';
+      });
+      html += '</div></div>';
+      cta.textContent = 'Open my day'; cta.disabled = false;
+    }
+    $('#obStage').innerHTML = html;
+  }
+
+  function obStep(delta) {
+    var next = OB.step + delta;
+    if (next < 0) return;
+    if (next >= OB.steps.length) { finishOb(); return; }
+    OB.step = next;
+    renderOb();
+    $('#obStage').scrollTop = 0;
+  }
+
+  function finishOb() {
+    state.onboarded = true;
+    state.focus = OB.focus.slice();
+    state.movePick = OB.movePick;
+    state.mood = OB.mood;
+    state.sleepPlan = { bedtimeMin: OB.sleep.bedtimeMin, wakeMin: OB.sleep.wakeMin };
+    save();
+    var ob = $('#onboard');
+    ob.className = 'onboard';
+    ob.setAttribute('aria-hidden', 'true');
+    renderAll();
+    setTab('today');
+  }
+
+  function openOb() {
+    OB.step = 0;
+    OB.focus = state.focus.slice();
+    OB.movePick = state.movePick || 'Push day';
+    OB.mood = state.mood || 'steady';
+    OB.sleep = { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin };
+    var ob = $('#onboard');
+    ob.className = 'onboard open';
+    ob.setAttribute('aria-hidden', 'false');
+    renderOb();
+  }
+
+  $('#obCta').addEventListener('click', function () {
+    if (OB.step >= OB.steps.length - 1) { finishOb(); return; }
+    obStep(1);
+  });
+  $('#obBack').addEventListener('click', function () { obStep(-1); });
+  $('#obSkip').addEventListener('click', function () { if (OB.step > 0) finishOb(); });
+  $('#obStage').addEventListener('click', function (ev) {
+    var f = ev.target.closest('[data-ob-focus]');
+    if (f) { var i = +f.getAttribute('data-ob-focus'); OB.focus[i] = !OB.focus[i]; renderOb(); return; }
+    var mv = ev.target.closest('[data-ob-move]');
+    if (mv) { OB.movePick = mv.getAttribute('data-ob-move'); renderOb(); return; }
+    var md = ev.target.closest('[data-ob-mood]');
+    if (md) { OB.mood = md.getAttribute('data-ob-mood'); renderOb(); return; }
+    var sl = ev.target.closest('[data-ob-sleep]');
+    if (sl) {
+      var parts = sl.getAttribute('data-ob-sleep').split(':');
+      var delta = +parts[1];
+      var nb = OB.sleep.bedtimeMin, nw = OB.sleep.wakeMin;
+      if (parts[0] === 'bed') nb = ((nb + delta) % 1440 + 1440) % 1440;
+      if (parts[0] === 'wake') nw = ((nw + delta) % 1440 + 1440) % 1440;
+      var hh = ((nw - nb) % 1440 + 1440) % 1440;
+      if (hh < 240 || hh > 600) return;
+      OB.sleep = { bedtimeMin: nb, wakeMin: nw };
+      renderOb();
+    }
+  });
+
+  // expose for the "set up again" button in Week
+  window.__daywardOpenOnboarding = openOb;
+
   renderAll();
+  if (!state.onboarded) openOb();
 })();

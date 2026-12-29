@@ -15,6 +15,8 @@ Every pass was checked with Playwright Chromium at 390×844 @2x, `document.fonts
 | 9 | Wrapped entry card icons blew up (unsized `.ic`), crushing text; 7-day labels still Mon-start while today is Tue | Icon sizes fixed (18px / 16px); rolling 7 days Wed 23 – Tue 29 with today rightmost | Week-lower screenshot: lime card reads "Your year in four areas / 318 days logged · 628 check-ins" |
 | 10 | Numbers hard-coded across screens; sleep plan / supps / wrapped not persisted | Everything derived from `demo-data.js` + ported libs; localStorage (`dayward.v1`) + reset; tests | `node --test`: 5/5 pass; reload keeps Wired + 4/4 supps; reset restores Steady + 3/4; 0 console errors |
 
+| 11 | Motion felt eased, not weighted; Dayline static once logged; moon only answered steppers | Animated-apps recipe pass: `--spring` timing on nodes/checks/mood discs/cards; light traveller loops down the completed Dayline from wake to Now (7.5s); moon is draggable (15m per 14px, clamped 4–10h, saved on release) with spring `cx` and a 5.5s breathing glow; Wrapped dot-matrix circles land one by one with spring pop | Playwright: moon drag changes plan hours; traveller positioned (`--travel`); 0 console errors; tests 5/5 |
+
 ## Remaining known nits (next pass)
 
 - By-app screen split and blood-test card are fixed sample values (labelled sample) rather than editable inputs.
