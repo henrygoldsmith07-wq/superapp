@@ -1,0 +1,5 @@
+# Vendored source snapshots live on disk (vendor/sources/, ~343 MB) and are re-cloned by scripts/vendor.sh
+vendor/sources/
+node_modules/
+.DS_Store
+*.log

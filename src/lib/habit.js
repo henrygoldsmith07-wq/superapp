@@ -1,0 +1,165 @@
+/*
+ * Ported from Habit (github.com/henrygoldsmith07-wq/habit-tracker, commit 9d99a0149528).
+ * Sources: src/lib/targets.ts (scheduleOf, targetForWeek, clampTarget — versioned weekly targets)
+ *          src/lib/streaks.ts (currentStreak, bestStreak, completionRate, weekCounts, weeklyStreak)
+ * Licence: Apache-2.0 (habit-tracker).
+ * Simplified: pause lists omitted; weekStart defaults to 1 (Monday) for this app.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.DaywardHabit = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var MIN_TARGET = 1;
+  var MAX_TARGET = 7;
+
+  function parseISO(iso) {
+    var p = String(iso).slice(0, 10).split('-');
+    return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+
+  function toISO(ms) {
+    var d = new Date(ms);
+    var m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    var day = String(d.getUTCDate()).padStart(2, '0');
+    return d.getUTCFullYear() + '-' + m + '-' + day;
+  }
+
+  function addDays(iso, delta) {
+    return toISO(parseISO(iso) + delta * 86400000);
+  }
+
+  function weekdayOf(iso) {
+    return new Date(parseISO(iso)).getUTCDay();
+  }
+
+  function startOfWeek(iso, weekStart) {
+    var ws = weekStart == null ? 1 : weekStart;
+    var diff = (weekdayOf(iso) - ws + 7) % 7;
+    return addDays(iso, -diff);
+  }
+
+  function clampTarget(value) {
+    if (!Number.isFinite(value)) return MIN_TARGET;
+    return Math.min(MAX_TARGET, Math.max(MIN_TARGET, Math.round(value)));
+  }
+
+  function scheduleOf(target, createdDay) {
+    if (typeof target === 'number') {
+      return [{ effectiveFrom: createdDay || '0000-01-01', targetPerWeek: clampTarget(target) }];
+    }
+    return target;
+  }
+
+  function targetOn(schedule, day) {
+    if (!schedule.length) return MIN_TARGET;
+    var result = schedule[0].targetPerWeek;
+    for (var i = 0; i < schedule.length; i++) {
+      if (schedule[i].effectiveFrom <= day) result = schedule[i].targetPerWeek;
+      else break;
+    }
+    return result;
+  }
+
+  function targetForWeek(schedule, weekStartISO) {
+    return targetOn(schedule, weekStartISO);
+  }
+
+  function runBackwards(done, end) {
+    var run = 0;
+    var cursor = end;
+    while (done.has(cursor)) { run += 1; cursor = addDays(cursor, -1); }
+    return run;
+  }
+
+  function currentStreak(completedDays, today) {
+    var done = new Set(completedDays);
+    if (done.has(today)) return runBackwards(done, today);
+    var yesterday = addDays(today, -1);
+    if (done.has(yesterday)) return runBackwards(done, yesterday);
+    return 0;
+  }
+
+  function bestStreak(completedDays) {
+    var done = new Set(completedDays);
+    var days = Array.from(done).sort();
+    var best = 0, run = 0, previous = null;
+    for (var i = 0; i < days.length; i++) {
+      run = previous !== null && addDays(previous, 1) === days[i] ? run + 1 : 1;
+      if (run > best) best = run;
+      previous = days[i];
+    }
+    return best;
+  }
+
+  function completionRate(completedDays, windowDays, endISO) {
+    var done = new Set(completedDays);
+    var completed = 0;
+    for (var offset = windowDays - 1; offset >= 0; offset -= 1) {
+      if (done.has(addDays(endISO, -offset))) completed += 1;
+    }
+    return completed / windowDays;
+  }
+
+  function weekCounts(completedDays, endISO, weeks, weekStart) {
+    var done = new Set(completedDays);
+    var endWeek = startOfWeek(endISO, weekStart);
+    var counts = new Map();
+    for (var offset = weeks - 1; offset >= 0; offset -= 1) {
+      counts.set(addDays(endWeek, -offset * 7), 0);
+    }
+    done.forEach(function (day) {
+      var ws = startOfWeek(day, weekStart);
+      if (counts.has(ws)) counts.set(ws, counts.get(ws) + 1);
+    });
+    var out = [];
+    counts.forEach(function (count, start) { out.push({ weekStart: start, count: count }); });
+    return out;
+  }
+
+  function weeklyStreak(completedDays, target, today, createdDay, weekStart) {
+    var schedule = scheduleOf(target, createdDay || '0000-01-01');
+    var perWeek = new Map();
+    completedDays.forEach(function (day) {
+      var ws = startOfWeek(day, weekStart);
+      perWeek.set(ws, (perWeek.get(ws) || 0) + 1);
+    });
+    if (!perWeek.size) return { current: 0, best: 0 };
+    var currentWeek = startOfWeek(today, weekStart);
+    var keys = Array.from(perWeek.keys()).sort();
+    var earliestWeek = startOfWeek(keys[0], weekStart);
+    var from = createdDay ? (earliestWeek > startOfWeek(createdDay, weekStart) ? earliestWeek : startOfWeek(createdDay, weekStart)) : earliestWeek;
+    var marks = [];
+    for (var ws = from; ws <= currentWeek; ws = addDays(ws, 7)) {
+      marks.push((perWeek.get(ws) || 0) >= targetForWeek(schedule, ws));
+    }
+    var best = 0, run = 0;
+    for (var i = 0; i < marks.length; i++) {
+      run = marks[i] ? run + 1 : 0;
+      if (run > best) best = run;
+    }
+    var j = marks.length - 1;
+    if (j >= 0 && marks[j] === false) j -= 1;
+    var current = 0;
+    while (j >= 0 && marks[j]) { current += 1; j -= 1; }
+    return { current: current, best: best };
+  }
+
+  return {
+    MIN_TARGET: MIN_TARGET,
+    MAX_TARGET: MAX_TARGET,
+    addDays: addDays,
+    startOfWeek: startOfWeek,
+    weekdayOf: weekdayOf,
+    clampTarget: clampTarget,
+    scheduleOf: scheduleOf,
+    targetOn: targetOn,
+    targetForWeek: targetForWeek,
+    currentStreak: currentStreak,
+    bestStreak: bestStreak,
+    completionRate: completionRate,
+    weekCounts: weekCounts,
+    weeklyStreak: weeklyStreak
+  };
+});

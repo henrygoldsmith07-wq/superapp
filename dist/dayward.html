@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E14">
+<title>Dayward — your whole day, one route</title>
+<style>
+/*__FONTS__*/
+
+:root{
+  --bg:#0B0E14;
+  --surface:#121926;
+  --surface-2:#182131;
+  --surface-3:#1E2839;
+  --line:rgba(255,255,255,.075);
+  --line-strong:rgba(255,255,255,.13);
+  --text:#E7EBF3;
+  --muted:#939DB2;
+  --dim:#6E7991;
+  --move:#FF9560;
+  --move-rgb:255,149,96;
+  --screen:#6CCBFF;
+  --screen-rgb:108,203,255;
+  --sleep:#9A97FF;
+  --sleep-rgb:154,151,255;
+  --supps:#B9E87A;
+  --supps-rgb:185,232,122;
+  --sun:#FFD166;
+  --sun-rgb:255,209,102;
+  --warn:#FFB86B;
+  --ink:#0B0E14;
+  --r-card:18px;
+  --r-inner:12px;
+  --font:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'DM Mono',ui-monospace,'SF Mono',Consolas,monospace;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;
+  background:radial-gradient(1100px 720px at 50% 6%,#121B2B 0%,#07090D 58%,#050608 100%);
+  color:var(--text);
+  font-family:var(--font);
+  font-size:14px;
+  line-height:1.35;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  gap:14px;
+}
+.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- device frame ---------- */
+.phone{
+  position:relative;
+  width:390px;
+  height:844px;
+  background:var(--bg);
+  border-radius:46px;
+  overflow:hidden;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.09),
+    0 0 0 7px #11151d,
+    0 0 0 8px rgba(255,255,255,.06),
+    0 44px 90px -24px rgba(0,0,0,.85),
+    0 0 140px -30px rgba(108,203,255,.16);
+}
+.caption{
+  font-family:var(--mono);
+  font-size:10.5px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#5d677c;
+}
+@media (max-width:480px){
+  body{display:block;background:var(--bg);min-height:100dvh}
+  .phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}
+  .caption{display:none}
+}
+
+.app{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* ---------- status bar ---------- */
+.status{
+  height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:6px 26px 0;font-family:var(--mono);font-size:12px;letter-spacing:.02em;color:var(--text);
+}
+.status .sys{display:flex;align-items:center;gap:6px;color:var(--text)}
+
+/* ---------- screens ---------- */
+.screens{position:relative;flex:1;min-height:0}
+.screen{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:0 20px 104px;
+  display:none;
+  scrollbar-width:none;
+  background:var(--bg);
+}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{display:block;animation:screenIn .26s cubic-bezier(.2,.7,.2,1)}
+@keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.screen.week.active{animation:weekIn .3s cubic-bezier(.2,.7,.2,1)}
+@keyframes weekIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+
+/* area glow behind anchors */
+.screen[data-screen="move"]::before,
+.screen[data-screen="screen"]::before,
+.screen[data-screen="sleep"]::before,
+.screen[data-screen="supps"]::before,
+.screen[data-screen="today"]::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:280px;pointer-events:none;
+  background:radial-gradient(240px 190px at 24% 4%,rgba(var(--glow,255,209,102),.13),transparent 72%);
+}
+.screen[data-screen="move"]{--glow:var(--move-rgb)}
+.screen[data-screen="screen"]{--glow:var(--screen-rgb)}
+.screen[data-screen="sleep"]{--glow:var(--sleep-rgb)}
+.screen[data-screen="supps"]{--glow:var(--supps-rgb)}
+.screen[data-screen="week"]{--glow:var(--screen-rgb)}
+
+/* ---------- top bars ---------- */
+.topbar{position:relative;display:flex;align-items:center;justify-content:space-between;height:44px;margin-top:2px}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-mark{width:20px;height:20px;display:block}
+.brand-name{font-size:17px;font-weight:700;letter-spacing:-.025em}
+.top-right{display:flex;align-items:center;gap:10px}
+.date{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.icon-btn{
+  width:34px;height:34px;border-radius:11px;border:1px solid var(--line);
+  background:rgba(255,255,255,.035);color:var(--text);display:grid;place-items:center;cursor:pointer;
+  transition:background .16s,border-color .16s,transform .12s;
+}
+.icon-btn:hover{background:rgba(255,255,255,.07);border-color:var(--line-strong)}
+.icon-btn:active{transform:scale(.95)}
+.icon-btn .ic{width:18px;height:18px}
+.area-top{position:relative;display:flex;align-items:center;justify-content:space-between;height:44px;margin-top:2px}
+.area-id{display:flex;align-items:center;gap:9px}
+.area-badge{
+  width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(var(--ac),.14);color:rgb(var(--ac));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.area-badge .ic{width:17px;height:17px}
+.area-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--muted);text-transform:uppercase}
+.back-btn{
+  display:flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 8px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;
+  transition:background .16s,transform .12s;
+}
+.back-btn:hover{background:rgba(255,255,255,.07)}
+.back-btn:active{transform:scale(.96)}
+.back-btn .ic{width:16px;height:16px}
+
+/* ---------- mood entry ---------- */
+.mood{margin-top:10px;position:relative}
+.mood h1{
+  margin:0;font-size:30px;line-height:1.05;font-weight:700;letter-spacing:-.035em;
+  color:#F2F4F9;
+}
+.mood-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+.mood-btn{
+  appearance:none;background:none;border:0;padding:0;cursor:pointer;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:7px;font-family:var(--font);
+  transition:transform .14s cubic-bezier(.2,.7,.2,1),color .16s;
+}
+.mood-btn .disc{
+  width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(180deg,#182131,#121926);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 14px -8px rgba(0,0,0,.7);
+  color:#A9B2C5;
+  transition:background .18s,border-color .18s,color .18s,box-shadow .22s,transform .14s;
+}
+.mood-btn .disc .ic{width:21px;height:21px}
+.mood-btn .m-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+.mood-btn:hover .disc{border-color:rgba(255,255,255,.18);color:#DDE2ED}
+.mood-btn:active{transform:scale(.94)}
+.mood-btn.sel{color:#F4F6FA}
+.mood-btn.sel .disc{
+  background:linear-gradient(180deg,#FFDF8F,var(--sun));border-color:rgba(255,255,255,.4);color:#14171F;
+  box-shadow:0 0 0 4px rgba(var(--sun-rgb),.16),0 10px 24px -8px rgba(var(--sun-rgb),.5),inset 0 1px 0 rgba(255,255,255,.55);
+  transform:translateY(-2px);
+}
+.mood-btn.sel .m-label{color:var(--sun)}
+.readout{
+  margin-top:12px;min-height:48px;display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:14px;
+  background:rgba(255,255,255,.035);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+.readout .rt-ic{
+  width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:rgba(var(--sun-rgb),.14);color:var(--sun);
+}
+.readout .rt-ic .ic{width:15px;height:15px}
+.readout .rt-body{display:flex;flex-direction:column;gap:1px;min-width:0}
+.readout .rt-label{font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--sun);text-transform:uppercase}
+.readout .rt-text{font-size:12.5px;line-height:1.3;color:#CDD4E2}
+.readout.swap .rt-body{animation:swapIn .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes swapIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- section labels ---------- */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 8px}
+.sec-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.sec-meta{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--dim)}
+
+/* ---------- the dayline ---------- */
+.dayline{position:relative}
+.station{display:grid;grid-template-columns:40px 26px 1fr;column-gap:6px;position:relative;padding-bottom:8px}
+.station:last-child{padding-bottom:0}
+.st-time{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.02em;color:var(--muted);
+  padding-top:17px;text-align:right;line-height:1;display:flex;flex-direction:column;align-items:flex-end;gap:3px;
+}
+.st-time .now-tag{
+  font-size:8px;letter-spacing:.12em;color:var(--c);background:rgba(var(--crgb),.14);
+  padding:2px 4px;border-radius:4px;line-height:1;
+}
+.rail{position:relative}
+.rail::before{
+  content:"";position:absolute;left:50%;top:20px;bottom:-28px;width:3px;margin-left:-1.5px;border-radius:3px;
+  background:rgb(var(--crgb));opacity:.26;transition:opacity .35s;
+}
+.station:last-child .rail::before{display:none}
+.station[data-done="true"] .rail::before{opacity:.9;box-shadow:0 0 10px rgba(var(--crgb),.35)}
+.node{
+  position:absolute;left:50%;top:12px;width:16px;height:16px;margin-left:-8px;border-radius:50%;
+  background:var(--bg);border:2px solid rgba(var(--crgb),.55);display:grid;place-items:center;z-index:2;
+  transition:background .25s,border-color .25s,box-shadow .25s,transform .25s cubic-bezier(.2,.7,.2,1);
+}
+.node .ic{width:9px;height:9px;stroke-width:2.6;color:var(--ink);opacity:0;transform:scale(.5);transition:opacity .2s,transform .2s}
+.station[data-done="true"] .node{background:rgb(var(--crgb));border-color:rgb(var(--crgb));box-shadow:0 0 0 4px rgba(var(--crgb),.14)}
+.station[data-done="true"] .node .ic{opacity:1;transform:none}
+.station.now .node{border-color:var(--screen);box-shadow:0 0 0 4px rgba(var(--screen-rgb),.16),0 0 0 8px rgba(var(--screen-rgb),.06);animation:nowPulse 2.6s ease-in-out infinite}
+.station.now[data-done="true"] .node{background:var(--screen)}
+@keyframes nowPulse{0%,100%{box-shadow:0 0 0 4px rgba(var(--screen-rgb),.16),0 0 0 8px rgba(var(--screen-rgb),.05)}50%{box-shadow:0 0 0 5px rgba(var(--screen-rgb),.24),0 0 0 11px rgba(var(--screen-rgb),.08)}}
+
+.station[data-area="move"]{--c:var(--move);--crgb:var(--move-rgb)}
+.station[data-area="screen"]{--c:var(--screen);--crgb:var(--screen-rgb)}
+.station[data-area="sleep"]{--c:var(--sleep);--crgb:var(--sleep-rgb)}
+.station[data-area="supps"]{--c:var(--supps);--crgb:var(--supps-rgb)}
+
+.st-card{
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,#151D2C,#111824);
+  border:1px solid var(--line);border-radius:16px;padding:8px 9px 8px 10px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 22px -16px rgba(0,0,0,.8);
+  transition:border-color .2s,background .2s,transform .14s,opacity .25s;
+}
+.st-card:hover{border-color:var(--line-strong);background:linear-gradient(180deg,#182233,#131B29)}
+.st-card:active{transform:scale(.992)}
+.st-main{
+  appearance:none;border:0;background:none;padding:0;margin:0;flex:1;min-width:0;cursor:pointer;
+  display:flex;align-items:center;gap:10px;text-align:left;color:inherit;font-family:inherit;
+}
+.st-tile{
+  width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;
+  background:rgba(var(--crgb),.13);color:rgb(var(--crgb));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+}
+.st-tile .ic{width:18px;height:18px}
+.st-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.st-title{font-size:13.5px;font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-detail{font-size:11.5px;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-check{
+  appearance:none;width:30px;height:30px;flex:none;border-radius:50%;cursor:pointer;
+  border:1.6px solid rgba(var(--crgb),.5);background:rgba(var(--crgb),.06);color:var(--ink);
+  display:grid;place-items:center;transition:background .2s,border-color .2s,transform .12s;
+}
+.st-check .ic{width:14px;height:14px;stroke-width:2.4;opacity:0;transform:scale(.5);transition:opacity .18s,transform .18s;color:#0E1218}
+.st-check:hover{background:rgba(var(--crgb),.14)}
+.st-check:active{transform:scale(.9)}
+.station[data-done="true"] .st-check{background:rgb(var(--crgb));border-color:rgb(var(--crgb))}
+.station[data-done="true"] .st-check .ic{opacity:1;transform:none}
+.station[data-done="true"] .st-card{background:linear-gradient(180deg,#131A28,#0F1521)}
+.station[data-done="true"] .st-title{color:#C9D0DE}
+.station[data-done="true"] .st-tile{background:rgba(var(--crgb),.09)}
+
+/* reroute animation */
+.dayline.rerouting .rail::before{animation:redraw .62s cubic-bezier(.2,.7,.2,1)}
+@keyframes redraw{from{transform:scaleY(.15);transform-origin:top;opacity:.15}to{transform:scaleY(1);transform-origin:top}}
+.dayline.rerouting .st-card{animation:cardPop .5s cubic-bezier(.2,.7,.2,1)}
+@keyframes cardPop{0%{transform:translateY(3px);border-color:rgba(var(--sun-rgb),.4)}100%{transform:none}}
+
+/* ---------- week teaser ---------- */
+.week-card{
+  appearance:none;width:100%;text-align:left;font-family:inherit;color:inherit;cursor:pointer;
+  margin-top:14px;display:block;padding:13px;border-radius:var(--r-card);
+  background:linear-gradient(180deg,#131A28,#0F1521);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 28px -22px rgba(0,0,0,.9);
+  transition:border-color .2s,transform .14s;
+}
+.week-card:hover{border-color:var(--line-strong)}
+.week-card:active{transform:scale(.995)}
+.wc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.wc-top .sec-label{margin:0}
+.wc-top .ic{width:16px;height:16px;color:var(--dim)}
+.weave-mini{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end}
+.wm-col{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 0 4px;border-radius:9px}
+.wm-col.today{background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.wm-ticks{display:flex;flex-direction:column;gap:3px;width:100%;align-items:center}
+.wm-tick{width:70%;max-width:22px;height:4px;border-radius:2px;opacity:.9}
+.wm-tick.off{opacity:.16}
+.wm-tick[data-a="move"]{background:var(--move)}
+.wm-tick[data-a="screen"]{background:var(--screen)}
+.wm-tick[data-a="sleep"]{background:var(--sleep)}
+.wm-tick[data-a="supps"]{background:var(--supps)}
+.wm-day{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+.wm-col.today .wm-day{color:var(--text)}
+.insight-line{display:flex;gap:8px;align-items:flex-start;margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.insight-dot{width:6px;height:6px;border-radius:50%;background:var(--sun);margin-top:5px;flex:none;box-shadow:0 0 8px rgba(var(--sun-rgb),.6)}
+.insight-text{font-size:12px;line-height:1.4;color:#BCC5D6}
+.insight-text b{color:#EDF0F6;font-weight:600}
+
+/* ---------- area anchors ---------- */
+.area-head{position:relative;margin-top:10px}
+.area-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.area-title h2{margin:0;font-size:27px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.area-source{font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);text-align:right;line-height:1.5}
+.anchor{position:relative;margin-top:16px}
+.anchor-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.anchor-num{display:flex;align-items:baseline;gap:6px;margin-top:5px}
+.anchor-num .big{font-size:47px;font-weight:700;letter-spacing:-.045em;line-height:.95;color:#F4F6FA;font-variant-numeric:tabular-nums}
+.anchor-num .unit{font-size:16px;font-weight:500;color:var(--muted);letter-spacing:-.01em}
+.anchor-sub{margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.35}
+.anchor-sub b{color:#DCE1EB;font-weight:500}
+
+/* ---------- cards ---------- */
+.card{
+  margin-top:12px;padding:14px;border-radius:var(--r-card);
+  background:linear-gradient(180deg,#131A28,#0F1521);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 16px 30px -24px rgba(0,0,0,.9);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:12.5px;font-weight:600;letter-spacing:-.005em;color:#DCE1EB}
+.card-meta{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+
+/* CTA */
+.cta{
+  appearance:none;width:100%;height:52px;margin-top:16px;border-radius:999px;border:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--font);font-size:14.5px;font-weight:600;letter-spacing:-.01em;
+  background:linear-gradient(180deg,#FFA775,#FF8A4C);color:#1A0E08;
+  box-shadow:0 14px 28px -14px rgba(255,149,96,.55),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .14s,box-shadow .2s,background .2s,color .2s;
+}
+.cta .ic{width:17px;height:17px}
+.cta:hover{transform:translateY(-1px);box-shadow:0 18px 32px -14px rgba(255,149,96,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+.cta:active{transform:scale(.985)}
+.cta.done{
+  background:rgba(var(--move-rgb),.1);color:var(--move);border:1px solid rgba(var(--move-rgb),.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+.cta.done:hover{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+
+/* bars chart (week volume / sleep / screen) */
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:stretch;height:100px;margin-top:4px}
+.bar-col{display:flex;flex-direction:column;align-items:center;height:100%;gap:6px;position:relative;min-height:0}
+.bar-track{width:100%;flex:1;min-height:0;position:relative}
+.bar{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:14px;border-radius:5px 5px 3px 3px;background:rgba(var(--ac),.28);min-height:3px;transition:height .4s cubic-bezier(.2,.7,.2,1)}
+.bar.on{background:linear-gradient(180deg,rgb(var(--ac)),rgba(var(--ac),.72));box-shadow:0 0 14px -2px rgba(var(--ac),.45)}
+.bar.over{background:linear-gradient(180deg,var(--warn),rgba(255,184,107,.55))}
+.bar-cap{position:absolute;left:0;right:0;height:0;border-top:1px dashed rgba(255,255,255,.24);pointer-events:none;z-index:2}
+.bar-day{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.bar-col.today .bar-day{color:var(--text)}
+
+/* muscle / app rows */
+.rows{display:flex;flex-direction:column;gap:11px}
+.row-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}
+.row-name{font-size:12.5px;color:#D5DBE7}
+.row-val{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.02em}
+.track{height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;position:relative}
+.fill{height:100%;border-radius:3px;background:linear-gradient(90deg,rgba(var(--ac),.65),rgb(var(--ac)));transition:width .45s cubic-bezier(.2,.7,.2,1)}
+.target-tick{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.35)}
+
+/* exercise list rows */
+.list{display:flex;flex-direction:column}
+.list-row{
+  appearance:none;width:100%;background:none;border:0;padding:10px 0;margin:0;cursor:pointer;
+  display:flex;align-items:center;gap:11px;text-align:left;color:inherit;font-family:inherit;
+  border-top:1px solid var(--line);transition:opacity .2s;
+}
+.list-row:first-child{border-top:0;padding-top:2px}
+.list-row:last-child{padding-bottom:2px}
+.list-row:hover .lr-name{color:#fff}
+.lr-check{
+  width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;
+  border:1.5px solid rgba(var(--ac),.45);background:rgba(var(--ac),.06);color:var(--ink);
+  transition:background .2s,border-color .2s;
+}
+.lr-check .ic{width:12px;height:12px;stroke-width:2.6;opacity:0;transform:scale(.5);transition:opacity .18s,transform .18s}
+.list-row.done .lr-check{background:rgb(var(--ac));border-color:rgb(var(--ac))}
+.list-row.done .lr-check .ic{opacity:1;transform:none}
+.lr-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lr-name{font-size:13px;font-weight:500;color:#DCE1EB;transition:color .16s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr-sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.03em;color:var(--muted)}
+.lr-dots{display:flex;gap:4px;flex:none}
+.lr-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.12);display:block}
+.list-row.done .lr-dots i{background:rgb(var(--ac))}
+.list-row.done .lr-name{color:#AEB7C8}
+
+/* cap bar (screen time) */
+.capbar{height:10px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:16px;position:relative;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.capbar .fill{background:linear-gradient(90deg,rgba(var(--screen-rgb),.55),var(--screen));box-shadow:0 0 16px -2px rgba(var(--screen-rgb),.55)}
+.capbar.over .fill{background:linear-gradient(90deg,var(--screen),var(--warn))}
+.cap-scale{display:flex;justify-content:space-between;margin-top:7px;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--dim)}
+.cap-scale .now{color:var(--screen)}
+
+/* toggle */
+.toggle-row{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:var(--r-card);background:linear-gradient(180deg,#131A28,#0F1521);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.toggle-row .tr-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(var(--screen-rgb),.12);color:var(--screen);flex:none}
+.toggle-row .tr-ic .ic{width:17px;height:17px}
+.tr-body{flex:1;min-width:0}
+.tr-title{display:block;font-size:13px;font-weight:600;color:#DCE1EB}
+.tr-sub{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.switch{appearance:none;width:46px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);position:relative;cursor:pointer;flex:none;transition:background .2s,border-color .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#C9D0DE;transition:transform .22s cubic-bezier(.2,.7,.2,1),background .2s}
+.switch[aria-checked="true"]{background:rgba(var(--screen-rgb),.85);border-color:rgba(var(--screen-rgb),.9)}
+.switch[aria-checked="true"]::after{transform:translateX(18px);background:#0B1620}
+
+/* sleep stages */
+.stage-band{height:14px;border-radius:7px;overflow:hidden;display:flex;gap:2px;background:rgba(255,255,255,.04)}
+.stage-band i{display:block;height:100%;border-radius:4px}
+.sg-awake{background:var(--sun)}
+.sg-rem{background:#B4B2FF}
+.sg-light{background:#454F8E}
+.sg-deep{background:#6F6CFF}
+.stage-legend{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;margin-top:14px}
+.sl-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#C6CDDC}
+.sl-item .dot{width:8px;height:8px;border-radius:3px;flex:none}
+.sl-item .sl-val{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)}
+
+/* supps capsules */
+.caps{display:flex;align-items:center;gap:7px;margin-left:auto;padding-bottom:6px}
+.cap-pill{width:37px;height:16px;display:block}
+.cap-pill .half-l{fill:var(--supps)}
+.cap-pill .half-r{fill:rgba(var(--supps-rgb),.22)}
+.cap-pill .rim{fill:none;stroke:rgba(var(--supps-rgb),.55);stroke-width:1.2}
+.cap-pill.off .half-l{fill:rgba(var(--supps-rgb),.16)}
+.cap-pill.off .half-r{fill:rgba(255,255,255,.05)}
+.cap-pill.off .rim{stroke:rgba(255,255,255,.18)}
+.anchor-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+
+/* adherence grid */
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:2px}
+.g7-col{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 0 5px;border-radius:9px}
+.g7-col.today{background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.g7-dots{display:flex;flex-direction:column;gap:4px}
+.g7-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.1);display:block}
+.g7-dots i.on{background:var(--supps);box-shadow:0 0 8px -1px rgba(var(--supps-rgb),.5)}
+.g7-dots i.pending{background:transparent;border:1.4px solid rgba(var(--supps-rgb),.55)}
+.g7-day{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.g7-col.today .g7-day{color:var(--text)}
+
+/* week weave */
+.weave{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.wv-col{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0 7px;border-radius:12px}
+.wv-col.today{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.wv-ticks{display:flex;flex-direction:column;gap:4px;width:100%;align-items:center}
+.wv-tick{width:76%;max-width:26px;height:7px;border-radius:3.5px;opacity:.92}
+.wv-tick.off{opacity:.14}
+.wv-tick[data-a="move"]{background:var(--move)}
+.wv-tick[data-a="screen"]{background:var(--screen)}
+.wv-tick[data-a="sleep"]{background:var(--sleep)}
+.wv-tick[data-a="supps"]{background:var(--supps)}
+.wv-day{font-family:var(--mono);font-size:9px;letter-spacing:.07em;color:var(--dim);text-transform:uppercase}
+.wv-col.today .wv-day{color:var(--text)}
+.weave-key{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.wk-item{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.wk-item i{width:12px;height:5px;border-radius:3px;display:block}
+
+/* finding cards */
+.finding .f-title{font-size:14px;font-weight:600;letter-spacing:-.01em;color:#E9EDF4;line-height:1.25}
+.finding .f-bars{margin-top:13px;display:flex;flex-direction:column;gap:10px}
+.fb-row{display:grid;grid-template-columns:104px 1fr 54px;align-items:center;gap:10px}
+.fb-label{font-size:11.5px;color:var(--muted)}
+.fb-track{height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
+.fb-fill{height:100%;border-radius:4px;background:rgba(var(--ac),.45)}
+.fb-fill.hi{background:rgb(var(--ac));box-shadow:0 0 12px -2px rgba(var(--ac),.5)}
+.fb-val{font-family:var(--mono);font-size:10.5px;color:var(--text);text-align:right}
+.finding .f-meta{margin-top:12px;font-family:var(--mono);font-size:9px;letter-spacing:.07em;color:var(--dim);text-transform:uppercase}
+.finding.muted{opacity:.82}
+.finding.muted .f-title{color:#B7C0D0;font-size:12.5px}
+
+/* ---------- bottom nav ---------- */
+.nav{
+  position:absolute;left:0;right:0;bottom:0;height:76px;z-index:20;
+  display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding:8px 10px 0;
+  background:rgba(14,20,31,.92);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid rgba(255,255,255,.09);
+  box-shadow:0 -1px 0 rgba(255,255,255,.03),0 -18px 30px -20px rgba(0,0,0,.8);
+  transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .2s;
+}
+.nav.hidden{transform:translateY(110%);opacity:0;pointer-events:none}
+.tab{
+  appearance:none;background:none;border:0;padding:5px 0 0;margin:0;cursor:pointer;color:var(--dim);
+  display:flex;flex-direction:column;align-items:center;gap:5px;font-family:var(--mono);
+  font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;
+  transition:color .18s;
+}
+.tab .tab-ic{width:38px;height:30px;border-radius:11px;display:grid;place-items:center;transition:background .2s,transform .16s}
+.tab .ic{width:20px;height:20px}
+.tab:hover{color:#B9C1D2}
+.tab:active .tab-ic{transform:scale(.92)}
+.tab.active{color:var(--tc)}
+.tab.active .tab-ic{background:rgba(var(--tcrgb),.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tab[data-tab="today"]{--tc:var(--sun);--tcrgb:var(--sun-rgb)}
+.tab[data-tab="move"]{--tc:var(--move);--tcrgb:var(--move-rgb)}
+.tab[data-tab="screen"]{--tc:var(--screen);--tcrgb:var(--screen-rgb)}
+.tab[data-tab="sleep"]{--tc:var(--sleep);--tcrgb:var(--sleep-rgb)}
+.tab[data-tab="supps"]{--tc:var(--supps);--tcrgb:var(--supps-rgb)}
+
+/* ---------- focus ---------- */
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px;border-radius:8px}
+button:focus:not(:focus-visible){outline:none}
+
+/* reduced motion */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+
+<!-- custom icon set: 24px grid, 1.8 stroke, one station dot per glyph -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-today" viewBox="0 0 24 24">
+      <path d="M12 3.5v17"/>
+      <circle cx="12" cy="6.6" r="2.1" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="17.4" r="2.1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-move" viewBox="0 0 24 24">
+      <path d="M8.4 12h7.2"/>
+      <path d="M6.2 8.4v7.2M17.8 8.4v7.2"/>
+      <path d="M3.6 10v4M20.4 10v4"/>
+      <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24">
+      <rect x="6.6" y="2.8" width="10.8" height="18.4" rx="2.8"/>
+      <path d="M10.6 5.4h2.8"/>
+      <circle cx="12" cy="17.5" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-sleep" viewBox="0 0 24 24">
+      <path d="M20 14.1A8.1 8.1 0 0 1 9.9 4a8.2 8.2 0 1 0 10.1 10.1Z"/>
+      <circle cx="16.8" cy="6.9" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-supps" viewBox="0 0 24 24">
+      <g transform="rotate(-38 12 12)">
+        <rect x="3.4" y="8.1" width="17.2" height="7.8" rx="3.9"/>
+        <path d="M12 8.1v7.8"/>
+        <circle cx="7.8" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+      </g>
+    </symbol>
+    <symbol id="i-week" viewBox="0 0 24 24">
+      <path d="M5 20v-6.5M12 20V6.5M19 20v-9.5"/>
+      <circle cx="12" cy="3.6" r="1.8" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24">
+      <path d="M13.2 2.8 5.8 13.3h4.9l-1 7.9 7.7-11.1h-5.2l1-7.3Z"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4.1"/>
+      <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/>
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-steady" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.2"/>
+      <circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-flat" viewBox="0 0 24 24">
+      <path d="M3 9.6c2.2 0 2.2-1.5 4.5-1.5s2.3 1.5 4.5 1.5 2.2-1.5 4.5-1.5 2.3 1.5 4.5 1.5"/>
+      <path d="M3 14.8c2.2 0 2.2-1.5 4.5-1.5s2.3 1.5 4.5 1.5 2.2-1.5 4.5-1.5 2.3 1.5 4.5 1.5"/>
+    </symbol>
+    <symbol id="i-fog" viewBox="0 0 24 24">
+      <path d="M4 8.4h16M6.6 12.4h11M4 16.4h12.5"/>
+      <circle cx="18" cy="16.4" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M5 12.6l4.6 4.5L19 7.4"/>
+    </symbol>
+    <symbol id="i-left" viewBox="0 0 24 24">
+      <path d="M14.5 5.5 8 12l6.5 6.5"/>
+    </symbol>
+    <symbol id="i-right" viewBox="0 0 24 24">
+      <path d="M9.5 5.5 16 12l-6.5 6.5"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8.6 5.6v12.8l10.8-6.4L8.6 5.6Z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-route" viewBox="0 0 24 24">
+      <path d="M6.4 5v7.6a4.6 4.6 0 0 0 4.6 4.6h6.6"/>
+      <circle cx="6.4" cy="5" r="2" fill="currentColor" stroke="none"/>
+      <circle cx="17.6" cy="17.2" r="2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-curfew" viewBox="0 0 24 24">
+      <rect x="7" y="3.4" width="10" height="17.2" rx="2.6"/>
+      <path d="M4.6 4.2 19.4 19.8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="phone">
+  <div class="app">
+
+    <!-- status bar -->
+    <div class="status" aria-hidden="true">
+      <span>15:10</span>
+      <span class="sys">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0.5" width="3" height="11.5" rx="1" opacity=".45"/></svg>
+        <svg width="15" height="12" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.2 4.4a9 9 0 0 1 12.6 0M3.6 7a5.6 5.6 0 0 1 7.8 0"/><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg>
+        <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1.5" width="19" height="9" rx="2.6" stroke="currentColor" stroke-width="1.2" opacity=".55"/><rect x="2.6" y="3.1" width="13.4" height="5.8" rx="1.3" fill="currentColor"/><path d="M21.4 4.4v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".6"/></svg>
+      </span>
+    </div>
+
+    <div class="screens">
+
+      <!-- ================= TODAY ================= -->
+      <section class="screen active" data-screen="today" aria-label="Today">
+        <header class="topbar">
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M10 2.5v15" stroke="url(#bm)" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="10" cy="5" r="2.2" fill="#FF9560"/>
+              <circle cx="10" cy="10" r="2.2" fill="#6CCBFF"/>
+              <circle cx="10" cy="15" r="2.2" fill="#9A97FF"/>
+              <defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="20"><stop stop-color="#FF9560"/><stop offset=".5" stop-color="#6CCBFF"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs>
+            </svg>
+            <span class="brand-name">Dayward</span>
+          </div>
+          <div class="top-right">
+            <span class="date">Tue 29 Dec</span>
+            <button class="icon-btn" id="openWeek" aria-label="Open week insights"><svg class="ic"><use href="#i-week"/></svg></button>
+          </div>
+        </header>
+
+        <div class="mood">
+          <h1>What do you feel like?</h1>
+          <div class="mood-row" role="group" aria-label="How do you feel today?">
+            <button class="mood-btn" data-mood="wired" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-bolt"/></svg></span><span class="m-label">Wired</span></button>
+            <button class="mood-btn" data-mood="bright" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-sun"/></svg></span><span class="m-label">Bright</span></button>
+            <button class="mood-btn sel" data-mood="steady" aria-pressed="true"><span class="disc"><svg class="ic"><use href="#i-steady"/></svg></span><span class="m-label">Steady</span></button>
+            <button class="mood-btn" data-mood="flat" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-flat"/></svg></span><span class="m-label">Flat</span></button>
+            <button class="mood-btn" data-mood="foggy" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-fog"/></svg></span><span class="m-label">Foggy</span></button>
+          </div>
+          <div class="readout" id="readout" aria-live="polite">
+            <span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span>
+            <span class="rt-body">
+              <span class="rt-label" id="rtLabel">Steady</span>
+              <span class="rt-text" id="rtText">Push day stays. Screens off at 22:30.</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="sec-head">
+          <span class="sec-label">Today's route</span>
+          <span class="sec-meta" id="doneCount">2 of 5 done</span>
+        </div>
+
+        <div class="dayline" id="dayline">
+          <!-- move -->
+          <div class="station" data-key="move" data-area="move" data-done="true">
+            <div class="st-time"><span data-f="time">07:10</span></div>
+            <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="st-card">
+              <button class="st-main" data-goto="move" aria-label="Open Move">
+                <span class="st-tile"><svg class="ic"><use href="#i-move"/></svg></span>
+                <span class="st-text"><span class="st-title" data-f="title">Push day</span><span class="st-detail" data-f="detail">35 min · Arise PPL</span></span>
+              </button>
+              <button class="st-check" data-toggle="move" aria-label="Mark Move done"><svg class="ic"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <!-- supps am -->
+          <div class="station" data-key="suppsAM" data-area="supps" data-done="true">
+            <div class="st-time"><span data-f="time">08:00</span></div>
+            <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="st-card">
+              <button class="st-main" data-goto="supps" aria-label="Open Supps">
+                <span class="st-tile"><svg class="ic"><use href="#i-supps"/></svg></span>
+                <span class="st-text"><span class="st-title" data-f="title">Creatine + D3</span><span class="st-detail" data-f="detail">2 of 2 taken</span></span>
+              </button>
+              <button class="st-check" data-toggle="suppsAM" aria-label="Mark morning supplements done"><svg class="ic"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <!-- screen (now) -->
+          <div class="station now" data-key="screen" data-area="screen" data-done="false">
+            <div class="st-time"><span data-f="time">15:10</span><span class="now-tag">Now</span></div>
+            <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="st-card">
+              <button class="st-main" data-goto="screen" aria-label="Open Screen time">
+                <span class="st-tile"><svg class="ic"><use href="#i-screen"/></svg></span>
+                <span class="st-text"><span class="st-title" data-f="title">2h 18m so far</span><span class="st-detail" data-f="detail">Cap 3h · 42m left</span></span>
+              </button>
+              <button class="st-check" data-toggle="screen" aria-label="Log screen check"><svg class="ic"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <!-- supps pm -->
+          <div class="station" data-key="suppsPM" data-area="supps" data-done="false">
+            <div class="st-time"><span data-f="time">21:00</span></div>
+            <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="st-card">
+              <button class="st-main" data-goto="supps" aria-label="Open Supps">
+                <span class="st-tile"><svg class="ic"><use href="#i-supps"/></svg></span>
+                <span class="st-text"><span class="st-title" data-f="title">Magnesium 300mg</span><span class="st-detail" data-f="detail">Evening dose</span></span>
+              </button>
+              <button class="st-check" data-toggle="suppsPM" aria-label="Mark magnesium done"><svg class="ic"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <!-- sleep -->
+          <div class="station" data-key="sleep" data-area="sleep" data-done="false">
+            <div class="st-time"><span data-f="time">23:00</span></div>
+            <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="st-card">
+              <button class="st-main" data-goto="sleep" aria-label="Open Sleep">
+                <span class="st-tile"><svg class="ic"><use href="#i-sleep"/></svg></span>
+                <span class="st-text"><span class="st-title" data-f="title">Lights out</span><span class="st-detail" data-f="detail">7h 20m last night</span></span>
+              </button>
+              <button class="st-check" data-toggle="sleep" aria-label="Mark wind-down done"><svg class="ic"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <button class="week-card" id="openWeek2" aria-label="Open this week">
+          <div class="wc-top">
+            <span class="sec-label">This week</span>
+            <svg class="ic"><use href="#i-right"/></svg>
+          </div>
+          <div class="weave-mini" id="weaveMini"></div>
+          <div class="insight-line">
+            <span class="insight-dot"></span>
+            <span class="insight-text">Mornings you train: mood <b>7.6</b> vs <b>6.1</b> · 14 days</span>
+          </div>
+        </button>
+      </section>
+
+      <!-- ================= MOVE ================= -->
+      <section class="screen" data-screen="move" aria-label="Move" style="--ac:255,149,96;--acrgb:255,149,96">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-move"/></svg></span>
+            <span class="area-kicker">Move</span>
+          </div>
+          <span class="area-kicker">Arise · PPL block 3</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2>Push day</h2>
+            <span class="area-source">Tue 29 Dec<br>35 min · 6 exercises</span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label">Lifted this week</div>
+            <div class="anchor-num"><span class="big">32,280</span><span class="unit">kg</span></div>
+            <div class="anchor-sub"><b>3 sessions</b> · chest leads with 14 of 16 weekly sets</div>
+          </div>
+        </div>
+
+        <button class="cta done" id="moveCta"><svg class="ic"><use href="#i-check"/></svg><span id="moveCtaText">Session logged · 35 min</span></button>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Volume</span><span class="card-meta">Today 12.5k · kg</span></div>
+          <div class="bars" aria-label="Daily lifting volume this week">
+            <div class="bar-col"><div class="bar-track"><div class="bar" style="height:3px"></div></div><span class="bar-day">M</span></div>
+            <div class="bar-col today"><div class="bar-track"><div class="bar on" style="height:100%"></div></div><span class="bar-day">T</span></div>
+            <div class="bar-col"><div class="bar-track"><div class="bar" style="height:3px"></div></div><span class="bar-day">W</span></div>
+            <div class="bar-col"><div class="bar-track"><div class="bar on" style="height:89%"></div></div><span class="bar-day">T</span></div>
+            <div class="bar-col"><div class="bar-track"><div class="bar" style="height:3px"></div></div><span class="bar-day">F</span></div>
+            <div class="bar-col"><div class="bar-track"><div class="bar on" style="height:69%"></div></div><span class="bar-day">S</span></div>
+            <div class="bar-col"><div class="bar-track"><div class="bar" style="height:3px"></div></div><span class="bar-day">S</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Weekly sets</span><span class="card-meta">Sets per week</span></div>
+          <div class="rows">
+            <div><div class="row-line"><span class="row-name">Chest</span><span class="row-val">14 / 16</span></div><div class="track"><div class="fill" style="width:87.5%"></div><div class="target-tick" style="left:100%"></div></div></div>
+            <div><div class="row-line"><span class="row-name">Shoulders</span><span class="row-val">12 / 12</span></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
+            <div><div class="row-line"><span class="row-name">Triceps</span><span class="row-val">10 / 10</span></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
+            <div><div class="row-line"><span class="row-name">Back</span><span class="row-val">8 / 16</span></div><div class="track"><div class="fill" style="width:50%"></div><div class="target-tick" style="left:100%"></div></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
+          <div class="list" id="exerciseList">
+            <button class="list-row done" data-ex="0"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Bench press</span><span class="lr-sub">4 × 8 · 70 kg</span></span><span class="lr-dots"><i></i><i></i><i></i><i></i></span></button>
+            <button class="list-row done" data-ex="1"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Incline DB press</span><span class="lr-sub">3 × 10 · 24 kg</span></span><span class="lr-dots"><i></i><i></i><i></i></span></button>
+            <button class="list-row done" data-ex="2"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Dips</span><span class="lr-sub">3 × AMRAP · bodyweight</span></span><span class="lr-dots"><i></i><i></i><i></i></span></button>
+            <button class="list-row done" data-ex="3"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Lateral raise</span><span class="lr-sub">3 × 15 · 10 kg</span></span><span class="lr-dots"><i></i><i></i><i></i></span></button>
+          </div>
+        </div>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot" style="background:var(--move);box-shadow:0 0 8px rgba(var(--move-rgb),.6)"></span>
+          <span class="insight-text">Train before 10:00 → mood <b>+1.5</b> · 14 days</span>
+        </div>
+      </section>
+
+      <!-- ================= SCREEN ================= -->
+      <section class="screen" data-screen="screen" aria-label="Screen time" style="--ac:108,203,255;--acrgb:108,203,255">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-screen"/></svg></span>
+            <span class="area-kicker">Screen</span>
+          </div>
+          <span class="area-kicker" id="screenMeta">Cap 3h today</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2>2h 18m</h2>
+            <span class="area-source">Tue 29 Dec<br>41 pickups</span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label">Time on screen today</div>
+            <div class="anchor-sub" id="screenSub" style="margin-top:8px"><b>42m left</b> of your 3h cap</div>
+          </div>
+          <div class="capbar" id="capbar"><div class="fill" id="capFill" style="width:76.7%"></div></div>
+          <div class="cap-scale"><span>06:00</span><span class="now" id="capNow">Now · 76% of cap</span><span>24:00</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">By app</span><span class="card-meta">Today · 2h 18m</span></div>
+          <div class="rows">
+            <div><div class="row-line"><span class="row-name">Instagram</span><span class="row-val">48m</span></div><div class="track"><div class="fill" style="width:100%;opacity:.95"></div></div></div>
+            <div><div class="row-line"><span class="row-name">YouTube</span><span class="row-val">37m</span></div><div class="track"><div class="fill" style="width:77%;opacity:.78"></div></div></div>
+            <div><div class="row-line"><span class="row-name">TikTok</span><span class="row-val">29m</span></div><div class="track"><div class="fill" style="width:60%;opacity:.6"></div></div></div>
+            <div><div class="row-line"><span class="row-name">Safari</span><span class="row-val">24m</span></div><div class="track"><div class="fill" style="width:50%;opacity:.44"></div></div></div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <span class="tr-ic"><svg class="ic"><use href="#i-curfew"/></svg></span>
+          <span class="tr-body"><span class="tr-title">Curfew</span><span class="tr-sub" id="curfewSub">21:30 · grayscale after</span></span>
+          <button class="switch" id="curfewSwitch" role="switch" aria-checked="true" aria-label="Screens off curfew"></button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Last 7 days</span><span class="card-meta">Today 2h 18m · 3h cap</span></div>
+          <div class="bars" aria-label="Daily screen time for the last 7 days">
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:66.7%"></span><div class="bar on" style="height:62%"></div></div><span class="bar-day">M</span></div>
+            <div class="bar-col today"><div class="bar-track"><span class="bar-cap" style="bottom:66.7%"></span><div class="bar on" style="height:51%"></div></div><span class="bar-day">T</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:66.7%"></span><div class="bar on" style="height:80%"></div></div><span class="bar-day">W</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:66.7%"></span><div class="bar on" style="height:64%"></div></div><span class="bar-day">T</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:66.7%"></span><div class="bar over" style="height:93%"></div></div><span class="bar-day">F</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:66.7%"></span><div class="bar on" style="height:42%"></div></div><span class="bar-day">S</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:66.7%"></span><div class="bar on" style="height:58%"></div></div><span class="bar-day">S</span></div>
+          </div>
+        </div>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot" style="background:var(--screen);box-shadow:0 0 8px rgba(var(--screen-rgb),.6)"></span>
+          <span class="insight-text">4h+ screen days → <b>42m less sleep</b> · 18 days</span>
+        </div>
+      </section>
+
+      <!-- ================= SLEEP ================= -->
+      <section class="screen" data-screen="sleep" aria-label="Sleep" style="--ac:154,151,255;--acrgb:154,151,255">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-sleep"/></svg></span>
+            <span class="area-kicker">Sleep</span>
+          </div>
+          <span class="area-kicker">Last 7 nights</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2>7h 20m</h2>
+            <span class="area-source">Tue 29 Dec<br>7-day avg 7h 20m</span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label">Last night</div>
+            <div class="anchor-sub" style="margin-top:8px"><b>23:12 → 06:32</b> · 2 wake-ups</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Stages</span><span class="card-meta">8h 00m in bed</span></div>
+          <div class="stage-band" aria-label="Sleep stages: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32">
+            <i class="sg-awake" style="width:5%"></i><i class="sg-rem" style="width:21%"></i><i class="sg-light" style="width:53%"></i><i class="sg-deep" style="width:21%"></i>
+          </div>
+          <div class="stage-legend">
+            <div class="sl-item"><span class="dot sg-deep"></span>Deep<span class="sl-val">1h 32m</span></div>
+            <div class="sl-item"><span class="dot sg-rem"></span>REM<span class="sl-val">1h 34m</span></div>
+            <div class="sl-item"><span class="dot sg-light"></span>Light<span class="sl-val">3h 52m</span></div>
+            <div class="sl-item"><span class="dot sg-awake"></span>Awake<span class="sl-val">22m</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Tonight's wind-down</span><span class="card-meta" id="windCount">0 of 3 done</span></div>
+          <div class="list" id="windList">
+            <button class="list-row" data-wind="0"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Screens off</span></span><span class="lr-sub" data-windtime="0">22:30</span></button>
+            <button class="list-row" data-wind="1"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Magnesium 300mg</span></span><span class="lr-sub" data-windtime="1">22:45</span></button>
+            <button class="list-row" data-wind="2"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Lights out</span></span><span class="lr-sub" data-windtime="2">23:00</span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">This week</span><span class="card-meta">Last night 7h 20m · 7h 30m target</span></div>
+          <div class="bars" aria-label="Sleep hours over the last 7 nights">
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:83.3%"></span><div class="bar on" style="height:79%"></div></div><span class="bar-day">M</span></div>
+            <div class="bar-col today"><div class="bar-track"><span class="bar-cap" style="bottom:83.3%"></span><div class="bar on" style="height:81%"></div></div><span class="bar-day">T</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:83.3%"></span><div class="bar on" style="height:87%"></div></div><span class="bar-day">W</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:83.3%"></span><div class="bar on" style="height:81%"></div></div><span class="bar-day">T</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:83.3%"></span><div class="bar on" style="height:77%"></div></div><span class="bar-day">F</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:83.3%"></span><div class="bar on" style="height:89%"></div></div><span class="bar-day">S</span></div>
+            <div class="bar-col"><div class="bar-track"><span class="bar-cap" style="bottom:83.3%"></span><div class="bar on" style="height:73%"></div></div><span class="bar-day">S</span></div>
+          </div>
+        </div>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot" style="background:var(--sleep);box-shadow:0 0 8px rgba(var(--sleep-rgb),.6)"></span>
+          <span class="insight-text">No screens after 22:00 → <b>+38m sleep</b> · 12 nights</span>
+        </div>
+      </section>
+
+      <!-- ================= SUPPS ================= -->
+      <section class="screen" data-screen="supps" aria-label="Supplements" style="--ac:185,232,122;--acrgb:185,232,122">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-supps"/></svg></span>
+            <span class="area-kicker">Supps</span>
+          </div>
+          <span class="area-kicker">Habit · 6 of 7 days target</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2>Today's stack</h2>
+            <span class="area-source">Tue 29 Dec<br>4 supplements</span>
+          </div>
+          <div class="anchor anchor-row">
+            <div>
+              <div class="anchor-label">Taken today</div>
+              <div class="anchor-num"><span class="big" id="suppCount">3 / 4</span></div>
+            </div>
+            <div class="caps" id="caps" aria-hidden="true">
+              <svg class="cap-pill" viewBox="0 0 36 16"><g transform="rotate(-22 18 8)"><rect class="half-l" x="1.5" y="2" width="16.5" height="12" rx="6"/><rect class="half-r" x="18" y="2" width="16.5" height="12" rx="6"/><rect class="rim" x="1.5" y="2" width="33" height="12" rx="6"/></g></svg>
+              <svg class="cap-pill" viewBox="0 0 36 16"><g transform="rotate(-22 18 8)"><rect class="half-l" x="1.5" y="2" width="16.5" height="12" rx="6"/><rect class="half-r" x="18" y="2" width="16.5" height="12" rx="6"/><rect class="rim" x="1.5" y="2" width="33" height="12" rx="6"/></g></svg>
+              <svg class="cap-pill" viewBox="0 0 36 16"><g transform="rotate(-22 18 8)"><rect class="half-l" x="1.5" y="2" width="16.5" height="12" rx="6"/><rect class="half-r" x="18" y="2" width="16.5" height="12" rx="6"/><rect class="rim" x="1.5" y="2" width="33" height="12" rx="6"/></g></svg>
+              <svg class="cap-pill off" viewBox="0 0 36 16"><g transform="rotate(-22 18 8)"><rect class="half-l" x="1.5" y="2" width="16.5" height="12" rx="6"/><rect class="half-r" x="18" y="2" width="16.5" height="12" rx="6"/><rect class="rim" x="1.5" y="2" width="33" height="12" rx="6"/></g></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Stack</span><span class="card-meta">Tap a row to log</span></div>
+          <div class="list" id="suppList">
+            <button class="list-row done" data-supp="0"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Creatine</span><span class="lr-sub">5 g · with breakfast</span></span><span class="lr-sub">08:00</span></button>
+            <button class="list-row done" data-supp="1"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Vitamin D3</span><span class="lr-sub">2000 IU · with fat</span></span><span class="lr-sub">08:00</span></button>
+            <button class="list-row done" data-supp="2"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Omega-3</span><span class="lr-sub">1000 mg · with lunch</span></span><span class="lr-sub">13:00</span></button>
+            <button class="list-row" data-supp="3"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Magnesium</span><span class="lr-sub">300 mg · before bed</span></span><span class="lr-sub" data-supptime="3">21:00</span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Last 7 days</span><span class="card-meta">4 of 4 days count</span></div>
+          <div class="grid7" id="suppGrid" aria-label="Supplement adherence over the last 7 days"></div>
+        </div>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot" style="background:var(--supps);box-shadow:0 0 8px rgba(var(--supps-rgb),.6)"></span>
+          <span class="insight-text">Magnesium before 21:30 → <b>7h+ nights on 4 of 5</b></span>
+        </div>
+      </section>
+
+      <!-- ================= WEEK / INSIGHTS ================= -->
+      <section class="screen week" data-screen="week" aria-label="Week insights" style="--ac:108,203,255;--acrgb:108,203,255">
+        <header class="area-top">
+          <button class="back-btn" id="closeWeek"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Pulse · 14 days</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title"><h2>This week</h2><span class="area-source">Mon 23 – Sun 29 Dec</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">The weave</span><span class="card-meta">4 areas · 7 days</span></div>
+          <div class="weave" id="weaveBig"></div>
+          <div class="weave-key">
+            <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
+            <span class="wk-item"><i style="background:var(--screen)"></i>Screen</span>
+            <span class="wk-item"><i style="background:var(--sleep)"></i>Sleep</span>
+            <span class="wk-item"><i style="background:var(--supps)"></i>Supps</span>
+          </div>
+        </div>
+
+        <div class="card finding" style="--ac:255,209,102;--acrgb:255,209,102">
+          <div class="f-title">Mornings you train → mood +1.5</div>
+          <div class="f-bars">
+            <div class="fb-row"><span class="fb-label">Trained by 10:00</span><span class="fb-track"><span class="fb-fill hi" style="width:76%;display:block"></span></span><span class="fb-val">7.6</span></div>
+            <div class="fb-row"><span class="fb-label">Later or rest</span><span class="fb-track"><span class="fb-fill" style="width:61%;display:block"></span></span><span class="fb-val">6.1</span></div>
+          </div>
+          <div class="f-meta">14 days · tends to, not a rule</div>
+        </div>
+
+        <div class="card finding" style="--ac:108,203,255;--acrgb:108,203,255">
+          <div class="f-title">4h+ screen days → 42m less sleep</div>
+          <div class="f-bars">
+            <div class="fb-row"><span class="fb-label">Under 4h</span><span class="fb-track"><span class="fb-fill hi" style="width:86%;display:block"></span></span><span class="fb-val">7h 47m</span></div>
+            <div class="fb-row"><span class="fb-label">4h or more</span><span class="fb-track"><span class="fb-fill" style="width:79%;display:block"></span></span><span class="fb-val">7h 05m</span></div>
+          </div>
+          <div class="f-meta">18 days · tends to, not a rule</div>
+        </div>
+
+        <div class="card finding muted" style="--ac:147,157,178;--acrgb:147,157,178">
+          <div class="f-title">Not enough days yet: caffeine after 14:00 · 3 days</div>
+          <div class="f-meta" style="margin-top:8px">Pulse waits for 10 days before calling a pattern</div>
+        </div>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot"></span>
+          <span class="insight-text">Every finding shows its days. Correlation, not cause.</span>
+        </div>
+      </section>
+
+    </div><!-- /screens -->
+
+    <!-- bottom nav -->
+    <nav class="nav" id="nav" aria-label="Main">
+      <button class="tab active" data-tab="today" aria-current="page"><span class="tab-ic"><svg class="ic"><use href="#i-today"/></svg></span>Today</button>
+      <button class="tab" data-tab="move"><span class="tab-ic"><svg class="ic"><use href="#i-move"/></svg></span>Move</button>
+      <button class="tab" data-tab="screen"><span class="tab-ic"><svg class="ic"><use href="#i-screen"/></svg></span>Screen</button>
+      <button class="tab" data-tab="sleep"><span class="tab-ic"><svg class="ic"><use href="#i-sleep"/></svg></span>Sleep</button>
+      <button class="tab" data-tab="supps"><span class="tab-ic"><svg class="ic"><use href="#i-supps"/></svg></span>Supps</button>
+    </nav>
+
+  </div>
+</div>
+<div class="caption">Dayward · super-app concept · tap a mood, check a station, switch tabs</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var MOODS = {
+    wired: {
+      label:'Wired',
+      readout:'20-min walk. Screens off 21:30.',
+      moveTitle:'20-min walk', moveDetail:'Zone 2 · instead of lifting',
+      capMin:180, capLabel:'3h', curfew:'21:30', magnesium:'21:00', lights:'22:45',
+      wind:['22:15','22:30','22:45']
+    },
+    bright: {
+      label:'Bright',
+      readout:'Push day stays. Screens off at 22:00.',
+      moveTitle:'Push day', moveDetail:'35 min · Arise PPL',
+      capMin:180, capLabel:'3h', curfew:'22:00', magnesium:'21:00', lights:'23:00',
+      wind:['22:30','22:45','23:00']
+    },
+    steady: {
+      label:'Steady',
+      readout:'Push day stays. Screens off at 22:30.',
+      moveTitle:'Push day', moveDetail:'35 min · Arise PPL',
+      capMin:180, capLabel:'3h', curfew:'22:30', magnesium:'21:00', lights:'23:00',
+      wind:['22:30','22:45','23:00']
+    },
+    flat: {
+      label:'Flat',
+      readout:'10 minutes outside. Cap screens 2h.',
+      moveTitle:'10-min walk outside', moveDetail:'Daylight first · then decide',
+      capMin:120, capLabel:'2h', curfew:'22:00', magnesium:'21:00', lights:'23:00',
+      wind:['22:30','22:45','23:00']
+    },
+    foggy: {
+      label:'Foggy',
+      readout:'Mobility only. Cap screens 2h.',
+      moveTitle:'15-min mobility', moveDetail:'Hips + shoulders · no lifting',
+      capMin:120, capLabel:'2h', curfew:'21:30', magnesium:'21:00', lights:'23:15',
+      wind:['22:45','23:00','23:15']
+    }
+  };
+
+  var SCREEN_MIN = 138;
+  var WEEK = [
+    {day:'M', ticks:[1,1,1,1]},
+    {day:'T', ticks:[1,1,0,1], today:true},
+    {day:'W', ticks:[0,1,1,1]},
+    {day:'T', ticks:[1,0,1,1]},
+    {day:'F', ticks:[0,1,1,0]},
+    {day:'S', ticks:[1,1,1,1]},
+    {day:'S', ticks:[1,1,1,1]}
+  ];
+  var SUPP_WEEK = [
+    [1,1,1,1],
+    [1,1,1,0],
+    [1,1,1,1],
+    [1,1,1,1],
+    [1,1,0,1],
+    [1,1,1,1],
+    [1,1,1,1]
+  ];
+
+  var state = {
+    tab:'today',
+    weekOpen:false,
+    mood:'steady',
+    supps:[true,true,true,false],
+    exercises:[true,true,true,true],
+    screenLogged:false,
+    curfew:true,
+    wind:[false,false,false]
+  };
+
+  function $(s, r){ return (r||document).querySelector(s); }
+  function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+  function fmtMin(m){
+    var h = Math.floor(m/60), r = m%60;
+    return h ? (h + 'h ' + (r ? (r<10?'0':'')+r + 'm' : '00m')) : (r + 'm');
+  }
+  function derive(){
+    var m = MOODS[state.mood];
+    var moveDone = state.exercises.every(Boolean);
+    var suppsAM = state.supps[0] && state.supps[1];
+    var suppsPM = state.supps[3];
+    var sleepDone = state.wind.every(Boolean);
+    var remaining = m.capMin - SCREEN_MIN;
+    return {m:m, moveDone:moveDone, suppsAM:suppsAM, suppsPM:suppsPM, sleepDone:sleepDone, remaining:remaining};
+  }
+
+  function renderMood(){
+    var d = derive(), m = d.m;
+    $$('.mood-btn').forEach(function(b){
+      var on = b.getAttribute('data-mood') === state.mood;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('#rtLabel').textContent = m.label;
+    $('#rtText').textContent = m.readout;
+  }
+
+  function renderToday(){
+    var d = derive(), m = d.m;
+    var screenDetail = d.remaining >= 0
+      ? ('Cap ' + m.capLabel + ' · ' + d.remaining + 'm left')
+      : (Math.abs(d.remaining) + 'm over ' + m.capLabel + ' cap');
+    var stations = {
+      move: { done:d.moveDone, title:m.moveTitle, detail:m.moveDetail },
+      suppsAM: { done:d.suppsAM, title:'Creatine + D3', detail:(d.suppsAM ? '2 of 2 taken' : ((state.supps[0]?1:0)+(state.supps[1]?1:0)) + ' of 2 taken') },
+      screen: { done:state.screenLogged, title:fmtMin(SCREEN_MIN) + ' so far', detail:screenDetail },
+      suppsPM: { done:d.suppsPM, title:'Magnesium 300mg', detail:(d.suppsPM ? 'Taken' : 'Evening dose') },
+      sleep: { done:d.sleepDone, title:'Lights out', detail:(d.sleepDone ? 'Wind-down done' : '7h 20m last night') }
+    };
+    var done = 0;
+    $$('.station').forEach(function(st){
+      var key = st.getAttribute('data-key');
+      var info = stations[key];
+      if(!info) return;
+      st.setAttribute('data-done', info.done ? 'true' : 'false');
+      var t = $('[data-f="title"]', st), de = $('[data-f="detail"]', st);
+      if(t) t.textContent = info.title;
+      if(de) de.textContent = info.detail;
+      if(info.done) done++;
+    });
+    var pmTime = $('.station[data-key="suppsPM"] [data-f="time"]');
+    if(pmTime) pmTime.textContent = m.magnesium;
+    var sleepTime = $('.station[data-key="sleep"] [data-f="time"]');
+    if(sleepTime) sleepTime.textContent = m.lights;
+    $('#doneCount').textContent = done + ' of 5 done';
+  }
+
+  function renderMove(){
+    var d = derive();
+    var count = state.exercises.filter(Boolean).length;
+    $$('#exerciseList .list-row').forEach(function(row, i){
+      row.classList.toggle('done', !!state.exercises[i]);
+    });
+    $('#exCount').textContent = count + ' of 4 done';
+    var cta = $('#moveCta'), txt = $('#moveCtaText');
+    if(d.moveDone){
+      cta.classList.add('done');
+      txt.textContent = 'Session logged · 35 min';
+    } else {
+      cta.classList.remove('done');
+      txt.textContent = 'Start session';
+    }
+  }
+
+  function renderScreen(){
+    var d = derive(), m = d.m;
+    $('#screenMeta').textContent = 'Cap ' + m.capLabel + ' today';
+    var sub = $('#screenSub');
+    if(d.remaining >= 0){
+      sub.innerHTML = '<b>' + d.remaining + 'm left</b> of your ' + m.capLabel + ' cap';
+    } else {
+      sub.innerHTML = '<b style="color:var(--warn)">' + Math.abs(d.remaining) + 'm over</b> your ' + m.capLabel + ' cap';
+    }
+    var pct = Math.min(100, Math.round(SCREEN_MIN / m.capMin * 100));
+    var bar = $('#capbar'), fill = $('#capFill');
+    fill.style.width = pct + '%';
+    bar.classList.toggle('over', d.remaining < 0);
+    $('#capNow').textContent = d.remaining < 0 ? ('Now · over cap') : ('Now · ' + pct + '% of cap');
+    $('#curfewSub').textContent = m.curfew + ' · grayscale after';
+    var sw = $('#curfewSwitch');
+    sw.setAttribute('aria-checked', state.curfew ? 'true' : 'false');
+  }
+
+  function renderSleep(){
+    var d = derive(), m = d.m;
+    $$('#windList .list-row').forEach(function(row, i){
+      row.classList.toggle('done', !!state.wind[i]);
+      var t = $('[data-windtime="' + i + '"]', row);
+      if(t) t.textContent = m.wind[i];
+    });
+    $('#windCount').textContent = state.wind.filter(Boolean).length + ' of 3 done';
+  }
+
+  function renderSupps(){
+    var d = derive();
+    var count = state.supps.filter(Boolean).length;
+    $('#suppCount').textContent = count + ' / 4';
+    $$('#caps .cap-pill').forEach(function(cap, i){
+      cap.classList.toggle('off', !state.supps[i]);
+    });
+    $$('#suppList .list-row').forEach(function(row, i){
+      row.classList.toggle('done', !!state.supps[i]);
+    });
+    var t = $('[data-supptime="3"]');
+    if(t) t.textContent = d.m.magnesium;
+  }
+
+  function renderWeeks(){
+    var d = derive();
+    var todayTicks = [
+      d.moveDone ? 1 : 0,
+      d.remaining >= 0 ? 1 : 0,
+      d.sleepDone ? 1 : 0,
+      state.supps.filter(Boolean).length >= 3 ? 1 : 0
+    ];
+    var areas = ['move','screen','sleep','supps'];
+
+    var mini = $('#weaveMini');
+    mini.innerHTML = '';
+    WEEK.forEach(function(col, ci){
+      var ticks = col.today ? todayTicks : col.ticks;
+      var el = document.createElement('div');
+      el.className = 'wm-col' + (col.today ? ' today' : '');
+      var tk = '<div class="wm-ticks">';
+      ticks.forEach(function(v, i){ tk += '<span class="wm-tick' + (v ? '' : ' off') + '" data-a="' + areas[i] + '"></span>'; });
+      tk += '</div>';
+      el.innerHTML = tk + '<span class="wm-day">' + col.day + '</span>';
+      mini.appendChild(el);
+    });
+
+    var big = $('#weaveBig');
+    big.innerHTML = '';
+    WEEK.forEach(function(col){
+      var ticks = col.today ? todayTicks : col.ticks;
+      var el = document.createElement('div');
+      el.className = 'wv-col' + (col.today ? ' today' : '');
+      var tk = '<div class="wv-ticks">';
+      ticks.forEach(function(v, i){ tk += '<span class="wv-tick' + (v ? '' : ' off') + '" data-a="' + areas[i] + '"></span>'; });
+      tk += '</div>';
+      el.innerHTML = tk + '<span class="wv-day">' + col.day + '</span>';
+      big.appendChild(el);
+    });
+
+    var grid = $('#suppGrid');
+    grid.innerHTML = '';
+    var days = ['M','T','W','T','F','S','S'];
+    SUPP_WEEK.forEach(function(dayTicks, di){
+      var el = document.createElement('div');
+      el.className = 'g7-col' + (di === 1 ? ' today' : '');
+      var dots = '<div class="g7-dots">';
+      dayTicks.forEach(function(v, i){
+        var cls = v ? 'on' : 'off';
+        if(di === 1 && i === 3 && !state.supps[3]) cls = 'pending';
+        dots += '<i class="' + cls + '"></i>';
+      });
+      dots += '</div>';
+      el.innerHTML = dots + '<span class="g7-day">' + days[di] + '</span>';
+      grid.appendChild(el);
+    });
+  }
+
+  function render(){
+    renderMood();
+    renderToday();
+    renderMove();
+    renderScreen();
+    renderSleep();
+    renderSupps();
+    renderWeeks();
+  }
+
+  function setTab(name){
+    state.tab = name;
+    state.weekOpen = false;
+    $$('.screen').forEach(function(s){
+      s.classList.toggle('active', s.getAttribute('data-screen') === name);
+    });
+    $$('.tab').forEach(function(t){
+      var on = t.getAttribute('data-tab') === name;
+      t.classList.toggle('active', on);
+      if(on) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current');
+    });
+    $('#nav').classList.remove('hidden');
+    var scr = $('.screen[data-screen="' + name + '"]');
+    if(scr) scr.scrollTop = 0;
+  }
+
+  function openWeek(){
+    state.weekOpen = true;
+    $$('.screen').forEach(function(s){
+      s.classList.toggle('active', s.getAttribute('data-screen') === 'week');
+    });
+    $('#nav').classList.add('hidden');
+    var scr = $('.screen[data-screen="week"]');
+    if(scr) scr.scrollTop = 0;
+  }
+
+  function closeWeek(){
+    setTab('today');
+  }
+
+  function selectMood(key, animate){
+    if(!MOODS[key]) return;
+    var changed = state.mood !== key;
+    state.mood = key;
+    render();
+    if(animate && changed){
+      var line = $('#dayline');
+      line.classList.remove('rerouting');
+      void line.offsetWidth;
+      line.classList.add('rerouting');
+      var ro = $('#readout');
+      ro.classList.remove('swap');
+      void ro.offsetWidth;
+      ro.classList.add('swap');
+      setTimeout(function(){ line.classList.remove('rerouting'); }, 700);
+    }
+  }
+
+  function toggleStation(key){
+    if(key === 'move'){
+      var next = !derive().moveDone;
+      state.exercises = [next, next, next, next];
+    } else if(key === 'suppsAM'){
+      var next2 = !(state.supps[0] && state.supps[1]);
+      state.supps[0] = next2; state.supps[1] = next2;
+    } else if(key === 'screen'){
+      state.screenLogged = !state.screenLogged;
+    } else if(key === 'suppsPM'){
+      state.supps[3] = !state.supps[3];
+    } else if(key === 'sleep'){
+      var next3 = !derive().sleepDone;
+      state.wind = [next3, next3, next3];
+    }
+    render();
+  }
+
+  // events
+  $$('.mood-btn').forEach(function(b){
+    b.addEventListener('click', function(){ selectMood(b.getAttribute('data-mood'), true); });
+  });
+  $$('.st-main').forEach(function(b){
+    b.addEventListener('click', function(){ setTab(b.getAttribute('data-goto')); });
+  });
+  $$('.st-check').forEach(function(b){
+    b.addEventListener('click', function(){ toggleStation(b.getAttribute('data-toggle')); });
+  });
+  $$('.tab').forEach(function(t){
+    t.addEventListener('click', function(){ setTab(t.getAttribute('data-tab')); });
+  });
+  $('#openWeek').addEventListener('click', openWeek);
+  $('#openWeek2').addEventListener('click', openWeek);
+  $('#closeWeek').addEventListener('click', closeWeek);
+
+  $('#moveCta').addEventListener('click', function(){
+    var done = derive().moveDone;
+    state.exercises = done ? [false, false, false, false] : [true, true, true, true];
+    render();
+  });
+  $$('#exerciseList .list-row').forEach(function(row){
+    row.addEventListener('click', function(){
+      var i = parseInt(row.getAttribute('data-ex'), 10);
+      state.exercises[i] = !state.exercises[i];
+      render();
+    });
+  });
+  $('#curfewSwitch').addEventListener('click', function(){
+    state.curfew = !state.curfew;
+    render();
+  });
+  $$('#windList .list-row').forEach(function(row){
+    row.addEventListener('click', function(){
+      var i = parseInt(row.getAttribute('data-wind'), 10);
+      state.wind[i] = !state.wind[i];
+      render();
+    });
+  });
+  $$('#suppList .list-row').forEach(function(row){
+    row.addEventListener('click', function(){
+      var i = parseInt(row.getAttribute('data-supp'), 10);
+      state.supps[i] = !state.supps[i];
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
