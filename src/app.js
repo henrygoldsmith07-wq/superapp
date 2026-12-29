@@ -950,7 +950,8 @@
     $('#obProgress').innerHTML = prog;
     $('#obBack').style.visibility = OB.step === 0 ? 'hidden' : 'visible';
     var cta = $('#obCta'), skip = $('#obSkip');
-    skip.textContent = OB.step === 0 ? '' : (OB.step === OB.steps.length - 1 ? '' : 'Skip');
+    skip.textContent = 'Skip';
+    skip.style.visibility = (OB.step === 0 || OB.step === OB.steps.length - 1) ? 'hidden' : 'visible';
     var html = '';
 
     if (id === 'welcome') {
