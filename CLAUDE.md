@@ -175,3 +175,8 @@ Every fix from the design loop and the animated-apps recipe goes here so the nex
 - Round 2: month grid is a roving-tabindex grid - one day has tabindex=0, arrow keys move by a day/week, Home/End to the month edges, PageUp/PageDown switch month (focusCalDay).
 
 - Round 2: the Dayline done-count now includes routine steps: `(5 station done + routine done) of (5 + all routine steps)` via `DaywardRoutine.overall`. Templates (Training day, Rest day, Travel day) live in `DEMO.templates`; `applyTemplate(routines, templates, id)` swaps both routines fresh (done reset) and sets `state.routineTemplate` (cleared on any manual edit). Template chips render in `#rbTpl` between the lead line and the stage.
+
+## Crew loop (see AGENTS.md)
+- Continuous review and reiteration: after every job, name the weakest part, fix it, re-check at 390x844 and dark mode, re-run the tests; two passes minimum.
+- Set an insane goal each pass (zero overflow, 100+ tests, zero broken icons, zero contrast fails), break it into a 20-minute step, take it. Never end idle.
+- Sound hierarchy: light tick for low-stakes taps, weighty multi-note cue for completing actions, never one generic sound, confirm the outcome not the tap, respect mute and prefers-reduced-motion.
