@@ -12,10 +12,12 @@ python3 -m http.server 5173
 # http://localhost:5173
 ```
 
+It is also an installable offline PWA: manifest.webmanifest + sw.js precache the shell, an Install chip appears in the Today top bar when the browser offers installation, and after the first load a reload works with no network. Checks made while offline queue in the outbox and flush when the connection returns.
+
 The app works from `file://` too (classic scripts, relative fonts). `dist/dayward.html` is the earlier single-file prototype kept for sharing.
 
 ```bash
-node --test tests/logic.test.mjs   # 5 tests: ported logic + demo-data consistency
+node --test tests/logic.test.mjs   # 8 tests: ported logic, SM-2 + demo-data consistency
 ```
 
 ## Onboarding
@@ -26,11 +28,13 @@ First run opens a 6-step onboarding (welcome → areas → sleep plan → train 
 
 | Module | What it does | Real logic reused | Where it came from |
 |---|---|---|---|
-| **Today** | "What do you feel like?" (5 moods) re-routes the day; today's route as one line with five stations; last-7-days weave | Mood→plan routing, Dayline | New shell |
+| **Today** | "What do you feel like?" (5 moods) re-routes the day; today's route as one line with six stations; last-7-days weave | Mood→plan routing, Dayline | New shell |
 | **Move** | Push day, weekly volume, weekly sets, session logging, next bench load | `e1rm`, `parseReps`, `epleyToLoad`, `nearestAchievableLoad` / plate stacks | `arise` (`src/lib/trainingMath.js`, `src/lib/plates.js`) |
 | **Screen** | 2h 18m today vs mood cap, by-app split, curfew, ±15m logging, 7-day bars with cap line | Self-logged module (no Henry app exists for screen time) | New |
 | **Sleep** | Last night 7h 20m, sleep score 0–100, **moon-fill sleep plan dial** (bedtime/wake steppers), stages, wind-down, 7-night bars | Sleep score formula + moon phase | New (sleep UI references: @SujinBuilds moon dial, @Ansenilayda sleep concept) |
 | **Supps** | Stack with tap-to-log, weekly target + streak, "the number behind each pick", blood-test card, 7-day adherence | `weeklyStreak`, `weekCounts`, `targetForWeek`, `scheduleOf` | `habit-tracker` (`src/lib/targets.ts`, `src/lib/streaks.ts`) |
+| **Study** | 18 cards due from 3 decks; inline review (question -> reveal -> Again / Good / Easy with next-interval preview), 7-day study-minutes bars, recall %, deck list. State in `dayward.v1` as `decks` + `reviewLog` | `schedule`, `preview`, `dueQueue`, `gradeCard`, `logEntry`, `weekMinutes`, `retention` | `revise` (`src/domain/scheduling.ts`, `types-cards.ts`), SM-2 arithmetic |
+| **Rest & recall** (on Move) | 90s rest ring between sets: the next due study card appears when the rest starts, Show answer -> Again / Good / Easy, then the next card; an `again` card comes back at the end of the session queue | `requeue`, `preview`, `gradeCard` | `revise` + SM-2 |
 | **Last 7 days** (header icon) | The weave, evidence-backed findings with sample sizes, "not enough days yet", Wrapped entry | `compareGroups` + `validateFinding` (Finding contract, causal-language guard) | `pulse` (`src/discovery/finding.ts`) |
 | **2026 Wrapped** | 7 full-bleed slides (lime / forest / black / cream), dot-matrix numerals, tap-to-advance; every number computed from the local year log | Dot-matrix renderer, Wrapped stats | New (reference: @dovudhusanov "habitz wrapped") |
 
@@ -58,6 +62,11 @@ Everything in the demo is a **deterministic sample dataset** (`src/demo-data.js`
 
 ```
 index.html            shell markup + custom icon sprite
+favicon.svg / .ico    brand mark tile: SVG, 16/32/48 ICO
+icon.svg, icon-maskable.svg  app-icon masters: 192/512 rounded tile, 1024 maskable
+apple-touch-icon.png / -120.png  iOS 180 + 120 (full-bleed)
+site.webmanifest     name, theme colour, 192/512 any + 1024 maskable
+scripts/make-icons.mjs  rebuilds the raster icon set from the SVG masters (Playwright canvas)
 src/styles.css        design tokens, components, embedded @font-face
 src/app.js            state, localStorage, routing, renderers, Wrapped
 src/lib/arise.js      ported from arise (trainingMath + plates)
@@ -73,7 +82,6 @@ scripts/vendor.sh     re-clone all 41 repos at pinned SHAs
 
 ## Next modules (cloned and ready)
 
-- **Study** — `revise` (spaced-repetition queue; SM-2 style scheduling)
 - **Food** — `food-shopping-os` / `eatup-pro` (recipes, shopping list, pantry)
 - **Habits / Calendar** — `habit-tracker` (already powers Supps weekly targets) + `solstice-calendar`
 - **Mood / reflection** — `emotion-tracker`

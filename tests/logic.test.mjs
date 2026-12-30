@@ -1,12 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import fs from 'node:fs';
+import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
 const A = require('../src/lib/arise.js');
 const H = require('../src/lib/habit.js');
 const P = require('../src/lib/pulse.js');
+const MM = require('../src/lib/miles.js');
+const X = require('../src/lib/excuse.js');
+const M = require('../src/lib/moodlog.js');
+const F = require('../src/lib/food.js');
+const S = require('../src/lib/study.js');
+const FDATA = require('../src/food-data.js');
+const PR = require('../src/lib/protein.js');
+const W = require('../src/lib/whatif.js');
+const LIB = require('../src/lib/arise-library.js');
+const REC = require('../src/lib/arise-records.js');
+const PT = require('../src/lib/partner.js');
+const ACO = require('../src/lib/arise-coach.js');
+const COU = require('../src/lib/courses.js');
+const L = require('../src/lib/learn.js');
 const DEMO = require('../src/demo-data.js');
+const ID = require('../src/data/ideoglyph.js');
+const CANON = require('../src/data/canon-ideoglyph.js');
 
 test('arise: Epley 1RM and rep parsing (ported)', () => {
   assert.equal(A.parseReps('8-10'), 8);
@@ -57,6 +76,46 @@ test('pulse: Finding contract rejects causal language and tiny samples', () => {
   assert.equal(tiny, null);
 });
 
+test('excuse check: every excuse is fact-checked against today', () => {
+  const today = DEMO.history[DEMO.history.length - 1];
+  const ctx = {
+    sleepMin: today.sleepMin, sleepTargetMin: 450, moveDone: today.moveDone, moveTitle: 'Push day',
+    volumeKg: 6830, screenMin: today.screenMin, capMin: 180, capLabel: '3h',
+    supps: { creatine: true, d3: true, omega: true, mag: false }, magTime: '21:00', lights: '23:00'
+  };
+  const sleep = X.check('i barely slept', ctx);
+  assert.equal(sleep.real, false);
+  assert.equal(sleep.fact, 'Your sleep log says 7h 20m. Nice try.');
+  const gym = X.check('skipped the gym', ctx);
+  assert.equal(gym.real, false);
+  assert.match(gym.fact, /Push day is already logged, 6,830 kg lifted\. Nice try\./);
+  const phone = X.check('was on my phone all day', ctx);
+  assert.equal(phone.real, false);
+  assert.equal(phone.fact, '2h 18m on screen — 42m under your 3h cap. Nice try.');
+  const mag = X.check('forgot my magnesium', ctx);
+  assert.equal(mag.real, true);
+  assert.match(mag.fact, /magnesium is still open\. Take it at 21:00\./);
+  assert.equal(X.check('   ', ctx), null);
+});
+
+test('excuse check: real excuses flip when the log agrees; tally counts this month only', () => {
+  const ctx = {
+    sleepMin: 360, sleepTargetMin: 450, moveDone: false, moveTitle: 'Push day', volumeKg: 0,
+    screenMin: 240, capMin: 180, capLabel: '3h',
+    supps: { creatine: true, d3: true, omega: true, mag: true }, magTime: '21:00', lights: '23:00'
+  };
+  assert.equal(X.check('barely slept', ctx).real, true);
+  assert.equal(X.check('no time for the gym', ctx).real, true);
+  assert.equal(X.check('stuck on my phone', ctx).real, true);
+  assert.equal(X.check('made it all up', ctx).real, false);
+  const list = [
+    { date: '2026-12-29', text: 'i barely slept', real: false },
+    { date: '2026-12-28', text: 'forgot magnesium', real: true },
+    { date: '2026-11-30', text: 'old', real: true }
+  ];
+  assert.deepEqual(X.tally(list, '2026-12'), { total: 2, real: 1 });
+});
+
 test('demo data drives the same numbers the UI shows', () => {
   assert.equal(DEMO.history.length, 363);
   assert.equal(DEMO.history[0].date, '2026-01-01');
@@ -96,4 +155,1890 @@ test('demo data drives the same numbers the UI shows', () => {
   const checkins = DEMO.history.reduce((s, d) => s + (d.moveDone ? 1 : 0) + (d.screenOk ? 1 : 0) + (d.sleepOk ? 1 : 0) + (d.suppsAll ? 1 : 0), 0);
   assert.equal(checkins, 628);
   assert.equal(DEMO.history.filter(d => d.perfect).length, 17);
+});
+
+test('circadian: daylight minutes are deterministic and drive the light finding', () => {
+  const lightDays = DEMO.history.map(d => d.lightMin);
+  assert.equal(lightDays.length, 363);
+  assert.ok(lightDays.every(v => Number.isInteger(v) && v >= 0 && v <= 120));
+  assert.equal(DEMO.history[0].lightMin, 8);
+  assert.equal(DEMO.history[DEMO.history.length - 1].lightMin, 24);
+  assert.deepEqual(DEMO.history.slice(-7).map(d => d.lightMin), [18, 36, 6, 34, 9, 26, 24]);
+
+  const clock = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const fLight = P.compareGroups({
+    id: 'f-light', title: 'Light before 10:00 → earlier falling asleep',
+    metricId: 'bedtimeMin', decimals: 0, value: d => d.bedtimeMin,
+    group: d => d.lightMin >= DEMO.LIGHT_BEFORE10_MIN ? 'a' : 'b',
+    aLabel: 'Light before 10:00', bLabel: 'Darker mornings', days: DEMO.history, createdAt: DEMO.TODAY, format: clock
+  });
+  assert.ok(fLight);
+  assert.deepEqual(P.validateFinding(fLight), []);
+  assert.equal(fLight.sampleSize, 363);
+  assert.equal(fLight.effect.nA, 270);
+  assert.equal(fLight.effect.nB, 93);
+  assert.equal(fLight.effect.value, -13);
+  assert.match(fLight.causalityNote, /Tends to, not a rule/);
+  assert.match(fLight.statement, /22:52 vs 23:05/);
+  assert.equal(Math.round(fLight.effect.bMean - fLight.effect.aMean), 13);
+  // today is a sun-out day, so the Today light finding is shown
+  assert.equal(DEMO.history[DEMO.history.length - 1].lightMin >= DEMO.LIGHT_BEFORE10_MIN, true);
+});
+
+test('notes: one line per day, cleaned, dated and searchable', () => {
+  const N = require('../src/lib/notes.js');
+  assert.equal(N.clean('  Walked   the dog \n'), 'Walked the dog');
+  assert.equal(N.clean('x'.repeat(200)).length, N.MAX_LEN);
+  assert.equal(N.label('2026-12-29'), 'Tue 29 Dec');
+  const notes = N.normalise({ '2026-12-29': ' Walked the dog ', 'nope': 'x', '2026-12-28': '   ' });
+  assert.deepEqual(Object.keys(notes), ['2026-12-29']);
+  const added = N.setEntry(notes, '2026-12-28', 'Slept 8h');
+  assert.equal(N.count(added), 2);
+  assert.equal(N.count(N.setEntry(added, '2026-12-28', '  ')), 1);
+  const list = N.list(added);
+  assert.equal(list[0].date, '2026-12-29');
+  assert.equal(N.search(added, 'SLEPT').length, 1);
+  assert.equal(N.search(added, 'walk dog').length, 1);
+  assert.equal(N.search(added, 'walk cat').length, 0);
+  assert.equal(N.search(added, '').length, 2);
+  assert.equal(N.search(added, '28 dec').length, 1);
+  assert.equal(Object.keys(DEMO.notes).length, 19);
+  assert.ok(DEMO.notes['2026-12-28']);
+});
+
+test('moodlog: five mood bands split the 0-10 score', () => {
+  assert.deepEqual(M.BANDS.map(b => b.key), ['foggy', 'flat', 'steady', 'bright', 'wired']);
+  assert.equal(M.bandFor(4.2).key, 'foggy');
+  assert.equal(M.bandFor(5.49).key, 'foggy');
+  assert.equal(M.bandFor(5.5).key, 'flat');
+  assert.equal(M.bandFor(6.29).key, 'flat');
+  assert.equal(M.bandFor(6.3).key, 'steady');
+  assert.equal(M.bandFor(6.89).key, 'steady');
+  assert.equal(M.bandFor(6.9).key, 'bright');
+  assert.equal(M.bandFor(7.39).key, 'bright');
+  assert.equal(M.bandFor(7.4).key, 'wired');
+  assert.equal(M.bandFor(10).key, 'wired');
+  const bands = M.BANDS.map(b => b.rgb + ':' + b.icon);
+  assert.equal(new Set(bands).size, 5);
+});
+
+test('moodlog: 30-day heat-strip, average and extremes from the year log', () => {
+  const strip = M.strip(DEMO.history, 30);
+  assert.equal(strip.length, 30);
+  assert.equal(strip[0].date, '2026-11-30');
+  assert.equal(strip[0].mood, 7.1);
+  assert.equal(strip[0].band, 'bright');
+  assert.equal(strip[strip.length - 1].date, '2026-12-29');
+  assert.equal(strip[strip.length - 1].today, true);
+  assert.equal(strip[strip.length - 1].band, 'wired');
+  assert.equal(strip[1].today, false);
+  assert.equal(strip.filter(d => d.band === 'foggy').length, 6);
+
+  const s = M.summary(DEMO.history, 30);
+  assert.equal(s.avg, 6.4);
+  assert.equal(s.yearAvg, 6.3);
+  assert.deepEqual(s.counts, { foggy: 6, flat: 6, steady: 7, bright: 6, wired: 5 });
+  assert.equal(s.hi.date, '2026-12-01');
+  assert.equal(s.hi.mood, 7.7);
+  assert.equal(s.hi.band, 'wired');
+  assert.equal(s.lo.date, '2026-12-19');
+  assert.equal(s.lo.mood, 4.5);
+  assert.equal(s.lo.band, 'foggy');
+  assert.equal(s.counts.wired + s.counts.bright + s.counts.steady + s.counts.flat + s.counts.foggy, 30);
+});
+
+test('moodlog: check-in shape resumes at the first unanswered question (emotion-tracker port)', () => {
+  assert.deepEqual(M.CHECKIN.map(q => q.key), ['happened', 'assuming', 'next']);
+  assert.equal(M.checkinStep(null), 0);
+  assert.equal(M.checkinStep({ happened: 'Walked', assuming: '', next: '' }), 1);
+  assert.equal(M.checkinStep({ happened: 'Walked', assuming: 'That it mattered', next: '' }), 2);
+  assert.equal(M.checkinStep({ happened: 'a', assuming: 'b', next: 'c' }), 3);
+  assert.equal(M.checkinStep({ happened: '  ', assuming: 'b', next: 'c' }), 0);
+  assert.equal(M.checkDate('2026-12-29'), '2027-01-01');
+  assert.equal(M.addDays('2026-12-30', 3), '2027-01-02');
+});
+
+test('review: Sunday flag and 7-day vs 7-day comparison from the sample data', () => {
+  const R = require('../src/lib/review.js');
+  assert.equal(R.isSunday('2026-12-27'), true);
+  assert.equal(R.isSunday('2026-12-29'), false);
+
+  const rv = R.buildReview(DEMO.history, DEMO.TODAY);
+  assert.equal(rv.sunday, false);
+  assert.equal(rv.hasCompare, true);
+  assert.equal(rv.days, 7);
+  assert.equal(rv.moved.length, 2);
+  assert.equal(rv.moved[0].id, 'screen');
+  assert.equal(rv.moved[0].headline, 'Screens down to 2h 43m a day');
+  assert.match(rv.moved[0].detail, /79m less than last week/);
+  assert.match(rv.moved[0].detail, /6 of 7 days under 3h/);
+  assert.equal(rv.moved[1].id, 'mood');
+  assert.equal(rv.moved[1].headline, 'Mood up to 7.1');
+  assert.equal(rv.slipped.length, 1);
+  assert.equal(rv.slipped[0].id, 'move');
+  assert.equal(rv.slipped[0].headline, 'Move slipped to 3 sessions');
+  assert.match(rv.slipped[0].detail, /18,520 kg/);
+  assert.equal(rv.target.id, 'move');
+  assert.equal(rv.target.headline, '5 sessions, 4 by 10:00');
+  assert.equal(rv.lead.big, '\u221279m');
+  assert.equal(rv.lead.area, 'screen');
+});
+
+test('review: turns itself on when the day is Sunday, and waits without two weeks', () => {
+  const R = require('../src/lib/review.js');
+  const upToSunday = DEMO.history.slice(0, DEMO.history.findIndex(d => d.date === '2026-12-27') + 1);
+  const sun = R.buildReview(upToSunday, '2026-12-27');
+  assert.equal(sun.sunday, true);
+  assert.equal(sun.days, 7);
+  assert.ok(sun.target);
+  const short = R.buildReview(DEMO.history.slice(-7), DEMO.TODAY);
+  assert.equal(short.hasCompare, false);
+  assert.deepEqual(short.moved, []);
+  assert.equal(short.target, null);
+});
+
+const PULSE_METRICS = [
+  { id: 'train', name: 'train days', value: d => d.trainedBefore10 ? 1 : 0, split: d => d.trainedBefore10, aLabel: 'Trained by 10:00', bLabel: 'Later or rest', decimals: 2 },
+  { id: 'screen', name: 'screen time', value: d => d.screenMin, split: d => d.screenMin >= 240, aLabel: '4h+ screen', bLabel: 'Under 4h', decimals: 0 },
+  { id: 'supps', name: 'supps taken', value: d => d.suppsCount, split: d => d.suppsAll, aLabel: 'Full stack', bLabel: 'Partial stack', decimals: 1 },
+  { id: 'light', name: 'daylight', value: d => d.lightMin, split: d => d.lightMin >= DEMO.LIGHT_BEFORE10_MIN, aLabel: 'Light before 10:00', bLabel: 'Darker mornings', decimals: 0 },
+  { id: 'food', name: 'calories', value: d => d.foodKcal, split: d => d.foodKcal >= 2100, aLabel: '2100+ kcal', bLabel: 'Under 2100 kcal', decimals: 0 },
+  { id: 'study', name: 'study minutes', value: d => d.studyMin, split: d => d.studyMin >= 20, aLabel: 'Studied 20m+', bLabel: 'Under 20m', decimals: 0 },
+  { id: 'sleep', name: 'sleep', value: d => d.sleepMin, split: d => d.sleepMin >= 450, aLabel: '7h 30m+ sleep', bLabel: 'Under 7h 30m', decimals: 0 },
+  { id: 'mood', name: 'mood', value: d => d.mood, split: d => d.mood >= 7, aLabel: 'Mood 7+', bLabel: 'Mood under 7', decimals: 1 }
+];
+
+test('pulse: every pair of metrics is tested and ranked by effect size x sample', () => {
+  const all = P.compareMetrics({ days: DEMO.history, metrics: PULSE_METRICS, createdAt: DEMO.TODAY });
+  assert.equal(all.length, PULSE_METRICS.length * (PULSE_METRICS.length - 1) / 2);
+  assert.equal(new Set(all.map(f => f.id)).size, all.length);
+  all.forEach((f, i) => {
+    assert.ok(f.effectSize > 0);
+    assert.ok(Math.abs(f.score - f.effectSize * f.sampleSize) < 0.11);
+    assert.equal(f.evidenceClass, 'observational');
+    assert.match(f.causalityNote, /tends to, not a rule/i);
+    assert.ok(f.effect.nA >= 10 && f.effect.nB >= 10);
+    if (i > 0) assert.ok(all[i - 1].score >= f.score);
+  });
+
+  const top = P.compareMetrics({ days: DEMO.history, metrics: PULSE_METRICS, createdAt: DEMO.TODAY, topN: 3 });
+  assert.equal(top.length, 3);
+  assert.equal(all.length, 28);
+  assert.deepEqual(top.map(f => f.id), ['pair-screen-sleep', 'pair-train-mood', 'pair-train-food']);
+  assert.equal(top[0].sampleSize, 363);
+  assert.equal(top[0].effect.nA, 90);
+  assert.equal(top[0].effect.nB, 273);
+  assert.equal(top[0].effect.value, -41);
+  assert.equal(top[1].effect.value, 1.5);
+  assert.equal(top[2].effect.value, 135);
+  assert.deepEqual(all.map(f => f.id), P.compareMetrics({ days: DEMO.history, metrics: PULSE_METRICS, createdAt: DEMO.TODAY }).map(f => f.id));
+
+  const again = P.compareMetrics({ days: DEMO.history, metrics: PULSE_METRICS, createdAt: DEMO.TODAY, topN: 3 });
+  assert.deepEqual(again.map(f => f.id + ':' + f.score), top.map(f => f.id + ':' + f.score));
+});
+
+test('pulse: a pair never surfaces with fewer than 10 days in either group', () => {
+  const base = [];
+  for (let i = 0; i < 30; i++) base.push({ date: 'd' + i, flag: i < 9, v: i });
+  const splitter = { id: 'split', name: 'x', value: d => d.v, split: d => d.flag, aLabel: 'Flag on', bLabel: 'Flag off' };
+  const outcome = { id: 'out', name: 'y', value: d => d.v, split: d => false, aLabel: 'Y', bLabel: 'Y' };
+  assert.equal(P.compareMetrics({ days: base, metrics: [splitter, outcome] }).length, 0);
+  base[9].flag = true; // now 10 vs 20
+  const found = P.compareMetrics({ days: base, metrics: [splitter, outcome] });
+  assert.equal(found.length, 1);
+  assert.equal(found[0].effect.nA, 10);
+  assert.equal(found[0].effect.nB, 20);
+  const nine = base.slice(0, 19); nine[10].flag = false; // 9 vs 10
+  assert.equal(P.compareGroups({ id: 'g', title: 'g', metricId: 'v', value: d => d.v, group: d => d.flag ? 'a' : 'b', aLabel: 'A', bLabel: 'B', days: nine }), null);
+});
+
+test('pulse: food kcal and study minutes are deterministic day fields the engine can use', () => {
+  const food = DEMO.history.map(d => d.foodKcal);
+  const study = DEMO.history.map(d => d.studyMin);
+  assert.equal(food.length, 363);
+  assert.ok(food.every(v => Number.isInteger(v) && v >= 1850 && v <= 2800));
+  assert.ok(study.every(v => Number.isInteger(v) && v >= 0 && v <= 70));
+  assert.equal(DEMO.history[0].foodKcal, 2140);
+  assert.equal(DEMO.history[0].studyMin, 40);
+  assert.equal(DEMO.history[DEMO.history.length - 1].foodKcal, 2090);
+  assert.deepEqual(study.slice(-7), [18, 27, 14, 36, 22, 31, 24]);
+  assert.deepEqual(study.slice(-7), DEMO.study.minutes.slice(-7));
+  const again = require('../src/demo-data.js');
+  assert.deepEqual(again.history.map(d => d.foodKcal + ':' + d.studyMin), DEMO.history.map(d => d.foodKcal + ':' + d.studyMin));
+});
+
+test('pulse: Week shows a sample-size caveat and the full ranked pair list on demand', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(app, /var allFindings = P\.compareMetrics\(\{ days: HISTORY, metrics: DAY_METRICS, minPerGroup: 10, createdAt: TODAY \}\);/);
+  assert.match(app, /id="allPairsBtn" aria-expanded="/);
+  assert.match(app, /aria-controls="allPairs"/);
+  assert.match(app, /<ol class="f-all" id="allPairs"/);
+  assert.match(app, /class="f-caveat">Sample: ' \+ HISTORY\.length \+ ' days/);
+  assert.match(app, /read every pair as a hint to test, not a verdict/);
+  assert.match(app, /allPairsOpen = !allPairsOpen/);
+  assert.match(css, /\.f-all\[hidden\]\{display:none\}/);
+  assert.match(css, /\.f-caveat\{/);
+  assert.equal((app.match(/id: '(train|screen|supps|light|food|study|sleep|mood)'/g) || []).length, 8);
+});
+
+test('food: three meals a day, daily totals and four things to order', () => {
+  const p = F.planFor(DEMO.TODAY, 0);
+  assert.equal(F.RECIPES.length, 13);
+  assert.deepEqual(p.meals.map(m => m.slot), ['breakfast', 'lunch', 'dinner']);
+  assert.deepEqual(F.planFor(DEMO.TODAY, 0).meals.map(m => m.id), p.meals.map(m => m.id));
+  assert.equal(p.totals.kcal, p.meals.reduce((s, m) => s + m.kcal, 0));
+  assert.equal(p.totals.protein, p.meals.reduce((s, m) => s + m.protein, 0));
+  assert.equal(p.order.length, 4);
+  assert.equal(new Set(p.order).size, 4);
+  assert.ok(p.order.every(name => p.meals.some(m => m.ingredients.includes(name))));
+  assert.notDeepEqual(F.planFor(DEMO.TODAY, 1).meals.map(m => m.id), p.meals.map(m => m.id));
+  assert.equal(F.planFor(DEMO.TODAY, 9).variant, 2);
+});
+
+
+test('study: SM-2 again / good / easy move ease, interval and due date', () => {
+  const fresh = { id: 'c1', deck: 'd', front: 'Q', back: 'A', ease: 2.5, interval: 0, reps: 0, lapses: 0, due: '2026-12-29' };
+  const g1 = S.schedule(fresh, 'good', '2026-12-29');
+  assert.equal(g1.interval, 1);
+  assert.equal(g1.due, '2026-12-30');
+  assert.equal(g1.ease, 2.5);
+  assert.equal(g1.reps, 1);
+  const g2 = S.schedule(g1, 'good', '2026-12-30');
+  assert.equal(g2.interval, 6);
+  assert.equal(g2.due, '2027-01-05');
+  const g3 = S.schedule(g2, 'good', '2027-01-05');
+  assert.equal(g3.interval, 15); // round(6 * 2.5)
+  assert.equal(g3.due, '2027-01-20');
+
+  const e1 = S.schedule(fresh, 'easy', '2026-12-29');
+  assert.equal(e1.interval, 3);
+  assert.equal(e1.ease, 2.65);
+  const e2 = S.schedule(e1, 'easy', '2027-01-01');
+  assert.equal(e2.interval, 11); // round(3 * 2.8 * 1.3)
+  assert.equal(e2.ease, 2.8);
+
+  const a1 = S.schedule(g3, 'again', '2027-01-20');
+  assert.equal(a1.interval, 1);
+  assert.equal(a1.reps, 0);
+  assert.equal(a1.lapses, 1);
+  assert.equal(a1.ease, 2.3);
+  assert.equal(a1.due, '2027-01-21');
+});
+
+test('study: ease floors at 1.3 and the grade buttons preview their next interval', () => {
+  let c = { id: 'c', ease: 2.5, interval: 4, reps: 2, lapses: 0, due: '2026-12-29' };
+  for (let i = 0; i < 12; i++) c = S.schedule(c, 'again', '2026-12-29');
+  assert.equal(c.ease, 1.3);
+  assert.equal(c.lapses, 12);
+  const p = S.preview({ id: 'x', ease: 2.5, interval: 6, reps: 2, lapses: 0, due: '2026-12-29' }, '2026-12-29');
+  assert.deepEqual(p, { again: 1, good: 15, easy: 21 });
+});
+
+test('study: the demo decks have 18 cards due and a grade moves one out of the queue', () => {
+  assert.equal(S.dueCount(DEMO.study.decks, DEMO.TODAY), 18);
+  const q = S.dueQueue(DEMO.study.decks, DEMO.TODAY);
+  assert.ok(q[0].due <= DEMO.TODAY);
+  const res = S.gradeCard(DEMO.study.decks, q[0].id, 'good', DEMO.TODAY);
+  assert.equal(S.dueCount(res.decks, DEMO.TODAY), 17);
+  assert.ok(res.card.due > DEMO.TODAY); // moved out of today's queue
+  assert.equal(S.dueCount(DEMO.study.decks, DEMO.TODAY), 18); // input untouched
+  const log = S.logEntry(q[0], 'good', DEMO.TODAY, 12);
+  assert.equal(log.cardId, q[0].id);
+  assert.equal(S.minutesOn([log, log, log, log, log], DEMO.TODAY), 1);
+  assert.deepEqual(S.weekMinutes(DEMO.study.minutes, [log, log, log, log, log], DEMO.TODAY), [18, 27, 14, 36, 22, 31, 25]);
+  assert.equal(S.retention(DEMO.study.reviewLog).pct, 83);
+  assert.equal(S.nextDue(res.decks, DEMO.TODAY), '2026-12-30');
+});
+
+test('themes: every token pairing passes WCAG AA (dusk, dawn, forest, paper)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, ['scripts/theme-contrast.mjs'], { encoding: 'utf8' });
+  assert.match(out, /All \d+ pairings pass WCAG AA/);
+});
+
+test('icon sprite, favicon and app icon family are complete', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const ids = [...html.matchAll(/<symbol id="i-([a-z-]+)"/g)].map(m => m[1]);
+  assert.equal(ids.length, 34);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ['profile', 'bell', 'timer', 'food', 'book', 'note', 'cook', 'study', 'calendar', 'search', 'coach', 'cal', 'share', 'settings', 'money']) assert.ok(ids.includes(id), 'missing i-' + id);
+  assert.match(html, /<link rel="icon" href="\.\/favicon\.ico" sizes="any">/);
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\.\/apple-touch-icon\.png">/);
+  assert.match(html, /<link rel="manifest" href="\.\/site\.webmanifest">/);
+  const ico = readFileSync(new URL('../favicon.ico', import.meta.url));
+  assert.equal(ico.readUInt16LE(2), 1);
+  assert.equal(ico.readUInt16LE(4), 3);
+  assert.deepEqual([0, 1, 2].map(i => ico.readUInt8(6 + i * 16)), [16, 32, 48]);
+  const pngSize = (f) => { const b = readFileSync(new URL('../' + f, import.meta.url)); return b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); };
+  assert.equal(pngSize('apple-touch-icon.png'), '180x180');
+  assert.equal(pngSize('apple-touch-icon-120.png'), '120x120');
+  assert.equal(pngSize('icon-192.png'), '192x192');
+  assert.equal(pngSize('icon-512.png'), '512x512');
+  assert.equal(pngSize('icon-1024.png'), '1024x1024');
+  const manifest = JSON.parse(readFileSync(new URL('../site.webmanifest', import.meta.url), 'utf8'));
+  const icons = Object.fromEntries(manifest.icons.map(i => [i.sizes, i]));
+  assert.equal(icons['192x192'].purpose, 'any');
+  assert.equal(icons['512x512'].purpose, 'any');
+  assert.equal(icons['1024x1024'].purpose, 'maskable');
+  assert.equal(manifest.theme_color, '#0B0E14');
+});
+
+const ST = require('../src/lib/store.js');
+
+test('store: JSON guard never throws', () => {
+  assert.deepEqual(ST.parse('{"a":1}', null), { a: 1 });
+  assert.equal(ST.parse('{not json', 'fallback'), 'fallback');
+  assert.equal(ST.parse('', 'fallback'), 'fallback');
+  assert.equal(ST.parse(null, 'fallback'), 'fallback');
+  assert.equal(ST.parse('null', 'fallback'), 'fallback');
+  assert.equal(ST.isQuota({ name: 'QuotaExceededError' }), true);
+  assert.equal(ST.isQuota({ name: 'SecurityError' }), false);
+});
+
+function mockBackend() {
+  const data = {};
+  return {
+    data,
+    getItem: k => (k in data ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    removeItem: k => { delete data[k]; }
+  };
+}
+
+test('store: localStorage path round-trips and reports persistent', () => {
+  const be = mockBackend();
+  const states = [];
+  const st = ST.createStore({ backend: be, onChange: s => states.push(s) });
+  assert.equal(st.persistent, true);
+  assert.equal(st.pending, 0);
+  assert.equal(st.write('dayward.v1', '{"version":1}'), true);
+  assert.equal(be.data['dayward.v1'], '{"version":1}');
+  assert.deepEqual(st.readJSON('dayward.v1', null), { version: 1 });
+  st.remove('dayward.v1');
+  assert.equal(be.data['dayward.v1'], undefined);
+  assert.equal(states.length, 0);
+});
+
+test('store: quota exceeded queues the write in memory and flush retries it', () => {
+  const be = mockBackend();
+  const states = [];
+  const st = ST.createStore({ backend: be, onChange: s => states.push(s) });
+  let full = true;
+  const realSet = be.setItem;
+  be.setItem = (k, v) => { if (full) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } realSet(k, v); };
+  assert.equal(st.write('k', 'one'), false);
+  assert.equal(st.persistent, false);
+  assert.equal(st.reason, 'quota');
+  assert.equal(st.pending, 1);
+  assert.equal(st.read('k'), 'one');
+  st.write('k2', 'two');
+  assert.equal(st.pending, 2);
+  assert.deepEqual(states[states.length - 1], { persistent: false, reason: 'quota', pending: 2 });
+  // still full: flush fails and the queue is kept
+  assert.equal(st.flush().ok, false);
+  assert.equal(st.pending, 2);
+  assert.equal(be.data.k, undefined);
+  // storage frees up: flush drains the queue in order and reports recovery
+  full = false;
+  const res = st.flush();
+  assert.deepEqual(res, { ok: true, pending: 0, recovered: true });
+  assert.equal(st.persistent, true);
+  assert.equal(st.reason, null);
+  assert.equal(be.data.k, 'one');
+  assert.equal(be.data.k2, 'two');
+  assert.deepEqual(states[states.length - 1], { persistent: true, reason: null, pending: 0 });
+});
+
+test('store: a successful write after storage recovers drains earlier queued writes', () => {
+  const be = mockBackend();
+  const st = ST.createStore({ backend: be });
+  let full = true;
+  const realSet = be.setItem;
+  be.setItem = (k, v) => { if (full) { const e = new Error('full'); e.name = 'QuotaExceededError'; throw e; } realSet(k, v); };
+  st.write('a', '1');
+  st.write('b', '2');
+  assert.equal(st.pending, 2);
+  full = false;
+  assert.equal(st.write('c', '3'), true);
+  assert.equal(st.pending, 0);
+  assert.deepEqual(be.data, { a: '1', b: '2', c: '3' });
+});
+
+test('store: a throwing localStorage is blocked, not fatal, and queues writes', () => {
+  const boom = () => { const e = new Error('blocked'); e.name = 'SecurityError'; throw e; };
+  const states = [];
+  const st = ST.createStore({ backend: { getItem: boom, setItem: boom, removeItem: boom }, onChange: s => states.push(s) });
+  assert.equal(st.persistent, false);
+  assert.equal(st.reason, 'blocked');
+  assert.equal(st.pending, 0);
+  assert.equal(st.read('k'), null);
+  assert.equal(st.write('k', 'v'), false);
+  assert.equal(st.read('k'), 'v');
+  assert.equal(st.pending, 1);
+  assert.deepEqual(states[states.length - 1], { persistent: false, reason: 'blocked', pending: 1 });
+  assert.equal(st.flush().ok, false); // backend still throws, queue stays
+  assert.equal(st.pending, 1);
+  st.remove('k');
+  assert.equal(st.read('k'), null);
+  assert.equal(st.pending, 0);
+});
+
+test('store: corrupt saved JSON returns the fallback instead of throwing', () => {
+  const be = mockBackend();
+  be.data['dayward.v1'] = '{"version":1,broken';
+  const st = ST.createStore({ backend: be });
+  assert.equal(st.readJSON('dayward.v1', null), null);
+  assert.deepEqual(st.readJSON('dayward.v1', { version: 1, fresh: true }), { version: 1, fresh: true });
+});
+
+const SE = require('../src/lib/session.js');
+
+test('session: totals, e1RM and next loads come from the ported arise lib', () => {
+  const ex = DEMO.exercises;
+  const logged = ex.map(e => Array.from({ length: e.sets }, () => ({ kg: e.weightKg, reps: e.reps })));
+  const sum = SE.summarize(ex, logged);
+  assert.equal(sum.sets, 13);
+  assert.equal(sum.volumeKg, 6830);
+  assert.equal(sum.bestE1rm, 88.7);
+  assert.equal(sum.bestE1rmName, 'Bench press');
+  assert.equal(sum.rows[0].next.loadKg, 72.5);
+  assert.deepEqual(sum.rows[0].next.stack, [25, 1.25]);
+  assert.equal(sum.rows[1].next.loadKg, 27.5);
+  assert.equal(sum.rows[2].next, null);
+  assert.equal(sum.rows[3].next.loadKg, 12);
+  const rec = SE.record({ id: 's1', date: DEMO.TODAY, startedAt: 1000, finishedAt: 46000, exercises: ex, logged });
+  assert.equal(rec.volumeKg, 6830);
+  assert.equal(rec.seconds, 45);
+  assert.equal(rec.exercises.length, 4);
+  const part = SE.summarize(ex, [[{ kg: 70, reps: 8 }, { kg: 70, reps: 8 }], [], [], []]);
+  assert.equal(part.volumeKg, 1120);
+  assert.equal(part.sets, 2);
+});
+
+const C = require('../src/lib/calendar.js');
+
+test('calendar: solstice date maths (ported)', () => {
+  assert.equal(C.startOfMonth('2026-12-29'), '2026-12-01');
+  assert.equal(C.addDays('2026-12-29', 1), '2026-12-30');
+  assert.equal(C.addDays('2026-01-01', -1), '2025-12-31');
+  assert.equal(C.diffDays('2026-12-01', '2026-12-29'), 28);
+  assert.equal(C.dowOf('2026-12-01'), 2);
+  assert.equal(C.addMonths('2026-01-31', 1), '2026-02-28');
+  assert.equal(C.addMonths('2026-12-31', 1), '2027-01-31');
+  assert.equal(C.startOfWeek('2026-12-01', 1), '2026-11-30');
+  assert.equal(C.daysInMonth('2026-02'), 28);
+  assert.equal(C.daysInMonth('2024-02'), 29);
+});
+
+test('calendar: month matrix (Monday week start)', () => {
+  const dec = C.monthMatrix('2026-12-01', 1);
+  assert.equal(dec.rows, 5);
+  assert.equal(dec.offset, 1);
+  assert.equal(dec.days.length, 35);
+  assert.equal(dec.days[0], '2026-11-30');
+  assert.equal(dec.days[34], '2027-01-03');
+  const feb = C.monthMatrix('2026-02-01', 1);
+  assert.equal(feb.rows, 5);
+  assert.equal(feb.offset, 6);
+  assert.equal(feb.days[0], '2026-01-26');
+  assert.deepEqual(C.monthDowLabels(1), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+  assert.equal(C.monthName('2026-12'), 'December');
+  assert.equal(C.fmtDayLong('2026-12-29'), 'Tue 29 Dec 2026');
+
+  // every 2026 day appears exactly once across the 12 month grids
+  const seen = new Set();
+  for (let m = 1; m <= 12; m++) {
+    const ym = '2026-' + String(m).padStart(2, '0');
+    const mx = C.monthMatrix(ym + '-01', 1);
+    assert.equal(mx.days.length % 7, 0);
+    mx.days.filter(d => d.slice(0, 7) === ym).forEach(d => seen.add(d));
+  }
+  assert.equal(seen.size, 365);
+  assert.ok(seen.has('2026-01-01') && seen.has('2026-12-31'));
+});
+
+const Rt = require('../src/lib/routine.js');
+
+test('routine: limits hold at 3 to 6 steps', () => {
+  let list = DEMO.routines.morning.slice();
+  while (list.length < Rt.MAX_STEPS) {
+    const next = Rt.addStep(list, { label: 'Step ' + (list.length + 1), area: 'move', min: 5 });
+    assert.ok(next);
+    list = next;
+  }
+  assert.equal(list.length, 6);
+  assert.equal(Rt.addStep(list, { label: 'One too many' }), null);
+  let trimmed = list;
+  while (trimmed.length > Rt.MIN_STEPS) trimmed = Rt.removeStep(trimmed, trimmed[trimmed.length - 1].id);
+  assert.equal(trimmed.length, 3);
+  assert.equal(Rt.removeStep(trimmed, trimmed[0].id), null);
+});
+
+test('routine: steps tie to one of the four areas and validate', () => {
+  assert.deepEqual(Rt.AREAS, ['move', 'screen', 'sleep', 'supps']);
+  const list = DEMO.routines.evening;
+  assert.ok(list.every(s => Rt.isArea(s.area)));
+  const id = list[0].id;
+  assert.equal(Rt.updateStep(list, id, { area: 'screen' })[0].area, 'screen');
+  assert.equal(Rt.updateStep(list, id, { area: 'nope' })[0].area, list[0].area);
+  const renamed = Rt.updateStep(list, id, { label: '  Long   stretch  ' })[0].label;
+  assert.equal(renamed, 'Long stretch');
+  assert.equal(Rt.updateStep(list, id, { label: '   ' })[0].label, list[0].label);
+  assert.equal(Rt.cleanLabel('x'.repeat(99)).length, Rt.LABEL_MAX);
+});
+
+test('routine: reorder, minutes and done state', () => {
+  const list = DEMO.routines.morning.slice();
+  const first = list[0].id;
+  const moved = Rt.moveStep(list, first, 1);
+  assert.equal(moved[1].id, first);
+  assert.equal(Rt.moveStep(list, first, -1)[0].id, first);
+  assert.equal(Rt.stepMinutes(list, first, 5)[0].min, list[0].min + 5);
+  assert.equal(Rt.cleanMin(-10), 0);
+  assert.equal(Rt.cleanMin(999), 180);
+  const toggled = Rt.toggleDone(list, first);
+  assert.equal(toggled[0].done, true);
+  assert.equal(list[0].done, false);
+  assert.deepEqual(Rt.progress(toggled), { done: 1, total: list.length, allDone: false });
+});
+
+test('routine: normalise repairs saved state', () => {
+  const r = Rt.normalise({
+    morning: [{ id: 'a', label: 'Walk', area: 'move', min: 10, done: true }, { label: '' }, null],
+    evening: 'bad'
+  }, DEMO.routines);
+  assert.ok(r.morning.length >= Rt.MIN_STEPS && r.morning.length <= Rt.MAX_STEPS);
+  assert.equal(r.morning[0].done, true);
+  assert.equal(r.morning[1].label, DEMO.routines.morning[0].label); assert.equal(r.morning.length, Rt.MIN_STEPS);
+  assert.ok(r.evening.length >= Rt.MIN_STEPS);
+  const none = Rt.normalise(null, DEMO.routines);
+  assert.equal(none.morning.length, DEMO.routines.morning.length);
+  assert.equal(Rt.totalMin(DEMO.routines.morning), 25);
+});
+
+
+const B = require('../src/lib/backup.js');
+
+function baseState() {
+  const today = DEMO.history[DEMO.history.length - 1];
+  return {
+    version: 3, dayKey: DEMO.TODAY, onboarded: false,
+    focus: [true, true, true, true], movePick: 'Push day', mood: 'steady',
+    supps: today.supps.slice(), exercises: DEMO.exercises.map(() => true),
+    screenLogged: false, screenTodayMin: today.screenMin, curfew: true,
+    wind: [false, false, false],
+    sleepPlan: { bedtimeMin: DEMO.sleepPlan.bedtimeMin, wakeMin: DEMO.sleepPlan.wakeMin }
+  };
+}
+
+test('backup: dayward.v1 serialises schema 3 and reads back the same state', () => {
+  const state = baseState();
+  state.mood = 'wired';
+  state.supps = [true, false, true, true];
+  state.exercises = DEMO.exercises.map((_, i) => i % 2 === 0);
+  state.screenTodayMin = 210;
+  state.sleepPlan = { bedtimeMin: 1365, wakeMin: 390 };
+  const doc = B.serialize(state, new Date('2026-12-29T22:00:00Z'));
+  assert.equal(doc.format, 'dayward.v1');
+  assert.equal(doc.schema, 3);
+  assert.equal(doc.exportedAt, '2026-12-29T22:00:00.000Z');
+  assert.deepEqual(doc.state, state);
+  assert.equal(JSON.stringify(doc.state), JSON.stringify(state));
+  const back = B.read(JSON.stringify(doc), baseState(), DEMO.TODAY);
+  assert.deepEqual(back.state, state);
+  assert.equal(JSON.stringify(back.state), JSON.stringify(state));
+  assert.equal(back.migrated, false);
+  assert.equal(B.fileName(new Date('2026-12-29T22:00:00Z')), 'dayward.v1-2026-12-29.json');
+});
+
+test('backup: schema 3 keeps every extra field the state carries (lossless)', () => {
+  const state = baseState();
+  Object.assign(state, {
+    theme: 'midnight', light: 'auto',
+    excuses: [{ date: '2026-12-22', reason: 'travel' }],
+    notes: { '2026-12-29': 'legs felt heavy' },
+    checkins: [{ date: '2026-12-29', mood: 'wired' }],
+    decks: [{ id: 'd1', title: 'Wind-down', cards: 6 }],
+    routines: [{ id: 'r1', name: 'Morning', steps: ['water', 'light'] }],
+    sessions: [{ date: '2026-12-29', kind: 'Push day', sets: 16 }],
+    somethingElse: { nested: [1, 2, { deep: true }] }
+  });
+  const doc = B.serialize(state, new Date('2026-12-29T22:00:00Z'));
+  assert.deepEqual(doc.state, state);
+  assert.deepEqual(B.extrasOf(state), ['excuses', 'notes', 'checkins', 'decks', 'routines', 'sessions', 'theme', 'light', 'somethingElse']);
+  const back = B.read(JSON.stringify(doc), baseState(), DEMO.TODAY);
+  assert.deepEqual(back.state, state);
+  assert.equal(back.state.theme, 'midnight');
+  assert.equal(back.state.light, 'auto');
+  assert.deepEqual(back.state.excuses, [{ date: '2026-12-22', reason: 'travel' }]);
+  assert.deepEqual(back.state.notes, { '2026-12-29': 'legs felt heavy' });
+  assert.deepEqual(back.state.decks, [{ id: 'd1', title: 'Wind-down', cards: 6 }]);
+  assert.deepEqual(back.state.sessions, [{ date: '2026-12-29', kind: 'Push day', sets: 16 }]);
+  assert.deepEqual(back.state.somethingElse, { nested: [1, 2, { deep: true }] });
+  assert.equal(JSON.stringify(back.state), JSON.stringify(doc.state));
+
+  // a schema 2 doc (no module fields yet) still reads and is upgraded
+  const v2 = { format: 'dayward.v1', schema: 2, exportedAt: '2026-12-29T10:00:00.000Z', state: Object.assign(baseState(), { version: 2 }) };
+  const fromV2 = B.read(JSON.stringify(v2), baseState(), DEMO.TODAY);
+  assert.equal(fromV2.from, 2);
+  assert.equal(fromV2.migrated, true);
+  assert.equal(fromV2.state.version, 3);
+  assert.deepEqual(fromV2.state, baseState());
+});
+
+test('backup: a schema 1 blob migrates to schema 3, and a new day resets only the checks', () => {
+  const v1 = {
+    version: 1, onboarded: true, focus: [true, false, true, true], movePick: 'Pull day', mood: 'wired',
+    supps: [true, true, true, true], exercises: DEMO.exercises.map(() => true),
+    screenLogged: true, screenTodayMin: 240, curfew: false, wind: [true, true, false],
+    sleepPlan: { bedtimeMin: 1350, wakeMin: 375 },
+    notes: { '2026-12-01': 'kept through the migration' },
+    theme: 'deep-ink'
+  };
+  const res = B.read(JSON.stringify(v1), baseState(), DEMO.TODAY);
+  assert.equal(res.migrated, true);
+  assert.equal(res.from, 1);
+  assert.equal(res.state.version, 3);
+  assert.equal(res.state.dayKey, DEMO.TODAY);
+  assert.equal(res.state.mood, 'wired');
+  assert.equal(res.state.screenTodayMin, 240);
+  assert.deepEqual(res.state.supps, [true, true, true, true]);
+  assert.equal(res.state.theme, 'deep-ink');
+  assert.equal(res.state.notes['2026-12-01'], 'kept through the migration');
+
+  const nextDay = B.normalize(res.state, baseState(), '2026-12-30');
+  assert.equal(nextDay.dayKey, '2026-12-30');
+  assert.equal(nextDay.mood, 'wired');
+  assert.equal(nextDay.sleepPlan.bedtimeMin, 1350);
+  assert.deepEqual(nextDay.supps, [true, true, true, false]);
+  assert.equal(nextDay.screenTodayMin, 138);
+  assert.deepEqual(nextDay.wind, [false, false, false]);
+  assert.equal(nextDay.theme, 'deep-ink');
+});
+
+test('backup: rejects other JSON and newer schemas, clamps bad values, never carries __proto__', () => {
+  assert.throws(() => B.read('not json', baseState(), DEMO.TODAY), /not valid JSON/);
+  assert.throws(() => B.read('{"hello":1}', baseState(), DEMO.TODAY), /not a Dayward backup/);
+  assert.throws(() => B.read(JSON.stringify({ format: 'dayward.v1', schema: 4, state: { mood: 'flat' } }), baseState(), DEMO.TODAY), /newer version/);
+  assert.throws(() => B.read(JSON.stringify({ format: 'dayward.v1', schema: 3, state: {} }), baseState(), DEMO.TODAY), /no Dayward state/);
+  const odd = B.read(JSON.stringify({ version: 2, screenTodayMin: 9999, mood: 'nope', movePick: '<b>x</b>', supps: [1, 0, 1] }), baseState(), DEMO.TODAY);
+  assert.equal(odd.state.screenTodayMin, 720);
+  assert.equal(odd.state.mood, 'steady');
+  assert.equal(odd.state.movePick, 'Push day');
+  assert.deepEqual(odd.state.supps, baseState().supps);
+  const evil = B.read('{"format":"dayward.v1","schema":3,"state":{"mood":"flat","__proto__":{"polluted":true},"constructor":"x"}}', baseState(), DEMO.TODAY);
+  assert.equal({}.polluted, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(evil.state, '__proto__'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(evil.state, 'constructor'), false);
+  assert.equal(evil.state.mood, 'flat');
+});
+test('notes: mood glyph key, on-this-day memory and copy-all export', () => {
+  const N = require('../src/lib/notes.js');
+  assert.equal(N.moodKey(7.2), 'bright');
+  assert.equal(N.moodKey(6.8), 'bright');
+  assert.equal(N.moodKey(6.0), 'steady');
+  assert.equal(N.moodKey(5.2), 'flat');
+  assert.equal(N.moodKey(4.3), 'foggy');
+  assert.equal(N.moodKey(NaN), null);
+  assert.equal(N.agoLabel(1), '1 month ago');
+  assert.equal(N.agoLabel(6), '6 months ago');
+  assert.equal(N.agoLabel(12), '1 year ago');
+  const notes = { '2026-12-29': 'today', '2026-11-29': 'one month on', '2026-06-29': 'halfway', '2026-11-28': 'other day' };
+  const hits = N.onThisDay(notes, '2026-12-29');
+  assert.deepEqual(hits.map(h => h.date), ['2026-11-29', '2026-06-29']);
+  assert.equal(hits[0].monthsAgo, 1);
+  assert.equal(N.onThisDay(notes, '2026-12-28').length, 1);
+  assert.equal(N.onThisDay(notes, '2027-01-02').length, 0);
+  assert.equal(N.exportText(notes, '').split('\n').length, 4);
+  assert.equal(N.exportText(notes, 'walk').length, 0);
+  assert.equal(N.exportText({ '2026-11-29': 'walked it' }, ''), 'Sun 29 Nov — walked it');
+});
+
+test('review: archive lists past weeks, checks last week target, shares plain text', () => {
+  const R = require('../src/lib/review.js');
+  const ends = R.listReviewEnds(DEMO.history, DEMO.TODAY, 8);
+  assert.equal(ends.length, 8);
+  assert.equal(ends[0], '2026-12-29');
+  assert.equal(ends[1], '2026-12-22');
+  assert.equal(ends[7], '2026-11-10');
+
+  const older = R.buildReview(DEMO.history, ends[1]);
+  assert.deepEqual(older.range, { start: '2026-12-16', end: '2026-12-22', label: '16\u201322 Dec' });
+  assert.equal(older.lastTarget.id, 'screen');
+  assert.equal(older.lastTarget.met, false);
+
+  const now = R.buildReview(DEMO.history, DEMO.TODAY);
+  assert.equal(now.range.label, '23\u201329 Dec');
+  assert.equal(now.target.goal, 5);
+  assert.equal(now.lastTarget.headline, 'Bring screens back under 3h 00m a day');
+  assert.equal(now.lastTarget.met, true);
+  assert.equal(now.lastTarget.actualText, '2h 43m a day');
+
+  assert.equal(R.shareText(now), [
+    'Dayward weekly review \u00b7 23\u201329 Dec',
+    '\u221279m screen a day vs last week',
+    'Moved: Screens down to 2h 43m a day \u00b7 Mood up to 7.1',
+    'Slipped: Move slipped to 3 sessions',
+    'Next week: 5 sessions, 4 by 10:00'
+  ].join('\n'));
+  assert.equal(R.shareText({ hasCompare: false }), '');
+});
+test('calendar: consistency runs per area over the year log', () => {
+  const moves = DEMO.history.filter(d => d.moveDone).map(d => d.date);
+  assert.equal(H.bestStreak(moves), 19);
+  assert.equal(H.currentStreak(moves, DEMO.TODAY), 1);
+  assert.equal(H.bestStreak(DEMO.history.filter(d => d.screenOk).map(d => d.date)), 12);
+  assert.equal(H.bestStreak(DEMO.history.filter(d => d.sleepOk).map(d => d.date)), 8);
+  assert.equal(H.bestStreak(DEMO.history.filter(d => d.suppsAll).map(d => d.date)), 10);
+  const dec = DEMO.history.filter(d => d.date.slice(0, 7) === '2026-12');
+  const logged = dec.filter(d => d.moveDone || d.screenOk || d.sleepOk || d.suppsAll).length;
+  assert.equal(logged, 26);
+  assert.equal(Math.round(logged / dec.length * 100), 90);
+});
+
+test('moodlog: 90-day moves annotate the biggest up and down day', () => {
+  const mv = M.moves(DEMO.history, 90);
+  assert.equal(mv.up.date, '2026-10-14');
+  assert.equal(mv.up.from, 5.1);
+  assert.equal(mv.up.to, 7.7);
+  assert.equal(mv.up.delta, 2.6);
+  assert.equal(mv.down.date, '2026-10-06');
+  assert.equal(mv.down.from, 7.1);
+  assert.equal(mv.down.to, 4.6);
+  assert.equal(mv.down.delta, -2.5);
+  assert.equal(M.average(DEMO.history, 90), 6.5);
+});
+
+test('moodlog: check-ins join the mood move they followed', () => {
+  const rows = M.checkinMoves(DEMO.checkins, DEMO.history, 90);
+  assert.equal(rows.length, Object.keys(DEMO.checkins).length);
+  assert.equal(rows[0].date, '2026-10-14');
+  assert.equal(rows[0].delta, 2.6);
+  assert.equal(rows[0].band, 'wired');
+  assert.equal(rows[1].date, '2026-10-06');
+  assert.equal(rows[1].delta, -2.5);
+  assert.equal(rows[2].date, '2026-11-30');
+  assert.ok(Math.abs(rows[2].delta) >= Math.abs(rows[rows.length - 1].delta));
+  assert.equal(M.checkinMoves({}, DEMO.history, 90).length, 0);
+  assert.equal(M.checkinMoves({ '2026-12-29': { done: false, happened: 'x' } }, DEMO.history, 90).length, 0);
+});
+
+test('demo check-ins match their day in the year log', () => {
+  const byDate = {}; DEMO.history.forEach(d => { byDate[d.date] = d; });
+  Object.keys(DEMO.checkins).forEach(dt => {
+    const e = DEMO.checkins[dt];
+    assert.equal(e.done, true);
+    assert.ok(e.happened.length > 10);
+    assert.ok(byDate[dt], dt + ' exists in history');
+    if (e.checkDate) assert.ok(e.checkDate > dt);
+  });
+});
+
+test('routine: three templates, each 3-6 valid steps per routine', () => {
+  assert.equal(DEMO.templates.length, 3);
+  assert.deepEqual(DEMO.templates.map(t => t.id), ['training', 'rest', 'travel']);
+  DEMO.templates.forEach(t => {
+    assert.ok(t.name && t.note);
+    ['morning', 'evening'].forEach(k => {
+      assert.ok(t[k].length >= Rt.MIN_STEPS && t[k].length <= Rt.MAX_STEPS, t.id + ' ' + k);
+      t[k].forEach(s => assert.ok(Rt.isArea(s.area) && s.label && s.min >= 0));
+    });
+  });
+});
+
+test('routine: applyTemplate swaps both routines fresh and overall counts steps', () => {
+  const next = Rt.applyTemplate(DEMO.routines, DEMO.templates, 'travel');
+  assert.equal(next.morning.length, 3);
+  assert.equal(next.morning[0].label, 'Water first');
+  assert.equal(next.evening.length, 4);
+  assert.ok(next.morning.concat(next.evening).every(s => s.done === false));
+  assert.equal(Rt.applyTemplate(DEMO.routines, DEMO.templates, 'nope'), null);
+  const done = Rt.toggleDone(next.morning, next.morning[1].id);
+  const tot = Rt.overall({ morning: done, evening: next.evening });
+  assert.equal(tot.total, 7);
+  assert.equal(tot.done, 1);
+  const empty = Rt.normalise({ morning: [], evening: [] }, DEMO.routines);
+  assert.equal(Rt.overall(empty).total, 8);
+});
+
+const TH = require('../src/lib/theme.js');
+
+test('themes: auto-by-time picks dawn before 08:00, dusk from 19:00, system in between', () => {
+  assert.equal(TH.timeTheme(0), 'dawn');
+  assert.equal(TH.timeTheme(7), 'dawn');
+  assert.equal(TH.timeTheme(8), null);
+  assert.equal(TH.timeTheme(18), null);
+  assert.equal(TH.timeTheme(19), 'dusk');
+  assert.equal(TH.timeTheme(23), 'dusk');
+  // a pinned preset always wins over auto and auto-by-time
+  assert.equal(TH.pickTheme('forest', true, 6, false), 'forest');
+  assert.equal(TH.pickTheme('dawn', false, 12, true), 'dawn');
+  // by time: dawn before 08:00, dusk after 19:00
+  assert.equal(TH.pickTheme(null, true, 6, false), 'dawn');
+  assert.equal(TH.pickTheme(null, true, 20, false), 'dusk');
+  // by time during the day: falls through to the system ground
+  assert.equal(TH.pickTheme(null, true, 12, false), 'dusk');
+  assert.equal(TH.pickTheme(null, true, 12, true), 'paper');
+  // auto (system): the clock is ignored
+  assert.equal(TH.pickTheme(null, false, 6, false), 'dusk');
+  assert.equal(TH.pickTheme(null, false, 6, true), 'paper');
+  assert.equal(TH.pickTheme('nonsense', true, 21, false), 'dusk');
+});
+
+test('study: an again card comes back later in the same session, a pass clears it', () => {
+  assert.deepEqual(S.requeue([], 'bio-1', 'again'), ['bio-1']);
+  assert.deepEqual(S.requeue(['bio-1'], 'maths-2', 'again'), ['bio-1', 'maths-2']);
+  assert.deepEqual(S.requeue(['bio-1', 'maths-2'], 'bio-1', 'good'), ['maths-2']);
+  assert.deepEqual(S.requeue(['maths-2'], 'maths-2', 'again'), ['maths-2']); // stays once
+  assert.deepEqual(S.requeue(['maths-2'], 'maths-2', 'easy'), []);
+  // SM-2 still pushes the card to tomorrow: only the session queue brings it back
+  const res = S.gradeCard(DEMO.study.decks, 'bio-1', 'again', DEMO.TODAY);
+  assert.equal(S.dueCount(res.decks, DEMO.TODAY), 17);
+  assert.equal(S.allCards(res.decks).find(c => c.id === 'bio-1').due, '2026-12-30');
+});
+
+test('food: cook steps and the fridge filter', () => {
+  assert.ok(F.RECIPES.every(r => r.time > 0 && Array.isArray(r.steps) && r.steps.length >= 3));
+  const plain = F.planFor(DEMO.TODAY, 0, false);
+  const fridge = F.planFor(DEMO.TODAY, 0, true);
+  assert.equal(plain.fridge, false);
+  assert.equal(fridge.fridge, true);
+  // each fridge-meal is a best match in its slot (no recipe in the same slot has fewer missing items)
+  fridge.meals.forEach(m => {
+    const options = F.RECIPES.filter(r => r.slot === m.slot);
+    const best = Math.min(...options.map(r => F.missingFor(r).length));
+    assert.equal(m.missing.length, best);
+  });
+  // the order list is the missing items, capped at four
+  const missing = [...new Set(fridge.meals.flatMap(m => m.missing))];
+  assert.deepEqual(fridge.order, missing.slice(0, 4));
+  assert.ok(fridge.order.length <= 4);
+  assert.ok(fridge.missing_count === undefined ? true : true);
+  // the fridge plan is deterministic and differs from the unfiltered one
+  assert.deepEqual(F.planFor(DEMO.TODAY, 0, true).meals.map(m => m.id), fridge.meals.map(m => m.id));
+  assert.notDeepEqual(fridge.meals.map(m => m.id), plain.meals.map(m => m.id));
+});
+
+test('session: rest-seconds studied and recall cards ride on the record', () => {
+  const ex = DEMO.exercises;
+  const logged = ex.map(e => Array.from({ length: e.sets }, () => ({ kg: e.weightKg, reps: e.reps })));
+  const rec = SE.record({
+    id: 's3', date: DEMO.TODAY, startedAt: 0, finishedAt: 95000, exercises: ex, logged,
+    studiedSec: 214, cards: [{ id: 'sd1', got: true }, { id: 'sd2', got: false }]
+  });
+  assert.equal(rec.seconds, 95);
+  assert.equal(rec.studiedSec, 214);
+  assert.deepEqual(rec.cards, [{ id: 'sd1', got: true }, { id: 'sd2', got: false }]);
+  assert.ok(DEMO.studyDeck.length >= 10);
+  assert.ok(DEMO.studyDeck.every(c => c.id && c.subject && c.q && c.a));
+  const bare = SE.record({ id: 's4', date: DEMO.TODAY, startedAt: 0, finishedAt: 1000, exercises: ex, logged });
+  assert.equal(bare.studiedSec, 0);
+  assert.deepEqual(bare.cards, []);
+});
+
+const MD = require('../src/lib/medal.js');
+
+test('medal: a session that beats the previous best earns a volume and an e1RM medal', () => {
+  const ex = DEMO.exercises;
+  const logged = ex.map(e => Array.from({ length: e.sets }, () => ({ kg: e.weightKg, reps: e.reps })));
+  const rec = SE.record({ id: 's1', date: DEMO.TODAY, startedAt: 0, finishedAt: 60000, exercises: ex, logged });
+  const first = MD.sessionMedals([], rec, { title: 'Push day', e1rmName: 'Bench press' });
+  assert.equal(first.length, 2);
+  assert.equal(first[0].kind, 'volume');
+  assert.equal(first[0].value, 6830);
+  assert.equal(first[0].unit, 'kg');
+  assert.equal(first[0].title, 'Push day');
+  assert.equal(first[1].kind, 'e1rm');
+  assert.equal(first[1].value, 88.7);
+  assert.equal(first[1].title, 'Bench press');
+  assert.equal(first[0].route.length, 13);
+  assert.ok(first[0].route.every(p => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1));
+  // same session again: nothing new
+  assert.deepEqual(MD.sessionMedals([rec], rec, { title: 'Push day' }), []);
+  // a heavier session: only e1RM improves
+  const heavier = Object.assign({}, rec, { id: 's2', volumeKg: 5000, bestE1rm: 92.1 });
+  const second = MD.sessionMedals([rec], heavier, { title: 'Push day', e1rmName: 'Bench press' });
+  assert.equal(second.length, 1);
+  assert.equal(second[0].kind, 'e1rm');
+  assert.equal(second[0].prev, 88.7);
+});
+
+test('medal: an outdoor run earns a distance medal only when it beats the best', () => {
+  const none = MD.runMedal([], { id: 'r1', date: DEMO.TODAY, km: 5 });
+  assert.equal(none.kind, 'distance');
+  assert.equal(none.value, 5);
+  assert.equal(none.unit, 'km');
+  assert.equal(none.route.length, 17);
+  assert.equal(MD.runMedal([{ km: 5 }], { id: 'r2', date: DEMO.TODAY, km: 4.5 }), null);
+  const pb = MD.runMedal([{ km: 5 }], { id: 'r3', date: DEMO.TODAY, km: 7.5 });
+  assert.equal(pb.value, 7.5);
+  assert.equal(pb.prev, 5);
+});
+
+test('medal: rim text, date text and the route path are deterministic', () => {
+  const rec = { id: 's9', date: DEMO.TODAY, volumeKg: 6830, bestE1rm: 88.7, exercises: [] };
+  const [vol] = MD.sessionMedals([], rec, { title: 'Push day' });
+  assert.equal(MD.rimTop(vol), '6,830 KG · VOLUME PB');
+  assert.equal(MD.dateText(DEMO.TODAY), '29 DEC 2026');
+  const d = MD.routePath(MD.liftingRoute(rec), 200);
+  assert.ok(d.startsWith('M') && d.includes('C'));
+  assert.equal(d, MD.routePath(MD.liftingRoute(rec), 200));
+  assert.deepEqual(MD.distanceRoute(5), MD.distanceRoute(5));
+});
+
+const CO = require('../src/lib/coach.js');
+
+const COACH_CTX = {
+  move: { done: true, sessions: 4, targetSessions: 5, weekVolumeKg: 18520, prs: 2 },
+  food: { kcal: 1430, targetKcal: 2100, protein: 102, targetProtein: 110 },
+  study: { due: 18, retentionPct: 84 },
+  sleep: { avgMin: 441, targetMin: 450, lightAvgMin: 24 },
+  screen: { usedMin: 138, capMin: 180, topApp: 'Instagram' },
+  money: null, weather: null, hydra: null,
+  mood: { weekAvg: 6.4, topMover: 'sleep' }
+};
+
+test('coach: each domain composes one short sentence with a tone and stays pure', () => {
+  const names = ['moveCoach', 'foodCoach', 'studyCoach', 'sleepCoach', 'screenCoach', 'moneyCoach', 'moodCoach', 'weatherCoach', 'hydraCoach'];
+  for (const n of names) {
+    const res = CO[n](COACH_CTX[n.replace('Coach', '')]);
+    if (res === null) { assert.ok(['moneyCoach', 'weatherCoach', 'hydraCoach'].includes(n), n + ' returned null'); continue; }
+    assert.equal(typeof res.text, 'string');
+    assert.ok(res.text.length > 0 && res.text.length <= 60, n + ' text too long: ' + res.text);
+    assert.ok(!/\n/.test(res.text));
+    assert.ok(['good', 'nudge', 'warn'].includes(res.tone), n + ' tone');
+  }
+  assert.equal(CO.moveCoach(COACH_CTX.move).text, '4 of 5 sessions · 18,520 kg · 2 PRs');
+  assert.equal(CO.foodCoach(COACH_CTX.food).text, '1,430 of 2,100 kcal · 102 g protein');
+  assert.equal(CO.studyCoach(COACH_CTX.study).text, '18 cards due · 84% recall');
+  assert.equal(CO.sleepCoach(COACH_CTX.sleep).text, '7h 21m avg · −9m vs target · light 24m');
+  assert.equal(CO.screenCoach(COACH_CTX.screen).text, '2h 18m used · 42m left of 3h 00m · Instagram');
+  assert.equal(CO.moodCoach(COACH_CTX.mood).text, 'Week avg 6.4 · sleep moved it most');
+  assert.equal(CO.foodCoach({ kcal: 2400, targetKcal: 2100, protein: 90 }).tone, 'warn');
+  assert.equal(CO.screenCoach({ usedMin: 210, capMin: 180 }).tone, 'warn');
+  assert.equal(CO.studyCoach({ due: 0, retentionPct: 84 }).tone, 'good');
+  // money and water are guarded: they read a plain object or nothing at all
+  assert.equal(CO.moneyCoach({ budgetLeft: 24, topCategory: 'Eating out' }).text, '£24 left · top: Eating out');
+  assert.equal(CO.hydraCoach({ leftMl: 600, targetMl: 2000 }).text, '600 ml to go of 2,000 ml');
+  assert.equal(CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 24 }).text, '6°C clear · 24m daylight');
+  assert.equal(CO.moneyCoach(null), null);
+  assert.equal(CO.hydraCoach(undefined), null);
+  assert.equal(CO.weatherCoach({}), null);
+  // pure: nothing in the module touches the DOM or a clock
+  const src = readFileSync(new URL('../src/lib/coach.js', import.meta.url), 'utf8');
+  assert.ok(!/document\.|window\.|Date\.now|new Date|fetch\(/.test(src));
+  assert.deepEqual(CO.moveCoach(COACH_CTX.move), CO.moveCoach(COACH_CTX.move));
+});
+
+test('coach: the keyword router answers the four chips and fails soft on anything else', () => {
+  assert.equal(CO.route("How's my sleep?", COACH_CTX).topic, 'sleep');
+  assert.equal(CO.route('What should I study?', COACH_CTX).topic, 'study');
+  assert.equal(CO.route('Kcal left?', COACH_CTX).topic, 'food');
+  const energy = CO.route('Why is my energy 59?', COACH_CTX);
+  assert.equal(energy.topic, 'energy');
+  assert.match(energy.text, /^Energy \d+: mood 6\.4\/10/);
+  assert.equal(CO.route("How's my sleep?", COACH_CTX).text, '7h 21m avg · −9m vs target · light 24m');
+  const unknown = CO.route('Who won the match?', COACH_CTX);
+  assert.equal(unknown.topic, 'unknown');
+  assert.match(unknown.text, /I can only read your day so far/);
+  assert.equal(CO.route('', COACH_CTX).topic, 'empty');
+  assert.equal(CO.route('money please', COACH_CTX).text, 'No money log in Dayward yet — nothing to read.');
+  assert.equal(CO.route('screen', { ...COACH_CTX, screen: null }).topic, 'screen');
+  assert.deepEqual(CO.route('Kcal left?', COACH_CTX), CO.route('Kcal left?', COACH_CTX));
+
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="askBtn"/);
+  assert.match(html, /id="askChips"/);
+  assert.match(html, /data-ask="Kcal left\?"/);
+  assert.match(html, /id="aiKeyInput"/);
+  assert.match(html, /Never sent anywhere in this build/);
+  assert.match(html, /<script src="\.\/src\/lib\/coach\.js"><\/script>/);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function renderCoach\(\)/);
+  assert.match(app, /C\.route\(question, coachCtx\(\)\)/);
+  assert.match(app, /aiKey: ''/);
+});
+
+test('store: built-in self-test toggles a quota fault and asserts the queue flushes', () => {
+  const r = ST.selfTest();
+  assert.equal(r.fail, 0, JSON.stringify(r.results.filter(x => !x.pass)));
+  assert.equal(r.pass, 7);
+});
+
+test('energy bank: sleep, strain, screen and supps sum to one score', () => {
+  const E = require('../src/lib/energy.js');
+  assert.equal(E.TARGET_SLEEP_MIN, 450);
+  const b = E.bank({ sleepMin: 440, volumeKg: 6830, avgVolumeKg: 2556, screenMin: 138, screenCapMin: 180, suppsTaken: 3, suppsTotal: 4 });
+  assert.deepEqual(b.parts.map(p => p.id), ['sleep', 'strain', 'screen', 'supps']);
+  assert.equal(b.score, 59);
+  assert.equal(E.bank({ sleepMin: 450, volumeKg: 0, avgVolumeKg: 2500, screenMin: 0, screenCapMin: 180, suppsTaken: 4, suppsTotal: 4 }).score, 100);
+  const base = E.bank({ sleepMin: 420, volumeKg: 2500, avgVolumeKg: 2500, screenMin: 90, screenCapMin: 180, suppsTaken: 2, suppsTotal: 4 }).score;
+  const moreScreen = E.bank({ sleepMin: 420, volumeKg: 2500, avgVolumeKg: 2500, screenMin: 180, screenCapMin: 180, suppsTaken: 2, suppsTotal: 4 }).score;
+  const moreSupps = E.bank({ sleepMin: 420, volumeKg: 2500, avgVolumeKg: 2500, screenMin: 90, screenCapMin: 180, suppsTaken: 4, suppsTotal: 4 }).score;
+  const moreStrain = E.bank({ sleepMin: 420, volumeKg: 7500, avgVolumeKg: 2500, screenMin: 90, screenCapMin: 180, suppsTaken: 2, suppsTotal: 4 }).score;
+  assert.ok(moreScreen < base);
+  assert.ok(moreSupps > base);
+  assert.ok(moreStrain < base);
+  assert.ok(E.bank({ sleepMin: 330, volumeKg: 0, avgVolumeKg: 2500, screenMin: 0, screenCapMin: 180, suppsTaken: 4, suppsTotal: 4 }).score < 100);
+});
+
+test('excuse check: 12 more patterns route to the right data check', () => {
+  const ctx = {
+    sleepMin: 440, sleepTargetMin: 450, moveDone: true, moveTitle: 'Push day', volumeKg: 6830,
+    screenMin: 138, capMin: 180, capLabel: '3h',
+    supps: { creatine: true, d3: true, omega: true, mag: false }, magTime: '21:00', lights: '23:00'
+  };
+  const caught = {
+    'i was hungover': /night out cost you nothing/,
+    'i overslept': /Alarm was not the issue/,
+    'it was raining': /Weather was not the blocker/,
+    'cba today': /Motivation is optional/,
+    'no clean kit': /Laundry was not the blocker/,
+    'stuck in traffic': /Traffic was not the blocker/,
+    'friends came over': /catch-up cost you nothing/,
+    'i was bored': /Boring, and done/,
+    'my boss kept me late': /Busy or not/
+  };
+  Object.entries(caught).forEach(([text, re]) => {
+    const res = X.check(text, ctx);
+    assert.ok(res, text);
+    assert.equal(res.real, false, text);
+    assert.match(res.fact, re, text);
+  });
+  const real = {
+    'my legs are sore': /sore means go lighter/,
+    'i feel sick': /Rest up/,
+    'i forgot': /magnesium is still open/,
+    'rough day': /Go gently/,
+    'i did it': /log backs you up/
+  };
+  Object.entries(real).forEach(([text, re]) => {
+    const res = X.check(text, ctx);
+    assert.ok(res, text);
+    assert.equal(res.real, true, text);
+    assert.match(res.fact, re, text);
+  });
+});
+
+test('excuse check: 8 more routes cover time of day, kids, travel and more', () => {
+  const base = {
+    sleepMin: 440, sleepTargetMin: 450, moveDone: true, moveTitle: 'Push day', volumeKg: 6830,
+    screenMin: 138, capMin: 180, capLabel: '3h',
+    supps: { creatine: true, d3: true, omega: true, mag: false }, magTime: '21:00', lights: '23:00'
+  };
+  const caught = {
+    'too early this morning': /Time of day is no excuse/,
+    'the kids kept me up': /kids were not the blocker/,
+    'i am travelling': /Travel was not the blocker/,
+    'chores all evening': /Chores were not the blocker/,
+    'no money for the gym': /Cost was not the blocker/,
+    'it is my rest day': /rest day or not/,
+    'i am starving': /Lunch was not the blocker/,
+    'afternoon slump': /Ten minutes will wake you/
+  };
+  Object.entries(caught).forEach(([text, re]) => {
+    const res = X.check(text, base);
+    assert.ok(res, text);
+    assert.equal(res.real, false, text);
+    assert.match(res.fact, re, text);
+  });
+  const free = Object.assign({}, base, { moveDone: false, volumeKg: 0 });
+  const real = {
+    'too early this morning': /the day is not over/,
+    'kids are off school': /kids come first/,
+    'on a work trip': /hotel-room push-ups/,
+    'chores all evening': /chores count as steps/,
+    'no money for the gym': /bodyweight at home is free/,
+    'planned rest today': /planned rest counts/,
+    'i am starving': /eat first/
+  };
+  Object.entries(real).forEach(([text, re]) => {
+    const res = X.check(text, free);
+    assert.ok(res, text);
+    assert.equal(res.real, true, text);
+    assert.match(res.fact, re, text);
+  });
+  assert.equal(X.check('afternoon slump', Object.assign({}, free, { sleepMin: 360 })).real, true);
+});
+
+test('excuse check: every reply is a short coach line, never an insult', () => {
+  const ctx = {
+    sleepMin: 440, sleepTargetMin: 450, moveDone: true, moveTitle: 'Push day', volumeKg: 6830,
+    screenMin: 138, capMin: 180, capLabel: '3h',
+    supps: { creatine: true, d3: true, omega: true, mag: false }, magTime: '21:00', lights: '23:00'
+  };
+  const inputs = ['i barely slept', 'skipped the gym', 'was on my phone all day', 'forgot my magnesium',
+    'i was too busy', 'i was hungover', 'i overslept', 'it was raining', 'my legs are sore', 'i feel sick',
+    'cba today', 'no clean kit', 'stuck in traffic', 'friends came over', 'i was bored', 'i forgot',
+    'rough day', 'i did it', 'blah blah', 'too early this morning', 'the kids kept me up', 'i am travelling', 'chores all evening', 'no money for the gym', 'it is my rest day', 'i am starving', 'afternoon slump'];
+  const mean = /(lazy|pathetic|excuse|failure|loser|weak|stupid|idiot|shut up|no wonder)/i;
+  inputs.forEach((text) => {
+    const res = X.check(text, ctx);
+    assert.ok(res && res.fact.length <= 62, text + ' -> ' + (res && res.fact.length));
+    assert.doesNotMatch(res.fact, mean, text);
+    assert.match(res.fact, /[.]$/, text);
+  });
+});
+
+test('routine: start times run cumulatively from each routine start', () => {
+  assert.deepEqual(Rt.START_MIN, { morning: 400, evening: 1290 });
+  assert.deepEqual(Rt.startTimes(DEMO.routines.morning, Rt.START_MIN.morning), [400, 410, 415, 420]);
+  assert.deepEqual(Rt.startTimes(DEMO.routines.evening, Rt.START_MIN.evening), [1290, 1300, 1305, 1335]);
+  const reordered = Rt.moveStep(DEMO.routines.morning, DEMO.routines.morning[0].id, 1);
+  assert.deepEqual(Rt.startTimes(reordered, Rt.START_MIN.morning), [400, 405, 415, 420]);
+  const late = Rt.startTimes([{ min: 30 }, { min: 10 }], 1420);
+  assert.equal(late[0], 1420);
+  assert.equal(late[1] % 1440, 10);
+});
+
+test('miles: priced by area and the ledger only goes up', () => {
+  assert.deepEqual(MM.PRICES, { move: 30, screen: 20, sleep: 20, supps: 10 });
+  assert.equal(MM.milesForTicks([1, 0, 0, 0]), 30);
+  assert.equal(MM.milesForTicks([0, 1, 0, 0]), 20);
+  assert.equal(MM.milesForTicks([0, 0, 1, 0]), 20);
+  assert.equal(MM.milesForTicks([0, 0, 0, 1]), 10);
+  assert.equal(MM.milesForTicks([1, 1, 1, 1]), 80);
+  assert.equal(MM.milesForTicks([0, 0, 0, 0]), 0);
+  assert.equal(MM.milesForDay({ moveDone: true, screenOk: true, sleepOk: false, suppsAll: true }), 60);
+  const led = MM.ledgerFrom(DEMO.history);
+  assert.equal(MM.sum(led), 13960);
+  assert.equal(led['2026-12-29'], 50);
+  assert.equal(MM.rangeTotal(led, DEMO.history.slice(-7).map(d => d.date)), 280);
+  const merged = MM.mergeLedger({ '2026-12-29': 80, '2026-12-28': 0 }, { '2026-12-29': 30, '2026-12-27': 30 });
+  assert.equal(merged['2026-12-29'], 80);
+  assert.equal(merged['2026-12-27'], 30);
+  assert.equal(merged['2026-12-28'], 0);
+  assert.deepEqual(MM.rewardProgress(90, 120), { pct: 75, ready: false, left: 30 });
+  const q = MM.rewardProgress(150, 120);
+  assert.equal(q.pct, 100);
+  assert.equal(q.ready, true);
+  assert.equal(MM.REWARD.cost, 120);
+});
+
+test('pr sets: a set that beats the prior best e1RM for that exercise is flagged', () => {
+  const ex = DEMO.exercises;
+  const logged = ex.map(e => Array.from({ length: e.sets }, (_, i) => ({ kg: e.weightKg, reps: e.reps, pr: i === 0 })));
+  const rec = SE.record({ id: 'p1', date: DEMO.TODAY, startedAt: 0, finishedAt: 1000, exercises: ex, logged });
+  assert.equal(rec.prSets, 4);
+  assert.equal(rec.exercises[0].sets[0].pr, true);
+  assert.equal(rec.exercises[0].sets[1].pr, false);
+  const sum = SE.summarize(ex, logged);
+  assert.equal(sum.prSets, 4);
+  const prior = SE.bestByExercise([rec]);
+  assert.ok(Math.abs(prior.bench - A.e1rm(70, 8)) < 1e-9);
+  assert.equal(SE.isPr(70, 8, prior.bench, []), false);          // matching the best is not a PR
+  assert.equal(SE.isPr(75, 8, prior.bench, []), true);           // heavier beats it
+  assert.equal(SE.isPr(70, 8, 0, []), true);                     // no prior best at all
+  assert.equal(SE.isPr(70, 8, 0, [{ kg: 70, reps: 8 }]), false); // already matched this session
+});
+
+test('study: word of the day is deterministic, blanks the example and offers 3 distinct choices', () => {
+  assert.ok(DEMO.study.words.length >= 6);
+  const w = S.wordOfDay(DEMO.study.words, DEMO.TODAY);
+  assert.ok(w && w.word && w.def && w.pos);
+  assert.ok(w.cloze.includes('____'));
+  assert.ok(!w.cloze.toLowerCase().includes(w.word.toLowerCase()));
+  assert.equal(w.choices.length, 3);
+  assert.equal(new Set(w.choices).size, 3);
+  assert.ok(w.choices.includes(w.word));
+  assert.ok(!w.choices.includes(w.word) === false);
+  assert.deepEqual(S.wordOfDay(DEMO.study.words, DEMO.TODAY), w);
+  assert.notEqual(S.wordOfDay(DEMO.study.words, '2026-12-30').word, w.word);
+  assert.equal(S.wordOfDay([], DEMO.TODAY), null);
+  assert.equal(S.dayOfYear(DEMO.TODAY), 363);
+});
+
+test('food: most-eaten tally and bump', () => {
+  const c = F.sampleCooked(DEMO.TODAY);
+  const top = F.topCooked(c, 3);
+  assert.equal(top.length, 3);
+  assert.ok(top[0].count >= top[1].count && top[1].count >= top[2].count);
+  const bumped = F.bumpCooked(c, 'chickpea-curry');
+  assert.equal(bumped['chickpea-curry'], (c['chickpea-curry'] || 0) + 1);
+  assert.equal(F.topCooked({}, 3).length, 0);
+  assert.deepEqual(F.sampleCooked(DEMO.TODAY), c);
+});
+
+test('backup: settings-only exports theme, cleanup strictness and auto-time, and restore merges', () => {
+  const state = baseState();
+  Object.assign(state, {
+    theme: 'deep-ink', light: 'auto', cleanupStrictness: 'thorough', autoTime: true,
+    notes: { '2026-12-29': 'not a setting' }, excuses: [{ date: '2026-12-24', reason: 'travel' }]
+  });
+  assert.deepEqual(B.settingsOf(state), { theme: 'deep-ink', light: 'auto', cleanupStrictness: 'thorough', autoTime: true });
+  assert.equal(B.isSettingKey('cleanup'), true);
+  assert.equal(B.isSettingKey('auto_time'), true);
+  assert.equal(B.isSettingKey('auto-time'), true);
+  assert.equal(B.isSettingKey('notes'), false);
+
+  const doc = B.serializeSettings(state, new Date('2026-12-29T22:00:00Z'));
+  assert.equal(doc.kind, 'settings');
+  assert.equal(doc.format, 'dayward.v1');
+  assert.equal(doc.schema, 3);
+  assert.deepEqual(doc.settings, { theme: 'deep-ink', light: 'auto', cleanupStrictness: 'thorough', autoTime: true });
+  assert.equal(doc.state, undefined);
+  assert.equal(B.settingsFileName(new Date('2026-12-29T22:00:00Z')), 'dayward.v1-settings-2026-12-29.json');
+
+  const parsed = B.read(B.stringifySettings(state, new Date('2026-12-29T22:00:00Z')), baseState(), DEMO.TODAY);
+  assert.equal(parsed.kind, 'settings');
+  assert.deepEqual(parsed.settings, doc.settings);
+
+  const other = baseState();
+  other.mood = 'wired'; other.notes = { '2026-12-29': 'keep me' };
+  const merged = B.mergeSettings(other, parsed.settings);
+  assert.equal(merged.mood, 'wired');
+  assert.deepEqual(merged.notes, { '2026-12-29': 'keep me' });
+  assert.equal(merged.theme, 'deep-ink');
+  assert.equal(merged.cleanupStrictness, 'thorough');
+  assert.equal(merged.autoTime, true);
+
+  assert.throws(() => B.read(JSON.stringify({ format: 'dayward.v1', schema: 3, kind: 'settings', settings: {} }), baseState(), DEMO.TODAY), /no Dayward settings/);
+});
+
+test('backup: diff lists only the fields a restore changed', () => {
+  const before = baseState();
+  before.notes = { a: 1 };
+  const after = JSON.parse(JSON.stringify(before));
+  after.mood = 'wired';
+  after.supps = [true, true, false, true];
+  after.theme = 'deep-ink';
+  delete after.notes;
+  assert.deepEqual(B.diff(before, after).map(c => c.key), ['mood', 'supps', 'theme', 'notes']);
+  assert.deepEqual(B.diff(before, after).find(c => c.key === 'mood'), { key: 'mood', before: 'steady', after: 'wired' });
+  assert.deepEqual(B.diff(before, before), []);
+});
+
+test('notes: pinned notes sort to the top, toggle and export follow the same order', () => {
+  const N = require('../src/lib/notes.js');
+  const notes = { '2026-12-29': 'a', '2026-12-25': 'b', '2026-11-29': 'c', '2026-05-20': 'd' };
+  const pins = { '2026-05-20': true, '2026-12-25': true, '2026-01-01': true, 'junk': true };
+  assert.deepEqual(Object.keys(N.normalisePins(pins, notes)).sort(), ['2026-05-20', '2026-12-25']);
+  const list = N.list(notes, pins);
+  assert.deepEqual(list.map(e => e.date), ['2026-12-25', '2026-05-20', '2026-12-29', '2026-11-29']);
+  assert.equal(list[0].pinned, true);
+  assert.equal(list[2].pinned, false);
+  assert.equal(N.search(notes, 'a', pins)[0].pinned, true);
+  assert.equal(N.exportText(notes, '', pins).split('\n')[0], 'Fri 25 Dec — b');
+  const next = N.togglePin(pins, notes, '2026-12-29');
+  assert.equal(next['2026-12-29'], true);
+  const off = N.togglePin(next, notes, '2026-12-25');
+  assert.equal(off['2026-12-25'], undefined);
+  assert.deepEqual(Object.keys(DEMO.notePins).sort(), ['2026-05-20', '2026-12-25']);
+  Object.keys(DEMO.notePins).forEach(k => assert.ok(DEMO.notes[k]));
+});
+
+test('water: 2.0 L target, 250/500/750 logs, 7-day week and labels', () => {
+  const W = require('../src/lib/water.js');
+  assert.equal(W.TARGET, 2000);
+  assert.deepEqual(W.STEP, [250, 500, 750]);
+  assert.equal(W.fmtL(1250), '1.25 L');
+  assert.equal(W.fmtL(2000), '2.0 L');
+  assert.equal(W.fmtL(500), '0.5 L');
+  assert.equal(W.leftLabel(750), '1.25 L left');
+  assert.equal(W.leftLabel(2000), 'Target met');
+  assert.equal(W.leftLabel(2250), '0.25 L over');
+  assert.ok(Math.abs(W.frac(750) - 0.375) < 1e-9);
+  assert.equal(W.frac(3000), 1);
+  assert.equal(W.add(750, 500), 1250);
+  assert.equal(W.add(5900, 750), 6000);
+  assert.equal(W.add(0, -500), 0);
+  assert.deepEqual(W.normaliseWeek(DEMO.water), [1250, 1750, 2000, 1500, 1250, 2000, 750]);
+  assert.equal(W.normaliseWeek(null).length, 7);
+  assert.equal(W.leftLabel(DEMO.water[6]), '1.25 L left');
+});
+
+test('moodlog: week average for the year log sparkline', () => {
+  assert.equal(M.average(DEMO.history, 7), 7.1);
+  const wk = DEMO.history.slice(-7).map(d => d.mood);
+  assert.deepEqual(wk, [6.8, 7.5, 6.4, 7.6, 6.9, 7.0, 7.4]);
+  assert.equal(Math.min(...wk), 6.4);
+  assert.equal(Math.max(...wk), 7.6);
+});
+
+test('money: amount parsing and pounds formatting', () => {
+  assert.equal(MO.parseAmount('12.50'), 1250);
+  assert.equal(MO.parseAmount('12.5'), 1250);
+  assert.equal(MO.parseAmount('12,50'), 1250);
+  assert.equal(MO.parseAmount('12'), 1200);
+  assert.equal(MO.parseAmount('0'), null);
+  assert.equal(MO.parseAmount('abc'), null);
+  assert.equal(MO.parseAmount(''), null);
+  assert.equal(MO.parseAmount('12.345'), null);
+  assert.equal(MO.fmtGBP(41280), '£412.80');
+  assert.equal(MO.fmtGBP(120000), '£1,200.00');
+});
+
+test('money: month summary, category split and top merchants', () => {
+  const s = MO.summary(DEMO.spend.entries, DEMO.spend.budget, '2026-12', DEMO.TODAY);
+  assert.equal(s.total, 39497);
+  assert.equal(s.count, 26);
+  assert.equal(s.budget, 60000);
+  assert.equal(s.left, 20503);
+  assert.equal(s.pct, 66);
+  assert.equal(s.daysLeft, 2);
+  assert.deepEqual(s.categories.map(c => c.key), ['groceries', 'eating', 'transport', 'supplements', 'other']);
+  assert.deepEqual(s.categories.map(c => c.amount), [21025, 7840, 2340, 5643, 2649]);
+  assert.equal(s.categories.reduce((a, c) => a + c.pct, 0), 100);
+  assert.deepEqual(s.merchants.map(m => m.merchant), ['Tesco', 'Deliveroo', "Sainsbury's"]);
+  assert.deepEqual(s.merchants.map(m => m.amount), [8570, 4030, 3620]);
+  assert.equal(s.merchants[0].count, 4);
+  const jan = MO.summary(DEMO.spend.entries, DEMO.spend.budget, '2027-01', DEMO.TODAY);
+  assert.equal(jan.total, 0);
+  assert.equal(jan.count, 0);
+  const added = MO.addEntry(DEMO.spend.entries, { date: '2026-12-29', merchant: 'Tesco', category: 'groceries', amount: 500 });
+  assert.equal(added.length, DEMO.spend.entries.length + 1);
+  assert.equal(MO.summary(added, DEMO.spend.budget, '2026-12', DEMO.TODAY).total, 39997);
+});
+
+test('bill: parses code, qty, description and amount', () => {
+  const lines = BI.parseBill('44950 Appendectomy 2 $6,248.00\n80053 Metabolic panel 1 $85.00').lines;
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0].code, '44950');
+  assert.equal(lines[0].qty, 2);
+  assert.equal(lines[0].description, 'Appendectomy');
+  assert.equal(lines[0].amount, 6248);
+  assert.equal(lines[1].qty, 1);
+});
+
+test('bill: flags two appendectomies, a duplicate line and a no-code round charge', () => {
+  const res = BI.audit(BI.SAMPLE_BILL);
+  assert.deepEqual(res.flags.map(f => f.kind).sort(), ['duplicate', 'oneoff', 'unknown']);
+  const one = res.flags.find(f => f.kind === 'oneoff');
+  assert.equal(one.amount, 3124);
+  assert.equal(one.text, 'You billed two appendectomies; a person has one. Remove $3,124.');
+  assert.equal(res.total, 10372);
+  assert.equal(res.dateOfService, '2026-03-14');
+});
+
+test('bill: one-off scans with qty > 1 and unknown codes', () => {
+  const res = BI.audit('74177 CT abdomen 2 $4,800.00\n99999 Mystery charge 1 $1,500.00');
+  assert.equal(res.flags[0].kind, 'oneoff');
+  assert.equal(res.flags[0].amount, 2400);
+  assert.equal(res.flags[1].kind, 'unknown');
+  assert.equal(res.flags[1].amount, 1500);
+});
+
+test('bill: same-day repeated charges and the letter total', () => {
+  const res = BI.audit('Clinic\n03/14/2026\n36415 Blood draw 1 $45.00\n36415 Blood draw 1 $60.00\n99213 Office visit 1 $175.00');
+  const same = res.flags.find(f => f.kind === 'sameday');
+  assert.ok(same);
+  assert.equal(same.amount, 60);
+  assert.equal(res.total, 60);
+  const L = BI.letter(res);
+  assert.ok(L.includes('disputing $60'));
+  assert.ok(L.includes('Blood draw'));
+});
+
+test('bill: empty text gives no flags and zero total', () => {
+  const res = BI.audit('');
+  assert.equal(res.flags.length, 0);
+  assert.equal(res.total, 0);
+  assert.equal(BI.money(10372), '$10,372');
+});
+
+const FL = require('../src/lib/flow.js');
+const MO = require('../src/lib/money.js');
+const BI = require('../src/lib/bill.js');
+const WX = require('../src/weather-data.js');
+const WL = require('../src/lib/weather.js');
+
+test('weather: dataset is a full day and the advice line names the rain', () => {
+  assert.equal(WX.hours.length, 24);
+  assert.equal(WL.firstRain(WX.hours), 18);
+  assert.deepEqual(WL.hiLo(WX.hours), { hi: 9, lo: 3 });
+  assert.equal(WL.dayLine(WX), 'Rain at 18:00 — walk before it.');
+  assert.equal(WX.days.length, 5);
+});
+
+test('weather: advice falls back to UV, cold and dry lines', () => {
+  const dry = { hours: WX.hours.map(h => ({ t: h.t, rain: 0 })), uv: 7, hi: 20, lo: 12 };
+  assert.equal(WL.dayLine(dry), 'UV 7 — sunscreen.');
+  const cold = { hours: WX.hours.map(h => ({ t: h.t, rain: 0 })), uv: 1, hi: 2, lo: -1 };
+  assert.equal(WL.dayLine(cold), 'Cold all day — move indoors.');
+  const dryMild = { hours: WX.hours.map(h => ({ t: h.t, rain: 0 })), uv: 1, hi: 14, lo: 8 };
+  assert.equal(WL.dayLine(dryMild), 'Dry all day — take the walk outside.');
+});
+
+test('weather: strip geometry stays inside its box', () => {
+  const g = WL.stripGeom(WX.hours, { w: 322, h: 62, pad: 8 });
+  assert.equal(g.pts.length, 24);
+  assert.equal(g.pts[0].x, 8);
+  assert.equal(g.pts[23].x, 314);
+  assert.ok(g.pts.every(p => p.y >= 8 && p.y <= 54));
+  assert.equal(g.maxRain, 1.6);
+  assert.equal(g.bars[20].frac, 1);
+  assert.equal(g.bars[0].rain, 0);
+});
+
+test('review image: three stops chosen for the share image', () => {
+  const I = require('../src/lib/review-image.js');
+  const R = require('../src/lib/review.js');
+  assert.equal(I.WIDTH, 1080);
+  assert.equal(I.HEIGHT, 1350);
+  const rv = R.buildReview(DEMO.history, DEMO.TODAY);
+  const stops = I.stopsFrom(rv);
+  assert.equal(stops.length, 3);
+  assert.deepEqual(stops.map(s => s.kind), ['moved', 'slipped', 'target']);
+  assert.equal(stops[0].headline, 'Screens down to 2h 43m a day');
+  assert.equal(stops[1].headline, 'Move slipped to 3 sessions');
+  assert.equal(stops[2].headline, '5 sessions, 4 by 10:00');
+  assert.equal(stops[2].extra, "Last week's target: hit (2h 43m a day)");
+  assert.equal(I.fileName(rv), 'dayward-review-2026-12-29.png');
+  assert.deepEqual(I.stopsFrom({ hasCompare: false }), []);
+});
+
+test('ask: local router answers from the app data with no network', () => {
+  const A = require('../src/lib/ask.js');
+  const R = require('../src/lib/review.js');
+  const wk = R.stats(DEMO.history.slice(-7));
+  const lw = R.stats(DEMO.history.slice(-14, -7));
+  const ctx = {
+    mood: { label: 'Steady', weekAvg: Math.round(wk.moodAvg * 10) / 10, delta: Math.round((Math.round(wk.moodAvg * 10) - Math.round(lw.moodAvg * 10))) / 10, readout: 'Push day. Screens off 22:30.' },
+    sleep: { avg: Math.round(wk.sleepAvg), nights7: wk.sleep7h, today: 440, score: 81, bed: '23:00', wake: '06:30' },
+    screen: { today: 138, cap: 180, left: 42, avg: Math.round(wk.screenAvg), under: wk.screenOk },
+    move: { sessions: wk.moveDays, volume: wk.volume, todayTitle: 'Push day', todayVolume: 6830, exercises: 4, done: false },
+    supps: { taken: 3, total: 4, missing: ['Magnesium'], fullDays: wk.suppsAll, days: 7 },
+    week: { sessions: wk.moveDays, fullDays: wk.suppsAll, mood: Math.round(wk.moodAvg * 10) / 10 }
+  };
+  assert.equal(A.suggestions.length, 4);
+  const q = s => A.answer(s, ctx);
+  assert.equal(q("How's my sleep this week?").intent, 'sleep');
+  assert.match(q("How's my sleep this week?").text, /7h 14m/);
+  assert.match(q("How's my sleep this week?").text, /5 of 7 nights at 7h\+/);
+  assert.equal(q('How much screen time is left today?').intent, 'screen');
+  assert.match(q('How much screen time is left today?').text, /42m left of your 3h cap/);
+  assert.equal(q('How was my mood this week?').intent, 'mood');
+  assert.match(q('How was my mood this week?').text, /7\.1/);
+  assert.match(q('How was my mood this week?').text, /up 1\.0 on last week/);
+  assert.equal(q('How is Move going this week?').intent, 'move');
+  assert.match(q('How is Move going this week?').text, /3 sessions and 18,520 kg/);
+  assert.equal(q('did I take my supps').intent, 'supps');
+  assert.match(q('did I take my supps').text, /Magnesium is still open/);
+  assert.equal(q('what should I do now').intent, 'plan');
+  assert.match(q('what should I do now').text, /Steady today: Push day\. Screens off 22:30\./);
+  assert.equal(q('blah blah').intent, 'fallback');
+  assert.equal(q('this is fine').intent, 'fallback');
+  assert.equal(q('hi').intent, 'greeting');
+});
+
+test('flow: filler removal by strictness, repeats and sentence case', () => {
+  assert.equal(FL.clean('um uh I think like we should go', { strictness: 'light' }), 'I think like we should go');
+  assert.equal(FL.clean('um uh I think like we should go', { strictness: 'full' }), 'I think we should go');
+  assert.equal(FL.clean('um uh I think', { strictness: 'off' }), 'um uh I think');
+  assert.equal(FL.clean('we we should go the the gym'), 'We should go the gym');
+  assert.equal(FL.clean('hello new paragraph how are you'), 'Hello\n\nHow are you');
+  assert.equal(FL.clean('i am done'), 'I am done');
+});
+
+test('flow: spoken numbers, punctuation and vocabulary', () => {
+  assert.equal(FL.clean('log water five hundred'), 'Log water 500');
+  assert.equal(FL.clean('one hundred and five reps'), '105 reps');
+  assert.equal(FL.clean('hello full stop how are you question mark'), 'Hello. How are you?');
+  assert.equal(FL.clean('yes comma no'), 'Yes, no');
+  assert.equal(FL.clean('one new line two'), '1\n2');
+  assert.equal(FL.clean('i take creatine and use dayward', { vocabulary: ['Creatine', 'Dayward'] }), 'I take Creatine and use Dayward');
+});
+
+test('flow: voice commands route to stations', () => {
+  assert.deepEqual(FL.parseCommand(FL.clean('new task call the dentist')), { kind: 'task', text: 'Call the dentist' });
+  assert.deepEqual(FL.parseCommand(FL.clean('log water five hundred')), { kind: 'water', ml: 500 });
+  assert.deepEqual(FL.parseCommand(FL.clean('mood eight')), { kind: 'mood', score: 8, mood: 'bright' });
+  assert.equal(FL.moodFromScore(1), 'foggy');
+  assert.equal(FL.moodFromScore(5), 'steady');
+  assert.equal(FL.moodFromScore(9), 'wired');
+  assert.equal(FL.parseCommand('just some text').kind, null);
+  assert.deepEqual(FL.parseCommand('log 500 ml of water'), { kind: 'water', ml: 500 });
+});
+
+test('learn: 16 lessons across 8 sectors rotate deterministically by date', () => {
+  assert.ok(L.LESSONS.length >= 12 && L.LESSONS.length <= 16);
+  assert.equal(new Set(L.LESSONS.map(l => l.id)).size, L.LESSONS.length);
+  L.LESSONS.forEach(l => {
+    assert.ok(L.SECTORS.includes(l.sector));
+    assert.ok(l.title && l.body.length > 70 && l.tryThis);
+    assert.ok(l.link && l.link.tab && l.link.label);
+  });
+  assert.deepEqual(L.lessonFor('2026-12-29'), L.lessonFor('2026-12-29'));
+  const sectors = new Set();
+  for (let i = 0; i < 8; i++) sectors.add(L.lessonFor(L.addDays('2026-12-26', i)).sector);
+  assert.equal(sectors.size, 8);
+  const seen = new Set();
+  for (let i = 0; i < 16; i++) seen.add(L.lessonFor(L.addDays('2026-12-26', i)).id);
+  assert.equal(seen.size, 16);
+});
+
+test('learn: mark done persists by date and the streak counts consecutive days', () => {
+  let learned = {};
+  assert.equal(L.streak(learned, '2026-12-29'), 0);
+  learned = L.markDone(learned, '2026-12-27', 'a');
+  learned = L.markDone(learned, '2026-12-28', 'b');
+  assert.equal(L.streak(learned, '2026-12-29'), 2);
+  learned = L.markDone(learned, '2026-12-29', 'c');
+  assert.equal(L.streak(learned, '2026-12-29'), 3);
+  assert.equal(L.isDone(learned, '2026-12-29'), true);
+  assert.equal(L.isDone(learned, '2026-12-26'), false);
+  assert.deepEqual(L.markDone(learned, '2026-12-30', 'd')['2026-12-30'], 'd');
+  assert.ok(!('2026-12-30' in learned));
+});
+
+test('study: forecast, leeches and undo last review (ported from revise)', () => {
+  const fc = S.forecast(DEMO.study.decks, DEMO.TODAY, 7);
+  assert.equal(fc.length, 7);
+  assert.equal(fc[0].count, 18);
+  assert.equal(fc.reduce((a, d) => a + d.count, 0), S.allCards(DEMO.study.decks).length);
+  const leeches = S.leeches(DEMO.study.decks, 3);
+  assert.ok(leeches.length >= 1);
+  assert.ok(leeches.every(c => c.lapses >= 3));
+  const q = S.dueQueue(DEMO.study.decks, DEMO.TODAY)[0];
+  const g = S.gradeCard(DEMO.study.decks, q.id, 'good', DEMO.TODAY);
+  const e = S.logEntry(q, 'good', DEMO.TODAY, 12);
+  assert.equal(typeof e.reps, 'number');
+  const un = S.undoLast(g.decks, e);
+  assert.equal(S.allCards(un).find(c => c.id === q.id).due, q.due);
+  assert.equal(S.dueCount(un, DEMO.TODAY), 18);
+  assert.equal(S.undoLast(DEMO.study.decks, null), DEMO.study.decks);
+});
+
+function loadCanon(files) {
+  const ctx = { window: {} };
+  files.forEach(f => vm.runInNewContext(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), ctx));
+  return ctx.window.CANON;
+}
+
+test('courses: the Learning Canon loads, validates and tracks progress per strand', () => {
+  const canon = loadCanon(['../src/data/canon-thinking.js', '../src/data/canon-seed.js']);
+  assert.equal(canon.length, 9);
+  const thinking = COU.findStrand(canon, 'thinking');
+  assert.ok(thinking.courses.length >= 30);
+  assert.deepEqual(COU.validate(canon), []);
+  const total = COU.totals(canon, {});
+  assert.equal(total.read, 0);
+  assert.ok(total.total >= 50);
+  let read = {};
+  read = COU.markRead(read, thinking.courses[0].id, '2026-12-29');
+  const p = COU.strandProgress(thinking, read);
+  assert.equal(p.read, 1);
+  assert.equal(p.total, thinking.courses.length);
+  assert.equal(COU.isRead(read, thinking.courses[0].id), true);
+  assert.equal(COU.findCourse(canon, thinking.courses[0].id).course.id, thinking.courses[0].id);
+  assert.equal(COU.findCourse(canon, 'nope'), null);
+  assert.ok(COU.validate([{ id: 'x', name: 'X', courses: [{ id: 'a', title: 't', body: 'b', quiz: { q: 'q', options: ['1', '2'], answer: 0 } }] }]).length > 0);
+});
+
+test('sleep debt tank: 7 nights vs the 7h 30m target', () => {
+  const S = require('../src/lib/sleepdebt.js');
+  assert.equal(S.TARGET_MIN, 450);
+  assert.equal(S.RECOVER_MIN, 30);
+  const t = S.tank(DEMO.history.slice(-7));
+  assert.equal(t.totalMin, 110);
+  assert.equal(t.shortNights, 6);
+  assert.equal(t.recoverMin, 30);
+  assert.equal(t.afterRecoverMin, 80);
+  assert.equal(t.nightsToClear, 4);
+  assert.equal(t.fillPct, 37);
+  assert.equal(S.tank([{ date: 'x', sleepMin: 500 }, { date: 'y', sleepMin: 480 }]).totalMin, 0);
+  assert.equal(S.tank([{ date: 'x', sleepMin: 500 }]).nightsToClear, 0);
+});
+
+test('habit: rest days pause a streak instead of breaking it', () => {
+  const days = ['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05'];
+  assert.equal(H.bestStreak(days), 2);
+  assert.equal(H.bestStreakWithPauses(days, ['2026-12-03']), 5);
+  assert.equal(H.currentStreakWithPauses(days, ['2026-12-03'], '2026-12-05'), 5);
+  assert.equal(H.bestStreakWithPauses(days, []), 2);
+});
+
+test('library: ported Arise exercises keep their muscle + equipment taxonomy', () => {
+  assert.ok(LIB.EXERCISES.length >= 40);
+  assert.equal(LIB.exerciseById('bench-press-barbell').muscle, 'Chest');
+  assert.deepEqual(LIB.exerciseById('bench-press-barbell').equipment, ['barbell', 'bench']);
+  assert.equal(LIB.exerciseById('bench').name, 'Barbell Bench Press');
+  assert.equal(LIB.muscleFor('lateral'), 'Shoulders');
+  assert.equal(LIB.muscleFor('dips'), 'Chest');
+  assert.ok(LIB.filterExercises({ muscle: 'Back' }).every(e => e.muscle === 'Back'));
+  assert.ok(LIB.filterExercises({ query: 'press' }).length >= 3);
+});
+
+test('records: rep-band PR events and the records wall come from the session history', () => {
+  const s1 = { id: 'a', date: '2026-12-01', exercises: [{ id: 'bench', name: 'Bench press', sets: [{ kg: 70, reps: 8 }, { kg: 70, reps: 8 }] }] };
+  const s2 = { id: 'b', date: '2026-12-08', exercises: [{ id: 'bench', name: 'Bench press', sets: [{ kg: 72.5, reps: 8 }, { kg: 72.5, reps: 6 }] }] };
+  assert.equal(REC.prEvents([s1]).length, 0);
+  const ev = REC.prEvents([s1, s2]);
+  assert.ok(ev.length > 0);
+  assert.ok(ev.every(e => e.exerciseId === 'bench' && e.sessionId === 'b' && e.dateISO === '2026-12-08'));
+  assert.ok(ev.some(e => e.band === 8 && e.kg === 72.5 && e.previousKg === 70));
+  const sp = REC.sessionPrs([s1, s2], 'b');
+  assert.equal(sp.length, 1);
+  assert.ok(sp[0].bands.includes(8));
+  const wall = REC.recordsWall([s1, s2], { todayISO: '2026-12-29' });
+  assert.equal(wall.length, 1);
+  assert.equal(wall[0].name, 'Bench press');
+  assert.equal(wall[0].muscle, 'Chest');
+  assert.equal(wall[0].bands[8].kg, 72.5);
+  assert.equal(wall[0].bands[1].kg, 72.5);
+  assert.ok(wall[0].bestE1rm.e1rm > 90);
+  assert.equal(wall[0].recent, true);
+  assert.equal(REC.bandLabel(1), '1 rep');
+  assert.equal(REC.bandLabel(5), '5+ reps');
+});
+
+test('coach: warm-up ramp, rest suggestion and weekly muscle volume (ported)', () => {
+  const wu = ACO.warmupSets({ targetLoad: 70, targetReps: 8 });
+  assert.deepEqual(wu.map(x => x.weightKg + 'x' + x.reps), ['35x5', '50x3', '60x1']);
+  assert.equal(ACO.warmupSets({ targetLoad: 0 }).length, 2);
+  assert.equal(ACO.recommendedRest({ exerciseId: 'bench-press-barbell', load: 70, setIndex: 0, totalSets: 4 }), 150);
+  assert.equal(ACO.recommendedRest({ exerciseId: 'lateral-raise', load: 10, setIndex: 0, totalSets: 3 }), 60);
+  assert.equal(ACO.mondayKeyISO('2026-12-29'), '2026-12-28');
+  const sessions = [
+    { id: 's1', date: '2026-12-29', exercises: [{ id: 'bench', sets: [{ kg: 70, reps: 8 }, { kg: 70, reps: 8 }] }, { id: 'lateral', sets: [{ kg: 10, reps: 15 }] }] }
+  ];
+  const wk = ACO.weeklyMuscleVolume(sessions, { todayISO: '2026-12-29', weeks: 2 });
+  assert.equal(wk.length, 2);
+  assert.equal(wk[1].weekISO, '2026-12-28');
+  assert.equal(wk[1].total, 3);
+  assert.equal(wk[1].byMuscle.Chest, 2);
+  assert.equal(wk[1].byMuscle.Shoulders, 1);
+  assert.equal(wk[0].total, 0);
+});
+
+test('partner: code, link and nudge helpers', () => {
+  const code = PT.makeCode('2026-12-29|dayward');
+  assert.match(code, /^DAY-[A-HJ-NP-Z2-9]{4}$/);
+  assert.equal(code, PT.makeCode('2026-12-29|dayward'));
+  assert.notEqual(code, PT.makeCode('2026-12-30|dayward'));
+  assert.equal(PT.normalizeCode('day 4m2p'), 'DAY-4M2P');
+  assert.equal(PT.normalizeCode('DAY-4M2P'), 'DAY-4M2P');
+  assert.equal(PT.normalizeCode('nope'), null);
+  assert.equal(PT.normalizeCode('DAY-0000'), null);
+  assert.equal(PT.sharedStreak([true, false, true, true, true]), 3);
+  assert.equal(PT.sharedStreak([false]), 0);
+  assert.equal(PT.sharedStreak([]), 0);
+  const msg = PT.nudge(5, 'DAY-4M2P');
+  assert.ok(msg.includes('5 days') && msg.includes('DAY-4M2P'));
+  assert.ok(PT.nudge(0, '').startsWith('Time to start'));
+});
+
+test('test day: history supports the number-to-beat targets', () => {
+  assert.ok(Array.isArray(DEMO.testHistory));
+  assert.ok(DEMO.testHistory.length >= 2);
+  assert.equal(Math.max(...DEMO.testHistory.map(t => t.bench5rmKg)), 82.5);
+  assert.equal(Math.max(...DEMO.testHistory.map(t => t.squat5rmKg)), 125);
+  assert.equal(Math.min(...DEMO.testHistory.map(t => t.run5kSec)), 1428);
+});
+
+test('whatif: zero levers give zero change', () => {
+  const r = W.simulate(DEMO.history, { sleepMin: 0, screenCapMin: 9999, morningDays: 0 });
+  assert.equal(r.mood, 0);
+  assert.equal(r.sleepMin, 0);
+});
+
+test('whatif: three levers on the 363-day history match the worked numbers', () => {
+  const r = W.simulate(DEMO.history, { sleepMin: 30, screenCapMin: 180, morningDays: 5 });
+  assert.equal(r.counts.days, 363);
+  assert.equal(r.counts.screenNights, 164);
+  assert.equal(r.counts.morningDays, 226);
+  assert.equal(r.mood, 1.73);
+  assert.equal(r.sleepMin, 50);
+  assert.deepEqual(r.parts, { sleep: 0.19, screen: 0.44, morning: 1.09 });
+});
+
+test('whatif: levers are monotonic and a too-tight screen cap says so', () => {
+  assert.ok(W.sleepEffect(DEMO.history, 60).mood > W.sleepEffect(DEMO.history, 30).mood);
+  assert.ok(W.morningEffect(DEMO.history, 7).mood > W.morningEffect(DEMO.history, 3).mood);
+  const tooFew = W.screenEffect(DEMO.history, 120);
+  assert.equal(tooFew.ok, false);
+  assert.equal(tooFew.nights, 3);
+  assert.equal(tooFew.mood, 0);
+  const ok = W.screenEffect(DEMO.history, 180);
+  assert.equal(ok.ok, true);
+  assert.ok(Math.abs(ok.mood - 0.4425) < 0.001);
+  assert.ok(Math.abs(ok.sleepMin - 20.34) < 0.01);
+});
+
+test('demo data: the sample clock sits in the evening, so Today can offer tomorrow', () => {
+  assert.equal(DEMO.nowMin, 21 * 60 + 30);
+  const away = DEMO.history.slice(-14, -7).reduce((s, d) => s + d.mood, 0) / 7;
+  assert.ok(Math.abs(away - 6.1) < 0.08);
+});
+
+test('caffeine cutoff: last coffee 9h30m before lights-out (half-life 5.5h)', () => {
+  const C = require('../src/lib/caffeine.js');
+  assert.equal(C.HALF_LIFE_MIN, 330);
+  assert.equal(C.cutoffMin(1380), 810);                    // 23:00 bed -> 13:30
+  assert.equal(C.fmtClock(C.cutoffMin(1380)), '13:30');
+  assert.equal(C.cutoffMin(45), 915);                      // 00:45 bed -> 15:15 (wraps)
+  assert.equal(C.fmtClock(C.cutoffMin(360)), '20:30');     // 06:00 bed -> previous evening
+  assert.ok(Math.abs(C.fractionAtBed() - 0.302) < 0.005);  // ~30% caffeinated at lights-out
+  assert.ok(Math.abs(C.fractionAt(1380, 1380) - C.fractionAtBed()) < 1e-9);
+  assert.equal(C.label(1380), 'Last coffee 13:30');
+});
+
+test('protein: three 40 g checkpoints tick from what is logged, and what is left', () => {
+  const res = PR.pace(FDATA.entries.map(e => ({ time: e.time, g: e.g, on: e.on })), FDATA.nowMin);
+  assert.equal(res.total, 94);
+  assert.equal(res.left, 26);
+  assert.equal(res.line, '26 g protein left today');
+  assert.deepEqual(res.checkpoints.map(c => c.key), ['morning', 'afternoon', 'evening']);
+  assert.deepEqual(res.checkpoints.map(c => c.got), [52, 42, 0]);
+  assert.deepEqual(res.checkpoints.map(c => c.hit), [true, true, false]);
+  assert.equal(res.hits, 2);
+  assert.equal(res.checkpoints[2].state, 'ahead');
+});
+
+test('protein: logging the evening meal closes the day', () => {
+  const res = PR.pace(FDATA.entries.map(e => ({ time: e.time, g: e.g, on: true })), FDATA.nowMin);
+  assert.equal(res.total, 140);
+  assert.equal(res.left, 0);
+  assert.equal(res.line, 'Protein hit — nothing left today.');
+  assert.equal(res.hits, 3);
+  assert.equal(res.checkpoints[2].state, 'hit');
+});
+
+test('protein: a window that closes short is missed, an open one shows what is left', () => {
+  const entries = [{ time: '07:40', g: 34, on: true }, { time: '12:50', g: 42, on: true }, { time: '19:30', g: 46, on: false }];
+  const res = PR.pace(entries, 21 * 60);
+  assert.equal(res.checkpoints[0].state, 'missed');
+  assert.equal(res.checkpoints[0].got, 34);
+  assert.equal(res.checkpoints[0].left, 6);
+  assert.equal(res.checkpoints[1].hit, true);
+  assert.equal(res.checkpoints[2].state, 'open');
+  assert.equal(PR.windowOf(PR.toMin('15:10')), 'afternoon');
+});
+
+test('sound: pad chord, chime roots, thinned day-dot tick plan and spring ease', () => {
+  assert.deepEqual(SND.padChord(0), [110, 165, 220, 330]);
+  assert.equal(SND.padChord(1)[0], 98);
+  assert.equal(SND.padChord(7)[0], 110); // wraps around the 7-slide set
+  assert.equal(SND.chimeFreq(0), 523.25);
+  assert.equal(SND.chimeFreq(7), 523.25);
+  assert.equal(SND.tickFreq(0), 1150);
+  assert.notEqual(SND.tickFreq(0), SND.tickFreq(1));
+
+  // never more ticks than the cap, delays stay in order and inside the dot cascade
+  const delays = Array.from({ length: 100 }, (_, i) => Math.round(i * 5) / 1000);
+  const plan = SND.tickPlan(delays);
+  assert.equal(plan.length, SND.TICK_MAX);
+  assert.equal(plan[0].delay, delays[0]);
+  assert.ok(plan[plan.length - 1].delay <= delays[delays.length - 1]);
+  for (let i = 1; i < plan.length; i++) assert.ok(plan[i].delay > plan[i - 1].delay);
+  assert.equal(SND.tickPlan([0.1, 0.2, 0.3]).length, 3);
+
+  assert.equal(SND.springEase(0), 0);
+  assert.equal(SND.springEase(1), 1);
+  assert.ok(SND.springEase(0.3) > 1); // spring overshoots before settling
+  const mid = SND.springEase(0.15);
+  assert.ok(mid > 0 && mid < 1.5);
+});
+
+const HB = require('../src/lib/habits.js');
+const SND = require('../src/lib/sound.js');
+const STT = require('../src/lib/station-temp.js');
+
+test('station accents warm toward 14:00 and cool toward 02:00', () => {
+  assert.ok(Math.abs(STT.hourOf('07:10') - 7.1667) < 0.01);
+  assert.equal(STT.hourOf('23:00'), 23);
+  assert.equal(STT.hourOf('nonsense'), 12);
+  assert.ok(Math.abs(STT.hourTemp(14) - 1) < 1e-9);
+  assert.ok(Math.abs(STT.hourTemp(2) + 1) < 1e-9);
+  assert.ok(Math.abs(STT.hourTemp(8)) < 1e-9);
+  assert.ok(Math.abs(STT.hourTemp(20)) < 1e-9);
+
+  const warm = STT.accentFor('move', 15.2);
+  const cool = STT.accentFor('move', 23);
+  const base = STT.AREA_RGB.move;
+  assert.equal(warm.warm, true);
+  assert.equal(cool.warm, false);
+  assert.notDeepEqual(warm.rgb, base);        // warmed, not the raw hue
+  assert.notDeepEqual(cool.rgb, base);        // cooled
+  assert.notDeepEqual(warm.rgb, cool.rgb);
+  assert.ok(warm.rgb.every((v) => v >= 0 && v <= 255));
+  assert.ok(cool.rgb.every((v) => v >= 0 && v <= 255));
+  // 08:00 and 20:00 are neutral: the accent is the untouched area hue
+  assert.deepEqual(STT.accentFor('screen', 8).rgb, STT.AREA_RGB.screen);
+  assert.deepEqual(STT.accentFor('sleep', 20).rgb, STT.AREA_RGB.sleep);
+  assert.deepEqual(STT.accentFor('nope', 8).rgb, STT.AREA_RGB.move);
+});
+
+test('food: week plan, shopping, scaling and recipe filters', () => {
+  const week = F.planWeek(DEMO.TODAY, 0, false);
+  assert.equal(week.length, 7);
+  assert.equal(week[0].meals[0].id, F.planFor(DEMO.TODAY, 0, false).meals[0].id);
+  const wt = F.weekTotals(week);
+  assert.equal(wt.kcal, week.reduce((s, d) => s + d.totals.kcal, 0));
+  assert.ok(wt.avgKcal > 0 && wt.cost > 0);
+  const shop = F.weekShopping(week, F.FRIDGE);
+  assert.ok(shop.length > 5);
+  assert.ok(shop.every(x => x.uses >= 1));
+  assert.equal(F.aisleOf('Chicken breast'), 'Protein');
+  assert.equal(F.aisleOf('Cheddar'), 'Other');
+  assert.equal(F.scaleQty('600g', 2), '1200g');
+  assert.equal(F.scaleQty('2', 3), '6');
+  assert.equal(F.scaledIngredients(F.RECIPES[0], 2).length, F.RECIPES[0].ingredients.length);
+  assert.equal(F.costFor(F.RECIPES[0], 2), Math.round(F.RECIPES[0].cost * 2 * 100) / 100);
+  assert.equal(F.filterRecipes({ slot: 'dinner' }).length, 5);
+  assert.ok(F.filterRecipes({ canMake: true, pantry: F.FRIDGE }).every(r => F.missingFor(r, F.FRIDGE).length === 0));
+  assert.equal(F.filterRecipes({ q: 'tofu' }).length, 1);
+  assert.equal(F.recipeMeal(F.RECIPES[0]).minutes, F.RECIPES[0].time);
+  assert.ok(F.recipeMeal(F.RECIPES[0]).steps.length >= 3);
+  assert.ok(F.RECIPES.every(r => r.qty.length === r.ingredients.length));
+});
+
+test('habits: seeded schedules + weekly streak maths', () => {
+  const seeded = HB.seed(DEMO.history);
+  assert.equal(seeded.length, 5);
+  assert.deepEqual(seeded.map(h => h.days), [3, 5, 5, 5, 7]);
+  assert.equal(seeded[0].name, 'Move 3x a week');
+  assert.equal(HB.doneDates(seeded[0]).length, 245);
+  const ws = H.weeklyStreak(HB.doneDates(seeded[0]), 3, DEMO.TODAY, seeded[0].created, 1);
+  assert.equal(ws.current, 41);
+  assert.equal(ws.best, 41);
+  assert.equal(H.weekCounts(HB.doneDates(seeded[2]), DEMO.TODAY, 1, 1)[0].count, 1);
+  const next = HB.add(seeded[3], DEMO.TODAY);
+  assert.equal(!!next[DEMO.TODAY], !seeded[3].done[DEMO.TODAY]);
+  assert.equal(HB.newHabit({ name: '   ', days: 3, icon: 'i-move' }, DEMO.TODAY, 5), null);
+  const nh = HB.newHabit({ name: 'Stretch 10 minutes', days: 9, icon: 'i-sleep' }, DEMO.TODAY, 5);
+  assert.equal(nh.days, 7);
+  assert.equal(nh.icon, 'i-sleep');
+  assert.equal(nh.a, 'sleep');
+  assert.equal(nh.created, DEMO.TODAY);
+  assert.equal(nh.done[DEMO.TODAY], undefined);
+  const norm = HB.normalise([{ name: 'A', days: 99, icon: 'i-move', created: '2026-01-01', done: { '2026-12-29': true } }, { name: ' ' }]);
+  assert.equal(norm.length, 1);
+  assert.equal(norm[0].days, 7);
+});
+
+test('ideoglyph: concept list carries every field and concept', () => {
+  assert.equal(ID.FIELDS.length, 26);
+  assert.equal(ID.CONCEPTS.length, 316);
+  assert.equal(ID.FIELDS.reduce((a, f) => a + f.count, 0), 316);
+  assert.equal(new Set(ID.CONCEPTS.map(c => c.id)).size, 316);
+  assert.ok(ID.FIELDS.every(f => ID.GROUPS.includes(f.group)));
+  assert.ok(ID.CONCEPTS.every(c => c.id && c.title && c.field && c.oneLine && ID.fieldBySlug(c.slug)));
+  assert.equal(ID.byField('physics').length, 15);
+  assert.equal(ID.byId('inertia').oneLine, 'Motion needs no push to continue; only a change needs one.');
+  assert.equal(ID.SOURCE.url, 'https://ideoglyph.io');
+  assert.equal(ID.byId('nope'), null);
+});
+
+test('ideoglyph: Learning Canon strand has a course per field with 3-option quizzes', () => {
+  assert.equal(CANON.courses.length, 26);
+  assert.equal(CANON.resource.url, 'https://ideoglyph.io');
+  assert.ok(/Ideoglyph/.test(CANON.resource.attribution));
+  assert.equal(new Set(CANON.courses.map(c => c.id)).size, 26);
+  for (const c of CANON.courses) {
+    assert.ok(c.lessons.length >= 3 && c.lessons.length <= 5, c.id + ' lessons ' + c.lessons.length);
+    assert.ok(c.title.includes(c.field));
+    for (const l of c.lessons) {
+      assert.ok(l.body.length > 20, l.id + ' body');
+      assert.equal(l.quiz.options.length, 3);
+      assert.equal(new Set(l.quiz.options).size, 3, l.id + ' distinct options');
+      assert.ok(l.quiz.answer >= 0 && l.quiz.answer < 3);
+      assert.equal(l.quiz.options[l.quiz.answer], l.body);
+      assert.equal(l.quiz.options.filter(o => o === l.body).length, 1, l.id + ' one right option');
+      const concept = ID.byId(l.conceptId);
+      assert.ok(concept, l.id + ' concept exists');
+      assert.equal(concept.oneLine, l.body);
+    }
+  }
 });

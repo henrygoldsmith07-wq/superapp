@@ -5,7 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0E14">
 <title>Dayward — your whole day, one route</title>
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="120x120" href="./apple-touch-icon-120.png">
+<link rel="manifest" href="./site.webmanifest">
 <link rel="stylesheet" href="./src/styles.css">
+<script>
+(function(){try{var s=JSON.parse(localStorage.getItem('dayward.v1')||'{}');var t=s&&s.theme;if(t!=='dusk'&&t!=='dawn'&&t!=='forest'){t=null;if(s&&s.autoTime){var h=new Date().getHours();t=h<8?'dawn':(h>=19?'dusk':null);}if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'paper':'dusk';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+</script>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="application-name" content="Dayward">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dayward">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
 </head>
 <body>
 
@@ -40,9 +56,25 @@
         <circle cx="7.8" cy="12" r="1.5" fill="currentColor" stroke="none"/>
       </g>
     </symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24">
+      <rect x="3.6" y="5" width="16.8" height="15.4" rx="3"/>
+      <path d="M3.6 9.8h16.8M8 3.4v3.2M16 3.4v3.2"/>
+      <circle cx="12" cy="14.8" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-money" viewBox="0 0 24 24">
+      <rect x="3.4" y="6.2" width="17.2" height="11.6" rx="3"/>
+      <path d="M3.4 10.4h17.2"/>
+      <circle cx="16.6" cy="14.4" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
     <symbol id="i-week" viewBox="0 0 24 24">
       <path d="M5 20v-6.5M12 20V6.5M19 20v-9.5"/>
       <circle cx="12" cy="3.6" r="1.8" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path d="M4 7.2h6.3M15.5 7.2H20M4 12h2.3M11.5 12H20M4 16.8h9.3M18.5 16.8H20"/>
+      <circle cx="12.9" cy="7.2" r="2.2"/>
+      <circle cx="8.9" cy="12" r="2.2"/>
+      <circle cx="15.9" cy="16.8" r="2.2"/>
     </symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24">
       <path d="M13.2 2.8 5.8 13.3h4.9l-1 7.9 7.7-11.1h-5.2l1-7.3Z"/>
@@ -89,8 +121,71 @@
       <path d="M12 3.2l1.9 5.4 5.4 1.9-5.4 1.9L12 17.8l-1.9-5.4-5.4-1.9 5.4-1.9L12 3.2Z"/>
       <circle cx="18.6" cy="18.2" r="1.6" fill="currentColor" stroke="none"/>
     </symbol>
+    <symbol id="i-coach" viewBox="0 0 24 24">
+      <circle cx="10" cy="13.6" r="6"/>
+      <path d="M14.4 10.4 20.8 8.2v4.6l-5 1.7"/>
+      <circle cx="10" cy="13.6" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
     <symbol id="i-close" viewBox="0 0 24 24">
       <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.6"/>
+      <circle cx="12" cy="9.2" r="2.5" fill="currentColor" stroke="none"/>
+      <path d="M6.9 18.2c1-2.7 2.9-4.1 5.1-4.1s4.1 1.4 5.1 4.1"/>
+    </symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24">
+      <path d="M5.4 16.6h13.2c-1.6-1.2-2-3.1-2-5.6a4.6 4.6 0 0 0-9.2 0c0 2.5-.4 4.4-2 5.6Z"/>
+      <path d="M12 4.2v1.4"/>
+      <circle cx="12" cy="19.4" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24">
+      <circle cx="12" cy="13.6" r="7.3"/>
+      <path d="M9.6 3.4h4.8M12 3.4v2.9M17.6 7.4l1.5-1.5"/>
+      <path d="M12 13.6V9.4"/>
+      <circle cx="12" cy="13.6" r="1.6" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-food" viewBox="0 0 24 24">
+      <path d="M3.8 12.4h16.4a8.2 8.2 0 0 1-16.4 0Z"/>
+      <path d="M9.3 9.4c-.8-1 .8-1.9 0-3.1M14.7 9.4c-.8-1 .8-1.9 0-3.1"/>
+      <circle cx="12" cy="16.6" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path d="M12 6.6C10.1 5 7.7 4.5 4.2 4.8v13.4c3.5-.3 5.9.2 7.8 1.8 1.9-1.6 4.3-2.1 7.8-1.8V4.8c-3.5-.3-5.9.2-7.8 1.8Z"/>
+      <path d="M12 6.6v13.4"/>
+      <circle cx="15.7" cy="9.7" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24">
+      <path d="M5.2 4.8a1.6 1.6 0 0 1 1.6-1.6h7l5 5v11a1.6 1.6 0 0 1-1.6 1.6H6.8a1.6 1.6 0 0 1-1.6-1.6V4.8Z"/>
+      <path d="M13.8 3.2v4.4h4.4"/>
+      <path d="M8.5 12.4h7M8.5 15.9h4.6"/>
+      <circle cx="8.7" cy="8.8" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-cook" viewBox="0 0 24 24">
+      <circle cx="10.4" cy="13" r="6.4"/>
+      <path d="M15 17.6 20.6 21.8"/>
+      <circle cx="10.4" cy="13" r="1.8" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-study" viewBox="0 0 24 24">
+      <path d="M3.6 9.3 12 5.2l8.4 4.1L12 13.4 3.6 9.3Z"/>
+      <path d="M6.8 11.7v4.2c1.5 1.5 3.2 2.3 5.2 2.3s3.7-.8 5.2-2.3v-4.2"/>
+      <path d="M20.4 10.4v4.4"/>
+      <circle cx="20.4" cy="16.4" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <rect x="4.2" y="5.6" width="15.6" height="14.6" rx="2.8"/>
+      <path d="M8.4 3.4v3.2M15.6 3.4v3.2"/>
+      <path d="M4.2 10.2h15.6"/>
+      <circle cx="12" cy="15.4" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.6" cy="10.6" r="6.1"/>
+      <path d="M15.2 15.2 20 20"/>
+      <circle cx="10.6" cy="10.6" r="1.7" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-share" viewBox="0 0 24 24">
+      <path d="M12 14.5V4.5m0 0L8.5 8M12 4.5 15.5 8"/>
+      <path d="M5.5 12v6a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-6"/>
     </symbol>
   </defs>
 </svg>
@@ -108,26 +203,49 @@
       </span>
     </div>
 
-    <div class="screens">
+    <!-- one-line notice strip: storage fallback + "something broke" (non-blocking) -->
+    <div class="notice" id="notice" role="status" aria-live="polite" aria-hidden="true">
+      <span class="notice-dot" aria-hidden="true"></span>
+      <span class="notice-text" id="noticeText"></span>
+      <button class="notice-x" id="noticeClose" aria-label="Dismiss notice"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+
+    <main class="screens">
 
       <!-- ================= TODAY ================= -->
       <section class="screen active" data-screen="today" aria-label="Today">
         <header class="topbar">
           <div class="brand">
             <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M10 2.5v15" stroke="url(#bm)" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="10" cy="5" r="2.2" fill="#FF9560"/>
-              <circle cx="10" cy="10" r="2.2" fill="#6CCBFF"/>
-              <circle cx="10" cy="15" r="2.2" fill="#9A97FF"/>
-              <defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="20"><stop stop-color="#FF9560"/><stop offset=".5" stop-color="#6CCBFF"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs>
+              <path d="M10 3v14" stroke="url(#bm)" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="10" cy="4.7" r="2" fill="#FF9560"/>
+              <circle cx="10" cy="10" r="2" fill="#6CCBFF"/>
+              <circle cx="10" cy="15.3" r="2" fill="#9A97FF"/>
+              <defs><linearGradient id="bm" gradientUnits="userSpaceOnUse" x1="10" y1="2" x2="10" y2="18"><stop stop-color="#FF9560"/><stop offset=".5" stop-color="#6CCBFF"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs>
             </svg>
             <span class="brand-name">Dayward</span>
           </div>
           <div class="top-right">
-            <span class="date">Tue 29 Dec</span>
+            <button class="install-chip" id="installChip" type="button" hidden aria-label="Install Dayward as an app">
+              <svg class="install-mark" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 2.6v14.8"/>
+                <circle cx="10" cy="5" r="2.3"/>
+                <circle cx="10" cy="10" r="2.3"/>
+                <circle cx="10" cy="15" r="2.3"/>
+              </svg>
+              <span class="install-label" id="installLabel">Install</span>
+            </button>
+            <span class="date" id="topStatus" aria-live="polite">Tue 29 Dec</span>
+            <button class="icon-btn" id="askBtn" aria-label="Ask Dayward"><svg class="ic"><use href="#i-spark"/></svg></button>
+            <button class="icon-btn" id="openSettingsTop" aria-label="Settings and backup"><svg class="ic"><use href="#i-settings"/></svg></button>
             <button class="icon-btn" id="openWeek" aria-label="Open 7-day insights"><svg class="ic"><use href="#i-week"/></svg></button>
           </div>
         </header>
+
+        <div class="brief" id="morningBrief" hidden>
+          <span class="brief-ic" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
+          <span class="brief-body"><span class="brief-kicker">Morning brief</span><span class="brief-text" id="briefText"></span></span>
+        </div>
 
         <div class="mood">
           <h1>What do you feel like?</h1>
@@ -138,19 +256,42 @@
             <button class="mood-btn" data-mood="flat" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-flat"/></svg></span><span class="m-label">Flat</span></button>
             <button class="mood-btn" data-mood="foggy" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-fog"/></svg></span><span class="m-label">Foggy</span></button>
           </div>
-          <button class="readout" id="readout" aria-label="Open the suggested module">
+          <button class="readout" id="readout" aria-live="polite">
             <span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span>
             <span class="rt-body">
-              <span class="rt-label" id="rtLabel">Steady</span>
-              <span class="rt-text" id="rtText">Push day. Screens off 22:30.</span>
+              <span class="rt-text" id="rtText">Slept 7h 20m, 2 wake-ups. Steady: Push day, screens off 22:30. Left: screen log, 18 cards, magnesium, wind-down.</span>
             </span>
-            <span class="rt-go"><span id="rtGo">Move</span><svg class="ic"><use href="#i-right"/></svg></span>
+            <span class="rt-go"><span id="rtGo">Screen</span><svg class="ic"><use href="#i-right"/></svg></span>
           </button>
+          <p class="brief-line" id="briefLine"><span class="bl-k">Morning brief</span><span>Last coffee <b id="briefCoffee">13:30</b> · <span id="briefCoffeeNote">30% left at 23:00</span></span></p>
         </div>
+
+        <div class="energy" id="energyBank" aria-label="Energy bank">
+          <div class="en-top">
+            <span class="en-label">Energy</span>
+            <b class="en-num" id="energyNum">59</b>
+            <span class="en-den">/ 100</span>
+            <span class="en-batwrap" aria-hidden="true"><span class="en-bat"><i id="energyFill"></i></span><span class="en-nub"></span></span>
+          </div>
+          <div class="en-sub" id="energySub">Sleep 7h 20m · Strain 2.7× · Screen 77% · Supps 3/4</div>
+        </div>
+
+        <button class="evening" id="eveningPrompt" aria-label="Open the evening check-in">
+          <span class="ev-ic" id="eveningIc"><svg class="ic"><use href="#i-bolt"/></svg></span>
+          <span class="ev-body">
+            <span class="ev-k">Evening check-in</span>
+            <span class="ev-t">30 seconds on what happened today</span>
+          </span>
+          <svg class="ic ev-go"><use href="#i-right"/></svg>
+        </button>
 
         <div class="sec-head">
           <span class="sec-label">Today's route</span>
           <span class="sec-meta" id="doneCount">2 of 5 done</span>
+          <button class="note-btn" id="noteBtn" aria-label="Add a note for today">
+            <svg class="ic"><use href="#i-note"/></svg>
+            <span id="noteBtnText">Note</span>
+          </button>
         </div>
 
         <div class="dayline" id="dayline">
@@ -159,18 +300,20 @@
             <div class="st-time"><span data-f="time">07:10</span></div>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
-              <button class="st-main" data-goto="move" aria-label="Open Move">
+              <button class="st-main" data-goto="move">
                 <span class="st-tile"><svg class="ic"><use href="#i-move"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Push day</span><span class="st-detail" data-f="detail">35 min · Arise PPL</span></span>
               </button>
+              <button class="rt-btn" data-routine-toggle="morning" aria-expanded="false" aria-label="Show morning routine steps"><span class="rt-dots" data-routine-dots="morning"></span><svg class="ic rt-chev-sm"><use href="#i-right"/></svg></button>
               <button class="st-check" data-toggle="move" aria-label="Mark Move done"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
+            <div class="substeps" data-substeps="morning" hidden></div>
           </div>
           <div class="station" data-key="suppsAM" data-area="supps" data-done="true">
             <div class="st-time"><span data-f="time">08:00</span></div>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
-              <button class="st-main" data-goto="supps" aria-label="Open Supps">
+              <button class="st-main" data-goto="supps">
                 <span class="st-tile"><svg class="ic"><use href="#i-supps"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Creatine + D3</span><span class="st-detail" data-f="detail">2 of 2 taken</span></span>
               </button>
@@ -181,18 +324,29 @@
             <div class="st-time"><span data-f="time">15:10</span><span class="now-tag">Now</span></div>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
-              <button class="st-main" data-goto="screen" aria-label="Open Screen time">
+              <button class="st-main" data-goto="screen">
                 <span class="st-tile"><svg class="ic"><use href="#i-screen"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">2h 18m so far</span><span class="st-detail" data-f="detail">Cap 3h · 42m left</span></span>
               </button>
               <button class="st-check" data-toggle="screen" aria-label="Log screen check"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
           </div>
+          <div class="station" data-key="study" data-area="study" data-done="false">
+            <div class="st-time"><span data-f="time">17:30</span></div>
+            <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="st-card">
+              <button class="st-main" data-goto="study" aria-label="Open Study">
+                <span class="st-tile"><svg class="ic"><use href="#i-study"/></svg></span>
+                <span class="st-text"><span class="st-title" data-f="title">18 cards due</span><span class="st-detail" data-f="detail">Revise · 3 decks</span></span>
+              </button>
+              <button class="st-check" data-toggle="study" aria-label="Mark study done"><svg class="ic"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
           <div class="station" data-key="suppsPM" data-area="supps" data-done="false">
             <div class="st-time"><span data-f="time">21:00</span></div>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
-              <button class="st-main" data-goto="supps" aria-label="Open Supps">
+              <button class="st-main" data-goto="supps">
                 <span class="st-tile"><svg class="ic"><use href="#i-supps"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Magnesium 300mg</span><span class="st-detail" data-f="detail">Evening dose</span></span>
               </button>
@@ -203,18 +357,21 @@
             <div class="st-time"><span data-f="time">23:00</span></div>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
-              <button class="st-main" data-goto="sleep" aria-label="Open Sleep">
+              <button class="st-main" data-goto="sleep">
                 <span class="st-tile"><svg class="ic"><use href="#i-sleep"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Lights out</span><span class="st-detail" data-f="detail">7h 20m last night</span></span>
               </button>
+              <button class="rt-btn" data-routine-toggle="evening" aria-expanded="false" aria-label="Show evening routine steps"><span class="rt-dots" data-routine-dots="evening"></span><svg class="ic rt-chev-sm"><use href="#i-right"/></svg></button>
               <button class="st-check" data-toggle="sleep" aria-label="Mark wind-down done"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
+            <div class="substeps" data-substeps="evening" hidden></div>
           </div>
         </div>
 
         <button class="week-card" id="openWeek2" aria-label="Open last 7 days">
           <div class="wc-top">
             <span class="sec-label">Last 7 days</span>
+            <span class="wc-miles"><b id="todayMiles">0</b> miles this week</span>
             <svg class="ic"><use href="#i-right"/></svg>
           </div>
           <div class="weave-mini" id="weaveMini"></div>
@@ -222,7 +379,99 @@
             <span class="insight-dot"></span>
             <span class="insight-text" id="todayInsight">Mornings you train: mood <b>6.8</b> vs <b>5.3</b> · 363 days</span>
           </div>
+          <div class="insight-line today-light" id="todayLightLine">
+            <span class="insight-dot"></span>
+            <span class="insight-text" id="todayLightInsight">Light before 10:00 → <b>13m earlier</b> asleep · 363 days</span>
+          </div>
         </button>
+
+        <form class="coach" id="excuseForm" autocomplete="off">
+          <span class="coach-mark" aria-hidden="true"><svg class="ic"><use href="#i-coach"/></svg></span>
+          <div class="coach-field">
+            <span class="coach-label"><span>Excuse check</span><button class="coach-tally" id="excuseTally" type="button" aria-expanded="false" aria-controls="excuseList">0 this month · 0 real</button></span>
+            <input class="coach-input" id="excuseInput" type="text" maxlength="120" placeholder="say why you didn't" aria-label="Say why you didn't" enterkeyhint="send">
+          </div>
+          <button class="coach-send" id="excuseSend" type="submit" aria-label="Fact-check this excuse" disabled><svg class="ic"><use href="#i-right"/></svg></button>
+        </form>
+        <p class="coach-reply" id="excuseReply" aria-live="polite" hidden></p>
+        <ul class="coach-log" id="excuseList" aria-label="Excuses this month" hidden></ul>
+
+        
+
+        <section class="water" id="waterCard" aria-label="Hydration">
+          <svg class="wt-glass" viewBox="0 0 40 58" aria-hidden="true">
+            <defs>
+              <clipPath id="wtClip"><path d="M7.5 5h25l-3.2 45.4a3.4 3.4 0 0 1-3.4 3.1H14.1a3.4 3.4 0 0 1-3.4-3.1L7.5 5Z"/></clipPath>
+            </defs>
+            <g clip-path="url(#wtClip)">
+              <rect class="wt-water" id="wtWater" x="0" y="0" width="40" height="58"/>
+            </g>
+            <path class="wt-line" d="M7.5 5h25l-3.2 45.4a3.4 3.4 0 0 1-3.4 3.1H14.1a3.4 3.4 0 0 1-3.4-3.1L7.5 5Z"/>
+            <path class="wt-rim" d="M6.2 5h27.6"/>
+          </svg>
+          <div class="wt-main">
+            <div class="wt-top">
+              <span class="wt-left" id="waterLeft">1.25 L left</span>
+              <span class="wt-target" id="waterTarget">2.0 L target</span>
+            </div>
+            <div class="wt-row">
+              <div class="wt-bars" id="waterBars" aria-hidden="true"></div>
+              <div class="wt-add" role="group" aria-label="Log water">
+                <button class="wt-btn" type="button" data-ml="250" aria-label="Log 250 millilitres">+250</button>
+                <button class="wt-btn" type="button" data-ml="500" aria-label="Log 500 millilitres">+500</button>
+                <button class="wt-btn" type="button" data-ml="750" aria-label="Log 750 millilitres">+750</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="food-card" aria-label="Food today">
+          <div class="fc-top">
+            <span class="sec-label">Food</span>
+            <span class="fc-plan-wrap"><span class="fc-plan-lbl">Plan</span>
+            <div class="fc-plan" id="foodPlan" role="group" aria-label="Today's meal plan">
+              <button type="button" data-food-variant="0" aria-pressed="true" class="sel" aria-label="Meal plan 1">1</button>
+              <button type="button" data-food-variant="1" aria-pressed="false" aria-label="Meal plan 2">2</button>
+              <button type="button" data-food-variant="2" aria-pressed="false" aria-label="Meal plan 3">3</button>
+            </div></span>
+          </div>
+          <div class="fc-anchor" aria-live="polite">
+            <span class="fc-total"><span class="fc-kcal" id="foodKcal">1,430</span><span class="fc-unit">kcal</span></span>
+            <span class="fc-pro"><span id="foodProtein">102 g</span> protein</span>
+          </div>
+          <div class="fc-split" id="foodSplit" aria-hidden="true"></div>
+          <div class="fc-meals" id="foodMeals"></div>
+          <button type="button" class="fc-fridge" id="foodFridge" role="switch" aria-checked="false">
+            <span class="fc-fridge-lbl">Use what's in the fridge</span>
+            <span class="fc-switch" aria-hidden="true"><i></i></span>
+          </button>
+          <button type="button" class="fc-order" id="foodOrder" aria-expanded="false" aria-controls="foodOrderList">
+            <span class="fc-order-dots" id="foodOrderDots" aria-hidden="true"></span>
+            <span class="fc-order-text" id="foodOrderLabel"><b>4</b> things to order</span>
+            <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
+          <ul class="fc-list" id="foodOrderList" hidden></ul>
+          <p class="fc-credit">Recipes from food-shopping-os</p>
+        </section>
+
+        
+
+        <button class="bill-card" id="openBill" aria-label="Open bill check">
+          <span class="bill-ic"><svg class="ic"><use href="#i-bill"/></svg></span>
+          <span class="bill-body">
+            <span class="bill-kicker">Bill check</span>
+            <span class="bill-title">Fight a bill that looks wrong</span>
+            <span class="bill-sub" id="billTeaser">Paste a bill &mdash; flag duplicates and one-off charges</span>
+          </span>
+          <svg class="ic bill-arrow"><use href="#i-right"/></svg>
+        </button>
+
+        <div class="sec-head flow-head">
+          <span class="sec-label">Day note</span>
+          <span class="sec-meta"><button class="text-btn" id="openFlow">Flow setup</button></span>
+        </div>
+        <textarea class="day-note" id="dayNote" rows="2" placeholder="Type here, or hold the mic and talk." aria-label="Day note"></textarea>
+        <div class="flow-meta"><span id="flowWater">Water 0 ml</span><span id="flowTaskCount"></span></div>
+        <ul class="flow-tasks" id="taskList" aria-label="Tasks"></ul>
       </section>
 
       <!-- ================= MOVE ================= -->
@@ -243,31 +492,92 @@
           <div class="anchor">
             <div class="anchor-label">Lifted this week</div>
             <div class="anchor-num"><span class="big" id="moveVol">18,520</span><span class="unit">kg</span></div>
+            <div class="mv-bar-wrap"><svg class="mv-bar" id="moveBar" viewBox="0 0 320 58" role="img" aria-label="Daily lifted volume on a bar"></svg></div>
             <div class="anchor-sub" id="moveSub"><b>3 sessions</b> · chest leads with 14 of 16 weekly sets</div>
+            <div class="why-line" id="why-move" hidden></div>
           </div>
         </div>
 
         <button class="cta done" id="moveCta"><svg class="ic"><use href="#i-check"/></svg><span id="moveCtaText">Session logged · 35 min</span></button>
+        <button class="medal-strip" id="medalStrip" hidden></button>
+
+        <div class="card test-card" id="testCard">
+          <div class="card-head">
+            <span class="card-title">Test day</span>
+            <span class="card-meta" id="testMeta">19 days out</span>
+          </div>
+          <div class="test-top">
+            <div class="test-count" aria-live="polite">
+              <span class="test-count-num" id="testCount">19</span>
+              <span class="test-count-unit" id="testCountUnit">days</span>
+            </div>
+            <div class="test-when">
+              <label class="test-label" for="testDate">Scheduled for</label>
+              <input class="test-date" type="date" id="testDate" min="2026-12-29" max="2027-12-31">
+              <span class="test-date-label" id="testDateLabel">Sun 17 Jan 2027</span>
+            </div>
+          </div>
+          <div class="test-targets" id="testTargets">
+            <div class="test-targets-head"><span>Number to beat</span><span>Best in history</span></div>
+            <div id="testTargetRows"></div>
+          </div>
+          <div class="test-actions" id="testActions">
+            <button class="test-log-btn" id="openTestLog" type="button"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg><span id="openTestLogText">Log test</span></button>
+          </div>
+          <form class="test-form" id="testForm" aria-label="Log fitness test results" novalidate hidden>
+            <div class="test-form-grid">
+              <label class="test-field"><span>Bench 5RM</span><span class="test-input-wrap"><input id="testBench" type="number" inputmode="decimal" min="1" max="500" step="0.5" autocomplete="off"><em>kg</em></span></label>
+              <label class="test-field"><span>Squat 5RM</span><span class="test-input-wrap"><input id="testSquat" type="number" inputmode="decimal" min="1" max="700" step="0.5" autocomplete="off"><em>kg</em></span></label>
+              <label class="test-field"><span>5k run</span><span class="test-input-wrap"><input id="testRun" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" maxlength="6"><em>mm:ss</em></span></label>
+            </div>
+            <p class="test-error" id="testError" role="alert" hidden></p>
+            <div class="test-form-actions">
+              <button class="test-cancel" id="cancelTestLog" type="button">Cancel</button>
+              <button class="test-save" id="saveTestLog" type="submit">Award medal</button>
+            </div>
+          </form>
+          <div class="test-medal" id="testMedal" tabindex="-1" aria-live="polite" hidden>
+            <span class="medal" id="testMedalIcon" data-medal="gold"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg></span>
+            <span class="medal-copy">
+              <span class="medal-name" id="testMedalName">Gold medal</span>
+              <span class="medal-sub" id="testMedalSub">3 of 3 targets beaten</span>
+            </span>
+            <span class="medal-dots" id="testMedalDots" aria-hidden="true"></span>
+          </div>
+        </div>
 
         <div class="card">
           <div class="card-head"><span class="card-title">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
           <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
         </div>
 
-        <div class="card">
-          <div class="card-head"><span class="card-title">Weekly sets</span><span class="card-meta">Sets per week</span></div>
-          <div class="rows">
-            <div><div class="row-line"><span class="row-name">Chest</span><span class="row-val">14 / 16</span></div><div class="track"><div class="fill" style="width:87.5%"></div></div></div>
-            <div><div class="row-line"><span class="row-name">Shoulders</span><span class="row-val">12 / 12</span></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
-            <div><div class="row-line"><span class="row-name">Triceps</span><span class="row-val">10 / 10</span></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
-            <div><div class="row-line"><span class="row-name">Back</span><span class="row-val">8 / 16</span></div><div class="track"><div class="fill" style="width:50%"></div></div></div>
-          </div>
+        <div class="card obj obj-plates">
+          <div class="card-head"><span class="card-title">Weekly sets</span><span class="card-meta">Each plate = 1 set · sample</span></div>
+          <div class="plate-stack" id="setPlates" role="img" aria-label="Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16"></div>
         </div>
 
         <div class="card">
           <div class="card-head"><span class="card-title">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
           <div class="list" id="exerciseList"></div>
           <div class="next-load" id="nextLoad"></div>
+        </div>
+
+        <div class="rest" id="moveRest" aria-label="Rest and recall">
+          <div class="rest-head">
+            <span class="card-title">Rest &amp; recall</span>
+            <span class="card-meta" id="restMeta">Between sets · 90s</span>
+          </div>
+          <div class="rest-body">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="52"/>
+                <circle class="ring-arc" id="restArc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div class="ring-mid"><b id="restTime">90</b><span id="restUnit">rest</span></div>
+            </div>
+            <div class="rest-card" id="restCard" aria-live="polite"></div>
+          </div>
+          <button class="rest-cta" id="restCta" type="button">Start rest · 90s</button>
         </div>
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
@@ -288,29 +598,28 @@
 
         <div class="area-head">
           <div class="area-title">
-            <h2 id="screenBig">2h 18m</h2>
+            <h2><button class="why-hit" id="screenBig" data-why="screen" aria-expanded="false" aria-controls="why-screen">2h 18m</button></h2>
             <span class="area-source">Tue 29 Dec<br>41 pickups</span>
           </div>
           <div class="anchor">
             <div class="anchor-label">Time on screen today</div>
             <div class="anchor-sub" id="screenSub" style="margin-top:8px"><b>42m left</b> of your 3h cap</div>
+            <div class="why-line" id="why-screen" hidden></div>
           </div>
           <div class="capbar" id="capbar"><div class="fill" id="capFill" style="width:76.7%"></div></div>
           <div class="cap-scale"><span>06:00</span><span class="now" id="capNow">Now · 77% of cap</span><span>24:00</span></div>
           <div class="log-controls">
             <span class="log-label">Log screen time</span>
-            <button class="step-btn" id="screenMinus" aria-label="Log 15 minutes less">−15m</button>
-            <button class="step-btn" id="screenPlus" aria-label="Log 15 minutes more">+15m</button>
+            <button class="step-btn" id="screenMinus" aria-label="−15m — log 15 minutes less">−15m</button>
+            <button class="step-btn" id="screenPlus" aria-label="+15m — log 15 minutes more">+15m</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head"><span class="card-title">By app</span><span class="card-meta">Today · 2h 18m</span></div>
-          <div class="rows">
-            <div><div class="row-line"><span class="row-name">Instagram</span><span class="row-val">48m</span></div><div class="track"><div class="fill" style="width:100%;opacity:.95"></div></div></div>
-            <div><div class="row-line"><span class="row-name">YouTube</span><span class="row-val">37m</span></div><div class="track"><div class="fill" style="width:77%;opacity:.78"></div></div></div>
-            <div><div class="row-line"><span class="row-name">TikTok</span><span class="row-val">29m</span></div><div class="track"><div class="fill" style="width:60%;opacity:.6"></div></div></div>
-            <div><div class="row-line"><span class="row-name">Safari</span><span class="row-val">24m</span></div><div class="track"><div class="fill" style="width:50%;opacity:.44"></div></div></div>
+        <div class="card obj obj-apps">
+          <div class="card-head"><span class="card-title">By app</span><span class="card-meta">Today · sample</span></div>
+          <div class="apps-obj">
+            <svg class="app-rings" id="appRings" viewBox="0 0 132 132" role="img" aria-label="Screen time by app: Instagram 48m, YouTube 37m, TikTok 29m, Safari 24m"></svg>
+            <div class="app-legend" id="appLegend"></div>
           </div>
         </div>
 
@@ -343,20 +652,50 @@
 
         <div class="area-head">
           <div class="area-title">
-            <h2 id="sleepBig">7h 20m</h2>
+            <h2><button class="why-hit" id="sleepBig" data-why="sleep" aria-expanded="false" aria-controls="why-sleep">7h 20m</button></h2>
             <span class="area-source">Tue 29 Dec<br><span id="sleepSource">7-day avg 7h 19m</span></span>
           </div>
           <div class="anchor">
             <div class="anchor-label">Last night</div>
             <div class="anchor-sub" style="margin-top:8px"><b id="sleepSub">23:12 → 06:32</b> · <span id="sleepWakeups">2 wake-ups</span></div>
+            <div class="why-line" id="why-sleep" hidden></div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-head"><span class="card-title">Sleep score</span><span class="card-meta">Sample formula · 0–100</span></div>
           <div class="score-row">
-            <div class="score-num"><span class="big" id="scoreBig">81</span><span class="unit">/ 100</span></div>
+            <div class="score-num"><button class="big why-hit" id="scoreBig" data-why="score" aria-expanded="false" aria-controls="why-score">81</button><span class="unit">/ 100</span></div>
             <div class="score-rows" id="scoreRows"></div>
+          </div>
+          <div class="why-line" id="why-score" hidden></div>
+        </div>
+
+        <div class="card light-card">
+          <div class="card-head"><span class="card-title">Morning light</span><span class="card-meta">Sample · 0–60m scale</span></div>
+          <div class="light-now">
+            <div class="light-fig">
+              <span class="light-big" id="lightBig">24m</span>
+              <span class="light-unit">daylight today</span>
+            </div>
+            <svg class="light-arc" viewBox="0 0 152 96" aria-hidden="true">
+              <path class="la-track" d="M8 80 A68 68 0 0 1 144 80"/>
+              <line class="la-base" x1="0" y1="80" x2="152" y2="80"/>
+              <path class="la-lit" id="lightArc" d="M8 80 A68 68 0 0 1 144 80" pathLength="100"/>
+              <circle class="la-sun" id="lightSun" cx="20" cy="45" r="6.5"/>
+              <text class="la-tick" x="8" y="94" text-anchor="start">0</text>
+              <text class="la-tick" x="144" y="94" text-anchor="end">60m</text>
+            </svg>
+          </div>
+          <button class="list-row light-remind" id="lightRemind" aria-pressed="false">
+            <span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span>
+            <span class="lr-body"><span class="lr-name">Outside before 10:00</span><span class="lr-sub" id="lightRemindSub">Sunlight before 10:00 sets your body clock</span></span>
+          </button>
+          <div class="bars light-bars" id="lightBars" aria-label="Daylight minutes over the last 7 mornings"></div>
+          <div class="finding light-finding">
+            <div class="f-title">Light before 10:00 → earlier falling asleep</div>
+            <div class="f-light"><b id="lightEffect">13m earlier</b><span id="lightMeans">22:52 vs 23:05 bedtime</span></div>
+            <div class="f-meta" id="lightMeta2">363 days · tends to, not a rule</div>
           </div>
         </div>
 
@@ -408,13 +747,12 @@
               </div>
             </div>
           </div>
+          <p class="sleep-coffee" id="sleepCoffee">Last coffee <b>13:30</b> · half-life ~5.5 h before 23:00 lights-out</p>
         </div>
 
-        <div class="card">
-          <div class="card-head"><span class="card-title">Stages</span><span class="card-meta">8h 00m in bed</span></div>
-          <div class="stage-band" aria-label="Sleep stages: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32">
-            <i class="sg-awake" style="width:5%"></i><i class="sg-rem" style="width:21%"></i><i class="sg-light" style="width:53%"></i><i class="sg-deep" style="width:21%"></i>
-          </div>
+        <div class="card obj obj-night">
+          <div class="card-head"><span class="card-title">Stages</span><span class="card-meta">Night arc · 7h 20m asleep</span></div>
+          <svg class="night-arc" id="nightArc" viewBox="0 0 320 150" role="img" aria-label="Night arc from 23:12 to 06:32: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32"></svg>
           <div class="stage-legend">
             <div class="sl-item"><span class="dot sg-deep"></span>Deep<span class="sl-val">1h 32m</span></div>
             <div class="sl-item"><span class="dot sg-rem"></span>REM<span class="sl-val">1h 34m</span></div>
@@ -461,10 +799,11 @@
           <div class="anchor anchor-row">
             <div>
               <div class="anchor-label">Taken today</div>
-              <div class="anchor-num"><span class="big" id="suppCount">3 / 4</span></div>
+              <div class="anchor-num"><button class="big why-hit" id="suppCount" data-why="supps" aria-expanded="false" aria-controls="why-supps">3 / 4</button></div>
             </div>
             <div class="caps" id="caps" aria-hidden="true"></div>
           </div>
+          <div class="why-line" id="why-supps" hidden></div>
         </div>
 
         <div class="card">
@@ -494,6 +833,45 @@
         </div>
       </section>
 
+      <!-- ================= STUDY ================= -->
+      <section class="screen" data-screen="study" aria-label="Study" style="--ac:255,143,168;--acrgb:255,143,168">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-study"/></svg></span>
+            <span class="area-kicker">Study</span>
+          </div>
+          <span class="area-kicker" id="studyMeta">Revise · SM-2</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2 id="studyBig">18 cards due</h2>
+            <span class="area-source">Tue 29 Dec<br><span id="studySource">3 decks · 26 cards</span></span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label" id="studyRecallLabel">Recall</div>
+            <div class="anchor-num"><span class="big" id="studyRecall">83</span><span class="unit">%</span></div>
+          </div>
+        </div>
+
+        <div class="review" id="studyReview"></div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Study minutes</span><span class="card-meta" id="studyMinMeta">Last 7 days · target 30m</span></div>
+          <div class="bars" id="studyBars" aria-label="Study minutes over the last 7 days"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Decks</span><span class="card-meta" id="deckMeta">Due today</span></div>
+          <div class="list" id="deckList"></div>
+        </div>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot" style="background:var(--study);box-shadow:0 0 8px rgba(var(--study-rgb),.6)"></span>
+          <span class="insight-text" id="studyInsight">SM-2 · easy raises ease, again drops it 0.20</span>
+        </div>
+      </section>
+
       <!-- ================= WEEK / INSIGHTS ================= -->
       <section class="screen week" data-screen="week" aria-label="Last 7 days insights" style="--ac:108,203,255;--acrgb:108,203,255">
         <header class="area-top">
@@ -504,6 +882,8 @@
         <div class="area-head">
           <div class="area-title"><h2>Last 7 days</h2><span class="area-source" id="weekRange">Wed 23 – Tue 29 Dec</span></div>
         </div>
+
+        <div id="weekReview"></div>
 
         <div class="card">
           <div class="card-head"><span class="card-title">The weave</span><span class="card-meta">4 areas · 7 days</span></div>
@@ -516,7 +896,53 @@
           </div>
         </div>
 
+        <div class="card">
+          <div class="card-head"><span class="card-title">Theme</span><span class="theme-modes" role="group" aria-label="Automatic theme"><button class="theme-mode" id="themeAuto" aria-pressed="true">System</button><button class="theme-mode" id="themeAutoTime" aria-pressed="false">By time</button></span></div>
+          <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
+            <button class="theme-pick" role="radio" aria-checked="false" data-theme="dusk"><span class="theme-swatch sw-dusk" aria-hidden="true"><i class="ts-line"></i><i class="ts-dot d1"></i><i class="ts-dot d2"></i><i class="ts-dot d3"></i></span><span class="theme-name">Dusk</span></button>
+            <button class="theme-pick" role="radio" aria-checked="false" data-theme="dawn"><span class="theme-swatch sw-dawn" aria-hidden="true"><i class="ts-line"></i><i class="ts-dot d1"></i><i class="ts-dot d2"></i><i class="ts-dot d3"></i></span><span class="theme-name">Dawn</span></button>
+            <button class="theme-pick" role="radio" aria-checked="false" data-theme="forest"><span class="theme-swatch sw-forest" aria-hidden="true"><i class="ts-line"></i><i class="ts-dot d1"></i><i class="ts-dot d2"></i><i class="ts-dot d3"></i></span><span class="theme-name">Forest</span></button>
+          </div>
+        </div>
+        <button class="year-card" id="openCalendar" aria-label="Open the 2026 year log calendar">
+          <span class="yc-top"><span class="sec-label">Year log</span><span class="yc-year">2026</span><svg class="ic"><use href="#i-cal"/></svg></span>
+          <span class="yc-bars" id="yearBars" aria-hidden="true"></span>
+          <span class="yc-sub" id="yearSub">318 days logged � 17 perfect</span>
+        </button>
+
         <div id="weekFindings"></div>
+
+        <section class="memory" id="onThisDay" aria-label="On this day" hidden>
+          <div class="mem-head">
+            <span class="mem-kicker"><svg class="ic"><use href="#i-spark"/></svg>On this day</span>
+            <span class="mem-ago" id="memAgo">1 month ago</span>
+          </div>
+          <p class="mem-text" id="memText"></p>
+          <div class="mem-foot">
+            <span class="mem-glyph" id="memGlyph" aria-hidden="true"></span>
+            <span class="mem-date" id="memDate"></span>
+            <span class="mem-mood" id="memMood"></span>
+          </div>
+        </section>
+
+        <section class="notes" aria-label="Day notes">
+          <div class="sec-head">
+            <span class="sec-label">Day notes</span>
+            <span class="sec-meta" id="noteTally" aria-live="polite">19 notes</span>
+            <button class="note-copy" id="noteCopy" type="button">Copy all</button>
+          </div>
+          <div class="note-search">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input id="noteSearch" type="search" placeholder="Search notes" aria-label="Search day notes" autocomplete="off" spellcheck="false">
+            <button class="note-clear" id="noteClear" aria-label="Clear search" hidden><svg class="ic"><use href="#i-close"/></svg></button>
+          </div>
+          <ol class="note-list" id="noteList"></ol>
+        </section>
+        <button class="year-card" id="openYearlog" aria-label="Open the year log">
+          <span class="yc-top"><span class="sec-label">Year log · 2026</span><span class="yc-go">Open <svg class="ic"><use href="#i-right"/></svg></span></span>
+          <span class="yc-strip" id="yearStrip" aria-hidden="true"></span>
+          <span class="yc-foot" id="yearFoot">Mood · 30 days · 1 cell = 1 day</span>
+        </button>
 
         <button class="wrap-card" id="openWrapped">
           <span class="wrap-ic"><svg class="ic"><use href="#i-spark"/></svg></span>
@@ -530,11 +956,283 @@
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot"></span>
-          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button></span>
+          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button> <button class="text-btn" id="openRoutines">Edit routines</button> <button class="text-btn" id="openSettings">Settings</button></span>
+        </div>
+
+      </section>
+
+
+      <!-- ================= YEAR LOG ================= -->
+      <section class="screen yearlog" data-screen="yearlog" aria-label="Year log" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeYearlog"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker">Year log · 2026</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title"><h2>Mood</h2><span class="area-source" id="ylRange">Mon 30 Nov<br>Tue 29 Dec</span></div>
+        </div>
+
+        <div class="anchor">
+          <div class="anchor-label">30-day average</div>
+          <div class="anchor-num"><span class="big" id="ylAvg">6.4</span><span class="unit">/ 10</span></div>
+          <div class="anchor-sub" id="ylSub">Year 6.3 · today 7.4, Wired</div>
+        </div>
+
+        <div class="card moodlog">
+          <div class="card-head"><span class="card-title">Last 30 days</span><span class="card-meta">1 cell = 1 day</span></div>
+          <div class="mstrip" id="moodStrip" role="img" aria-label="Mood heat-strip for the last 30 days"></div>
+          <div class="mline" id="moodLine" aria-hidden="true"></div>
+          <div class="mkey" id="moodKey"></div>
+        </div>
+
+
+        <div class="card m90card">
+          <div class="card-head"><span class="card-title">The last 90 days</span><span class="card-meta" id="m90Meta">1 Oct – 29 Dec · avg 6.5</span></div>
+          <div class="mline" id="moodLine90" aria-hidden="true"></div>
+          <div class="m90-notes" id="m90Notes"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">What moved your mood</span><span class="card-meta" id="moversMeta">8 check-ins · 90 days</span></div>
+          <div class="movers" id="moversList"></div>
+        </div>
+
+        <div class="card" id="moodCheckCard">
+          <div class="card-head"><span class="card-title">Today's check-in</span><span class="card-meta" id="moodCheckMeta">30 seconds</span></div>
+          <div id="moodCheckBody"></div>
+        </div>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot"></span>
+          <span class="insight-text">The five bands split the 0–10 mood score into the same feels as Today. Sample year log · 363 days.</span>
+        </div>
+      </section>
+      <!-- ================= YEAR LOG / CALENDAR ================= -->
+      <section class="screen cal" data-screen="calendar" aria-label="2026 year log calendar" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeCalendar"><svg class="ic"><use href="#i-left"/></svg>Last 7 days</button>
+          <span class="area-kicker">Year log � 2026</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2 id="calTitle">December</h2><span class="area-source" id="calMeta"></span></div>
+        </div>
+        <div class="cal-nav">
+          <button class="icon-btn" id="calPrev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+          <div class="cal-months" id="calMonths" role="group" aria-label="Jump to month"></div>
+          <button class="icon-btn" id="calNext" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+        </div>
+        <div class="cal-dows" id="calDows" aria-hidden="true"></div>
+        <div class="cal-grid" id="calGrid" role="group" aria-label="Days of the month"></div>
+        <div class="weave-key cal-key">
+          <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
+          <span class="wk-item"><i style="background:var(--screen)"></i>Screen</span>
+          <span class="wk-item"><i style="background:var(--sleep)"></i>Sleep</span>
+          <span class="wk-item"><i style="background:var(--supps)"></i>Supps</span>
+        </div>
+        <div class="cal-areas" id="calAreas"></div>
+        <div class="cal-cons" id="calCons"></div>
+        <div class="cal-foot" id="calFoot"></div>
+      </section>
+
+      <!-- ================= SETTINGS / BACKUP ================= -->
+      <section class="screen settings" data-screen="settings" aria-label="Settings and backup" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeSettings"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">On this device</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title"><h2>Settings</h2><span class="area-source" id="backupMeta">dayward.v1 · schema 2</span></div>
+        </div>
+
+        <div class="card bk-card">
+          <div class="card-head"><span class="card-title">In your backup</span><span class="card-meta" id="backupCount">13 fields · today</span></div>
+          <div class="bk-rows" id="backupRows"></div>
+          <div class="bk-extra" id="backupExtra"></div>
+          <button class="bk-btn" id="exportBtn">Export dayward.v1.json</button>
+          <button class="bk-link" id="exportSettingsBtn">Export settings only</button>
+          <div class="set-status" id="exportStatus" role="status">Not exported yet</div>
+        </div>
+
+        <div class="card bk-card">
+          <div class="card-head"><span class="card-title">Restore a backup</span><span class="card-meta">JSON</span></div>
+          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" placeholder="Paste dayward.v1 JSON"></textarea>
+          <div class="bk-actions">
+            <button class="bk-btn ghost" id="pickFile">Choose file</button>
+            <button class="bk-btn" id="importBtn">Restore</button>
+          </div>
+          <input type="file" id="backupFile" accept=".json,application/json" hidden>
+          <div class="set-status" id="importStatus" role="status"></div>
+          <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
+        </div>
+
+
+        <div class="card bk-card">
+          <div class="card-head"><span class="card-title">Bring your own AI key</span><span class="card-meta">Optional</span></div>
+          <p class="byok-note">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
+          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" aria-label="Your AI key (optional)" autocomplete="off" spellcheck="false">
+          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear">Clear key</button></div>
+          <div class="set-status" id="aiKeyStatus" role="status">No key saved · local coach works without one</div>
+        </div>
+
+        <button class="bk-clear" id="clearBtn">Clear this device</button>
+      </section>
+
+      <section class="screen" data-screen="money" aria-label="Money" style="--ac:127,227,196;--acrgb:127,227,196">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-money"/></svg></span>
+            <span class="area-kicker">Money</span>
+          </div>
+          <span class="area-kicker" id="moneyMeta">December · budget £600.00</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2 id="moneyBig">£394.97</h2>
+            <span class="area-source">December<br><span id="moneyCount">26 entries</span></span>
+          </div>
+        </div>
+
+        <div class="anchor">
+          <div class="anchor-label">Spent this month</div>
+          <div class="anchor-sub" id="moneySub"><b>£205.03 left</b> of the £600.00 budget · 2 days to go</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Where it went</span><span class="card-meta">5 categories</span></div>
+          <div class="mstack" id="moneyStack" role="img" aria-label="Spending by category"></div>
+          <div class="mkey-list" id="moneyKey"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Budget</span><span class="card-meta" id="budgetMeta">£600.00 a month</span></div>
+          <div class="budget-row"><span class="budget-left" id="budgetLeft">£214.43</span><span class="budget-lbl" id="budgetLeftLbl">left to spend</span></div>
+          <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:66%"></div></div>
+          <div class="cap-scale"><span>£0</span><span id="budgetUsed">66% used</span><span>£600</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Top merchants</span><span class="card-meta">This month</span></div>
+          <div class="m-merchants" id="moneyMerchants"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Add spend</span><span class="card-meta">Today · 29 Dec</span></div>
+          <div class="add-row">
+            <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
+            <input id="spendMerchant" class="merchant-input" autocomplete="off" placeholder="Merchant (optional)" aria-label="Merchant, optional">
+          </div>
+          <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
+          <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
         </div>
       </section>
 
-    </div><!-- /screens -->
+    </main><!-- /screens -->
+
+    <!-- cook sheet: opens from a meal row -->
+    <div class="cook" id="cook" aria-hidden="true">
+      <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
+      <section class="cook-sheet" role="dialog" aria-modal="true" aria-labelledby="cookName">
+        <span class="cook-grip" aria-hidden="true"></span>
+        <div class="cook-head">
+          <span class="cook-kicker" id="cookKicker">Dinner · 19:00</span>
+          <button type="button" class="cook-close" id="cookClose" aria-label="Close cook timer"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="cook-name" id="cookName">Recipe</h3>
+        <p class="cook-meta" id="cookMeta">—</p>
+        <div class="cook-timer">
+          <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="cook-ring-bg" cx="60" cy="60" r="52"/>
+            <circle class="cook-ring-fg" id="cookRing" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="cook-clock"><span class="cook-time" id="cookTime">0:00</span><span class="cook-step" id="cookStep">Step 1 of 4</span></div>
+        </div>
+        <p class="cook-text" id="cookText">—</p>
+        <div class="cook-actions">
+          <button type="button" class="cook-btn primary" id="cookToggle">Start timer</button>
+          <button type="button" class="cook-btn" id="cookNext">Next step</button>
+        </div>
+      </section>
+    </div>
+
+
+    <!-- Ask Dayward: the local coach sheet (no network) -->
+    <div class="ask" id="ask" aria-hidden="true">
+      <button type="button" class="ask-backdrop" id="askBackdrop" aria-label="Close Ask Dayward" tabindex="-1"></button>
+      <section class="ask-sheet" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+        <span class="ask-grip" aria-hidden="true"></span>
+        <div class="ask-head">
+          <span class="ask-kicker">Local coach · on this device</span>
+          <button type="button" class="ask-close" id="askClose" aria-label="Close Ask Dayward"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="ask-title" id="askTitle">Ask Dayward</h3>
+        <div class="ask-chips" id="askChips" role="group" aria-label="Suggested questions">
+          <button type="button" class="ask-chip" data-ask="How's my sleep?">How's my sleep?</button>
+          <button type="button" class="ask-chip" data-ask="What should I study?">What should I study?</button>
+          <button type="button" class="ask-chip" data-ask="Kcal left?">Kcal left?</button>
+          <button type="button" class="ask-chip" id="askChipEnergy" data-ask="Why is my energy 59?">Why is my energy 59?</button>
+        </div>
+        <p class="ask-answer" id="askAnswer" data-tone="nudge" aria-live="polite">Ask about today — the coach reads your own log.</p>
+        <form class="ask-form" id="askForm" autocomplete="off">
+          <input class="ask-input" id="askInput" type="text" maxlength="120" placeholder="Ask about your day" aria-label="Ask Dayward" enterkeyhint="send" spellcheck="false">
+          <button class="ask-send" id="askSend" type="submit" aria-label="Ask Dayward"><svg class="ic"><use href="#i-right"/></svg></button>
+        </form>
+      </section>
+    </div>
+
+    <!-- cook sheet: opens from a meal row -->
+    <div class="cook" id="cook" aria-hidden="true">
+      <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
+      <section class="cook-sheet" role="dialog" aria-modal="true" aria-labelledby="cookName">
+        <span class="cook-grip" aria-hidden="true"></span>
+        <div class="cook-head">
+          <span class="cook-kicker" id="cookKicker">Dinner · 19:00</span>
+          <button type="button" class="cook-close" id="cookClose" aria-label="Close cook timer"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="cook-name" id="cookName">Recipe</h3>
+        <p class="cook-meta" id="cookMeta">—</p>
+        <div class="cook-timer">
+          <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="cook-ring-bg" cx="60" cy="60" r="52"/>
+            <circle class="cook-ring-fg" id="cookRing" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="cook-clock"><span class="cook-time" id="cookTime">0:00</span><span class="cook-step" id="cookStep">Step 1 of 4</span></div>
+        </div>
+        <p class="cook-text" id="cookText">—</p>
+        <div class="cook-actions">
+          <button type="button" class="cook-btn primary" id="cookToggle">Start timer</button>
+          <button type="button" class="cook-btn" id="cookNext">Next step</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- cook sheet: opens from a meal row -->
+    <div class="cook" id="cook" aria-hidden="true">
+      <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
+      <section class="cook-sheet" role="dialog" aria-modal="true" aria-labelledby="cookName">
+        <span class="cook-grip" aria-hidden="true"></span>
+        <div class="cook-head">
+          <span class="cook-kicker" id="cookKicker">Dinner · 19:00</span>
+          <button type="button" class="cook-close" id="cookClose" aria-label="Close cook timer"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="cook-name" id="cookName">Recipe</h3>
+        <p class="cook-meta" id="cookMeta">—</p>
+        <div class="cook-timer">
+          <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="cook-ring-bg" cx="60" cy="60" r="52"/>
+            <circle class="cook-ring-fg" id="cookRing" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="cook-clock"><span class="cook-time" id="cookTime">0:00</span><span class="cook-step" id="cookStep">Step 1 of 4</span></div>
+        </div>
+        <p class="cook-text" id="cookText">—</p>
+        <div class="cook-actions">
+          <button type="button" class="cook-btn primary" id="cookToggle">Start timer</button>
+          <button type="button" class="cook-btn" id="cookNext">Next step</button>
+        </div>
+      </section>
+    </div>
 
     <!-- bottom nav -->
     <nav class="nav" id="nav" aria-label="Main">
@@ -543,12 +1241,81 @@
       <button class="tab" data-tab="screen"><span class="tab-ic"><svg class="ic"><use href="#i-screen"/></svg></span>Screen</button>
       <button class="tab" data-tab="sleep"><span class="tab-ic"><svg class="ic"><use href="#i-sleep"/></svg></span>Sleep</button>
       <button class="tab" data-tab="supps"><span class="tab-ic"><svg class="ic"><use href="#i-supps"/></svg></span>Supps</button>
+      <button class="tab" data-tab="study"><span class="tab-ic"><svg class="ic"><use href="#i-study"/></svg></span>Study</button>
+      <button class="tab" data-tab="money"><span class="tab-ic"><svg class="ic"><use href="#i-money"/></svg></span>Money</button>
     </nav>
 
+    <!-- day note editor: one line for today -->
+    <div class="note-sheet" id="noteSheet" aria-hidden="true">
+      <div class="ns-scrim" id="noteScrim"></div>
+      <div class="ns-panel" role="dialog" aria-modal="true" aria-labelledby="nsKicker">
+        <div class="ns-head">
+          <span class="ns-kicker" id="nsKicker">Day note</span>
+          <span class="ns-date">Tue 29 Dec</span>
+          <button class="ns-close" id="noteClose" aria-label="Close note"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <input class="ns-input" id="noteInput" type="text" maxlength="120" placeholder="One line for today" autocomplete="off" enterkeyhint="done">
+        <div class="ns-foot">
+          <span class="ns-count" id="noteCount">0 / 120</span>
+          <button class="ns-del" id="noteDelete" hidden>Delete</button>
+          <button class="ns-save" id="noteSave">Save</button>
+        </div>
+      </div>
+    <!-- Move session runner: full-screen focus mode -->
+    <div class="runner" id="runner" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Move session">
+      <div class="runner-inner" id="runnerInner"></div>
+    <!-- day detail sheet (calendar) -->
+    <div class="sheet-wrap" id="daySheet" aria-hidden="true">
+      <div class="sheet-scrim" id="sheetScrim"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sh-head">
+          <div class="sh-headtext">
+            <span class="sh-kicker" id="sheetKicker">Tue 29 Dec 2026</span>
+            <h3 class="sh-title" id="sheetTitle">29 December</h3>
+          </div>
+          <button class="sheet-close" id="sheetClose" aria-label="Close day detail"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sh-body" id="sheetBody"></div>
+    <!-- routine builder sheet -->
+    <div class="rb-sheet" id="routineSheet" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Routine builder">
+      <div class="rb-head">
+        <button class="ob-back" id="rbClose" aria-label="Close routine builder"><svg class="ic"><use href="#i-left"/></svg></button>
+        <div class="rb-tabs" role="tablist" aria-label="Routine">
+          <button class="rb-tab sel" data-rb-tab="morning" role="tab" aria-selected="true">Morning</button>
+          <button class="rb-tab" data-rb-tab="evening" role="tab" aria-selected="false">Evening</button>
+        </div>
+        <span class="rb-count" id="rbCount">4 of 6</span>
+      </div>
+      <div class="rb-lead" id="rbLead">Morning routine · 4 steps · 25 min</div>
+      <div class="rb-tpl" id="rbTpl" role="group" aria-label="Routine templates"></div>
+      <div class="rb-stage" id="rbStage"></div>
+      <div class="rb-foot">
+        <button class="rb-add" id="rbAdd">Add step</button>
+        <button class="rb-done" id="rbDone">Done</button>
+      </div>
+    </div>
+
+    <!-- morning-light nudge: fires while the Screen station is unchecked and the light is not logged -->
+    <button class="light-nudge" id="lightNudge" type="button" aria-live="polite" aria-hidden="true" tabindex="-1">
+      <span class="ln-ic"><svg class="ic"><use href="#i-sun"/></svg></span>
+      <span class="ln-body">
+        <span class="ln-title">Outside before 10:00</span>
+        <span class="ln-sub" id="nudgeSub">Sun's out · 24m daylight today</span>
+      </span>
+      <span class="ln-act">Log light</span>
+    </button>
+
+    <!-- Medal screen: earned PBs, engraved with the route -->
+    <div class="medal-screen" id="medalScreen" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Medals">
+      <div class="medal-inner" id="medalInner"></div>
+    </div>
+
     <!-- 2026 WRAPPED overlay -->
-    <div class="wrapped" id="wrapped" aria-hidden="true">
+    <div class="wrapped" id="wrapped" role="dialog" aria-modal="true" aria-label="2026 wrapped" tabindex="-1" aria-hidden="true">
       <div class="wrapped-dots" id="wrappedDots"></div>
       <button class="wrapped-close" id="wrappedClose" aria-label="Close wrapped"><svg class="ic"><use href="#i-close"/></svg></button>
+      <button class="wrapped-mute" id="wrappedMute" aria-pressed="true" aria-label="Mute wrapped sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.4L12 18.4V5.6L7.4 9.6H4Z"/><path class="wm-wave" d="M15.2 9.4a3.8 3.8 0 0 1 0 5.2"/><path class="wm-wave" d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="wm-slash" d="M5 19 19 5"/></svg></button>
       <div class="wrapped-stage" id="wrappedStage"></div>
       <div class="wrapped-foot">
         <span class="wrapped-note">Sample 2026 data · Dayward</span>
@@ -556,8 +1323,27 @@
       </div>
     </div>
 
+    <!-- ask dayward: bottom sheet, local question router over the app's own numbers (no network) -->
+    <div class="ask" id="askSheet" aria-hidden="true">
+      <div class="ask-backdrop" id="askBackdrop"></div>
+      <div class="ask-panel" role="dialog" aria-modal="true" aria-label="Ask Dayward">
+        <span class="ask-grip" aria-hidden="true"></span>
+        <div class="ask-head">
+          <span class="ask-av" aria-hidden="true"><svg class="ic"><use href="#i-ask"/></svg></span>
+          <span class="ask-titles"><span class="ask-name">Ask Dayward</span><span class="ask-sub">Reads your data on this phone — no network</span></span>
+          <button class="icon-btn ask-close" id="askClose" aria-label="Close Ask Dayward"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="ask-log" id="askLog" aria-live="polite"></div>
+        <div class="ask-chips" id="askChips"></div>
+        <form class="ask-form" id="askForm">
+          <input class="ask-input" id="askInput" type="text" placeholder="Ask about sleep, screens, mood…" autocomplete="off" maxlength="90" aria-label="Your question">
+          <button class="ask-send" id="askSend" type="submit" aria-label="Send"><svg class="ic"><use href="#i-right"/></svg></button>
+        </form>
+      </div>
+    </div>
+
     <!-- onboarding: one question per screen, progress top, sticky CTA (appkittie-onboarding) -->
-    <div class="onboard" id="onboard" aria-hidden="true">
+    <div class="onboard" id="onboard" role="dialog" aria-modal="true" aria-label="Dayward setup" tabindex="-1" aria-hidden="true">
       <div class="ob-top">
         <button class="ob-back" id="obBack" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
         <div class="ob-progress" id="obProgress"></div>
@@ -567,6 +1353,20 @@
       <div class="ob-foot"><button class="ob-cta" id="obCta">Continue</button></div>
     </div>
 
+    <!-- check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction -->
+    <div class="checkin" id="checkin" aria-hidden="true">
+      <div class="ci-top">
+        <button class="ob-back" id="ciBack" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
+        <div class="ob-progress" id="ciProgress"></div>
+        <button class="ob-skip" id="ciSkip">Skip</button>
+      </div>
+      <div class="ci-stage" id="ciStage"></div>
+      <div class="ci-foot">
+        <button class="ob-cta" id="ciCta">Continue</button>
+        <button class="ci-skip-pred" id="ciSkipPred">Skip prediction</button>
+      </div>
+    </div>
+
   </div>
 </div>
 <div class="caption">Dayward · super-app concept · tap a mood, check a station, switch tabs</div>
@@ -574,7 +1374,68 @@
 <script src="./src/lib/arise.js"></script>
 <script src="./src/lib/habit.js"></script>
 <script src="./src/lib/pulse.js"></script>
+<script src="./src/lib/excuse.js"></script>
+<script src="./src/lib/notes.js"></script>
+<script src="./src/lib/moodlog.js"></script>
+<script src="./src/lib/review.js"></script>
+<script src="./src/lib/food.js"></script>
+<script src="./src/lib/study.js"></script>
+<script src="./src/lib/session.js"></script>
+<script src="./src/lib/calendar.js"></script>
+<script src="./src/lib/routine.js"></script>
+<script src="./src/lib/theme.js"></script>
+<script src="./src/lib/coach.js"></script>
+<script>window.__daywardCoachLegacy = window.DaywardCoach;</script>
+
+<script src="./src/lib/medal.js"></script>
 <script src="./src/demo-data.js"></script>
+<script src="./src/lib/store.js"></script>
+<script src="./src/lib/backup.js"></script>
+<script src="./src/lib/energy.js"></script>
+<script src="./src/lib/water.js"></script>
+<script src="./src/lib/flow.js"></script>
+<script src="./src/lib/sound.js"></script>
+<script src="./src/lib/miles.js"></script>
+<script src="./src/lib/ask.js"></script>
+<script src="./src/weather-data.js"></script>
+<script src="./src/lib/weather.js"></script>
+<script src="./src/lib/money.js"></script>
+<script src="./src/food-data.js"></script>
+<script src="./src/data/canon-careers.js"></script>
+<script src="./src/data/canon-extra-23.js"></script>
+<script src="./src/data/canon-extra-25.js"></script>
+<script src="./src/data/canon-extra-26.js"></script>
+<script src="./src/data/canon-extra-33.js"></script>
+<script src="./src/data/canon-extra-39.js"></script>
+<script src="./src/data/canon-health-and-self-improvement.js"></script>
+<script src="./src/data/canon-history-meaning.js"></script>
+<script src="./src/data/canon-ideoglyph.js"></script>
+<script src="./src/data/canon-maths-science-computing.js"></script>
+<script src="./src/data/canon-money-and-risk.js"></script>
+<script src="./src/data/canon-people-and-society.js"></script>
+<script src="./src/data/canon-reading-roadmaps.js"></script>
+<script src="./src/data/canon-seed.js"></script>
+<script src="./src/data/canon-thinking.js"></script>
+<script src="./src/data/canon-wjec-as-languages.js"></script>
+<script src="./src/data/ideoglyph.js"></script>
+<script src="./src/lib/aicontext.js"></script>
+<script src="./src/lib/arise-library.js"></script>
+<script src="./src/lib/arise-records.js"></script>
+<script src="./src/lib/arise-coach.js"></script>
+<script src="./src/lib/bill.js"></script>
+<script src="./src/lib/caffeine.js"></script>
+<script src="./src/lib/courses.js"></script>
+<script src="./src/lib/habits.js"></script>
+<script src="./src/lib/healthimport.js"></script>
+<script src="./src/lib/learn.js"></script>
+<script src="./src/lib/partner.js"></script>
+<script src="./src/lib/protein.js"></script>
+<script src="./src/lib/review-image.js"></script>
+<script src="./src/lib/sleepdebt.js"></script>
+<script src="./src/lib/station-temp.js"></script>
+<script src="./src/lib/whatif.js"></script>
 <script src="./src/app.js"></script>
+<script src="./src/install.js"></script>
+<script src="./src/offline.js"></script>
 </body>
 </html>

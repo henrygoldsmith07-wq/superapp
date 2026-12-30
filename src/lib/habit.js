@@ -146,6 +146,18 @@
     return { current: current, best: best };
   }
 
+  function bestStreakWithPauses(completedDays, pauseDays) {
+    var set = new Set(completedDays);
+    (pauseDays || []).forEach(function (d) { set.add(d); });
+    return bestStreak(Array.from(set));
+  }
+
+  function currentStreakWithPauses(completedDays, pauseDays, today) {
+    var set = new Set(completedDays);
+    (pauseDays || []).forEach(function (d) { set.add(d); });
+    return currentStreak(Array.from(set), today);
+  }
+
   return {
     MIN_TARGET: MIN_TARGET,
     MAX_TARGET: MAX_TARGET,
@@ -158,6 +170,8 @@
     targetForWeek: targetForWeek,
     currentStreak: currentStreak,
     bestStreak: bestStreak,
+    bestStreakWithPauses: bestStreakWithPauses,
+    currentStreakWithPauses: currentStreakWithPauses,
     completionRate: completionRate,
     weekCounts: weekCounts,
     weeklyStreak: weeklyStreak

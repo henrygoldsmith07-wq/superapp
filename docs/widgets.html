@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dayward - widgets: live preview</title>
+<style>
+
+@font-face{font-family:'Bricolage Grotesque';src:url(../src/fonts/bricolage.woff2) format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Mono';src:url(../src/fonts/dmmono-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Mono';src:url(../src/fonts/dmmono-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+:root{
+  --bg:#0B0E14;--surface:#121926;--surface-2:#182131;
+  --line:rgba(255,255,255,.075);--line-strong:rgba(255,255,255,.13);
+  --text:#E7EBF3;--muted:#939DB2;--dim:#6E7991;
+  --move:#FF9560;--move-rgb:255,149,96;
+  --screen:#6CCBFF;--screen-rgb:108,203,255;
+  --sleep:#9A97FF;--sleep-rgb:154,151,255;
+  --supps:#B9E87A;--supps-rgb:185,232,122;
+  --sun:#FFD166;--ink:#0B0E14;
+  --study:#5FD3A6;--study-rgb:95,211,166;
+  --food:#FF8FA3;--food-rgb:255,143,163;
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --font:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'DM Mono',ui-monospace,'SF Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#07090D;color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;min-height:100vh}
+.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.board-head{max-width:1800px;margin:0 auto;padding:36px 42px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.board-head h1{margin:0 0 7px;font-size:30px;font-weight:700;letter-spacing:-.04em;line-height:1.02}
+.board-head p{margin:0;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.board-head .meta{text-align:right;font-family:var(--mono);font-size:10px;line-height:1.7;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.board{max-width:1800px;margin:0 auto;padding:26px 42px 46px;display:grid;grid-template-columns:repeat(4,390px);gap:34px;justify-content:center}
+@media (max-width:1790px){.board{grid-template-columns:repeat(2,390px)}}
+@media (max-width:930px){.board{grid-template-columns:390px}}
+.mock{margin:0}
+.cap{margin-top:16px;display:flex;flex-direction:column;gap:5px}
+.cap b{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--text)}
+.cap span{font-size:12.5px;line-height:1.45;color:var(--muted)}
+.states{max-width:1800px;margin:0 auto;padding:0 42px 70px}
+.states h2{margin:0 0 18px;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.states-row{display:flex;gap:30px;flex-wrap:wrap}
+.state{display:flex;flex-direction:column}
+.state .lb{margin-top:12px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.phone{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:var(--bg);
+  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 0 0 7px #11151d,0 0 0 8px rgba(255,255,255,.06),0 44px 90px -24px rgba(0,0,0,.85)}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column}
+.wall{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.homebar{position:absolute;left:50%;bottom:9px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(231,235,243,.5);z-index:5}
+.st{height:54px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 7px;font-family:var(--mono);font-size:12.5px;font-weight:500;letter-spacing:.01em;color:var(--text);position:relative;z-index:2}
+.st .sys{display:flex;align-items:center;gap:7px;color:var(--text)}
+.st svg{display:block}
+.hs{position:relative;z-index:1;flex:1;min-height:0;padding:15px 16px 0;display:flex;flex-direction:column}
+.hs-grid{display:grid;grid-template-columns:repeat(4,1fr);column-gap:17px;row-gap:18px;align-items:start}
+.wcell{grid-column:span 2;grid-row:span 2}
+.wcell.wide{grid-column:span 4;grid-row:span 1}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.app .tile{width:56px;height:56px;border-radius:15px;background:#101722;border:1px solid rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);display:grid;place-items:center;color:var(--c,var(--muted));opacity:.74}
+.app .tile .ic{width:23px;height:23px}
+.app .nm{font-size:9.5px;letter-spacing:0;color:var(--muted);white-space:nowrap}
+.dock{position:absolute;left:14px;right:14px;bottom:26px;height:88px;border-radius:30px;background:rgba(18,25,38,.6);border:1px solid rgba(255,255,255,.045);display:flex;align-items:center;justify-content:space-around;padding:0 20px;z-index:2}
+.dock .tile{width:56px;height:56px;border-radius:15px;background:#101722;border:1px solid rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);display:grid;place-items:center;color:var(--c,var(--muted));opacity:.62}
+.dock .tile .ic{width:23px;height:23px}
+.w{position:relative;border-radius:24px;background:#0E131D;border:1px solid rgba(255,255,255,.075);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 22px 40px -26px rgba(0,0,0,.9);
+  display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+.w[data-area="screen"]{--c:var(--screen);--crgb:var(--screen-rgb)}
+.w[data-area="move"]{--c:var(--move);--crgb:var(--move-rgb)}
+.w[data-area="supps"]{--c:var(--supps);--crgb:var(--supps-rgb)}
+.w[data-area="sleep"]{--c:var(--sleep);--crgb:var(--sleep-rgb)}
+.w[data-area="study"]{--c:var(--study);--crgb:var(--study-rgb)}
+.w[data-area="food"]{--c:var(--food);--crgb:var(--food-rgb)}
+.w-glow{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120px 105px at 16% 44%,rgba(var(--crgb),.18),rgba(var(--crgb),0) 70%)}
+.w-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.w-brand{font-family:var(--mono);font-size:8px;letter-spacing:.17em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.w-count{font-family:var(--mono);font-size:9.5px;letter-spacing:.02em;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.w-count b{color:var(--text);font-weight:500}
+.w-now{display:flex;align-items:center;gap:10px;min-width:0}
+.w-now .tile{width:38px;height:38px;border-radius:11px;background:rgba(var(--crgb),.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);display:grid;place-items:center;color:var(--c);flex:none}
+.w-now .tile .ic{width:19px;height:19px}
+.w-nowtx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.w-lab{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--c);text-transform:uppercase;white-space:nowrap}
+.w-name{font-size:16px;font-weight:700;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.w-sub{font-size:10px;line-height:1.25;color:var(--muted);white-space:nowrap}
+.w-line{display:flex;align-items:center;height:16px;flex:none}
+.w-line .seg{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.09)}
+.w-line .seg.on[data-a="move"]{background:rgba(var(--move-rgb),.82)}
+.w-line .seg.on[data-a="supps"]{background:rgba(var(--supps-rgb),.82)}
+.w-line .seg.on[data-a="screen"]{background:rgba(var(--screen-rgb),.82)}
+.w-line .seg.on[data-a="sleep"]{background:rgba(var(--sleep-rgb),.82)}
+.w-line .seg.on[data-a="study"]{background:rgba(var(--study-rgb),.82)}
+.w-line .seg.on[data-a="food"]{background:rgba(var(--food-rgb),.82)}
+.w-line .node{appearance:none;padding:0;cursor:pointer;width:14px;height:14px;flex:none;border-radius:50%;background:var(--bg);border:2px solid rgba(var(--crgb),.55);display:grid;place-items:center;position:relative;transition:border-color .15s,background .15s,box-shadow .25s var(--spring)}
+.w-line .node::after{content:"";position:absolute;inset:-6px 0;border-radius:6px}
+.w-line .node:hover{border-color:rgba(var(--crgb),.95)}
+.w-line .node[data-a="move"]{--crgb:var(--move-rgb)}
+.w-line .node[data-a="supps"]{--crgb:var(--supps-rgb)}
+.w-line .node[data-a="screen"]{--crgb:var(--screen-rgb)}
+.w-line .node[data-a="sleep"]{--crgb:var(--sleep-rgb)}
+.w-line .node[data-a="study"]{--crgb:var(--study-rgb)}
+.w-line .node[data-a="food"]{--crgb:var(--food-rgb)}
+.w-line .node .ic{width:7.5px;height:7.5px;stroke-width:2.8;color:var(--ink);display:none}
+.w-line .node.done{background:rgb(var(--crgb));border-color:rgb(var(--crgb));box-shadow:0 0 0 3px rgba(var(--crgb),.15)}
+.w-line .node.done .ic{display:block}
+.w-line .node.now{border-color:var(--screen);box-shadow:0 0 0 4px rgba(var(--screen-rgb),.18),0 0 0 8px rgba(var(--screen-rgb),.06)}
+.w-line .node.now.done{background:var(--screen)}
+.w-sm{width:170px;height:170px;padding:14px 15px 13px}
+.w-sm .w-now{flex:1;padding-top:4px}
+.w-sm .w-line .node{width:12px;height:12px}
+.w-sm .w-line .node .ic{width:6.5px;height:6.5px}
+.w-sm .w-name{letter-spacing:-.025em}
+.w-sm .w-foot{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:9px;font-family:var(--mono);font-size:8.5px;letter-spacing:.02em;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.w-sm .w-foot b{font-weight:500;color:var(--text)}
+.w-md{width:358px;height:170px;padding:14px 16px 13px}
+.w-md .w-mid{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:0}
+.w-md .w-now .tile{width:42px;height:42px;border-radius:12px}
+.w-md .w-now .tile .ic{width:21px;height:21px}
+.w-md .w-name{font-size:20px}
+.w-nextblk{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap}
+.w-nextblk .k{font-family:var(--mono);font-size:8px;letter-spacing:.13em;color:var(--muted);text-transform:uppercase}
+.w-nextblk .t{font-family:var(--mono);font-size:15px;font-weight:500;letter-spacing:.02em;color:var(--text)}
+.w-nextblk .t em{font-style:normal;font-family:var(--font);font-size:11.5px;color:var(--muted);margin-left:5px}
+.w-day{flex:none}
+.w-day-in{position:relative;padding-top:12px;margin:0 6px}
+.w-day .t{position:absolute;top:0;font-family:var(--mono);font-size:9px;letter-spacing:.02em;color:var(--muted);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.w-day .t.at0{transform:none}
+.w-day .t.at100{transform:translateX(-100%)}
+.w-day .t.now{color:var(--screen);font-weight:500}
+.w-day .w-line{height:18px;position:relative}
+.w-day .nms{display:flex;margin-top:2px;font-size:9.5px;color:var(--muted);line-height:1.2}
+.w-day .nms span{flex:1;text-align:center;white-space:nowrap}
+.w-day .nms span:first-child{text-align:left}
+.w-day .nms span:last-child{text-align:right}
+.w-day .nms span.now{color:var(--text)}
+.trav{position:absolute;left:6px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.14);z-index:2;pointer-events:none;opacity:0}
+.lk-st{align-items:center;padding:17px 28px 0}
+.lk-body{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;padding:0 16px;min-height:0}
+.lk-inline{display:flex;align-items:center;gap:6px;margin-top:26px;font-family:var(--mono);font-size:11.5px;letter-spacing:.01em;color:var(--text);white-space:nowrap}
+.lk-inline b{font-weight:500}
+.lk-inline .g{display:grid;place-items:center;color:var(--screen)}
+.lk-inline .g .ic{width:14px;height:14px}
+.lk-inline .m{color:var(--muted)}
+.lk-date{margin-top:22px;font-size:15px;font-weight:500;letter-spacing:.005em;color:var(--text);opacity:.94}
+.lk-clock{margin-top:1px;font-size:88px;font-weight:250;letter-spacing:-.045em;line-height:1.02;font-variant-numeric:tabular-nums;color:var(--text)}
+.lk-w{position:relative;margin-top:24px;width:358px;border-radius:22px;background:#0E131D;border:1px solid rgba(255,255,255,.075);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 36px -24px rgba(0,0,0,.9);padding:12px 14px 11px;overflow:hidden;isolation:isolate}
+.lk-w[data-area="screen"]{--c:var(--screen);--crgb:var(--screen-rgb)}
+.lk-w[data-area="move"]{--c:var(--move);--crgb:var(--move-rgb)}
+.lk-w[data-area="supps"]{--c:var(--supps);--crgb:var(--supps-rgb)}
+.lk-w[data-area="sleep"]{--c:var(--sleep);--crgb:var(--sleep-rgb)}
+.lk-w[data-area="study"]{--c:var(--study);--crgb:var(--study-rgb)}
+.lk-w[data-area="food"]{--c:var(--food);--crgb:var(--food-rgb)}
+.lk-w .w-glow{background:radial-gradient(110px 80px at 10% 30%,rgba(var(--crgb),.16),rgba(var(--crgb),0) 70%)}
+.lk-w .top{display:flex;align-items:center;gap:8px}
+.lk-w .tile{width:26px;height:26px;border-radius:8px;background:rgba(var(--crgb),.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);color:var(--c);display:grid;place-items:center;flex:none}
+.lk-w .tile .ic{width:14px;height:14px}
+.lk-w .lab{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--c);text-transform:uppercase;white-space:nowrap}
+.lk-w .lab b{font-weight:500;color:var(--text);letter-spacing:.04em}
+.lk-w .count{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--muted);white-space:nowrap}
+.lk-w .count b{color:var(--text);font-weight:500}
+.lk-w .w-line{margin-top:11px}
+.lk-w .foot{display:flex;justify-content:space-between;margin-top:8px;font-family:var(--mono);font-size:8.5px;letter-spacing:.02em;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lk-w .foot b{font-weight:500;color:var(--text)}
+.lk-foot{position:relative;z-index:1;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px 30px}
+.lk-tool{width:48px;height:48px;border-radius:50%;background:rgba(18,25,38,.62);border:1px solid rgba(255,255,255,.05);display:grid;place-items:center;color:var(--text)}
+.lk-tool .ic{width:19px;height:19px;opacity:.9}
+.lk-hint{font-size:11.5px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){
+  .w-line .node.now{animation:nowPulse 2.6s ease-in-out infinite}
+  @keyframes nowPulse{0%,100%{box-shadow:0 0 0 4px rgba(var(--screen-rgb),.18),0 0 0 8px rgba(var(--screen-rgb),.06)}
+    50%{box-shadow:0 0 0 5px rgba(var(--screen-rgb),.26),0 0 0 11px rgba(var(--screen-rgb),.085)}}
+  .trav{opacity:1;animation:travel 7.5s cubic-bezier(.45,0,.55,1) infinite}
+  @keyframes travel{0%{transform:translateX(0) scale(.8);opacity:0}12%{opacity:.95;transform:translateX(0) scale(1)}
+    45%{opacity:.95}55%{opacity:0;transform:translateX(var(--travel,140px)) scale(.8)}
+    100%{opacity:0;transform:translateX(var(--travel,140px)) scale(.8)}}
+}
+body.solo{background:var(--bg);overflow:hidden}
+body.solo .board-head,body.solo .cap,body.solo .states,body.solo .pv{display:none}
+body.solo .board{display:block;margin:0;padding:0;max-width:none;width:390px;height:844px}
+body.solo .mock{display:none}
+body.solo .mock.on{display:block}
+body.solo .phone{width:390px;height:844px;border-radius:0;box-shadow:none}
+
+/* ---------- live preview controls ---------- */
+.pv{max-width:1800px;margin:0 auto;padding:26px 42px 0}
+.pv-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.pv-head h2{margin:0 0 4px;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.pv-head p{margin:0;font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--muted)}
+.pv-clock{display:flex;gap:6px;flex-wrap:wrap}
+.chip{appearance:none;border:1px solid var(--line);background:#101722;color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:8px 12px;border-radius:9px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.chip:hover{border-color:var(--line-strong);color:var(--text)}
+.chip[aria-pressed="true"]{background:#17212F;border-color:rgba(255,255,255,.24);color:var(--text)}
+.pv-list{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;max-width:1250px}
+.pv-st{display:flex}
+.pv-row{appearance:none;width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:#0E131D;color:var(--text);font-family:inherit;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.pv-row:hover{border-color:var(--line-strong);background:#101724}
+.pv-row:focus-visible,.chip:focus-visible,.w-line .node:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.pv-time{font-family:var(--mono);font-size:11px;color:var(--muted);width:38px;flex:none}
+.pv-dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(var(--crgb),.55);display:grid;place-items:center;flex:none;background:var(--bg)}
+.pv-dot .ic{width:11px;height:11px;color:var(--ink);opacity:0}
+.pv-row[aria-pressed="true"] .pv-dot{background:rgb(var(--crgb));border-color:rgb(var(--crgb))}
+.pv-row[aria-pressed="true"] .pv-dot .ic{opacity:1}
+.pv-name{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.pv-name em{font-style:normal;font-weight:400;color:var(--muted);font-size:11.5px;margin-left:6px}
+.pv-now{margin-left:auto;font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--c)}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-today" viewBox="0 0 24 24"><path d="M12 3.5v17"/><circle cx="12" cy="6.6" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="17.4" r="2.1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-move" viewBox="0 0 24 24"><path d="M8.4 12h7.2"/><path d="M6.2 8.4v7.2M17.8 8.4v7.2"/><path d="M3.6 10v4M20.4 10v4"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><rect x="6.6" y="2.8" width="10.8" height="18.4" rx="2.8"/><path d="M10.6 5.4h2.8"/><circle cx="12" cy="17.5" r="1.5" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-sleep" viewBox="0 0 24 24"><path d="M20 14.1A8.1 8.1 0 0 1 9.9 4a8.2 8.2 0 1 0 10.1 10.1Z"/><circle cx="16.8" cy="6.9" r="1.7" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-supps" viewBox="0 0 24 24"><g transform="rotate(-38 12 12)"><rect x="3.4" y="8.1" width="17.2" height="7.8" rx="3.9"/><path d="M12 8.1v7.8"/><circle cx="7.8" cy="12" r="1.5" fill="currentColor" stroke="none"/></g></symbol>
+<symbol id="i-study" viewBox="0 0 24 24"><path d="M4 6.6c2.6-1 5.4-.9 8 .7 2.6-1.6 5.4-1.7 8-.7v11.4c-2.6-1-5.4-.9-8 .7-2.6-1.6-5.4-1.7-8-.7V6.6Z"/><circle cx="12" cy="12.4" r="1.6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-week" viewBox="0 0 24 24"><path d="M5 20v-6.5M12 20V6.5M19 20v-9.5"/><circle cx="12" cy="3.6" r="1.8" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2l1.9 5.4 5.4 1.9-5.4 1.9L12 17.8l-1.9-5.4-5.4-1.9 5.4-1.9L12 3.2Z"/><circle cx="18.6" cy="18.2" r="1.6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-steady" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.6 4.5L19 7.4"/></symbol>
+<symbol id="i-torch" viewBox="0 0 24 24"><path d="M9.2 3.6h5.6v3.1l-1.2 2.2v8.3a1.6 1.6 0 0 1-1.6 1.6 1.6 1.6 0 0 1-1.6-1.6V8.9L9.2 6.7V3.6Z"/><path d="M10.6 6.3h2.8"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="3.4" y="6.6" width="17.2" height="13.4" rx="3.6"/><circle cx="12" cy="13.3" r="3.4"/></symbol>
+</defs></svg>
+<header class="board-head">
+  <div>
+    <h1>Dayward widgets</h1>
+    <p>The Dayline, at a glance &middot; live preview</p>
+  </div>
+  <div class="meta">7-station route &middot; Study 09:30 &middot; Food 18:30<br>small 2&times;2 &middot; medium 4&times;2 &middot; deterministic sample data</div>
+</header>
+<section class="pv">
+  <div class="pv-head">
+    <div>
+      <h2>Tick a station — every widget follows</h2>
+      <p>CLICK A NODE IN A WIDGET OR A ROW BELOW. THE CLOCK SETS WHICH STATION IS NOW.</p>
+    </div>
+    <div class="pv-clock" id="pvClock" role="group" aria-label="Time of day"></div>
+  </div>
+  <ol class="pv-list" id="pvList"></ol>
+</section>
+<main class="board">
+  <figure class="mock" id="m-home-small">
+    <div class="phone"><svg class="wall" viewBox="0 0 390 844" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="wg1" cx="50%" cy="0%" r="88%"><stop offset="0" stop-color="#121B2B"/><stop offset=".56" stop-color="#0B0E14"/><stop offset="1" stop-color="#07090D"/></radialGradient></defs>
+<rect width="390" height="844" fill="url(#wg1)"/>
+<path d="M48 676 C 68 636 84 590 104 552 S 152 464 176 420 S 232 332 262 286 S 316 208 340 150" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="48" cy="676" r="4.5" fill="#FF9560" fill-opacity=".24"/>
+<circle cx="104" cy="552" r="4.5" fill="#B9E87A" fill-opacity=".24"/>
+<circle cx="140" cy="488" r="4.5" fill="#5FD3A6" fill-opacity=".24"/>
+<circle cx="176" cy="420" r="5.5" fill="#6CCBFF" fill-opacity=".30"/>
+<circle cx="222" cy="350" r="4.5" fill="#FF8FA3" fill-opacity=".24"/>
+<circle cx="262" cy="286" r="4.5" fill="#B9E87A" fill-opacity=".20"/>
+<circle cx="340" cy="150" r="4.5" fill="#9A97FF" fill-opacity=".24"/>
+<g fill="#FFFFFF" fill-opacity=".13"><circle cx="52" cy="120" r=".9"/><circle cx="120" cy="64" r=".7"/><circle cx="308" cy="88" r="1"/><circle cx="346" cy="240" r=".7"/><circle cx="24" cy="300" r=".8"/><circle cx="74" cy="392" r=".7"/><circle cx="330" cy="436" r=".9"/><circle cx="288" cy="560" r=".7"/><circle cx="356" cy="640" r=".8"/><circle cx="200" cy="690" r=".7"/><circle cx="132" cy="760" r=".9"/><circle cx="40" cy="560" r=".7"/><circle cx="230" cy="86" r=".8"/><circle cx="164" cy="248" r=".6"/><circle cx="58" cy="212" r=".6"/><circle cx="304" cy="700" r=".8"/></g>
+</svg>
+      <div class="scr"><div class="st"><span class="home-clock">15:10</span><span class="sys"><svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.7" y="5" width="3" height="6" rx="1" fill="currentColor"/><rect x="9.4" y="2.6" width="3" height="8.4" rx="1" fill="currentColor"/><rect x="14" y="0" width="3" height="11" rx="1" fill="currentColor"/></svg><svg width="16" height="11" viewBox="0 0 16 11" aria-hidden="true"><circle cx="8" cy="8.4" r="1.4" fill="currentColor"/><path d="M5.1 5.7a4.1 4.1 0 0 1 5.8 0M2.4 3.2a7.9 7.9 0 0 1 11.2 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".6" y=".6" width="21" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.8" fill="currentColor"/><path d="M23 4.4v3.2c.8-.3 1.3-1 1.3-1.6s-.5-1.3-1.3-1.6Z" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+        <div class="hs"><div class="hs-grid"><div class="wcell" id="wHomeSmall"></div><div class="app" style="--c:var(--sun)"><span class="tile"><svg class="ic"><use href="#i-today"/></svg></span><span class="nm">Today</span></div><div class="app" style="--c:var(--move)"><span class="tile"><svg class="ic"><use href="#i-move"/></svg></span><span class="nm">Move</span></div><div class="app" style="--c:var(--study)"><span class="tile"><svg class="ic"><use href="#i-study"/></svg></span><span class="nm">Study</span></div><div class="app" style="--c:var(--screen)"><span class="tile"><svg class="ic"><use href="#i-screen"/></svg></span><span class="nm">Screen</span></div><div class="app" style="--c:var(--food)"><span class="tile"><svg class="ic"><use href="#i-food"/></svg></span><span class="nm">Food</span></div><div class="app" style="--c:var(--sleep)"><span class="tile"><svg class="ic"><use href="#i-sleep"/></svg></span><span class="nm">Sleep</span></div><div class="app" style="--c:var(--supps)"><span class="tile"><svg class="ic"><use href="#i-supps"/></svg></span><span class="nm">Supps</span></div><div class="app" style="--c:var(--muted)"><span class="tile"><svg class="ic"><use href="#i-week"/></svg></span><span class="nm">Week</span></div></div></div>
+        <div class="dock"><span class="tile" style="--c:var(--sun)"><svg class="ic"><use href="#i-today"/></svg></span><span class="tile" style="--c:var(--move)"><svg class="ic"><use href="#i-move"/></svg></span><span class="tile" style="--c:var(--study)"><svg class="ic"><use href="#i-study"/></svg></span><span class="tile" style="--c:var(--food)"><svg class="ic"><use href="#i-food"/></svg></span><span class="tile" style="--c:var(--sleep)"><svg class="ic"><use href="#i-sleep"/></svg></span></div>
+      </div>
+      <span class="homebar"></span>
+    </div>
+    <figcaption class="cap"><b>Home &middot; small</b><span>2&times;2. Now station, count done, next station time.</span></figcaption>
+  </figure>
+  <figure class="mock" id="m-home-medium">
+    <div class="phone"><svg class="wall" viewBox="0 0 390 844" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="wg2" cx="50%" cy="0%" r="88%"><stop offset="0" stop-color="#121B2B"/><stop offset=".56" stop-color="#0B0E14"/><stop offset="1" stop-color="#07090D"/></radialGradient></defs>
+<rect width="390" height="844" fill="url(#wg2)"/>
+<path d="M48 676 C 68 636 84 590 104 552 S 152 464 176 420 S 232 332 262 286 S 316 208 340 150" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="48" cy="676" r="4.5" fill="#FF9560" fill-opacity=".24"/>
+<circle cx="104" cy="552" r="4.5" fill="#B9E87A" fill-opacity=".24"/>
+<circle cx="140" cy="488" r="4.5" fill="#5FD3A6" fill-opacity=".24"/>
+<circle cx="176" cy="420" r="5.5" fill="#6CCBFF" fill-opacity=".30"/>
+<circle cx="222" cy="350" r="4.5" fill="#FF8FA3" fill-opacity=".24"/>
+<circle cx="262" cy="286" r="4.5" fill="#B9E87A" fill-opacity=".20"/>
+<circle cx="340" cy="150" r="4.5" fill="#9A97FF" fill-opacity=".24"/>
+<g fill="#FFFFFF" fill-opacity=".13"><circle cx="52" cy="120" r=".9"/><circle cx="120" cy="64" r=".7"/><circle cx="308" cy="88" r="1"/><circle cx="346" cy="240" r=".7"/><circle cx="24" cy="300" r=".8"/><circle cx="74" cy="392" r=".7"/><circle cx="330" cy="436" r=".9"/><circle cx="288" cy="560" r=".7"/><circle cx="356" cy="640" r=".8"/><circle cx="200" cy="690" r=".7"/><circle cx="132" cy="760" r=".9"/><circle cx="40" cy="560" r=".7"/><circle cx="230" cy="86" r=".8"/><circle cx="164" cy="248" r=".6"/><circle cx="58" cy="212" r=".6"/><circle cx="304" cy="700" r=".8"/></g>
+</svg>
+      <div class="scr"><div class="st"><span class="home-clock">15:10</span><span class="sys"><svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.7" y="5" width="3" height="6" rx="1" fill="currentColor"/><rect x="9.4" y="2.6" width="3" height="8.4" rx="1" fill="currentColor"/><rect x="14" y="0" width="3" height="11" rx="1" fill="currentColor"/></svg><svg width="16" height="11" viewBox="0 0 16 11" aria-hidden="true"><circle cx="8" cy="8.4" r="1.4" fill="currentColor"/><path d="M5.1 5.7a4.1 4.1 0 0 1 5.8 0M2.4 3.2a7.9 7.9 0 0 1 11.2 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".6" y=".6" width="21" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.8" fill="currentColor"/><path d="M23 4.4v3.2c.8-.3 1.3-1 1.3-1.6s-.5-1.3-1.3-1.6Z" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+        <div class="hs"><div class="hs-grid"><div class="wcell wide" id="wHomeMedium"></div><div class="app" style="--c:var(--sun)"><span class="tile"><svg class="ic"><use href="#i-today"/></svg></span><span class="nm">Today</span></div><div class="app" style="--c:var(--move)"><span class="tile"><svg class="ic"><use href="#i-move"/></svg></span><span class="nm">Move</span></div><div class="app" style="--c:var(--study)"><span class="tile"><svg class="ic"><use href="#i-study"/></svg></span><span class="nm">Study</span></div><div class="app" style="--c:var(--screen)"><span class="tile"><svg class="ic"><use href="#i-screen"/></svg></span><span class="nm">Screen</span></div><div class="app" style="--c:var(--food)"><span class="tile"><svg class="ic"><use href="#i-food"/></svg></span><span class="nm">Food</span></div><div class="app" style="--c:var(--sleep)"><span class="tile"><svg class="ic"><use href="#i-sleep"/></svg></span><span class="nm">Sleep</span></div><div class="app" style="--c:var(--supps)"><span class="tile"><svg class="ic"><use href="#i-supps"/></svg></span><span class="nm">Supps</span></div><div class="app" style="--c:var(--muted)"><span class="tile"><svg class="ic"><use href="#i-week"/></svg></span><span class="nm">Week</span></div></div></div>
+        <div class="dock"><span class="tile" style="--c:var(--sun)"><svg class="ic"><use href="#i-today"/></svg></span><span class="tile" style="--c:var(--move)"><svg class="ic"><use href="#i-move"/></svg></span><span class="tile" style="--c:var(--study)"><svg class="ic"><use href="#i-study"/></svg></span><span class="tile" style="--c:var(--food)"><svg class="ic"><use href="#i-food"/></svg></span><span class="tile" style="--c:var(--sleep)"><svg class="ic"><use href="#i-sleep"/></svg></span></div>
+      </div>
+      <span class="homebar"></span>
+    </div>
+    <figcaption class="cap"><b>Home &middot; medium</b><span>4&times;2. The whole route: seven stations, times and names, done count, next station.</span></figcaption>
+  </figure>
+  <figure class="mock" id="m-lock-small">
+    <div class="phone"><svg class="wall" viewBox="0 0 390 844" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="wg3" cx="50%" cy="0%" r="88%"><stop offset="0" stop-color="#121B2B"/><stop offset=".56" stop-color="#0B0E14"/><stop offset="1" stop-color="#07090D"/></radialGradient></defs>
+<rect width="390" height="844" fill="url(#wg3)"/>
+<path d="M48 676 C 68 636 84 590 104 552 S 152 464 176 420 S 232 332 262 286 S 316 208 340 150" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="48" cy="676" r="4.5" fill="#FF9560" fill-opacity=".24"/>
+<circle cx="104" cy="552" r="4.5" fill="#B9E87A" fill-opacity=".24"/>
+<circle cx="140" cy="488" r="4.5" fill="#5FD3A6" fill-opacity=".24"/>
+<circle cx="176" cy="420" r="5.5" fill="#6CCBFF" fill-opacity=".30"/>
+<circle cx="222" cy="350" r="4.5" fill="#FF8FA3" fill-opacity=".24"/>
+<circle cx="262" cy="286" r="4.5" fill="#B9E87A" fill-opacity=".20"/>
+<circle cx="340" cy="150" r="4.5" fill="#9A97FF" fill-opacity=".24"/>
+<g fill="#FFFFFF" fill-opacity=".13"><circle cx="52" cy="120" r=".9"/><circle cx="120" cy="64" r=".7"/><circle cx="308" cy="88" r="1"/><circle cx="346" cy="240" r=".7"/><circle cx="24" cy="300" r=".8"/><circle cx="74" cy="392" r=".7"/><circle cx="330" cy="436" r=".9"/><circle cx="288" cy="560" r=".7"/><circle cx="356" cy="640" r=".8"/><circle cx="200" cy="690" r=".7"/><circle cx="132" cy="760" r=".9"/><circle cx="40" cy="560" r=".7"/><circle cx="230" cy="86" r=".8"/><circle cx="164" cy="248" r=".6"/><circle cx="58" cy="212" r=".6"/><circle cx="304" cy="700" r=".8"/></g>
+</svg>
+      <div class="scr"><div class="st lk-st"><span class="sys"><svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.7" y="5" width="3" height="6" rx="1" fill="currentColor"/><rect x="9.4" y="2.6" width="3" height="8.4" rx="1" fill="currentColor"/><rect x="14" y="0" width="3" height="11" rx="1" fill="currentColor"/></svg><svg width="16" height="11" viewBox="0 0 16 11" aria-hidden="true"><circle cx="8" cy="8.4" r="1.4" fill="currentColor"/><path d="M5.1 5.7a4.1 4.1 0 0 1 5.8 0M2.4 3.2a7.9 7.9 0 0 1 11.2 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="sys"><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".6" y=".6" width="21" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.8" fill="currentColor"/><path d="M23 4.4v3.2c.8-.3 1.3-1 1.3-1.6s-.5-1.3-1.3-1.6Z" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+        <div class="lk-body">
+          <div class="lk-inline" id="wLockInline"></div>
+          <div class="lk-date">Tuesday 29 December</div>
+          <div class="lk-clock">15:10</div>
+        </div>
+        <div class="lk-foot"><span class="lk-tool"><svg class="ic"><use href="#i-torch"/></svg></span><span class="lk-hint">Swipe up to open</span><span class="lk-tool"><svg class="ic"><use href="#i-cam"/></svg></span></div>
+      </div>
+      <span class="homebar"></span>
+    </div>
+    <figcaption class="cap"><b>Lock &middot; small</b><span>Inline, one line above the date: now station, count done, next station time. Works for Study (09:30) and Food (18:30) too.</span></figcaption>
+  </figure>
+  <figure class="mock" id="m-lock-medium">
+    <div class="phone"><svg class="wall" viewBox="0 0 390 844" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="wg4" cx="50%" cy="0%" r="88%"><stop offset="0" stop-color="#121B2B"/><stop offset=".56" stop-color="#0B0E14"/><stop offset="1" stop-color="#07090D"/></radialGradient></defs>
+<rect width="390" height="844" fill="url(#wg4)"/>
+<path d="M48 676 C 68 636 84 590 104 552 S 152 464 176 420 S 232 332 262 286 S 316 208 340 150" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="48" cy="676" r="4.5" fill="#FF9560" fill-opacity=".24"/>
+<circle cx="104" cy="552" r="4.5" fill="#B9E87A" fill-opacity=".24"/>
+<circle cx="140" cy="488" r="4.5" fill="#5FD3A6" fill-opacity=".24"/>
+<circle cx="176" cy="420" r="5.5" fill="#6CCBFF" fill-opacity=".30"/>
+<circle cx="222" cy="350" r="4.5" fill="#FF8FA3" fill-opacity=".24"/>
+<circle cx="262" cy="286" r="4.5" fill="#B9E87A" fill-opacity=".20"/>
+<circle cx="340" cy="150" r="4.5" fill="#9A97FF" fill-opacity=".24"/>
+<g fill="#FFFFFF" fill-opacity=".13"><circle cx="52" cy="120" r=".9"/><circle cx="120" cy="64" r=".7"/><circle cx="308" cy="88" r="1"/><circle cx="346" cy="240" r=".7"/><circle cx="24" cy="300" r=".8"/><circle cx="74" cy="392" r=".7"/><circle cx="330" cy="436" r=".9"/><circle cx="288" cy="560" r=".7"/><circle cx="356" cy="640" r=".8"/><circle cx="200" cy="690" r=".7"/><circle cx="132" cy="760" r=".9"/><circle cx="40" cy="560" r=".7"/><circle cx="230" cy="86" r=".8"/><circle cx="164" cy="248" r=".6"/><circle cx="58" cy="212" r=".6"/><circle cx="304" cy="700" r=".8"/></g>
+</svg>
+      <div class="scr"><div class="st lk-st"><span class="sys"><svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.7" y="5" width="3" height="6" rx="1" fill="currentColor"/><rect x="9.4" y="2.6" width="3" height="8.4" rx="1" fill="currentColor"/><rect x="14" y="0" width="3" height="11" rx="1" fill="currentColor"/></svg><svg width="16" height="11" viewBox="0 0 16 11" aria-hidden="true"><circle cx="8" cy="8.4" r="1.4" fill="currentColor"/><path d="M5.1 5.7a4.1 4.1 0 0 1 5.8 0M2.4 3.2a7.9 7.9 0 0 1 11.2 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="sys"><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".6" y=".6" width="21" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.8" fill="currentColor"/><path d="M23 4.4v3.2c.8-.3 1.3-1 1.3-1.6s-.5-1.3-1.3-1.6Z" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+        <div class="lk-body">
+          <div class="lk-date" style="margin-top:46px">Tuesday 29 December</div>
+          <div class="lk-clock">15:10</div>
+          <div id="wLockRect"></div>
+        </div>
+        <div class="lk-foot"><span class="lk-tool"><svg class="ic"><use href="#i-torch"/></svg></span><span class="lk-hint">Swipe up to open</span><span class="lk-tool"><svg class="ic"><use href="#i-cam"/></svg></span></div>
+      </div>
+      <span class="homebar"></span>
+    </div>
+    <figcaption class="cap"><b>Lock &middot; medium</b><span>Rectangular, below the clock: the seven-node Dayline, now station, done count, next station.</span></figcaption>
+  </figure>
+</main>
+<section class="states">
+  <h2>States</h2>
+  <div class="states-row" id="statesRow"></div>
+</section>
+<script>
+(function () {
+  'use strict';
+  var DAY = [
+    { id: 'move', t: 430, area: 'move', label: 'Move', detail: '35 min · push' },
+    { id: 'suppsAM', t: 480, area: 'supps', label: 'Supps', detail: '2 of 2 taken' },
+    { id: 'study', t: 570, area: 'study', label: 'Study', detail: '50 min block' },
+    { id: 'screen', t: 910, area: 'screen', label: 'Screen', detail: '2h 18m so far' },
+    { id: 'food', t: 1110, area: 'food', label: 'Food', detail: '30 g protein' },
+    { id: 'suppsPM', t: 1260, area: 'supps', label: 'Supps', detail: 'Evening dose' },
+    { id: 'sleep', t: 1380, area: 'sleep', label: 'Sleep', detail: '7h 20m asleep' }
+  ];
+  var CHIPS = [430, 570, 910, 1110, 1260, 1380];
+  var state = { clock: 910, done: [] };
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(t) { return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60); }
+  function resetDone() { state.done = DAY.map(function (s) { return s.t <= state.clock; }); }
+  function nowIdx() { var n = -1; for (var i = 0; i < DAY.length; i++) if (DAY[i].t <= state.clock) n = i; return n; }
+  function doneCount() { var c = 0; for (var i = 0; i < DAY.length; i++) if (state.done[i]) c++; return c; }
+  function nextIdx() { var n = nowIdx(); for (var i = n + 1; i < DAY.length; i++) if (!state.done[i]) return i; return -1; }
+  function focusIdx() { var n = nowIdx(); if (n >= 0) return n; var x = nextIdx(); return x >= 0 ? x : 0; }
+  function lineNow() { return doneCount() === DAY.length ? -1 : nowIdx(); }
+  resetDone();
+
+  function ariaText() {
+    var n = nowIdx(); var s = DAY[focusIdx()]; var nx = nextIdx();
+    var t = 'Dayward: ' + (n >= 0 ? s.label + ' now, ' + fmt(s.t) : 'up next ' + s.label + ' at ' + fmt(s.t)) + '. ' + doneCount() + ' of ' + DAY.length + ' done.';
+    if (nx >= 0) t += ' Next ' + DAY[nx].label + ' at ' + fmt(DAY[nx].t) + '.';
+    return t;
+  }
+  function lineHtml() {
+    var out = ''; var n = lineNow();
+    for (var i = 0; i < DAY.length; i++) {
+      var s = DAY[i]; var d = state.done[i];
+      out += '<button type="button" class="node' + (d ? ' done' : '') + (i === n ? ' now' : '') + '" data-a="' + s.area + '" data-station="' + i + '" aria-label="' + (d ? 'Untick ' : 'Tick ') + s.label + ' at ' + fmt(s.t) + '">' + (d ? '<svg class="ic"><use href="#i-check"/></svg>' : '') + '</button>';
+      if (i < DAY.length - 1) out += '<span class="seg' + (d ? ' on' : '') + '" data-a="' + s.area + '"></span>';
+    }
+    return out;
+  }
+  function smallHtml() {
+    var n = nowIdx(); var s = DAY[focusIdx()]; var nx = nextIdx();
+    var lab = n >= 0 ? 'NOW' : 'UP NEXT';
+    var foot = nx >= 0 ? '<span><b>Next ' + fmt(DAY[nx].t) + '</b></span><span>' + DAY[nx].label + '</span>'
+      : '<span><b>Day complete</b></span><span>' + DAY.length + ' of ' + DAY.length + '</span>';
+    return '<div class="w w-sm" data-area="' + s.area + '" role="group" aria-label="' + ariaText() + '">' +
+      '<span class="w-glow" aria-hidden="true"></span>' +
+      '<div class="w-top"><span class="w-brand">DAYWARD</span><span class="w-count"><b>' + doneCount() + '</b> of ' + DAY.length + ' done</span></div>' +
+      '<div class="w-now"><span class="tile"><svg class="ic"><use href="#i-' + s.area + '"/></svg></span>' +
+      '<span class="w-nowtx"><span class="w-lab">' + lab + ' · ' + fmt(s.t) + '</span><span class="w-name">' + s.label + '</span><span class="w-sub">' + s.detail + '</span></span></div>' +
+      '<div class="w-line">' + lineHtml() + '</div>' +
+      '<div class="w-foot">' + foot + '</div></div>';
+  }
+  function mediumHtml() {
+    var n = nowIdx(); var s = DAY[focusIdx()]; var nx = nextIdx();
+    var lab = n >= 0 ? 'NOW' : 'UP NEXT';
+    var nextBlk = nx >= 0
+      ? '<div class="w-nextblk"><span class="k">NEXT</span><span class="t">' + fmt(DAY[nx].t) + '<em>' + DAY[nx].label + '</em></span></div>'
+      : '<div class="w-nextblk"><span class="k">DONE</span><span class="t">Day complete</span></div>';
+    var times = ''; var nms = '';
+    for (var k = 0; k < DAY.length; k++) {
+      var left = (k / (DAY.length - 1) * 100) + '%';
+      var cls = 't' + (k === 0 ? ' at0' : '') + (k === DAY.length - 1 ? ' at100' : '') + (k === n ? ' now' : '');
+      times += '<span class="' + cls + '" style="left:' + left + '">' + fmt(DAY[k].t) + '</span>';
+      nms += '<span' + (k === n ? ' class="now"' : '') + '>' + DAY[k].label + '</span>';
+    }
+    var trav = Math.max(0, n) * (300 / (DAY.length - 1));
+    return '<div class="w w-md" data-area="' + s.area + '" role="group" aria-label="' + ariaText() + '">' +
+      '<span class="w-glow" aria-hidden="true"></span>' +
+      '<div class="w-top"><span class="w-brand">TODAY’S ROUTE</span><span class="w-count"><b>' + doneCount() + '</b> of ' + DAY.length + ' done</span></div>' +
+      '<div class="w-mid"><div class="w-now"><span class="tile"><svg class="ic"><use href="#i-' + s.area + '"/></svg></span>' +
+      '<span class="w-nowtx"><span class="w-lab">' + lab + ' · ' + s.label.toUpperCase() + ' · ' + fmt(s.t) + '</span><span class="w-name">' + s.detail + '</span></span></div>' + nextBlk + '</div>' +
+      '<div class="w-day"><div class="w-day-in">' + times + '<div class="w-line"><span class="trav" style="--travel:' + trav.toFixed(1) + 'px"></span>' + lineHtml() + '</div><div class="nms">' + nms + '</div></div></div>' +
+      '</div>';
+  }
+  function inlineHtml() {
+    var n = nowIdx(); var s = DAY[focusIdx()]; var nx = nextIdx();
+    var tail = nx >= 0 ? '<span class="m">·</span><span>Next ' + fmt(DAY[nx].t) + '</span>' : '<span class="m">·</span><span>Day complete</span>';
+    return '<span class="g"><svg class="ic"><use href="#i-' + s.area + '"/></svg></span><span><b>' + s.label + '</b> ' + fmt(s.t) + '</span><span class="m">·</span><span>' + doneCount() + ' of ' + DAY.length + ' done</span>' + tail + (n < 0 ? '' : '');
+  }
+  function lockRectHtml() {
+    var n = nowIdx(); var s = DAY[focusIdx()]; var nx = nextIdx();
+    var lab = n >= 0 ? 'NOW' : 'UP NEXT';
+    var footL = nx >= 0 ? '<b>Next ' + fmt(DAY[nx].t) + '</b> · ' + DAY[nx].label : '<b>Day complete</b>';
+    return '<div class="lk-w" data-area="' + s.area + '" role="group" aria-label="' + ariaText() + '">' +
+      '<span class="w-glow" aria-hidden="true"></span>' +
+      '<div class="top"><span class="tile"><svg class="ic"><use href="#i-' + s.area + '"/></svg></span><span class="lab">' + lab + ' · ' + s.label.toUpperCase() + ' · <b>' + fmt(s.t) + '</b></span><span class="count"><b>' + doneCount() + '</b> of ' + DAY.length + ' done</span></div>' +
+      '<div class="w-line">' + lineHtml() + '</div>' +
+      '<div class="foot"><span>' + footL + '</span><span>' + s.detail + '</span></div></div>';
+  }
+  function listHtml() {
+    var n = nowIdx(); var out = '';
+    for (var i = 0; i < DAY.length; i++) {
+      var s = DAY[i]; var d = state.done[i];
+      out += '<li class="pv-st"><button type="button" class="pv-row" data-station="' + i + '" aria-pressed="' + (d ? 'true' : 'false') + '" style="--c:var(--' + s.area + ');--crgb:var(--' + s.area + '-rgb)">' +
+        '<span class="pv-time">' + fmt(s.t) + '</span>' +
+        '<span class="pv-dot"><svg class="ic"><use href="#i-check"/></svg></span>' +
+        '<span class="pv-name">' + s.label + '<em>' + s.detail + '</em></span>' +
+        (i === n ? '<span class="pv-now">NOW</span>' : '') + '</button></li>';
+    }
+    return out;
+  }
+  function chipsHtml() {
+    var out = '';
+    for (var i = 0; i < CHIPS.length; i++) {
+      out += '<button type="button" class="chip" data-clock="' + CHIPS[i] + '" aria-pressed="' + (state.clock === CHIPS[i] ? 'true' : 'false') + '">' + fmt(CHIPS[i]) + '</button>';
+    }
+    return out;
+  }
+  function withState(clock, done, fn) {
+    var sc = state.clock, sd = state.done;
+    state.clock = clock; state.done = done;
+    var out = fn();
+    state.clock = sc; state.done = sd;
+    return out;
+  }
+  function restSmall() {
+    return '<div class="w w-sm" data-area="move" role="img" aria-label="Dayward: rest day. No route set.">' +
+      '<span class="w-glow" aria-hidden="true"></span>' +
+      '<div class="w-top"><span class="w-brand">DAYWARD</span><span class="w-count"><b>0</b> of ' + DAY.length + ' done</span></div>' +
+      '<div class="w-now"><span class="tile"><svg class="ic"><use href="#i-move"/></svg></span>' +
+      '<span class="w-nowtx"><span class="w-lab">TODAY</span><span class="w-name">Rest day</span><span class="w-sub">No route set</span></span></div>' +
+      '<div class="w-line">' + lineHtml() + '</div>' +
+      '<div class="w-foot"><span><b>Next 07:10</b></span><span>Move</span></div></div>';
+  }
+  function stateItem(lb, html) { return '<div class="state">' + html + '<span class="lb">' + lb + '</span></div>'; }
+  function statesHtml() {
+    var zeros = DAY.map(function () { return false; });
+    var up = withState(400, zeros, smallHtml);
+    var now = withState(910, DAY.map(function (s) { return s.t <= 910; }), smallHtml);
+    var all = withState(1380, DAY.map(function () { return true; }), smallHtml);
+    var rest = withState(400, zeros, restSmall);
+    return stateItem('Up next · 0 of ' + DAY.length, up) + stateItem('Now · 4 of ' + DAY.length, now) + stateItem('All done · ' + DAY.length + ' of ' + DAY.length, all) + stateItem('Rest day', rest);
+  }
+  function renderAll() {
+    document.getElementById('wHomeSmall').innerHTML = smallHtml();
+    document.getElementById('wHomeMedium').innerHTML = mediumHtml();
+    document.getElementById('wLockInline').innerHTML = inlineHtml();
+    document.getElementById('wLockRect').innerHTML = lockRectHtml();
+    var clocks = document.querySelectorAll('.home-clock, .lk-clock');
+    for (var i = 0; i < clocks.length; i++) clocks[i].textContent = fmt(state.clock);
+    document.getElementById('pvList').innerHTML = listHtml();
+    document.getElementById('pvClock').innerHTML = chipsHtml();
+    document.getElementById('statesRow').innerHTML = statesHtml();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var chip = t.closest('[data-clock]');
+    if (chip) { state.clock = parseInt(chip.getAttribute('data-clock'), 10); resetDone(); renderAll(); return; }
+    var st = t.closest('[data-station]');
+    if (st) { var i = parseInt(st.getAttribute('data-station'), 10); state.done[i] = !state.done[i]; renderAll(); }
+  });
+  var q = new URLSearchParams(location.search);
+  var mockId = q.get('mock');
+  var tp = parseInt(q.get('t') || '', 10);
+  if (!isNaN(tp)) { state.clock = tp; resetDone(); }
+  if (mockId) {
+    var el = document.getElementById('m-' + mockId);
+    if (el) { document.body.classList.add('solo'); el.classList.add('on'); }
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>

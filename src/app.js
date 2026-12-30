@@ -5,17 +5,55 @@
   var A = window.DaywardArise;
   var H = window.DaywardHabit;
   var P = window.DaywardPulse;
+  var E = window.DaywardEnergy;
+  var FM = window.DaywardMoney;
+  var X = window.DaywardExcuse;
+  var M = window.DaywardMoodlog;
+  var F = window.DaywardFood;
+  var S = window.DaywardStudy;
+  var CAL = window.DaywardCalendar;
+  var R = window.DaywardRoutine;
   var DEMO = window.DaywardDemo;
+  var N = window.DaywardNotes;
+ var RV = window.DaywardReview;
+  var B = window.DaywardBackup;
+  var T = window.DaywardTheme;
+  var C = window.__daywardCoachLegacy || window.DaywardCoach;
+  var BRIEF_ORDER = [
+    ['move', 'move', 'Move'],
+    ['suppsAM', 'supps', 'Supps'],
+    ['screen', 'screen', 'Screen'],
+    ['study', 'study', 'Study'],
+    ['suppsPM', 'supps', 'Supps'],
+    ['sleep', 'sleep', 'Sleep']
+  ];
+  var BRIEF_NAMES = { move: 'training', suppsAM: 'morning stack', screen: 'screen log', suppsPM: 'magnesium', sleep: 'wind-down' };
+  var CO = window.DaywardCoach;
+  var HB = window.DaywardHabits;
+  var L = window.DaywardLearn;
+  var LIB = window.DaywardLibrary;
+  var REC = window.DaywardRecords;
+  var MI = window.DaywardMiles;
+  var WL = window.DaywardWeatherLib;
+  var ASK = window.DaywardAsk;
+  var ST = window.DaywardStationTemp;
+  var W = window.DaywardWater;
+  var SND = window.DaywardSound;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
   var HISTORY = DEMO.history;
   var TODAY_DATA = HISTORY[HISTORY.length - 1];
   var LAST7 = HISTORY.slice(-7);
+  var PREV7 = HISTORY.slice(-8, -1);
+  var AVG_VOLUME7 = Math.round(PREV7.reduce(function (s, d) { return s + d.volumeKg; }, 0) / PREV7.length);
   var DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var AREAS = ['move', 'screen', 'sleep', 'supps'];
+  var AREA_NAMES = ['Move', 'Screen', 'Sleep', 'Supps'];
+  var BY_DATE = {};
+  HISTORY.forEach(function (d) { BY_DATE[d.date] = d; });
 
   var MOODS = {
     wired: {
@@ -62,7 +100,8 @@
 
   function defaults() {
     return {
-      version: 1,
+      version: B.SCHEMA,
+      dayKey: TODAY,
       onboarded: false,
       focus: [true, true, true, true],
       movePick: 'Push day',
@@ -72,40 +111,310 @@
       screenLogged: false,
       screenTodayMin: TODAY_DATA.screenMin,
       curfew: true,
+      light: false,
+      reviewOpen: false,
+      reviewIndex: 0,
+      savedReviews: {},
       wind: [false, false, false],
-      sleepPlan: { bedtimeMin: DEMO.sleepPlan.bedtimeMin, wakeMin: DEMO.sleepPlan.wakeMin }
+      foodVariant: 0,
+      foodOrderOpen: false,
+      sleepPlan: { bedtimeMin: DEMO.sleepPlan.bedtimeMin, wakeMin: DEMO.sleepPlan.wakeMin },
+      excuses: [],
+      notes: N.normalise(DEMO.notes),
+      checkins: {},
+      spend: DEMO.spend.entries.map(function (e) { return { date: e.date, merchant: e.merchant, category: e.category, amount: e.amount }; }),
+      decks: cloneDecks(DEMO.study.decks),
+      reviewLog: DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); }),
+      studyDone: false,
+      theme: null,
+      sessions: [],
+      routines: R.normalise(null, DEMO.routines),
+      routineTemplate: null,
+      autoTime: false,
+      foodFridge: false,
+      sessionDraft: null,
+      medals: [],
+      runs: [],
+      foodCooked: (F.sampleCooked ? F.sampleCooked(TODAY) : {}),
+      foodWeekShift: 0,
+      foodQuery: '',
+      foodSlot: 'all',
+      foodCanMake: false,
+      foodBought: {},
+      foodPantry: (F.FRIDGE || []).slice(),
+      rests: [],
+      sound: true,
+      dayTemp: false,
+      miles: { byDay: {}, total: 0, week: 0, claimed: false },
+      habits: (HB && HB.seed ? HB.seed(HISTORY) : []),
+      health: null,
+      word: { date: '', pick: null },
+      learned: {},
+      flow: { enabled: true, strictness: 'full', vocab: [] },
+      dayNote: '',
+      tasks: [],
+      waterMl: 0,
+      partner: { code: '', linked: '' },
+      testDay: { date: '2027-01-17', result: null },
+      billSaved: 0,
+      water: (W && W.normaliseWeek ? W.normaliseWeek(DEMO.water) : []),
+      quietMin: 0,
+      courses: {},
+      tomorrow: null,
+      aiKey: ''
     };
   }
+
+  function cleanCheckins(raw) {
+    var out = {};
+    Object.keys(raw || {}).forEach(function (date) {
+      var e = raw[date];
+      if (!e || typeof e !== 'object') return;
+      var str = function (v) { return typeof v === 'string' ? v.slice(0, 280) : ''; };
+      out[date] = {
+        happened: str(e.happened), assuming: str(e.assuming), alternative: str(e.alternative),
+        next: str(e.next), prediction: str(e.prediction),
+        probability: Number.isFinite(e.probability) ? clamp(Math.round(e.probability), 0, 100) : 60,
+        checkDate: typeof e.checkDate === 'string' ? e.checkDate : null,
+        done: !!e.done
+      };
+    });
+    return out;
+  }
+
+  function cloneDecks(decks) {
+    return decks.map(function (d) {
+      return { id: d.id, name: d.name, cards: d.cards.map(function (c) { return Object.assign({}, c); }) };
+    });
+  }
+
+  /* ---------- notices: one-line strip for storage + anything that broke ---------- */
+  var noticeEl = document.getElementById('notice');
+  var noticeText = document.getElementById('noticeText');
+  var noticeClose = document.getElementById('noticeClose');
+  var noticeTimer = null;
+  var stickyMsg = null, stickyTone = null;
+
+  function hideNotice() {
+    if (!noticeEl) return;
+    if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
+    noticeEl.className = 'notice';
+    noticeEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function showNotice(message, tone, sticky) {
+    if (!noticeEl || !noticeText) return;
+    if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
+    noticeText.textContent = message;
+    noticeEl.className = 'notice show' + (tone ? ' ' + tone : '');
+    noticeEl.setAttribute('aria-hidden', 'false');
+    if (sticky) { stickyMsg = message; stickyTone = tone; return; }
+    noticeTimer = setTimeout(function () {
+      hideNotice();
+      if (stickyMsg) showNotice(stickyMsg, stickyTone, true);
+    }, 8000);
+  }
+
+  if (noticeClose) noticeClose.addEventListener('click', function () {
+    stickyMsg = null;
+    hideNotice();
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && noticeEl && noticeEl.className.indexOf('show') !== -1) {
+      stickyMsg = null;
+      hideNotice();
+    }
+  });
+
+  var lastBrokeAt = 0;
+  function broke() {
+    var now = Date.now();
+    if (now - lastBrokeAt < 1200) return;
+    lastBrokeAt = now;
+    showNotice('Something broke — your day is still here.', 'broke', false);
+  }
+  window.onerror = function () { broke(); return false; };
+  window.addEventListener('unhandledrejection', function () { broke(); });
+
+  var storeDown = false;
+  var storeState = '';
+  var store = window.DaywardStore.createStore({
+    onChange: function (s) {
+      var key = s.persistent + '|' + s.reason + '|' + s.pending;
+      if (key === storeState) return;
+      storeState = key;
+      if (!s.persistent) {
+        storeDown = true;
+        var base = s.reason === 'quota' ? 'Storage is full' : 'Storage is off';
+        showNotice(s.pending
+          ? base + ' — ' + s.pending + (s.pending === 1 ? ' change' : ' changes') + ' queued.'
+          : base + ' — changes will retry.', 'storage', true);
+      } else if (storeDown) {
+        storeDown = false;
+        showNotice('Saved — your changes are stored again.', 'storage', false);
+      }
+    }
+  });
+
+  /* writes that failed are queued in the store; retry when the tab is back or the network returns, and every 5 s while anything waits */
+  function flushStore() { if (store.pending) store.flush(); }
+  window.addEventListener('online', flushStore);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) flushStore(); });
+  setInterval(flushStore, 5000);
+
+  /* one-call diagnostic: toggles a quota fault against a fake backend and asserts the queue flushes */
+  window.__daywardSelfTest = function () { return window.DaywardStore.selfTest(); };
 
   function loadState() {
     var base = defaults();
     try {
-      var raw = window.localStorage.getItem(STORE_KEY);
+      var raw = store.read(STORE_KEY);
       if (!raw) return base;
-      var saved = JSON.parse(raw);
-      if (!saved || saved.version !== 1) return base;
-      if (saved.mood && MOODS[saved.mood]) base.mood = saved.mood;
-      if (typeof saved.onboarded === 'boolean') base.onboarded = saved.onboarded;
-      if (Array.isArray(saved.focus) && saved.focus.length === 4) base.focus = saved.focus.map(Boolean);
-      if (typeof saved.movePick === 'string') base.movePick = saved.movePick;
-      if (Array.isArray(saved.supps) && saved.supps.length === 4) base.supps = saved.supps.map(Boolean);
-      if (Array.isArray(saved.exercises) && saved.exercises.length === DEMO.exercises.length) base.exercises = saved.exercises.map(Boolean);
-      if (typeof saved.screenLogged === 'boolean') base.screenLogged = saved.screenLogged;
-      if (Number.isFinite(saved.screenTodayMin)) base.screenTodayMin = Math.max(0, Math.min(720, Math.round(saved.screenTodayMin)));
-      if (typeof saved.curfew === 'boolean') base.curfew = saved.curfew;
-      if (Array.isArray(saved.wind) && saved.wind.length === 3) base.wind = saved.wind.map(Boolean);
-      if (saved.sleepPlan && Number.isFinite(saved.sleepPlan.bedtimeMin) && Number.isFinite(saved.sleepPlan.wakeMin)) {
-        base.sleepPlan = { bedtimeMin: saved.sleepPlan.bedtimeMin, wakeMin: saved.sleepPlan.wakeMin };
+      var saved = store.readJSON(STORE_KEY, null);
+      if (saved === null || typeof saved !== 'object') {
+        showNotice("Saved data couldn't be read — starting fresh.", 'storage', false);
+        return base;
       }
-      return base;
+      if (saved.version !== 1) {
+        showNotice('Saved data is a different version — starting fresh.', 'storage', false);
+        return base;
+      }
+      var next = B.read(raw, base, TODAY).state;
+      if (typeof saved.light === 'boolean') next.light = saved.light;
+      if (typeof saved.reviewOpen === 'boolean') next.reviewOpen = saved.reviewOpen;
+      if (saved.checkins && typeof saved.checkins === 'object' && !Array.isArray(saved.checkins)) next.checkins = cleanCheckins(saved.checkins);
+      if (Array.isArray(saved.spend)) next.spend = cleanSpend(saved.spend);
+      if (Array.isArray(saved.excuses)) {
+        next.excuses = saved.excuses
+          .filter(function (e) { return e && typeof e.date === 'string' && typeof e.text === 'string'; })
+          .map(function (e) { return { date: e.date.slice(0, 10), text: e.text.slice(0, 120), real: !!e.real }; });
+      }
+      if (saved.notes && typeof saved.notes === 'object') next.notes = N.normalise(saved.notes);
+      if (Number.isFinite(saved.foodVariant)) next.foodVariant = Math.max(0, Math.min(F.VARIANTS - 1, Math.round(saved.foodVariant)));
+      if (typeof saved.foodOrderOpen === 'boolean') next.foodOrderOpen = saved.foodOrderOpen;
+      if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
+      if (Array.isArray(saved.reviewLog)) next.reviewLog = saved.reviewLog;
+      if (typeof saved.studyDone === 'boolean') next.studyDone = saved.studyDone;
+      if (saved.theme === 'dusk' || saved.theme === 'dawn' || saved.theme === 'forest') next.theme = saved.theme;
+      if (Array.isArray(saved.sessions)) {
+        next.sessions = saved.sessions.filter(function (x) {
+          return x && typeof x === 'object' && Array.isArray(x.exercises) && Number.isFinite(x.volumeKg);
+        }).slice(-60);
+      }
+      if (saved.routines) next.routines = R.normalise(saved.routines, DEMO.routines);
+      if (saved.routineTemplate === null || typeof saved.routineTemplate === 'string') next.routineTemplate = saved.routineTemplate;
+      if (T.isPreset(saved.theme)) next.theme = saved.theme;
+      if (typeof saved.autoTime === 'boolean') next.autoTime = saved.autoTime;
+      if (typeof saved.foodFridge === 'boolean') next.foodFridge = saved.foodFridge;
+      if (saved.sessionDraft && Array.isArray(saved.sessionDraft.logged) && saved.sessionDraft.logged.length === DEMO.exercises.length) next.sessionDraft = saved.sessionDraft;
+      if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
+      if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
+      if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
+      return next;
     } catch (e) { return base; }
   }
 
   var state = loadState();
 
-  function save() {
-    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* private mode: session-only */ }
+  function save(action) {
+    store.writeJSON(STORE_KEY, state);
+    if (action && window.DaywardOffline) window.DaywardOffline.record(action);
   }
+
+  /* ---------- themes: dusk (ink blue), dawn (warm charcoal + orange), forest (deep green ink). Auto = system (paper on light); Auto by time = dawn before 08:00, dusk after 19:00, system in between ---------- */
+  var THEME_COLOR = T.GROUND;
+  var mqLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+  function effectiveTheme() {
+    return T.pickTheme(state.theme, state.autoTime, new Date().getHours(), !!(mqLight && mqLight.matches));
+  }
+
+  function applyTheme() {
+    var eff = effectiveTheme();
+    document.documentElement.setAttribute('data-theme', eff);
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', THEME_COLOR[eff]);
+    renderTheme();
+  }
+
+  function renderTheme() {
+    if (!$('#themes')) return;
+    var eff = effectiveTheme();
+    var auto = !state.theme;
+    $$('.theme-pick').forEach(function (b) {
+      b.setAttribute('aria-checked', state.theme === b.getAttribute('data-theme') ? 'true' : 'false');
+      b.classList.toggle('is-auto', auto && eff === b.getAttribute('data-theme'));
+    });
+    var sys = $('#themeAuto'), byTime = $('#themeAutoTime');
+    sys.setAttribute('aria-pressed', auto && !state.autoTime ? 'true' : 'false');
+    sys.classList.toggle('on', auto && !state.autoTime);
+    byTime.setAttribute('aria-pressed', auto && state.autoTime ? 'true' : 'false');
+    byTime.classList.toggle('on', auto && state.autoTime);
+  }
+
+  function setTheme(name) {
+    state.theme = T.isPreset(name) ? name : null;
+    state.autoTime = false;
+    save();
+    applyTheme();
+  }
+
+  save(); // persist a migrated (schema 1 → 2) or first-run state straight away
+
+  function setAuto(byTime) {
+    state.theme = null;
+    state.autoTime = !!byTime;
+    save();
+    applyTheme();
+  }
+
+  /* ---------- themes: dusk (ink blue), dawn (warm charcoal + orange), forest (deep green ink). Auto = system (paper on light); Auto by time = dawn before 08:00, dusk after 19:00, system in between ---------- */
+  var THEME_COLOR = T.GROUND;
+  var mqLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+  function effectiveTheme() {
+    return T.pickTheme(state.theme, state.autoTime, new Date().getHours(), !!(mqLight && mqLight.matches));
+  }
+
+  function applyTheme() {
+    var eff = effectiveTheme();
+    document.documentElement.setAttribute('data-theme', eff);
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', THEME_COLOR[eff]);
+    renderTheme();
+  }
+
+  function renderTheme() {
+    if (!$('#themes')) return;
+    var eff = effectiveTheme();
+    var auto = !state.theme;
+    $$('.theme-pick').forEach(function (b) {
+      b.setAttribute('aria-checked', state.theme === b.getAttribute('data-theme') ? 'true' : 'false');
+      b.classList.toggle('is-auto', auto && eff === b.getAttribute('data-theme'));
+    });
+    var sys = $('#themeAuto'), byTime = $('#themeAutoTime');
+    sys.setAttribute('aria-pressed', auto && !state.autoTime ? 'true' : 'false');
+    sys.classList.toggle('on', auto && !state.autoTime);
+    byTime.setAttribute('aria-pressed', auto && state.autoTime ? 'true' : 'false');
+    byTime.classList.toggle('on', auto && state.autoTime);
+  }
+
+  function setTheme(name) {
+    state.theme = T.isPreset(name) ? name : null;
+    state.autoTime = false;
+    save();
+    applyTheme();
+  }
+
+  function setAuto(byTime) {
+    state.theme = null;
+    state.autoTime = !!byTime;
+    save();
+    applyTheme();
+  }
+
+  save(); // persist a migrated (schema 1 → 2) or first-run state straight away
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -156,6 +465,49 @@
     group: function (d) { return d.suppsAll ? 'a' : 'b'; },
     aLabel: 'Full stack', bLabel: 'Partial stack', days: HISTORY, createdAt: TODAY
   });
+  var fLight = P.compareGroups({
+    id: 'f-light', title: 'Light before 10:00 → earlier falling asleep',
+    metricId: 'bedtimeMin', decimals: 0, value: function (d) { return d.bedtimeMin; },
+    group: function (d) { return (d.lightMin || 0) >= DEMO.LIGHT_BEFORE10_MIN ? 'a' : 'b'; },
+    aLabel: 'Light before 10:00', bLabel: 'Darker mornings', days: HISTORY, createdAt: TODAY,
+    format: function (m) { return fmtClock(m); }
+  });
+
+  var DAY_METRICS = [
+    { id: 'train', name: 'train days', value: function (d) { return d.trainedBefore10 ? 1 : 0; },
+      split: function (d) { return d.trainedBefore10; }, aLabel: 'Trained by 10:00', bLabel: 'Later or rest', decimals: 2, scaleMax: 1, rgb: '255,149,96' },
+    { id: 'screen', name: 'screen time', value: function (d) { return d.screenMin; },
+      split: function (d) { return d.screenMin >= 240; }, aLabel: '4h+ screen', bLabel: 'Under 4h', decimals: 0, format: P.formatMinutes, scaleMax: 480, rgb: '108,203,255' },
+    { id: 'supps', name: 'supps taken', value: function (d) { return d.suppsCount; },
+      split: function (d) { return d.suppsAll; }, aLabel: 'Full stack', bLabel: 'Partial stack', decimals: 1, scaleMax: 4, rgb: '185,232,122' },
+    { id: 'light', name: 'daylight', value: function (d) { return d.lightMin; },
+      split: function (d) { return d.lightMin >= DEMO.LIGHT_BEFORE10_MIN; }, aLabel: 'Light before 10:00', bLabel: 'Darker mornings', decimals: 0, format: P.formatMinutes, scaleMax: 120, rgb: '255,209,102' },
+    { id: 'food', name: 'calories', value: function (d) { return d.foodKcal; },
+      split: function (d) { return d.foodKcal >= 2100; }, aLabel: '2100+ kcal', bLabel: 'Under 2100 kcal', decimals: 0, scaleMax: 2600, rgb: '255,149,96' },
+    { id: 'study', name: 'study minutes', value: function (d) { return d.studyMin; },
+      split: function (d) { return d.studyMin >= 20; }, aLabel: 'Studied 20m+', bLabel: 'Under 20m', decimals: 0, format: P.formatMinutes, scaleMax: 60, rgb: '154,151,255' },
+    { id: 'sleep', name: 'sleep', value: function (d) { return d.sleepMin; },
+      split: function (d) { return d.sleepMin >= 450; }, aLabel: '7h 30m+ sleep', bLabel: 'Under 7h 30m', decimals: 0, format: P.formatMinutes, scaleMax: 540, rgb: '154,151,255' },
+    { id: 'mood', name: 'mood', value: function (d) { return d.mood; },
+      split: function (d) { return d.mood >= 7; }, aLabel: 'Mood 7+', bLabel: 'Mood under 7', decimals: 1, scaleMax: 10, rgb: '255,209,102' }
+
+  ];
+  var METRIC_BY_ID = {};
+  DAY_METRICS.forEach(function (m) { METRIC_BY_ID[m.id] = m; });
+  var METRIC_PAIRS = DAY_METRICS.length * (DAY_METRICS.length - 1) / 2;
+  var topFindings = P.compareMetrics({ days: HISTORY, metrics: DAY_METRICS, minPerGroup: 10, createdAt: TODAY, topN: 3 });
+  var allFindings = P.compareMetrics({ days: HISTORY, metrics: DAY_METRICS, minPerGroup: 10, createdAt: TODAY });
+  var allPairsOpen = false;
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('#allPairsBtn') : null;
+    if (!btn) return;
+    allPairsOpen = !allPairsOpen;
+    var list = document.getElementById('allPairs');
+    if (list) list.hidden = !allPairsOpen;
+    btn.setAttribute('aria-expanded', allPairsOpen ? 'true' : 'false');
+    btn.textContent = (allPairsOpen ? 'Hide the ' : 'Show all ') + allFindings.length + ' pairs';
+  });
 
   function derive() {
     var m = MOODS[state.mood];
@@ -171,16 +523,17 @@
     var volumeEarlier = LAST7.slice(0, 6).reduce(function (s, d) { return s + d.volumeKg; }, 0);
     var weekVolume = volumeEarlier + volumeToday;
     var sessions = LAST7.slice(0, 6).filter(function (d) { return d.volumeKg > 0; }).length + (volumeToday > 0 ? 1 : 0);
-    var moveTitle = (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) ? state.movePick : m.moveTitle;
-    return {
+var moveTitle = (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) ? state.movePick : m.moveTitle;
+var studyLeft = S.dueCount(state.decks, TODAY) + studyExtra().length;
+      return {
       m: m, moveDone: moveDone, suppsAM: suppsAM, suppsPM: suppsPM, sleepDone: sleepDone,
       remaining: remaining, volumeToday: volumeToday, weekVolume: weekVolume, sessions: sessions,
-      moveTitle: moveTitle
+moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!state.studyDone
     };
   }
 
   function todayTicks(d) {
-    return [d.moveDone ? 1 : 0, d.remaining >= 0 ? 1 : 0, d.sleepDone ? 1 : 0, state.supps.every(Boolean) ? 1 : 0];
+    return [d.moveDone ? 1 : 0, state.screenLogged ? 1 : 0, d.sleepDone ? 1 : 0, state.supps.every(Boolean) ? 1 : 0];
   }
 
   function dayTicks(day, isToday, d) {
@@ -199,6 +552,7 @@
     var score = Math.round(0.55 * duration + 0.25 * consistency + 0.20 * awake);
     return {
       score: score,
+      raw: { duration: duration, consistency: consistency, awake: awake, sd: sd },
       parts: [
         { label: 'Duration', value: Math.round(duration) },
         { label: 'Consistency', value: Math.round(consistency) },
@@ -231,7 +585,7 @@
     var avgSleep = Math.round(HISTORY.reduce(function (s, day) { return s + day.sleepMin; }, 0) / days);
     return {
       days: days, logged: logged, pct: Math.round(logged / days * 100), checkins: checkins,
-      perfect: perfect, bestRun: H.bestStreak(loggedDates), topName: topNames[topKey], topCount: areas[topKey],
+      perfect: perfect, bestRun: H.bestStreakWithPauses(loggedDates, state.rests.map(function (r) { return r.date; })), topName: topNames[topKey], topCount: areas[topKey],
       avgSleep: avgSleep
     };
   }
@@ -268,7 +622,7 @@
             var cx = (idx * 6 + c) * (cell + gapX) + dot;
             var cy = r * (cell + gapY) + dot;
             var delay = (idx * 0.035 + r * 0.045 + c * 0.02).toFixed(3);
-            dots.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + dot + '" style="animation-delay:' + delay + 's"/>');
+            dots.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + dot + '" data-d="' + delay + '" style="animation-delay:' + delay + 's"/>');
           }
         }
       }
@@ -276,7 +630,174 @@
     return '<svg viewBox="0 0 ' + w.toFixed(1) + ' ' + h.toFixed(1) + '" fill="currentColor" aria-hidden="true">' + dots.join('') + '</svg>';
   }
 
+  /* ---------- routines ---------- */
+  var ROUTINE_NAMES = { morning: 'Morning routine', evening: 'Evening routine' };
+  var ROUTINE_TIMES = { morning: '06:40', evening: '21:30' };
+  var AREA_NAMES = { move: 'Move', screen: 'Screen', sleep: 'Sleep', supps: 'Supps' };
+  var AREA_ICONS = { move: 'i-move', screen: 'i-screen', sleep: 'i-sleep', supps: 'i-supps' };
+  var routineOpen = { morning: false, evening: false };
+  var rbKind = 'morning';
+
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function renderRoutines() {
+    R.KINDS.forEach(function (kind) {
+      var list = state.routines[kind];
+      var p = R.progress(list);
+      var dots = $('[data-routine-dots="' + kind + '"]');
+      if (dots) {
+        dots.innerHTML = list.map(function (s) {
+          return '<i data-area="' + s.area + '" class="' + (s.done ? 'on' : '') + '"></i>';
+        }).join('');
+      }
+      $$('[data-routine-toggle="' + kind + '"]').forEach(function (b) {
+        b.setAttribute('aria-expanded', routineOpen[kind] ? 'true' : 'false');
+        b.setAttribute('aria-label', (routineOpen[kind] ? 'Hide ' : 'Show ') + ROUTINE_NAMES[kind].toLowerCase() + ' steps, ' + p.done + ' of ' + p.total + ' done');
+        b.title = (routineOpen[kind] ? 'Hide ' : 'Show ') + ROUTINE_NAMES[kind].toLowerCase() + ' steps';
+        b.classList.toggle('open', !!routineOpen[kind]);
+      });
+      var sub = $('[data-substeps="' + kind + '"]');
+      if (sub) {
+        sub.hidden = !routineOpen[kind];
+        var times = R.startTimes(list, R.START_MIN[kind]);
+        var span = list.length ? (fmtClock(times[0]) + '–' + fmtClock(times[0] + R.totalMin(list))) : '';
+        sub.innerHTML =
+          '<div class="sub-head"><span class="sub-title">' + ROUTINE_NAMES[kind] + '</span><span class="sub-sum">' + list.length + ' steps · ' + span + ' · ' + p.done + ' of ' + p.total + ' done</span></div>' +
+          list.map(function (s, i) {
+            return '<button class="substep' + (s.done ? ' done' : '') + '" data-step="' + kind + ':' + escHtml(s.id) + '" data-area="' + s.area + '" aria-pressed="' + (s.done ? 'true' : 'false') + '" aria-label="' + escHtml(s.label) + ', ' + AREA_NAMES[s.area] + ', ' + s.min + ' minutes">' +
+              '<span class="sub-rail"><i class="sub-dot"></i></span>' +
+              '<span class="sub-body"><span class="sub-label">' + escHtml(s.label) + '</span><span class="sub-meta">' + AREA_NAMES[s.area] + ' · ' + s.min + ' min</span></span>' +
+              '<span class="sub-time">' + fmtClock(times[i]) + '</span>' +
+              '<svg class="ic sub-check"><use href="#i-check"/></svg>' +
+            '</button>';
+          }).join('') +
+          '<button class="sub-edit" data-edit-routine="' + kind + '"><svg class="ic"><use href="#i-route"/></svg>Edit ' + kind + ' routine</button>';
+      }
+    });
+  }
+
+  function toggleRoutineStep(key) {
+    var parts = String(key).split(':');
+    var kind = parts[0], id = parts.slice(1).join(':');
+    if (!state.routines[kind]) return;
+    state.routines[kind] = R.toggleDone(state.routines[kind], id);
+    save();
+    var sub = $('[data-substeps="' + kind + '"]');
+    if (sub) sub.classList.remove('anim');
+    renderRoutines();
+    renderToday();
+  }
+
+  function renderBuilder() {
+    var list = state.routines[rbKind];
+    $$('.rb-tab').forEach(function (b) {
+      var on = b.getAttribute('data-rb-tab') === rbKind;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('#rbCount').textContent = list.length + ' of ' + R.MAX_STEPS + ' steps';
+    $('#rbLead').textContent = ROUTINE_NAMES[rbKind] + ' · ' + list.length + ' steps · ' + R.totalMin(list) + ' min';
+    var tplEl = $('#rbTpl');
+    if (tplEl) {
+      tplEl.innerHTML = (DEMO.templates || []).map(function (t) {
+        var on = state.routineTemplate === t.id;
+        return '<button class="rb-tpl-btn' + (on ? ' sel' : '') + '" data-rb-tpl="' + escHtml(t.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + escHtml(t.note || '') + '">' + escHtml(t.name) + '</button>';
+      }).join('');
+    }
+    var full = list.length >= R.MAX_STEPS;
+    $('#rbStage').innerHTML = list.map(function (s, i) {
+      var dots = R.AREAS.map(function (a) {
+        return '<button class="rb-adot" data-rb-setarea="' + escHtml(s.id) + ':' + a + '" data-a="' + a + '" aria-pressed="' + (s.area === a ? 'true' : 'false') + '" aria-label="' + AREA_NAMES[a] + '"><svg class="ic"><use href="#' + AREA_ICONS[a] + '"/></svg></button>';
+      }).join('');
+      return '<div class="rb-row" data-area="' + s.area + '" data-rb-id="' + escHtml(s.id) + '">' +
+        '<div class="rb-top">' +
+          '<span class="rb-area" aria-hidden="true"><svg class="ic"><use href="#' + AREA_ICONS[s.area] + '"/></svg></span>' +
+          '<input class="rb-label" data-rb-label="' + escHtml(s.id) + '" type="text" maxlength="' + R.LABEL_MAX + '" value="' + escHtml(s.label) + '" aria-label="Step label" autocomplete="off" spellcheck="false">' +
+          '<button class="rb-remove" data-rb-remove="' + escHtml(s.id) + '" aria-label="Remove ' + escHtml(s.label) + '"' + (list.length <= R.MIN_STEPS ? ' disabled' : '') + '><svg class="ic"><use href="#i-close"/></svg></button>' +
+        '</div>' +
+        '<div class="rb-sub">' +
+          '<div class="rb-min" role="group" aria-label="Minutes for ' + escHtml(s.label) + '">' +
+            '<button data-rb-min="' + escHtml(s.id) + ':-5" aria-label="5 minutes less"' + (s.min <= 0 ? ' disabled' : '') + '>&minus;</button>' +
+            '<span>' + s.min + 'm</span>' +
+            '<button data-rb-min="' + escHtml(s.id) + ':+5" aria-label="5 minutes more"' + (s.min >= 180 ? ' disabled' : '') + '>+</button>' +
+          '</div>' +
+          '<div class="rb-areas" role="group" aria-label="Area for ' + escHtml(s.label) + '">' + dots + '</div>' +
+          '<div class="rb-order">' +
+            '<button data-rb-move="' + escHtml(s.id) + ':-1" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '><svg class="ic"><use href="#i-left"/></svg></button>' +
+            '<button data-rb-move="' + escHtml(s.id) + ':+1" aria-label="Move down"' + (i === list.length - 1 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    var add = $('#rbAdd');
+    add.disabled = full;
+    add.textContent = full ? '6 of 6 steps — limit reached' : 'Add step';
+  }
+
+  function openRoutine(kind) {
+    if (R.KINDS.indexOf(kind) === -1) return;
+    rbKind = kind;
+    renderBuilder();
+    var sh = $('#routineSheet');
+    sh.classList.add('open');
+    sh.setAttribute('aria-hidden', 'false');
+    $('#rbClose').focus();
+  }
+
+  function closeRoutine() {
+    var sh = $('#routineSheet');
+    if (!sh.classList.contains('open')) return;
+    sh.classList.remove('open');
+    sh.setAttribute('aria-hidden', 'true');
+    renderRoutines();
+    var back = $('.rt-btn[data-routine-toggle="' + rbKind + '"]');
+    if (back) back.focus();
+  }
+
+  function commitBuilder() {
+    state.routineTemplate = null;
+    save();
+    renderBuilder();
+    renderRoutines();
+  }
+
+  function routineAction(ev) {
+    var t;
+    if ((t = ev.target.closest('[data-edit-routine]'))) { openRoutine(t.getAttribute('data-edit-routine')); return; }
+    if ((t = ev.target.closest('.substep'))) { toggleRoutineStep(t.getAttribute('data-step')); return; }
+    if ((t = ev.target.closest('[data-routine-toggle]'))) {
+      var k = t.getAttribute('data-routine-toggle');
+      routineOpen[k] = !routineOpen[k];
+      var subEl = $('[data-substeps="' + k + '"]');
+      if (subEl) subEl.classList.toggle('anim', routineOpen[k]);
+      renderRoutines();
+    }
+  }
+
   /* ---------- renderers ---------- */
+  var WEEK_SETS = [
+    { name: 'Chest', done: 14, target: 16 },
+    { name: 'Shoulders', done: 12, target: 12 },
+    { name: 'Triceps', done: 10, target: 10 },
+    { name: 'Back', done: 8, target: 16 }
+  ];
+  var SCREEN_APPS = [
+    { name: 'Instagram', min: 48 },
+    { name: 'YouTube', min: 37 },
+    { name: 'TikTok', min: 29 },
+    { name: 'Safari', min: 24 }
+  ];
+  var SLEEP_STAGES = [
+    { key: 'awake', name: 'Awake', min: 22, w: 5 },
+    { key: 'rem', name: 'REM', min: 94, w: 10 },
+    { key: 'light', name: 'Light', min: 232, w: 15 },
+    { key: 'deep', name: 'Deep', min: 92, w: 20 }
+  ];
+
   function renderMood() {
     var m = MOODS[state.mood];
     $$('.mood-btn').forEach(function (b) {
@@ -284,12 +805,407 @@
       b.classList.toggle('sel', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    $('#rtLabel').textContent = m.label;
     var rt = m.readout;
     if (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) rt = rt.replace('Push day', state.movePick);
     $('#rtText').textContent = rt;
     $('#rtGo').textContent = m.route.label;
-    $('#readout').setAttribute('aria-label', m.route.label + ' — ' + m.label + ': ' + m.readout);
+  }
+
+  function excuseCtx() {
+    var d = derive(), m = d.m;
+    return {
+      sleepMin: TODAY_DATA.sleepMin,
+      sleepTargetMin: 450,
+      moveDone: d.moveDone,
+      moveTitle: d.moveTitle,
+      volumeKg: d.volumeToday,
+      screenMin: state.screenTodayMin,
+      capMin: m.capMin,
+      capLabel: m.capLabel,
+      supps: { creatine: state.supps[0], d3: state.supps[1], omega: state.supps[2], mag: state.supps[3] },
+      magTime: m.magnesium,
+      lights: m.lights
+    };
+  }
+
+  var excuseLogOpen = false;
+  var excuseListAll = false;
+
+  function renderExcuse() {
+    var t = X.tally(state.excuses, TODAY.slice(0, 7));
+    var month = TODAY.slice(0, 7);
+    var tallyEl = $("#excuseTally");
+    if (tallyEl) {
+      tallyEl.textContent = t.total + " this month · " + t.real + " real";
+      tallyEl.setAttribute("aria-expanded", excuseLogOpen ? "true" : "false");
+    }
+    var reply = $("#excuseReply");
+    if (!reply) return;
+    var last = state.excuses.length ? state.excuses[state.excuses.length - 1] : null;
+    var res = last && last.date.slice(0, 7) === TODAY.slice(0, 7) ? X.check(last.text, excuseCtx()) : null;
+    reply.hidden = !res;
+    reply.classList.toggle("real", !!(res && res.real));
+    if (res) {
+      reply.textContent = "";
+      var dot = document.createElement("span");
+      dot.className = "cr-dot";
+      var txt = document.createElement("span");
+      txt.textContent = res.fact;
+      reply.appendChild(dot);
+      reply.appendChild(txt);
+      reply.classList.remove("fresh");
+      void reply.offsetWidth;
+      reply.classList.add("fresh");
+    }
+    var list = $("#excuseList");
+    if (!list) return;
+    list.hidden = !excuseLogOpen;
+    if (!excuseLogOpen) return;
+    list.textContent = "";
+    var monthItems = state.excuses.filter(function (e) { return e.date.slice(0, 7) === month; });
+    var head = document.createElement("li");
+    head.className = "cl-head";
+    head.textContent = MONTHS[+month.slice(5, 7) - 1] + " · " + t.total + " excuse" + (t.total === 1 ? "" : "s") + " · " + t.real + " real";
+    list.appendChild(head);
+    if (!monthItems.length) {
+      var empty = document.createElement("li");
+      empty.className = "cl-empty";
+      empty.textContent = "No excuses yet this month. Keep it that way.";
+      list.appendChild(empty);
+      return;
+    }
+    var ordered = monthItems.slice().reverse();
+    var shown = excuseListAll ? ordered : ordered.slice(0, 5);
+    shown.forEach(function (e) {
+      var li = document.createElement("li");
+      if (e.real) li.className = "real";
+      var dot = document.createElement("span"); dot.className = "cl-dot";
+      var txt = document.createElement("span"); txt.className = "cl-text"; txt.textContent = e.text;
+      var tag = document.createElement("span"); tag.className = "cl-tag"; tag.textContent = e.real ? "real" : "caught";
+      li.appendChild(dot); li.appendChild(txt); li.appendChild(tag);
+      list.appendChild(li);
+    });
+    if (monthItems.length > 5) {
+      var more = document.createElement("li");
+      more.className = "cl-more";
+      var moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.id = "excuseMore";
+      moreBtn.className = "cl-more-btn";
+      moreBtn.setAttribute("aria-expanded", excuseListAll ? "true" : "false");
+      moreBtn.textContent = excuseListAll ? "Show latest 5" : "Show all " + monthItems.length + " excuses";
+      more.appendChild(moreBtn);
+      list.appendChild(more);
+    }
+  }
+
+  function renderEnergy() {
+    var d = derive(), m = d.m;
+    var taken = state.supps.filter(Boolean).length;
+    var b = E.bank({
+      sleepMin: TODAY_DATA.sleepMin, volumeKg: d.volumeToday, avgVolumeKg: AVG_VOLUME7,
+      screenMin: state.screenTodayMin, screenCapMin: m.capMin,
+      suppsTaken: taken, suppsTotal: DEMO.supps.length
+    });
+    $('#energyNum').textContent = String(b.score);
+    $('#energyFill').style.width = b.score + '%';
+    $('#energyBank').setAttribute('aria-label', 'Energy bank ' + b.score + ' of 100');
+    var strain = AVG_VOLUME7 > 0 ? d.volumeToday / AVG_VOLUME7 : 0;
+    $('#energySub').textContent = 'Sleep ' + fmtMin(TODAY_DATA.sleepMin) + ' · Strain ' + strain.toFixed(1) + '× · Screen ' + Math.round(state.screenTodayMin / m.capMin * 100) + '% · Supps ' + taken + '/' + DEMO.supps.length;
+  }
+
+  function renderFood() {
+    var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge);
+    $('#foodKcal').textContent = plan.totals.kcal.toLocaleString('en-GB');
+    $('#foodProtein').textContent = plan.totals.protein + ' g';
+    var rows = '';
+    plan.meals.forEach(function (m, i) {
+      rows += '<button type="button" class="fc-meal" data-food-meal="' + i + '" aria-label="Cook ' + m.name + '">' +
+        '<span class="fc-time">' + m.clock + '</span>' +
+        '<span class="fc-dot"></span>' +
+        '<span class="fc-name">' + m.name + '</span>' +
+        '<span class="fc-macro">' + m.kcal + ' kcal · ' + m.protein + ' g</span>' +
+        '<svg class="ic fc-go" aria-hidden="true"><use href="#i-right"/></svg>' +
+      '</button>';
+    });
+    $('#foodMeals').innerHTML = rows;
+    var split = '';
+    plan.meals.forEach(function (m, i) {
+      split += '<i style="flex:' + m.kcal + ';opacity:' + [1, 0.62, 0.36][i] + '"></i>';
+    });
+    $('#foodSplit').innerHTML = split;
+    $$('#foodPlan [data-food-variant]').forEach(function (b) {
+      var on = +b.getAttribute('data-food-variant') === state.foodVariant;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var fb = $('#foodFridge');
+    fb.classList.toggle('on', state.foodFridge);
+    fb.setAttribute('aria-checked', state.foodFridge ? 'true' : 'false');
+    var open = state.foodOrderOpen;
+    var ob = $('#foodOrder');
+    ob.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var dots = '';
+    for (var i = 0; i < plan.order.length; i++) dots += '<i class="fc-chip"></i>';
+    $('#foodOrderDots').innerHTML = dots;
+    var label = plan.order.length === 0
+      ? (state.foodFridge ? 'Nothing to order — the fridge covers it' : 'Nothing to order')
+      : '<b>' + plan.order.length + '</b> ' + (plan.order.length === 1 ? 'thing' : 'things') + ' to order';
+    $('#foodOrderLabel').innerHTML = label;
+    $('#foodOrderList').innerHTML = plan.order.map(function (name) { return '<li>' + name + '</li>'; }).join('');
+    $('#foodOrderList').hidden = !open || plan.order.length === 0;
+    ob.setAttribute('aria-label', plan.order.length ? plan.order.length + ' things to order: ' + plan.order.join(', ') : 'Nothing to order');
+  }
+
+  var COOK_C = 2 * Math.PI * 52;
+  var cook = { idx: 0, total: 0, left: 0, running: false, step: 0, timer: null, plan: null };
+
+  function cookFmt(sec) {
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var mm = (m < 10 ? '0' : '') + m, ss = (s < 10 ? '0' : '') + s;
+    return h > 0 ? h + ':' + mm + ':' + ss : m + ':' + ss;
+  }
+
+  function openCook(i) {
+    var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge);
+    var m = plan.meals[i];
+    if (!m) return;
+    if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
+    cook.idx = i;
+    cook.plan = plan;
+    cook.total = m.minutes * 60;
+    cook.left = cook.total;
+    cook.running = false;
+    cook.step = 0;
+    $('#cookKicker').textContent = m.label + ' · ' + m.clock;
+    $('#cookName').textContent = m.name;
+    $('#cookMeta').textContent = m.kcal + ' kcal · ' + m.protein + ' g protein · ' + m.minutes + ' min';
+    renderCook();
+    var ck = $('#cook');
+    ck.classList.add('open');
+    ck.setAttribute('aria-hidden', 'false');
+    $('#cookClose').focus();
+  }
+
+  function renderCook() {
+    var m = cook.plan.meals[cook.idx];
+    var frac = cook.total ? cook.left / cook.total : 0;
+    $('#cookRing').style.strokeDashoffset = String(COOK_C * frac);
+    $('#cookTime').textContent = cookFmt(cook.left);
+    $('#cookStep').textContent = 'Step ' + (cook.step + 1) + ' of ' + m.steps.length;
+    $('#cookText').textContent = m.steps[cook.step];
+    var tbtn = $('#cookToggle');
+    tbtn.textContent = cook.running ? 'Pause' : (cook.left === 0 ? 'Restart' : 'Start timer');
+    tbtn.setAttribute('aria-pressed', cook.running ? 'true' : 'false');
+    $('#cook').classList.toggle('done', cook.left === 0);
+  }
+
+  function tickCook() {
+    if (!cook.running) return;
+    cook.left = Math.max(0, cook.left - 1);
+    if (cook.left === 0) {
+      cook.running = false;
+      if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
+    }
+    renderCook();
+  }
+
+  function toggleCookTimer() {
+    if (cook.running) {
+      cook.running = false;
+      if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
+      renderCook();
+      return;
+    }
+    if (cook.left === 0) cook.left = cook.total;
+    cook.running = true;
+    if (cook.timer) clearInterval(cook.timer);
+    cook.timer = setInterval(tickCook, 1000);
+    renderCook();
+  }
+
+  function nextCookStep() {
+    var m = cook.plan.meals[cook.idx];
+    cook.step = (cook.step + 1) % m.steps.length;
+    renderCook();
+  }
+
+  function closeCook() {
+    if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
+    cook.running = false;
+    var ck = $('#cook');
+    ck.classList.remove('open');
+    ck.setAttribute('aria-hidden', 'true');
+  }
+
+
+  /* ---------- AI subs: the local coach strip + Ask Dayward ---------- */
+  var FOOD_TARGET = { kcal: 2100, protein: 110 };
+  var MOVE_TARGET = 5;
+  var COACH_AT = { move: 'move', suppsAM: 'hydra', screen: 'screen', study: 'study', suppsPM: 'money', sleep: 'sleep' };
+
+  function avgOf(arr) {
+    if (!arr || !arr.length) return null;
+    return arr.reduce(function (a, b) { return a + b; }, 0) / arr.length;
+  }
+
+  function coachCtx() {
+    var d = derive();
+    var m = MOODS[state.mood];
+    var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge);
+    var ret = S.retention(state.reviewLog);
+    var topApp = SCREEN_APPS.slice().sort(function (a, b) { return b.min - a.min; })[0];
+    var top = topFindings && topFindings[0];
+    return {
+      move: {
+        done: d.moveDone, sessions: d.sessions, targetSessions: MOVE_TARGET,
+        weekVolumeKg: d.weekVolume, prs: (state.medals || []).length
+      },
+      food: { kcal: plan.totals.kcal, targetKcal: FOOD_TARGET.kcal, protein: plan.totals.protein, targetProtein: FOOD_TARGET.protein },
+      study: { due: d.studyLeft, retentionPct: ret ? ret.pct : null },
+      sleep: {
+        avgMin: avgOf(LAST7.map(function (x) { return x.sleepMin; })),
+        targetMin: 450,
+        lightAvgMin: avgOf(LAST7.map(function (x) { return x.lightMin; }))
+      },
+      screen: { usedMin: state.screenTodayMin, capMin: m.capMin, topApp: topApp ? topApp.name : null },
+      mood: { weekAvg: avgOf(LAST7.map(function (x) { return x.mood; })), topMover: top ? top.outcomeName : null },
+      money: null,
+      weather: null,
+      hydra: null
+    };
+  }
+
+  function coachLine(host, topic, res, afterSel, cls) {
+    if (!host) return;
+    var line = host.querySelector('.coach-line[data-coach="' + topic + '"]');
+    if (!res) { if (line) line.hidden = true; return; }
+    if (!line) {
+      line = document.createElement('span');
+      line.className = 'coach-line' + (cls ? ' ' + cls : '');
+      line.setAttribute('data-coach', topic);
+      line.innerHTML = '<i class="cl-dot" aria-hidden="true"></i><span class="cl-text"></span>';
+      var anchor = afterSel ? host.querySelector(afterSel) : null;
+      if (anchor && anchor.parentNode === host) host.insertBefore(line, anchor.nextSibling);
+      else host.appendChild(line);
+    }
+    line.hidden = false;
+    line.setAttribute('data-tone', res.tone);
+    var txt = line.querySelector('.cl-text');
+    if (txt) txt.textContent = res.text;
+  }
+
+  function renderCoach() {
+    if (!C) return;
+    var ctx = coachCtx();
+    $$('.station').forEach(function (st) {
+      var topic = COACH_AT[st.getAttribute('data-key')];
+      if (!topic) return;
+      var fn = C[topic + 'Coach'];
+      var res = fn ? fn(ctx[topic]) : null;
+      var old = st.querySelector('.coach-line');
+      if (!res) { if (old) old.hidden = true; return; }
+      var el = old;
+      if (!el) {
+        el = document.createElement('span');
+        el.className = 'coach-line';
+        el.setAttribute('data-coach', topic);
+        el.innerHTML = '<i class="cl-dot" aria-hidden="true"></i><span class="cl-text"></span>';
+        var card = st.querySelector('.st-card');
+        if (card && card.nextSibling) st.insertBefore(el, card.nextSibling);
+        else st.appendChild(el);
+      }
+      el.hidden = false;
+      el.setAttribute('data-tone', res.tone);
+      var t = el.querySelector('.cl-text');
+      if (t) t.textContent = res.text;
+    });
+    coachLine(document.querySelector('.screen[data-screen="today"] .mood'), 'mood', C.moodCoach(ctx.mood), '.readout');
+    coachLine(document.querySelector('.food-card'), 'food', C.foodCoach(ctx.food), '.fc-split');
+    var chip = $('#askChipEnergy');
+    if (chip) {
+      var score = C.energyScore(ctx);
+      var q = 'Why is my energy ' + (score == null ? 59 : score) + '?';
+      chip.textContent = q;
+      chip.setAttribute('data-ask', q);
+    }
+  }
+
+  function askReply(question) {
+    var res = C.route(question, coachCtx());
+    var el = $('#askAnswer');
+    if (el) {
+      el.textContent = res.text;
+      el.setAttribute('data-tone', res.tone);
+    }
+    return res;
+  }
+
+  function openAsk() {
+    var el = $('#ask');
+    if (!el) return;
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    askReply('');
+    var inp = $('#askInput');
+    if (inp) inp.focus();
+  }
+
+  function closeAsk() {
+    var el = $('#ask');
+    if (!el) return;
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  function renderAiKey() {
+    var inp = $('#aiKeyInput');
+    var st = $('#aiKeyStatus');
+    if (inp && document.activeElement !== inp) inp.value = state.aiKey || '';
+    if (st) st.textContent = state.aiKey ? 'Key saved on this device only · never sent anywhere' : 'No key saved · local coach works without one';
+  }
+
+  $('#askBtn').addEventListener('click', openAsk);
+  $('#askClose').addEventListener('click', closeAsk);
+  $('#askBackdrop').addEventListener('click', closeAsk);
+  $('#askChips').addEventListener('click', function (ev) {
+    var chip = ev.target.closest('[data-ask]');
+    if (!chip) return;
+    var q = chip.getAttribute('data-ask');
+    var inp = $('#askInput');
+    if (inp) inp.value = q;
+    askReply(q);
+  });
+  $('#askForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var inp = $('#askInput');
+    askReply(inp ? inp.value : '');
+  });
+  $('#aiKeyInput').addEventListener('input', function () {
+    state.aiKey = String(this.value || '').trim().slice(0, 120);
+    save('ai key');
+    renderAiKey();
+  });
+  $('#aiKeyClear').addEventListener('click', function () {
+    state.aiKey = '';
+    var inp = $('#aiKeyInput');
+    if (inp) inp.value = '';
+    save('ai key cleared');
+    renderAiKey();
+  });
+
+  function briefText(d) {
+    var m = d.m;
+    var moveTxt = (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) ? state.movePick : m.moveTitle;
+    var s1 = 'Slept ' + fmtMin(TODAY_DATA.sleepMin) + ', ' + TODAY_DATA.wakeups + ' wake-ups.';
+    var s2 = m.label + ': ' + moveTxt + ', screens off ' + m.curfew + '.';
+    var left = [];
+    BRIEF_ORDER.forEach(function (row) {
+      if (briefDone(d, row[0])) return;
+      left.push(row[0] === 'study' ? (d.studyLeft + (d.studyLeft === 1 ? ' card' : ' cards')) : BRIEF_NAMES[row[0]]);
+    });
+    var s3 = left.length ? ('Left: ' + left.join(', ') + '.') : 'All six stations done.';
+    return s1 + ' ' + s2 + ' ' + s3;
   }
 
   function renderToday() {
@@ -303,8 +1219,13 @@
       suppsAM: { done: d.suppsAM, title: 'Creatine + D3', detail: d.suppsAM ? '2 of 2 taken' : ((state.supps[0] ? 1 : 0) + (state.supps[1] ? 1 : 0)) + ' of 2 taken' },
       screen: { done: state.screenLogged, title: fmtMin(state.screenTodayMin) + ' so far', detail: screenDetail },
       suppsPM: { done: d.suppsPM, title: 'Magnesium 300mg', detail: d.suppsPM ? 'Taken' : 'Evening dose' },
-      sleep: { done: d.sleepDone, title: 'Lights out', detail: d.sleepDone ? 'Wind-down done' : (fmtMin(TODAY_DATA.sleepMin) + ' last night') }
-    };
+      sleep: { done: d.sleepDone, title: 'Lights out', detail: d.sleepDone ? 'Wind-down done' :(fmtMin(TODAY_DATA.sleepMin) + ' last night') },
+        study: {
+          done: d.studyDone,
+          title: d.studyLeft ? (d.studyLeft + (d.studyLeft === 1 ? ' card due' : ' cards due')) : 'All caught up',
+          detail: d.studyLeft ? ('Revise · ' + state.decks.length + ' decks') : ('Next due ' + fmtDateShort(S.nextDue(state.decks, TODAY) || TODAY))
+        }
+      };
     var done = 0;
     $$('.station').forEach(function (st) {
       var key = st.getAttribute('data-key');
@@ -320,7 +1241,9 @@
     if (pmTime) pmTime.textContent = m.magnesium;
     var sleepTime = $('.station[data-key="sleep"] [data-f="time"]');
     if (sleepTime) sleepTime.textContent = m.lights;
-    $('#doneCount').textContent = done + ' of 5 done';
+    var rp = R.overall(state.routines);
+    $('#doneCount').textContent = (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
+    renderNoteAffordance();
 
     var mini = $('#weaveMini');
     mini.innerHTML = '';
@@ -338,20 +1261,156 @@
     });
     var trav = $('#traveller'), dl = $('#dayline');
     if (trav && dl) {
-      var nodes = $$('.station .node', dl);
-      if (nodes.length > 2) {
+      var nodes = $('.station .node', dl);
+      var nowNode = $('.station.now .node', dl);
+      if (nodes.length > 2 && nowNode) {
         var dlRect = dl.getBoundingClientRect();
         var firstRect = nodes[0].getBoundingClientRect();
-        var nowRect = nodes[2].getBoundingClientRect();
+        var nowRect = nowNode.getBoundingClientRect();
         var firstCenter = firstRect.top + firstRect.height / 2;
         var nowCenter = nowRect.top + nowRect.height / 2;
         trav.style.top = (firstCenter - dlRect.top - 3.5) + 'px';
         trav.style.setProperty('--travel', Math.max(0, nowCenter - firstCenter).toFixed(1) + 'px');
       }
     }
+    var bt = briefNextTab(d);
+    $('#rtText').textContent = briefText(d);
+    $('#rtGo').textContent = bt.label;
+    $('#readout').setAttribute('aria-label', 'Day brief: ' + briefText(d) + ' Open ' + bt.label + '.');
     if (fMood) {
+      $('#todayInsight').innerHTM
       $('#todayInsight').innerHTML = 'Mornings you train: mood <b>' + fMood.effect.aMean + '</b> vs <b>' + fMood.effect.bMean + '</b> · ' + fMood.sampleSize + ' days';
     }
+    var lightLine = $('#todayLightLine');
+    if (lightLine) {
+      var sunOut = TODAY_DATA.lightMin >= DEMO.LIGHT_BEFORE10_MIN;
+      lightLine.style.display = sunOut ? '' : 'none';
+      if (sunOut && fLight) {
+        $('#todayLightInsight').innerHTML = 'Light before 10:00 → <b>' + Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier</b> asleep · ' + fLight.sampleSize + ' days';
+      }
+    }
+  }
+
+  /* morning-light reminder: the Screen station is in its morning state until its check is ticked
+     and no morning light is logged; while it is, the nudge fires on Today. */
+  function screenMorning() {
+    return !state.screenLogged && !state.light;
+  }
+
+  function renderNudge() {
+    var el = $('#lightNudge');
+    if (!el) return;
+    var active = $('.screen.active');
+    var onToday = !!active && active.getAttribute('data-screen') === 'today';
+    var show = onToday && screenMorning();
+    el.classList.toggle('show', show);
+    el.setAttribute('aria-hidden', show ? 'false' : 'true');
+    el.tabIndex = show ? 0 : -1;
+    $('#nudgeSub').textContent = 'Sun is out · ' + TODAY_DATA.lightMin + 'm · ' + Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier to sleep';
+  }
+
+
+  /* ---------- hydration: the water glass ---------- */
+  function renderWater() {
+    var week = state.water, todayMl = week[6], t = W.TARGET;
+    var water = $('#wtWater');
+    if (!water) return;
+    var f = W.frac(todayMl, t);
+    water.style.transform = 'translateY(' + (58 * (1 - f)).toFixed(1) + 'px)';
+    $('#waterLeft').textContent = W.leftLabel(todayMl, t);
+    $('#waterTarget').textContent = W.fmtL(t) + ' target';
+    var bars = $('#waterBars');
+    bars.innerHTML = week.map(function (ml, i) {
+      var h = Math.max(2, Math.round(W.frac(ml, t) * 18));
+      return '<span class="wt-bar' + (i === 6 ? ' today' : '') + '" style="height:' + h + 'px" title="' + W.fmtL(ml) + '"></span>';
+    }).join('');
+    $('#waterCard').classList.toggle('done', todayMl >= t);
+  }
+
+  function logWater(ml) {
+    state.water = state.water.slice();
+    state.water[6] = W.add(state.water[6], ml);
+    save();
+    renderWater();
+  }
+
+
+
+  /* ---------- quiet hour: ten minutes, no numbers ---------- */
+  var QUIET_MS = 10 * 60 * 1000;
+  var QUIET_LINES = [
+    'Just breathe. Nothing to fix.',
+    'Let the day wait.',
+    'Nothing to check. Nowhere to be.',
+    'One slow breath, then another.'
+  ];
+  var quietTick = null, quietLineTimer = null, quietStart = 0, quietEnded = false;
+
+  function setQuietLine(i) {
+    var el = $('#qLine');
+    if (el) el.textContent = QUIET_LINES[i % QUIET_LINES.length];
+  }
+
+  function openQuiet() {
+    var ov = $('#quiet');
+    if (!ov) return;
+    quietEnded = false;
+    quietStart = Date.now();
+    $('#quietDone').hidden = true;
+    $('#quietExit').hidden = false;
+    $('.q-stage').hidden = false;
+    ov.classList.add('open');
+    ov.setAttribute('aria-hidden', 'false');
+    setQuietLine(0);
+    var li = 0;
+    quietLineTimer = setInterval(function () { li++; setQuietLine(li); }, 45000);
+    quietTick = setInterval(function () {
+      if (!quietEnded && Date.now() - quietStart >= QUIET_MS) finishQuiet();
+    }, 500);
+  }
+
+  function finishQuiet() {
+    quietEnded = true;
+    clearInterval(quietTick); quietTick = null;
+    clearInterval(quietLineTimer); quietLineTimer = null;
+    state.quietMin = (state.quietMin || 0) + Math.round(QUIET_MS / 60000);
+    save();
+    $('.q-stage').hidden = true;
+    $('#quietExit').hidden = true;
+    $('#quietDone').hidden = false;
+  }
+
+  function closeQuiet() {
+    clearInterval(quietTick); quietTick = null;
+    clearInterval(quietLineTimer); quietLineTimer = null;
+    var ov = $('#quiet');
+    if (!ov) return;
+    ov.classList.remove('open');
+    ov.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ---------- hydration: the water glass ---------- */
+  function renderWater() {
+    var week = state.water, todayMl = week[6], t = W.TARGET;
+    var water = $('#wtWater');
+    if (!water) return;
+    var f = W.frac(todayMl, t);
+    water.style.transform = 'translateY(' + (58 * (1 - f)).toFixed(1) + 'px)';
+    $('#waterLeft').textContent = W.leftLabel(todayMl, t);
+    $('#waterTarget').textContent = W.fmtL(t) + ' target';
+    var bars = $('#waterBars');
+    bars.innerHTML = week.map(function (ml, i) {
+      var h = Math.max(2, Math.round(W.frac(ml, t) * 18));
+      return '<span class="wt-bar' + (i === 6 ? ' today' : '') + '" style="height:' + h + 'px" title="' + W.fmtL(ml) + '"></span>';
+    }).join('');
+    $('#waterCard').classList.toggle('done', todayMl >= t);
+  }
+
+  function logWater(ml) {
+    state.water = state.water.slice();
+    state.water[6] = W.add(state.water[6], ml);
+    save();
+    renderWater();
   }
 
   function renderBars(el, values, opts) {
@@ -364,7 +1423,7 @@
       col.className = 'bar-col' + (isToday ? ' today' : '');
       var pct = v > 0 ? Math.max(4, Math.round(v / max * 100)) : 0;
       var cls = 'bar';
-      if (v > 0) cls += (opts.over && opts.over(v)) ? ' over' : ' on';
+      if (v > 0) cls += (opts.over && opts.over(v)) ? ' over' : ((opts.off && opts.off(v)) ? '' : ' on');
       var html = '<div class="bar-track">';
       if (opts.capPct) html += '<span class="bar-cap" style="bottom:' + opts.capPct + '%"></span>';
       if (v > 0) html += '<div class="' + cls + '" style="height:' + pct + '%"></div>';
@@ -375,6 +1434,88 @@
     });
   }
 
+  function fmtRunTime(sec) {
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+  function parseRunTime(input) {
+    var m = String(input || '').trim().match(/^(\d{1,2}):([0-5]\d)$/);
+    return m ? (+m[1]) * 60 + (+m[2]) : null;
+  }
+  function fmtTestDate(iso) {
+    return fmtDateShort(iso) + ' ' + iso.slice(0, 4);
+  }
+  function daysUntilTest(iso) {
+    var a = DEMO.TODAY.split('-').map(Number), b = iso.split('-').map(Number);
+    return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
+  }
+  function testTargets() {
+    var best = { benchKg: 0, squatKg: 0, runSec: 0, benchDate: '', squatDate: '', runDate: '' };
+    (DEMO.testHistory || []).forEach(function (t) {
+      if (t.bench5rmKg > best.benchKg) { best.benchKg = t.bench5rmKg; best.benchDate = t.date; }
+      if (t.squat5rmKg > best.squatKg) { best.squatKg = t.squat5rmKg; best.squatDate = t.date; }
+      if (!best.runSec || t.run5kSec < best.runSec) { best.runSec = t.run5kSec; best.runDate = t.date; }
+    });
+    return best;
+  }
+  function medalFor(result, target) {
+    var beat = [result.benchKg > target.benchKg, result.squatKg > target.squatKg, result.runSec < target.runSec];
+    var n = beat.filter(Boolean).length;
+    var keys = ['finisher', 'bronze', 'silver', 'gold'];
+    var labels = ['Finisher medal', 'Bronze medal', 'Silver medal', 'Gold medal'];
+    return { key: keys[n], label: labels[n], beat: beat, count: n };
+  }
+  function renderTestDay() {
+    var target = testTargets();
+    var dateInput = $('#testDate');
+    var date = state.testDay.date;
+    dateInput.min = DEMO.TODAY;
+    dateInput.value = date;
+    var diff = daysUntilTest(date);
+    $('#testCount').textContent = diff > 0 ? String(diff) : '0';
+    $('#testCountUnit').textContent = diff > 0 ? (diff === 1 ? 'day' : 'days') : (diff === 0 ? 'today' : 'passed');
+    $('#testMeta').textContent = diff > 0 ? diff + ' ' + (diff === 1 ? 'day' : 'days') + ' out' : (diff === 0 ? 'Today' : 'Passed');
+    $('#testDateLabel').textContent = fmtTestDate(date);
+    function row(label, value, src) {
+      return '<div class="test-beat-row"><span class="test-beat-name">' + label + '</span>' +
+        '<span class="test-beat-val">' + value + '</span>' +
+        '<span class="test-beat-src">' + src + '</span></div>';
+    }
+    $('#testTargetRows').innerHTML =
+      row('Bench 5RM', target.benchKg + ' <em>kg</em>', 'best · ' + fmtDateShort(target.benchDate)) +
+      row('Squat 5RM', target.squatKg + ' <em>kg</em>', 'best · ' + fmtDateShort(target.squatDate)) +
+      row('5k run', fmtRunTime(target.runSec), 'best · ' + fmtDateShort(target.runDate));
+    var res = state.testDay.result;
+    var medal = $('#testMedal'), actions = $('#testActions'), form = $('#testForm');
+    if (res) {
+      var m = medalFor(res, target);
+      $('#testMedalIcon').setAttribute('data-medal', m.key);
+      $('#testMedalName').textContent = m.label;
+      $('#testMedalSub').textContent = m.count + ' of 3 targets beaten · logged ' + fmtDateShort(res.loggedOn);
+      $('#testMedalDots').innerHTML = m.beat.map(function (b) { return '<i class="' + (b ? 'on' : '') + '"></i>'; }).join('');
+      medal.hidden = false;
+      $('#openTestLogText').textContent = 'Update result';
+    } else {
+      medal.hidden = true;
+      $('#openTestLogText').textContent = 'Log test';
+    }
+    actions.hidden = !form.hidden;
+  }
+  function openTestForm() {
+    var res = state.testDay.result;
+    $('#testBench').value = res ? res.benchKg : '';
+    $('#testSquat').value = res ? res.squatKg : '';
+    $('#testRun').value = res ? fmtRunTime(res.runSec) : '';
+    $('#testError').hidden = true;
+    $('#testForm').hidden = false;
+    $('#testActions').hidden = true;
+    $('#testBench').focus();
+  }
+  function closeTestForm() {
+    $('#testForm').hidden = true;
+    $('#testActions').hidden = false;
+    $('#openTestLog').focus();
+  }
+
   function renderMove() {
     var d = derive(), m = d.m;
     var count = state.exercises.filter(Boolean).length;
@@ -383,6 +1524,55 @@
     $('#moveVol').textContent = fmtKg(d.weekVolume);
     $('#volMeta').textContent = 'Today ' + (d.volumeToday / 1000).toFixed(1) + 'k · kg';
     $('#moveSub').innerHTML = '<b>' + d.sessions + ' sessions</b> · chest leads with 14 of 16 weekly sets';
+    renderTestDay();
+
+    var plates = $('#setPlates');
+    if (plates) {
+      plates.innerHTML = WEEK_SETS.map(function (g) {
+        var stack = '';
+        var slots = Math.max(g.done, g.target);
+        for (var i = 1; i <= slots; i++) stack += '<i class="' + (i <= g.done ? 'on' : 'off') + '"></i>';
+        return '<div class="plate-col"><div class="plate-stack-in">' + stack + '</div>' +
+          '<span class="plate-val">' + g.done + '/' + g.target + '</span>' +
+          '<span class="plate-name">' + g.name + '</span></div>';
+      }).join('');
+    }
+
+    var mvBar = $('#moveBar');
+    if (mvBar) {
+      var dayVols = LAST7.map(function (day, i) { return i === LAST7.length - 1 ? d.volumeToday : day.volumeKg; });
+      var maxV = Math.max.apply(null, dayVols.concat([1]));
+      var barSvg = '<rect x="4" y="33" width="312" height="3" rx="1.5" fill="rgba(255,255,255,.10)"/>';
+      var barTxt = '';
+      dayVols.forEach(function (v, i) {
+        var cx = 26 + i * 44;
+        var dn = DOW[new Date(LAST7[i].date + 'T12:00:00Z').getUTCDay()];
+        if (v > 0) {
+          var h = 9 + 30 * (v / maxV);
+          var op = i === dayVols.length - 1 ? 1 : (0.52 + 0.25 * (v / maxV));
+          barSvg += '<rect class="mv-plate" x="' + (cx - 12) + '" y="' + (33 - h).toFixed(1) + '" width="24" height="' + h.toFixed(1) + '" rx="5" fill="rgb(var(--ac))" fill-opacity="' + op.toFixed(2) + '"/>';
+          barSvg += '<rect x="' + (cx - 4) + '" y="' + (38 - h).toFixed(1) + '" width="8" height="' + Math.max(2, h - 10).toFixed(1) + '" rx="3" fill="rgba(0,0,0,.25)"/>';
+          barTxt += dn + ' ' + fmtKg(v) + ' kg; ';
+        } else {
+          barSvg += '<rect x="' + (cx - 12) + '" y="29" width="24" height="6" rx="3" fill="rgba(255,255,255,.05)"/>';
+        }
+        barSvg += '<text x="' + cx + '" y="52" text-anchor="middle" class="mv-day">' + dn + '</text>';
+      });
+      mvBar.innerHTML = barSvg;
+      mvBar.setAttribute('aria-label', 'Daily lifted volume on a bar: ' + barTxt);
+    }
+
+    var plates = $('#setPlates');
+    if (plates) {
+      plates.innerHTML = WEEK_SETS.map(function (g) {
+        var stack = '';
+        var slots = Math.max(g.done, g.target);
+        for (var i = 1; i <= slots; i++) stack += '<i class="' + (i <= g.done ? 'on' : 'off') + '"></i>';
+        return '<div class="plate-col"><div class="plate-stack-in">' + stack + '</div>' +
+          '<span class="plate-val">' + g.done + '/' + g.target + '</span>' +
+          '<span class="plate-name">' + g.name + '</span></div>';
+      }).join('');
+    }
 
     var list = $('#exerciseList');
     list.innerHTML = '';
@@ -401,7 +1591,10 @@
     $('#exCount').textContent = count + ' of ' + DEMO.exercises.length + ' done';
 
     var cta = $('#moveCta'), txt = $('#moveCtaText');
-    if (d.moveDone) { cta.classList.add('done'); txt.textContent = 'Session logged · 35 min'; }
+    var draftSets = state.sessionDraft && Array.isArray(state.sessionDraft.logged)
+      ? state.sessionDraft.logged.reduce(function (n, a) { return n + (a ? a.length : 0); }, 0) : 0;
+    if (draftSets > 0) { cta.classList.remove('done'); txt.textContent = 'Resume session · ' + draftSets + (draftSets === 1 ? ' set' : ' sets'); }
+    else if (d.moveDone) { cta.classList.add('done'); txt.textContent = 'Session logged · 35 min'; }
     else { cta.classList.remove('done'); txt.textContent = 'Start session'; }
 
     var bench = DEMO.exercises[0];
@@ -414,22 +1607,25 @@
     var next = A.nearestAchievableLoad(bench.weightKg + 2.5, { equipment: 'barbell' });
     $('#nextLoad').innerHTML = '<span>Next bench <b>' + next.loadKg + ' kg</b> (+' + (next.loadKg - bench.weightKg) + ' kg) · plates ' + next.stack.join(' + ') + '/side</span><span>e1RM <b>' + round1(bestE1rm) + ' kg</b></span>';
 
-    renderBars($('#volBars'), LAST7.map(function (day, i) {
+    var volVals = LAST7.map(function (day, i) {
       return i === LAST7.length - 1 ? d.volumeToday : day.volumeKg;
-    }), {
+    });
+    renderBars($('#volBars'), volVals, {
       labels: LAST7.map(function (day) { return DOW[new Date(day.date + 'T12:00:00Z').getUTCDay()]; }),
-      max: Math.max(d.volumeToday, 1)
+      max: Math.max.apply(null, volVals) || 1
     });
 
     if (fMood) {
       $('#moveInsight').innerHTML = 'Train before 10:00 → mood <b>+' + fMood.effect.value + '</b> · ' + fMood.sampleSize + ' days';
     }
+    renderMedalStrip();
   }
 
-  function renderScreen() {
+  function renderScreenTime() {
     var d = derive(), m = d.m;
     $('#screenBig').textContent = fmtMin(state.screenTodayMin);
     $('#screenMeta').textContent = 'Cap ' + m.capLabel + ' today';
+    setWhy('screen', '<b>Why ' + fmtMin(state.screenTodayMin) + ':</b> ' + state.screenTodayMin + ' min logged today (Tue 29 Dec) · cap ' + m.capMin + ' min (' + m.capLabel + ') · sample screen log, 41 pickups');
     var sub = $('#screenSub');
     if (d.remaining >= 0) sub.innerHTML = '<b>' + d.remaining + 'm left</b> of your ' + m.capLabel + ' cap';
     else sub.innerHTML = '<b style="color:var(--warn)">' + Math.abs(d.remaining) + 'm over</b> your ' + m.capLabel + ' cap';
@@ -439,6 +1635,25 @@
     $('#capNow').textContent = d.remaining < 0 ? 'Now · over cap' : ('Now · ' + pct + '% of cap');
     $('#curfewSub').textContent = m.curfew + ' · grayscale after';
     $('#curfewSwitch').setAttribute('aria-checked', state.curfew ? 'true' : 'false');
+
+    var rings = $('#appRings');
+    if (rings) {
+      var appsTotal = SCREEN_APPS.reduce(function (s, a) { return s + a.min; }, 0);
+      var RC = 66, R0 = 58, RGAP = 10;
+      var ringsSvg = '', legend = '';
+      SCREEN_APPS.forEach(function (a, i) {
+        var r = R0 - i * RGAP;
+        var c = 2 * Math.PI * r;
+        var arc = c * (a.min / appsTotal);
+        var op = [1, .82, .64, .46][i];
+        ringsSvg += '<circle cx="' + RC + '" cy="' + RC + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="6"/>';
+        ringsSvg += '<circle class="ar-arc" cx="' + RC + '" cy="' + RC + '" r="' + r + '" fill="none" stroke="rgb(108,203,255)" stroke-opacity="' + op + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + arc.toFixed(1) + ' ' + (c - arc).toFixed(1) + '" transform="rotate(-90 ' + RC + ' ' + RC + ')"/>';
+        legend += '<div class="al-item"><span class="al-dot" style="opacity:' + op + '"></span><span class="al-name">' + a.name + '</span><span class="al-min">' + a.min + 'm</span></div>';
+      });
+      ringsSvg += '<text class="ar-total" x="' + RC + '" y="' + (RC + 4) + '" text-anchor="middle">' + fmtMin(appsTotal) + '</text>';
+      rings.innerHTML = ringsSvg;
+      $('#appLegend').innerHTML = legend;
+    }
 
     renderBars($('#screenBars'), LAST7.map(function (day, i) {
       return i === LAST7.length - 1 ? state.screenTodayMin : day.screenMin;
@@ -478,6 +1693,17 @@
     svg.innerHTML = parts.join('');
   }
 
+  function renderCoffee() {
+    if (typeof DaywardCaffeine === 'undefined') return;
+    var bed = state.sleepPlan.bedtimeMin;
+    var cut = fmtClock(DaywardCaffeine.cutoffMin(bed));
+    var pct = Math.round(DaywardCaffeine.fractionAtBed() * 100);
+    var b = $('#briefCoffee'), n = $('#briefCoffeeNote'), s = $('#sleepCoffee');
+    if (b) b.textContent = cut;
+    if (n) n.textContent = pct + '% left at ' + fmtClock(bed);
+    if (s) s.innerHTML = 'Last coffee <b>' + cut + '</b> · half-life ~5.5 h before ' + fmtClock(bed) + ' lights-out';
+  }
+
   function renderSleep() {
     var d = derive(), m = d.m;
     var avg7 = Math.round(LAST7.reduce(function (s, day) { return s + day.sleepMin; }, 0) / LAST7.length);
@@ -486,8 +1712,31 @@
     $('#sleepSub').textContent = fmtClock(TODAY_DATA.bedtimeMin) + ' → ' + fmtClock(TODAY_DATA.wakeMin);
     $('#sleepWakeups').textContent = TODAY_DATA.wakeups + ' wake-ups';
 
+    var nArc = $('#nightArc');
+    if (nArc) {
+      var totalMin = SLEEP_STAGES.reduce(function (s, st) { return s + st.min; }, 0);
+      var ACX = 160, ACY = 128, AR = 88;
+      var arcSvg = '<path class="na-base" d="M ' + (ACX - AR) + ' ' + ACY + ' A ' + AR + ' ' + AR + ' 0 0 1 ' + (ACX + AR) + ' ' + ACY + '" fill="none" stroke="rgba(255,255,255,.055)" stroke-width="22" stroke-linecap="round"/>';
+      var acc = 0;
+      SLEEP_STAGES.forEach(function (st) {
+        var a0 = Math.PI + (acc / totalMin) * Math.PI + 0.02;
+        var a1 = Math.PI + ((acc + st.min) / totalMin) * Math.PI - 0.02;
+        acc += st.min;
+        var x0 = ACX + Math.cos(a0) * AR, y0 = ACY + Math.sin(a0) * AR;
+        var x1 = ACX + Math.cos(a1) * AR, y1 = ACY + Math.sin(a1) * AR;
+        arcSvg += '<path class="na-seg na-' + st.key + '" d="M ' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A ' + AR + ' ' + AR + ' 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + '" fill="none" stroke-width="' + st.w + '" stroke-linecap="round"/>';
+      });
+      arcSvg += '<text class="na-total" x="' + ACX + '" y="' + (ACY - 10) + '" text-anchor="middle">' + fmtMin(TODAY_DATA.sleepMin) + '</text>';
+      arcSvg += '<text class="na-t" x="' + (ACX - AR) + '" y="' + (ACY + 18) + '" text-anchor="middle">' + fmtClock(TODAY_DATA.bedtimeMin) + '</text>';
+      arcSvg += '<text class="na-t" x="' + (ACX + AR) + '" y="' + (ACY + 18) + '" text-anchor="middle">' + fmtClock(TODAY_DATA.wakeMin) + '</text>';
+      nArc.innerHTML = arcSvg;
+    }
+
     var sc = sleepScore();
     $('#scoreBig').textContent = String(sc.score);
+    var raw = sc.raw;
+    setWhy('sleep', '<b>Why ' + fmtMin(TODAY_DATA.sleepMin) + ':</b> ' + fmtClock(TODAY_DATA.bedtimeMin) + ' → ' + fmtClock(TODAY_DATA.wakeMin) + ' = ' + TODAY_DATA.sleepMin + ' min · ' + TODAY_DATA.wakeups + ' wake-ups · 7-night avg ' + fmtMin(avg7) + ' (Wed 23 – Tue 29 Dec)');
+    setWhy('score', '<b>Why ' + sc.score + ':</b> 0.55 × duration ' + Math.round(raw.duration) + ' (' + TODAY_DATA.sleepMin + ' min vs 480) + 0.25 × consistency ' + Math.round(raw.consistency) + ' (bedtime SD ' + Math.round(raw.sd) + ' min, 7 nights) + 0.20 × wake-ups ' + Math.round(raw.awake) + ' (' + TODAY_DATA.wakeups + ' × 9)');
     $('#scoreRows').innerHTML = sc.parts.map(function (p) {
       return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
     }).join('');
@@ -503,6 +1752,7 @@
     $('#planSub').textContent = fmtClock(bed) + ' → ' + fmtClock(wake) + ' · drag the moon';
     $('#planBed').textContent = fmtClock(bed);
     $('#planWake').textContent = fmtClock(wake);
+    renderCoffee();
     renderDial();
 
     $$('#windList .list-row').forEach(function (row, i) {
@@ -521,12 +1771,39 @@
     if (fMag) {
       $('#sleepInsight').innerHTML = 'Magnesium days: <b>' + P.formatMinutes(fMag.effect.aMean) + '</b> vs <b>' + P.formatMinutes(fMag.effect.bMean) + '</b> · ' + fMag.sampleSize + ' days';
     }
+
+    // morning light
+    var lightMin = TODAY_DATA.lightMin;
+    $('#lightBig').textContent = lightMin + 'm';
+    var lt = clamp(lightMin / DEMO.LIGHT_SCALE_MAX, 0, 1);
+    var la = Math.PI * lt;
+    $('#lightSun').setAttribute('cx', (76 - 68 * Math.cos(la)).toFixed(1));
+    $('#lightSun').setAttribute('cy', (80 - 68 * Math.sin(la)).toFixed(1));
+    $('#lightArc').setAttribute('stroke-dasharray', (lt * 100).toFixed(1) + ' 100');
+    var lightRow = $('#lightRemind');
+    lightRow.classList.toggle('done', !!state.light);
+    lightRow.setAttribute('aria-pressed', state.light ? 'true' : 'false');
+    $('#lightRemindSub').textContent = state.light ? 'Done — outside before 10:00 today' : 'Sunlight before 10:00 sets your body clock';
+    renderBars($('#lightBars'), LAST7.map(function (day) { return day.lightMin; }), {
+      labels: LAST7.map(function (day) { return DOW[new Date(day.date + 'T12:00:00Z').getUTCDay()]; }),
+      max: DEMO.LIGHT_SCALE_MAX,
+      capPct: DEMO.LIGHT_BEFORE10_MIN / DEMO.LIGHT_SCALE_MAX * 100,
+      off: function (v) { return v < DEMO.LIGHT_BEFORE10_MIN; }
+    });
+    if (fLight) {
+      $('#lightEffect').textContent = Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier';
+      $('#lightMeans').textContent = fmtClock(fLight.effect.aMean) + ' vs ' + fmtClock(fLight.effect.bMean) + ' bedtime';
+      $('#lightMeta2').textContent = fLight.sampleSize + ' days · tends to, not a rule';
+    }
   }
 
   function renderSupps() {
     var d = derive(), m = d.m;
     var count = state.supps.filter(Boolean).length;
     $('#suppCount').textContent = count + ' / ' + DEMO.supps.length;
+    var taken = [], missed = [];
+    DEMO.supps.forEach(function (s, i) { (state.supps[i] ? taken : missed).push(s.name + ' ' + s.dose); });
+    setWhy('supps', '<b>Why ' + count + ' / ' + DEMO.supps.length + ':</b> today Tue 29 Dec — taken: ' + (taken.join(', ') || 'none') + ' · missed: ' + (missed.join(', ') || 'none'));
 
     var caps = $('#caps');
     caps.innerHTML = '';
@@ -603,7 +1880,7 @@
         '<div class="fb-row"><span class="fb-label">' + opts.aLabel + '</span><span class="fb-track"><span class="fb-fill hi" style="width:' + aPct + '%;display:block"></span></span><span class="fb-val">' + opts.aVal + '</span></div>' +
         '<div class="fb-row"><span class="fb-label">' + opts.bLabel + '</span><span class="fb-track"><span class="fb-fill" style="width:' + bPct + '%;display:block"></span></span><span class="fb-val">' + opts.bVal + '</span></div>' +
       '</div>' +
-      '<div class="f-meta">' + f.sampleSize + ' days · tends to, not a rule</div>' +
+      '<div class="f-meta">' + f.effect.nA + ' vs ' + f.effect.nB + ' days · n ' + f.sampleSize + ' · d ' + f.effectSize + ' · tends to, not a rule</div>' +
     '</div>';
   }
 
@@ -629,62 +1906,1356 @@
     });
 
     var html = '';
-    if (fMood) {
-      html += findingCard(fMood, {
-        rgb: '255,209,102',
-        title: 'Mornings you train → mood +' + fMood.effect.value,
-        aLabel: 'Trained by 10:00', bLabel: 'Later or rest',
-        aVal: fMood.effect.aMean.toFixed(1), bVal: fMood.effect.bMean.toFixed(1),
-        aPct: fMood.effect.aMean / 10 * 100, bPct: fMood.effect.bMean / 10 * 100
+    topFindings.forEach(function (f) {
+      var m = METRIC_BY_ID[f.outcomeId] || {};
+      var fmt = m.format || function (n) { return String(n); };
+      var scale = f.scaleMax || Math.max(f.effect.aMean, f.effect.bMean, 1);
+      var sign = f.effect.value >= 0 ? '+' : '−';
+      html += findingCard(f, {
+        rgb: f.outcomeRgb || '147,157,178',
+        title: f.aLabel + ' → ' + f.outcomeName + ' ' + sign + fmt(Math.abs(f.effect.value)),
+        aLabel: f.aLabel, bLabel: f.bLabel,
+        aVal: fmt(f.effect.aMean), bVal: fmt(f.effect.bMean),
+        aPct: f.effect.aMean / scale * 100, bPct: f.effect.bMean / scale * 100
       });
-    }
-    if (fScreen) {
-      html += findingCard(fScreen, {
-        rgb: '108,203,255',
-        title: '4h+ screen days → ' + Math.abs(fScreen.effect.value) + 'm less sleep',
-        aLabel: 'Under 4h', bLabel: '4h or more',
-        aVal: P.formatMinutes(fScreen.effect.aMean), bVal: P.formatMinutes(fScreen.effect.bMean),
-        aPct: fScreen.effect.aMean / 540 * 100, bPct: fScreen.effect.bMean / 540 * 100
-      });
-    }
-    html += '<div class="card finding muted" style="--ac:147,157,178;--acrgb:147,157,178">' +
-      '<div class="f-title">Not enough days yet: caffeine after 14:00 · 3 days</div>' +
-      '<div class="f-meta" style="margin-top:8px">Pulse waits for 10 days before calling a pattern</div>' +
-    '</div>';
+    });
+    html += '<div class="f-rank">Top ' + topFindings.length + ' of ' + METRIC_PAIRS + ' metric pairs · ranked by effect size × sample</div>';
+    html += '<div class="f-caveat">Sample: ' + HISTORY.length + ' days, ' + HISTORY[0].date + ' → ' + HISTORY[HISTORY.length - 1].date + ' · a pair only appears once both sides have 10+ days · d is the gap in standard deviations, so read every pair as a hint to test, not a verdict</div>';
+    html += '<button type="button" class="f-all-btn" id="allPairsBtn" aria-expanded="' + (allPairsOpen ? 'true' : 'false') + '" aria-controls="allPairs">' + (allPairsOpen ? 'Hide the ' : 'Show all ') + allFindings.length + ' pairs</button>';
+    html += '<ol class="f-all" id="allPairs"' + (allPairsOpen ? '' : ' hidden') + '>';
+    allFindings.forEach(function (f, i) {
+      var fm = METRIC_BY_ID[f.outcomeId] || {};
+      var fmt = fm.format || function (n) { return String(n); };
+      var sg = f.effect.value >= 0 ? '+' : '−';
+      html += '<li class="f-all-row"><span class="fa-rank">' + (i + 1) + '</span>' +
+        '<span class="fa-main"><span class="fa-title">' + f.aLabel + ' → ' + f.outcomeName + ' <b>' + sg + fmt(Math.abs(f.effect.value)) + '</b></span>' +
+        '<span class="fa-meta">' + fmt(f.effect.aMean) + ' vs ' + fmt(f.effect.bMean) + ' · d ' + f.effectSize + ' · ' + f.effect.nA + ' vs ' + f.effect.nB + ' days</span></span></li>';
+    });
+    html += '</ol>';
     $('#weekFindings').innerHTML = html;
 
     var w = wrappedStats();
     $('#wrapTeaser').textContent = w.logged + ' days logged · ' + w.checkins + ' check-ins';
+    renderNotes();
   }
 
+  /* ---------- day notes: the memory line ---------- */
+  var noteQuery = '';
+  var copyTimer = null;
+  var MOOD_GLYPHS = {
+    wired: { icon: 'i-bolt', label: 'Wired' },
+    bright: { icon: 'i-sun', label: 'Bright' },
+    steady: { icon: 'i-steady', label: 'Steady' },
+    flat: { icon: 'i-flat', label: 'Flat' },
+    foggy: { icon: 'i-fog', label: 'Foggy' }
+  };
+  var MOOD_BY_DATE = {};
+  HISTORY.forEach(function (d) { MOOD_BY_DATE[d.date] = d.mood; });
+
+  function moodOfNote(date) {
+    var key = date === TODAY ? state.mood : N.moodKey(MOOD_BY_DATE[date]);
+    return MOOD_GLYPHS[key] || null;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function renderNoteAffordance() {
+    var note = state.notes[TODAY];
+    var btn = $('#noteBtn'), lab = $('#noteBtnText');
+    if (!btn) return;
+    btn.classList.toggle('has-note', !!note);
+    if (lab) lab.textContent = note || 'Note';
+    btn.setAttribute('aria-label', note ? ("Edit today's note: " + note) : 'Add a note for today');
+  }
+
+  function renderNotes() {
+    var listEl = $('#noteList');
+    if (!listEl) return;
+    var q = noteQuery.trim();
+    var total = N.count(state.notes);
+    var matches = N.search(state.notes, q);
+    var tally = $('#noteTally');
+    if (tally) tally.textContent = q ? (matches.length + ' of ' + total) : (total === 1 ? '1 note' : total + ' notes');
+    copyLabel();
+    renderOnThisDay();
+    if (!matches.length) {
+      listEl.innerHTML = '<li class="note-empty">' + (total && q ? ('No note matches \u201c' + esc(q) + '\u201d.') : 'No day notes yet. Add one from Today.') + '</li>';
+      return;
+    }
+    listEl.innerHTML = matches.map(noteRow).join('');
+  }
+
+  function noteRow(n) {
+    var mood = moodOfNote(n.date);
+    var glyph = mood
+      ? '<span class="note-glyph" role="img" aria-label="' + mood.label + ' mood"><svg class="ic"><use href="#' + mood.icon + '"/></svg></span>'
+      : '<span class="note-glyph none" aria-hidden="true"></span>';
+    return '<li class="note-item"><span class="note-when">' + glyph + '<span class="note-date">' + esc(N.label(n.date)) + '</span></span><span class="note-body">' + esc(n.text) + '</span></li>';
+  }
+
+  function renderOnThisDay() {
+    var card = $('#onThisDay');
+    if (!card) return;
+    var hits = N.onThisDay(state.notes, TODAY);
+    if (!hits.length) { card.hidden = true; return; }
+    var hit = hits[0], mood = moodOfNote(hit.date);
+    card.hidden = false;
+    $('#memAgo').textContent = N.agoLabel(hit.monthsAgo);
+    $('#memText').textContent = hit.text;
+    $('#memDate').textContent = N.label(hit.date);
+    var glyph = $('#memGlyph');
+    glyph.hidden = !mood;
+    glyph.innerHTML = mood ? '<svg class="ic"><use href="#' + mood.icon + '"/></svg>' : '';
+    $('#memMood').textContent = mood ? mood.label : '';
+  }
+
+  function copyLabel() {
+    var btn = $('#noteCopy');
+    if (!btn) return;
+    var n = N.search(state.notes, noteQuery).length;
+    btn.disabled = !n;
+    btn.textContent = noteQuery.trim() ? ('Copy ' + n) : 'Copy all';
+  }
+
+  function flashCopy(text, ok) {
+    var btn = $('#noteCopy');
+    if (!btn) return;
+    btn.textContent = text;
+    btn.classList.toggle('copied', !!ok);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () { btn.classList.remove('copied'); copyLabel(); }, 1800);
+  }
+
+  function copyAllNotes() {
+    var hits = N.search(state.notes, noteQuery);
+    if (!hits.length) return;
+    var text = N.exportText(state.notes, noteQuery);
+    var done = function (ok) { flashCopy(ok ? ('Copied ' + hits.length) : 'Copy failed', ok); };
+    var fallback = function () {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      done(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else fallback();
+  }
+
+  function updateNoteCount() {
+    var input = $('#noteInput'), c = $('#noteCount');
+    if (input && c) c.textContent = input.value.length + ' / ' + N.MAX_LEN;
+  }
+
+  function openNoteSheet() {
+    var sheet = $('#noteSheet');
+    if (!sheet) return;
+    var note = state.notes[TODAY] || '';
+    $('#noteInput').value = note;
+    $('#noteDelete').hidden = !note;
+    updateNoteCount();
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+    setTimeout(function () {
+      var input = $('#noteInput');
+      try { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+    }, 90);
+  }
+
+  function closeNoteSheet() {
+    var sheet = $('#noteSheet');
+    if (!sheet) return;
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
+  }
+
+  function commitNote(text) {
+    state.notes = N.setEntry(state.notes, TODAY, text);
+    save();
+    $('#noteInput').value = '';
+    closeNoteSheet();
+    renderToday();
+    renderNotes();
+  }
+
+  function saveNote() { commitNote($('#noteInput').value); }
+  function deleteNote() { commitNote(''); }
+
+  /* ---------- year log: mood heat-strip, average line, check-in ---------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function moodLineSvg(strip, s) {
+    var W = 322, H = 132, top = 8, bot = 116;
+    var n = strip.length || 1;
+    var x = function (i) { return ((i + 0.5) / n * W).toFixed(1); };
+    var y = function (v) { return (bot - (v / 10) * (bot - top)).toFixed(1); };
+    var parts = [];
+    var lower = 0;
+    M.BANDS.forEach(function (b) {
+      var hi = Math.min(b.max, 10);
+      var y1 = +y(hi), y2 = +y(lower);
+      if (y2 - y1 > 0.5) parts.push('<rect x="0" y="' + y1 + '" width="' + W + '" height="' + (y2 - y1).toFixed(1) + '" fill="rgba(' + b.rgb + ',.06)"/>');
+      lower = hi;
+    });
+    var ya = y(s.avg);
+    parts.push('<line class="ml-avg" x1="0" y1="' + ya + '" x2="' + W + '" y2="' + ya + '"/>');
+    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + (+ya - 4).toFixed(1) + '" text-anchor="end">avg ' + s.avg.toFixed(1) + '</text>');
+    parts.push('<polyline class="ml-line" points="' + strip.map(function (d, i) { return x(i) + ',' + y(d.mood); }).join(' ') + '"/>');
+    strip.forEach(function (d, i) {
+      var b = M.bandFor(d.mood);
+      parts.push('<circle cx="' + x(i) + '" cy="' + y(d.mood) + '" r="' + (d.today ? 3.1 : 1.9) + '" fill="rgb(' + b.rgb + ')"' + (d.today ? ' class="ml-today"' : '') + '/>');
+    });
+    // the mood glyphs, as tiny markers on the brightest and the flattest day
+    var hiI = 0, loI = 0;
+    strip.forEach(function (d, i) { if (d.mood > strip[hiI].mood) hiI = i; if (d.mood < strip[loI].mood) loI = i; });
+    var hiB = M.bandFor(strip[hiI].mood), loB = M.bandFor(strip[loI].mood);
+    parts.push('<use href="#' + hiB.icon + '" x="' + (+x(hiI) - 6.5).toFixed(1) + '" y="' + (+y(strip[hiI].mood) - 17).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + hiB.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+    parts.push('<use href="#' + loB.icon + '" x="' + (+x(loI) - 6.5).toFixed(1) + '" y="' + (+y(strip[loI].mood) + 5).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + loB.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+    parts.push('<text class="ml-axis" x="0" y="' + (top + 6) + '">10</text>');
+    parts.push('<text class="ml-axis" x="0" y="' + (bot - 2) + '">0</text>');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-hidden="true">' + parts.join('') + '</svg>';
+  }
+
+  function renderCheckinCard() {
+    var e = state.checkins[TODAY];
+    var body = $('#moodCheckBody'), meta = $('#moodCheckMeta');
+    if (e && e.done) {
+      meta.textContent = 'Saved today';
+      var pred = '';
+      if (e.prediction) {
+        pred = '<div class="ci-pred"><span class="ci-pred-k">Predicted · ' + e.probability + '%</span>' +
+          '<span class="ci-pred-v">' + esc(e.prediction) + '</span>' +
+          '<span class="ci-pred-d">Check back ' + (e.checkDate ? fmtDateShort(e.checkDate) : '') + '</span></div>';
+      }
+      body.innerHTML = '<div class="ci-answers">' +
+        '<div class="ci-row"><span class="ci-k">What happened</span><span class="ci-v">' + esc(e.happened) + '</span></div>' +
+        '<div class="ci-row"><span class="ci-k">Assuming</span><span class="ci-v">' + esc(e.assuming) + (e.alternative ? ' <em>or: ' + esc(e.alternative) + '</em>' : '') + '</span></div>' +
+        '<div class="ci-row"><span class="ci-k">Next</span><span class="ci-v">' + esc(e.next) + '</span></div>' +
+        '</div>' + pred +
+        '<button class="text-btn ci-edit" id="moodCheckOpen">Edit check-in</button>';
+    } else if (e && (e.happened || e.assuming || e.next)) {
+      meta.textContent = 'Unfinished';
+      body.innerHTML = '<p class="ci-blurb">You started a check-in today. It picks up at the question you left.</p>' +
+        '<button class="ci-open" id="moodCheckOpen"><svg class="ic"><use href="#i-route"/></svg><span>Continue check-in</span></button>';
+    } else {
+      meta.textContent = '30 seconds';
+      body.innerHTML = '<p class="ci-blurb">Three questions, one at a time: what happened, what you&rsquo;re assuming, what&rsquo;s next. An optional prediction at the end.</p>' +
+        '<button class="ci-open" id="moodCheckOpen"><svg class="ic"><use href="#i-route"/></svg><span>Check in on today</span></button>';
+    }
+    var btn = $('#moodCheckOpen');
+    if (btn) btn.addEventListener('click', openCi);
+  }
+
+  function renderYearlog() {
+    var strip = M.strip(HISTORY, 30);
+    var s = M.summary(HISTORY, 30);
+    if (!strip.length) return;
+    var todayBand = M.bandFor(TODAY_DATA.mood);
+    $('#ylRange').innerHTML = fmtDateShort(strip[0].date) + '<br>' + fmtDateShort(strip[strip.length - 1].date);
+    $('#ylAvg').textContent = s.avg.toFixed(1);
+    var delta = s.avg - s.yearAvg;
+    $('#ylSub').innerHTML = 'Year <b>' + s.yearAvg.toFixed(1) + '</b> (' + (delta >= 0 ? '+' : '−') + Math.abs(delta).toFixed(1) + ') · today <b>' + TODAY_DATA.mood.toFixed(1) + '</b> ' + todayBand.label;
+
+    var stripEl = $('#moodStrip');
+    stripEl.innerHTML = '';
+    strip.forEach(function (d) {
+      var b = M.bandFor(d.mood);
+      var cell = document.createElement('span');
+      cell.className = 'ms-cell' + (d.today ? ' today' : '');
+      cell.style.setProperty('--mrgb', b.rgb);
+      stripEl.appendChild(cell);
+    });
+    stripEl.setAttribute('aria-label', 'Mood for the last 30 days: ' +
+      s.counts.wired + ' Wired, ' + s.counts.bright + ' Bright, ' + s.counts.steady + ' Steady, ' +
+      s.counts.flat + ' Flat, ' + s.counts.foggy + ' Foggy. Average ' + s.avg.toFixed(1) + '. Today ' + todayBand.label + '.');
+
+    $('#moodLine').innerHTML = moodLineSvg(strip, s);
+
+    $('#moodKey').innerHTML = M.BANDS.slice().reverse().map(function (b) {
+      return '<span class="mk-item" style="--mrgb:' + b.rgb + '"><svg class="ic"><use href="#' + b.icon + '"/></svg>' +
+        '<span class="mk-name">' + b.label + '</span><span class="mk-n">' + s.counts[b.key] + '</span></span>';
+    }).join('');
+
+    var mini = $('#yearStrip');
+    mini.innerHTML = strip.map(function (d) {
+      return '<i style="background:rgb(' + M.bandFor(d.mood).rgb + ')"></i>';
+    }).join('');
+    $('#yearFoot').textContent = 'Mood · 30-day average ' + s.avg.toFixed(1) + ' · ' + s.counts.wired + ' Wired days';
+
+    renderMood90();
+    renderMovers();
+    renderCheckinCard();
+  }
+
+  function moodLine90Svg(strip, avg, mv) {
+    var W = 322, H = 122, top = 8, bot = 110;
+    var n = strip.length || 1;
+    var x = function (i) { return ((i + 0.5) / n * W).toFixed(1); };
+    var y = function (v) { return (bot - (v / 10) * (bot - top)).toFixed(1); };
+    var parts = [];
+    var lower = 0;
+    M.BANDS.forEach(function (b) {
+      var hi = Math.min(b.max, 10);
+      var y1 = +y(hi), y2 = +y(lower);
+      if (y2 - y1 > 0.5) parts.push('<rect x="0" y="' + y1 + '" width="' + W + '" height="' + (y2 - y1).toFixed(1) + '" fill="rgba(' + b.rgb + ',.06)"/>');
+      lower = hi;
+    });
+    var ya = y(avg);
+    parts.push('<line class="ml-avg" x1="0" y1="' + ya + '" x2="' + W + '" y2="' + ya + '"/>');
+    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + (top + 6) + '" text-anchor="end">avg ' + avg.toFixed(1) + '</text>');
+    parts.push('<polyline class="ml-line m90-line" points="' + strip.map(function (d, i) { return x(i) + ',' + y(d.mood); }).join(' ') + '"/>');
+    var last = strip[strip.length - 1];
+    parts.push('<circle cx="' + x(strip.length - 1) + '" cy="' + y(last.mood) + '" r="3.1" fill="rgb(' + M.bandFor(last.mood).rgb + ')" class="ml-today"/>');
+    if (mv && mv.up) {
+      var bu = M.bandFor(mv.up.to);
+      parts.push('<use href="#' + bu.icon + '" x="' + (+x(mv.up.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.up.to) - 17).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + bu.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      parts.push('<text class="m90-tag" x="' + (+x(mv.up.index) + 9).toFixed(1) + '" y="' + (+y(mv.up.to) - 6).toFixed(1) + '">+' + mv.up.delta.toFixed(1) + '</text>');
+    }
+    if (mv && mv.down) {
+      var bd = M.bandFor(mv.down.to);
+      parts.push('<use href="#' + bd.icon + '" x="' + (+x(mv.down.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.down.to) + 5).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + bd.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      parts.push('<text class="m90-tag" x="' + (+x(mv.down.index) + 9).toFixed(1) + '" y="' + (+y(mv.down.to) + 17).toFixed(1) + '">\u2212' + Math.abs(mv.down.delta).toFixed(1) + '</text>');
+    }
+    parts.push('<text class="ml-axis" x="0" y="' + (top + 6) + '">10</text>');
+    parts.push('<text class="ml-axis" x="0" y="' + (bot - 2) + '">0</text>');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-hidden="true">' + parts.join('') + '</svg>';
+  }
+
+  function renderMood90() {
+    var strip = M.strip(HISTORY, 90);
+    var avg = M.average(HISTORY, 90);
+    var mv = M.moves(HISTORY, 90);
+    if (!strip.length) return;
+    var first = fmtDateShort(strip[0].date).split(' ').slice(1).join(' ');
+    var last = fmtDateShort(strip[strip.length - 1].date).split(' ').slice(1).join(' ');
+    $('#m90Meta').textContent = first + ' – ' + last + ' · avg ' + avg.toFixed(1);
+    $('#moodLine90').innerHTML = moodLine90Svg(strip, avg, mv);
+    var notes = '';
+    if (mv.up) {
+      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.up.to).rgb + ')"><use href="#i-bolt"/></svg>Biggest up</span>' +
+        '<span class="m90-date">' + fmtDateShort(mv.up.date) + '</span>' +
+        '<span class="m90-val">' + mv.up.from.toFixed(1) + ' → ' + mv.up.to.toFixed(1) + ' (+' + mv.up.delta.toFixed(1) + ')</span></div>';
+    }
+    if (mv.down) {
+      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.down.to).rgb + ')"><use href="#i-fog"/></svg>Biggest down</span>' +
+        '<span class="m90-date">' + fmtDateShort(mv.down.date) + '</span>' +
+        '<span class="m90-val">' + mv.down.from.toFixed(1) + ' → ' + mv.down.to.toFixed(1) + ' (−' + Math.abs(mv.down.delta).toFixed(1) + ')</span></div>';
+    }
+    $('#m90Notes').innerHTML = notes;
+  }
+
+  function renderMovers() {
+    var rows = M.checkinMoves(state.checkins, HISTORY, 90);
+    $('#moversMeta').textContent = rows.length + ' check-in' + (rows.length === 1 ? '' : 's') + ' · 90 days';
+    if (!rows.length) {
+      $('#moversList').innerHTML = '<p class="ci-blurb">Check in on a day and your words show up here beside the move in your mood.</p>';
+      return;
+    }
+    $('#moversList').innerHTML = rows.slice(0, 5).map(function (m) {
+      var b = M.bandFor(m.mood);
+      var sign = m.delta >= 0 ? '+' : '−';
+      return '<div class="mv-row">' +
+        '<span class="mv-delta" style="color:rgb(' + b.rgb + ')">' + sign + Math.abs(m.delta).toFixed(1) + '</span>' +
+        '<span class="mv-body"><span class="mv-head"><span class="mv-date">' + fmtDateShort(m.date) + '</span>' +
+        '<span class="mv-band" style="--mrgb:' + b.rgb + '">' + b.label + ' · ' + m.mood.toFixed(1) + '</span></span>' +
+        '<span class="mv-text">' + esc(m.happened) + '</span></span></div>';
+    }).join('');
+  }
+
+  function openYearlog() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'yearlog'); });
+    $('#nav').classList.add('hidden');
+    renderYearlog();
+    var scr = $('.screen[data-screen="yearlog"]');
+    if (scr) scr.scrollTop = 0;
+  }
+
+  /* check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction */
+  var CI_STEPS = M.CHECKIN;
+  var CI = { step: 0, happened: '', assuming: '', alternative: '', next: '', prediction: '', probability: 60, showAlt: false };
+
+  function ciEntry() {
+    if (!state.checkins[TODAY]) {
+      state.checkins[TODAY] = { happened: '', assuming: '', alternative: '', next: '', prediction: '', probability: 60, checkDate: null, done: false };
+    }
+    return state.checkins[TODAY];
+  }
+
+  function ciDraft() {
+    var e = ciEntry();
+    e.happened = CI.happened; e.assuming = CI.assuming; e.alternative = CI.alternative;
+    e.next = CI.next; e.prediction = CI.prediction; e.probability = CI.probability;
+    e.done = false;
+    save();
+  }
+
+  function ciChip() {
+    var b = M.bandFor(TODAY_DATA.mood);
+    return '<span class="ci-chip" style="--mrgb:' + b.rgb + '"><svg class="ic"><use href="#' + b.icon + '"/></svg>' + b.label + '</span>';
+  }
+
+  function renderCi() {
+    var prog = '';
+    for (var i = 0; i < 4; i++) prog += '<i class="' + (i <= CI.step ? 'on' : '') + '"></i>';
+    $('#ciProgress').innerHTML = prog;
+    var html = '', cta = $('#ciCta'), skipPred = $('#ciSkipPred');
+    if (CI.step < 3) {
+      var q = CI_STEPS[CI.step];
+      html += '<div class="ci-head"><span class="ci-kicker">' + q.kicker + ' · under a minute</span>' + ciChip() + '</div>';
+      html += '<h2 class="ci-title" id="ciTitle">' + q.title + '</h2>';
+      html += '<p class="ci-sub">' + q.hint + '</p>';
+      html += '<textarea class="ci-input" id="ciInput" rows="4" placeholder="' + (q.ph || '') + '" aria-labelledby="ciTitle">' + esc(CI[q.key]) + '</textarea>';
+      if (q.key === 'assuming') {
+        html += '<button class="ci-alt-btn" id="ciAltBtn" type="button">' + (CI.showAlt ? 'Hide another explanation' : '+ Another explanation') + '</button>';
+        if (CI.showAlt) html += '<textarea class="ci-input" id="ciAlt" rows="3" placeholder="Another way to read it — what else could explain it?" aria-label="Another explanation">' + esc(CI.alternative) + '</textarea>';
+      }
+      cta.textContent = 'Continue';
+      cta.disabled = !String(CI[q.key]).trim();
+      skipPred.hidden = true;
+    } else {
+      html += '<div class="ci-head"><span class="ci-kicker">Optional last step</span>' + ciChip() + '</div>';
+      html += '<h2 class="ci-title" id="ciTitle">What do you think will happen?</h2>';
+      html += '<p class="ci-sub">Optional — but a prediction you can be wrong about is where the learning comes from.</p>';
+      html += '<textarea class="ci-input" id="ciPred" rows="3" placeholder="e.g. I will finish the session on Thursday." aria-labelledby="ciTitle">' + esc(CI.prediction) + '</textarea>';
+      html += '<div class="ci-prob"><label class="ci-prob-l" for="ciProb">How likely?</label>' +
+        '<input class="ci-prob-r" type="range" id="ciProb" min="0" max="100" step="5" value="' + CI.probability + '">' +
+        '<span class="ci-prob-v" id="ciProbVal">' + CI.probability + '%</span></div>';
+      html += '<p class="ci-note">You compare this with what happens on ' + fmtDateShort(M.checkDate(TODAY)) + '. The prediction locks when you finish.</p>';
+      cta.textContent = String(CI.prediction).trim() ? 'Finish & lock prediction' : 'Finish';
+      cta.disabled = false;
+      skipPred.hidden = false;
+    }
+    var stage = $('#ciStage');
+    stage.innerHTML = html;
+    stage.scrollTop = 0;
+    var input = $('#ciInput');
+    if (input) input.addEventListener('input', function () {
+      CI[CI_STEPS[CI.step].key] = input.value;
+      ciDraft();
+      cta.disabled = !input.value.trim();
+    });
+    var alt = $('#ciAlt');
+    if (alt) alt.addEventListener('input', function () { CI.alternative = alt.value; ciDraft(); });
+    var altBtn = $('#ciAltBtn');
+    if (altBtn) altBtn.addEventListener('click', function () { CI.showAlt = !CI.showAlt; renderCi(); });
+    var pred = $('#ciPred');
+    if (pred) pred.addEventListener('input', function () {
+      CI.prediction = pred.value;
+      ciDraft();
+      cta.textContent = pred.value.trim() ? 'Finish & lock prediction' : 'Finish';
+    });
+    var prob = $('#ciProb');
+    if (prob) prob.addEventListener('input', function () {
+      CI.probability = +prob.value;
+      $('#ciProbVal').textContent = CI.probability + '%';
+      ciDraft();
+    });
+  }
+
+  function openCi() {
+    var e = state.checkins[TODAY] || null;
+    CI.step = e && e.done ? 0 : M.checkinStep(e);
+    CI.happened = e ? e.happened : '';
+    CI.assuming = e ? e.assuming : '';
+    CI.alternative = e ? e.alternative : '';
+    CI.next = e ? e.next : '';
+    CI.prediction = e ? e.prediction : '';
+    CI.probability = e ? e.probability : 60;
+    CI.showAlt = false;
+    var el = $('#checkin');
+    el.className = 'checkin open';
+    el.setAttribute('aria-hidden', 'false');
+    var appEl = $('.app');
+    if (appEl) appEl.scrollTop = 0;
+    renderCi();
+  }
+
+  function closeCi() {
+    var el = $('#checkin');
+    el.className = 'checkin';
+    el.setAttribute('aria-hidden', 'true');
+    renderAll();
+  }
+
+  function ciFinish(skipPrediction) {
+    var e = ciEntry();
+    e.happened = CI.happened.trim(); e.assuming = CI.assuming.trim(); e.alternative = CI.alternative.trim();
+    e.next = CI.next.trim();
+    e.prediction = skipPrediction ? '' : CI.prediction.trim();
+    e.probability = skipPrediction ? 60 : CI.probability;
+    e.checkDate = e.prediction ? M.checkDate(TODAY) : null;
+    e.done = true;
+    save();
+    closeCi();
+  }
+
+  function reviewShare() {
+    var ends = RV.listReviewEnds(HISTORY, TODAY, 8);
+    var idx = clamp(state.reviewIndex || 0, 0, ends.length - 1);
+    return RV.shareText(RV.buildReview(HISTORY, ends[idx]));
+  }
+  function renderReview() {
+    var ends = RV.listReviewEnds(HISTORY, TODAY, 8);
+    var wrap = $('#weekReview');
+    if (!wrap || !ends.length) return;
+    var idx = clamp(state.reviewIndex || 0, 0, ends.length - 1);
+    state.reviewIndex = idx;
+    var rv = RV.buildReview(HISTORY, ends[idx]);
+    var auto = idx === 0 && RV.isSunday(TODAY);
+    var open = auto || state.reviewOpen;
+    if (!open) {
+      wrap.innerHTML =
+        '<button class="review-open" id="reviewOpen" aria-expanded="false">' +
+          '<span class="ro-ic" aria-hidden="true"><svg class="ic"><use href="#i-week"/></svg></span>' +
+          '<span class="ro-body"><span class="ro-kicker">Sunday review</span><span class="ro-title">What moved, what slipped, next week\'s target</span></span>' +
+          '<svg class="ic ro-arrow" aria-hidden="true"><use href="#i-right"/></svg>' +
+        '</button>';
+      $('#reviewOpen').addEventListener('click', function () { state.reviewOpen = true; save(); renderReview(); });
+      return;
+    }
+    if (!state.savedReviews) state.savedReviews = {};
+    if (rv.hasCompare && rv.range && !state.savedReviews[rv.range.end]) {
+      state.savedReviews[rv.range.end] = {
+        savedAt: TODAY, range: rv.range.label, text: RV.shareText(rv),
+        lead: rv.lead ? rv.lead.big + ' ' + rv.lead.caption : '',
+        target: rv.target ? rv.target.headline : ''
+      };
+      save();
+    }
+    var savedCount = Object.keys(state.savedReviews).length;
+
+    var h = '<section class="rv" id="rvCard" aria-label="Sunday review">';
+    h += '<div class="rv-top"><span class="rv-kicker">Sunday review</span>' +
+      '<span class="rv-nav">' +
+        '<button class="rv-arrow" id="reviewPrev" aria-label="Older review"' + (idx < ends.length - 1 ? '' : ' disabled') + '><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>' +
+        '<span class="rv-range">' + rv.range.label + '</span>' +
+        '<button class="rv-arrow" id="reviewNext" aria-label="Newer review"' + (idx > 0 ? '' : ' disabled') + '><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>' +
+      '</span>' +
+      (auto ? '' : '<button class="text-btn rv-hide" id="reviewHide">Hide</button>') + '</div>';
+    if (!rv.hasCompare) {
+      h += '<p class="rv-empty">Not enough days yet. The review needs this week and the one before it.</p></section>';
+      wrap.innerHTML = h;
+      return;
+    }
+    if (rv.lead) {
+      var ser = rv.lead.series || { values: [], cap: null };
+      var maxV = Math.max.apply(null, ser.values.concat([ser.cap || 0, 1]));
+      var bars = ser.values.map(function (v) {
+        var over = ser.cap != null && v > ser.cap;
+        return '<i class="' + (over ? 'over' : '') + '" style="height:' + Math.max(3, Math.round(v / maxV * 100)) + '%"></i>';
+      }).join('');
+      var capLine = ser.cap != null ? '<span class="rv-capline" style="bottom:' + Math.round(ser.cap / maxV * 100) + '%"></span>' : '';
+      h += '<div class="rv-leadbox" style="--c:var(--' + rv.lead.area + ');--cr:var(--' + rv.lead.area + '-rgb)">' +
+        '<div class="rv-lead">' +
+          '<span class="rv-big">' + rv.lead.big + '</span>' +
+          '<span class="rv-cap"><b>' + rv.lead.caption + '</b> vs last week</span>' +
+        '</div>' +
+        '<div class="rv-spark" aria-hidden="true">' + bars + capLine + '</div>' +
+      '</div>';
+    }
+    h += '<div class="rv-stops">';
+    rv.moved.forEach(function (it) {
+      h += '<div class="rv-stop rv-moved" style="--c:var(--' + it.area + ');--cr:var(--' + it.area + '-rgb)">' +
+        '<span class="rv-node" aria-hidden="true"></span>' +
+        '<div class="rv-body"><span class="rv-label">Moved</span><p class="rv-head">' + it.headline + '</p><p class="rv-detail">' + it.detail + '</p></div>' +
+      '</div>';
+    });
+    rv.slipped.forEach(function (it) {
+      h += '<div class="rv-stop rv-slipped" style="--c:var(--' + it.area + ');--cr:var(--' + it.area + '-rgb)">' +
+        '<span class="rv-node" aria-hidden="true"></span>' +
+        '<div class="rv-body"><span class="rv-label">Slipped</span><p class="rv-head">' + it.headline + '</p><p class="rv-detail">' + it.detail + '</p></div>' +
+      '</div>';
+    });
+    if (!rv.moved.length && !rv.slipped.length) {
+      h += '<div class="rv-stop rv-steady" style="--c:var(--muted);--cr:147,157,178"><span class="rv-node" aria-hidden="true"></span><div class="rv-body"><span class="rv-label">Steady</span><p class="rv-head">A level week \u2014 nothing moved much.</p><p class="rv-detail">Same as last week across Move, Screen, Sleep, Supps and Mood.</p></div></div>';
+    }
+    h += '<div class="rv-stop rv-target" style="--c:var(--sun);--cr:var(--sun-rgb)">' +
+      '<span class="rv-node" aria-hidden="true"></span>' +
+      '<div class="rv-body"><span class="rv-label">Next week</span><p class="rv-head">' + rv.target.headline + '</p><p class="rv-detail">' + rv.target.detail + '</p>' +
+      (rv.lastTarget ? '<p class="rv-last' + (rv.lastTarget.met ? ' met' : '') + '">Last week\'s target: ' + rv.lastTarget.headline + ' \u2014 ' + (rv.lastTarget.met ? 'hit' : 'missed') + ' (' + rv.lastTarget.actualText + ')</p>' : '') +
+      '</div></div>';
+    h += '</div>';
+    h += '<div class="rv-foot">' +
+      '<button class="rv-share" id="reviewShare"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span>Share this review</span></button>' +
+      '<span class="rv-saved">Saved \u00b7 ' + savedCount + ' week' + (savedCount === 1 ? '' : 's') + '</span>' +
+    '</div></section>';
+    wrap.innerHTML = h;
+
+    $('#reviewPrev').addEventListener('click', function () { state.reviewIndex = Math.min(ends.length - 1, idx + 1); save(); renderReview(); });
+    $('#reviewNext').addEventListener('click', function () { state.reviewIndex = Math.max(0, idx - 1); save(); renderReview(); });
+    var hide = $('#reviewHide');
+    if (hide) hide.addEventListener('click', function () { state.reviewOpen = false; state.reviewIndex = 0; save(); renderReview(); });
+    var shareBtn = $('#reviewShare');
+    if (shareBtn) shareBtn.addEventListener('click', function () {
+      var label = shareBtn.querySelector('span');
+      var text = reviewShare();
+      function done(msg) {
+        label.textContent = msg;
+        setTimeout(function () { if (label) label.textContent = 'Share this review'; }, 1800);
+      }
+      if (navigator.share) {
+        navigator.share({ title: 'Dayward weekly review', text: text }).then(function () { done('Shared'); }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done('Copied'); }).catch(function () { done('Copy failed'); });
+      } else {
+        done('Copy unavailable');
+      }
+    });
+  }
+
+function escapeHtml(v) {
+    return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+
+var studyState = { revealed: false, extra: [] };
+  var studyFlash = null;
+
+  function renderStudyReview(due) {
+    var el = $('#studyReview');
+var reviewedToday = state.reviewLog.filter(function (e) { return e.at === TODAY; }).length;
+    var extra = studyExtra();
+    var total = reviewedToday + due.length + extra.length;
+    if (!due.length && !extra.length) {
+      var nd = S.nextDue(state.decks, TODAY);
+      var tail = studyFlash ? (' · last: ' + studyFlash.grade + ' → next in ' + studyFlash.interval + (studyFlash.interval === 1 ? ' day' : ' days')) : '';
+      el.innerHTML = '<div class="rv-done">' +
+        '<span class="rv-done-k">Queue clear</span>' +
+        '<b class="rv-done-n">' + reviewedToday + '</b>' +
+        '<span class="rv-done-s">cards graded today' + tail + '</span>' +
+        '<span class="rv-done-n2">Next due ' + (nd ? fmtDateShort(nd) : 'soon') + '</span>' +
+        '</div>';
+      return;
+    }
+var card = due[0] || extra[0];
+    var pv = S.preview(card, TODAY);
+    var pct = total ? Math.round(reviewedToday / total * 100) : 0;
+    var html = '<div class="rv-top"><span class="rv-deck">' + escapeHtml(card.deckName || card.deck || 'Deck') + '</span><span class="rv-count">' + (reviewedToday + 1) + ' / ' + total + '</span></div>' +
+      '<div class="rv-progress"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="rv-q">' + escapeHtml(card.front) + '</div>';
+    if (!studyState.revealed) {
+      html += '<button class="rv-reveal" id="studyReveal">Show answer</button>';
+    } else {
+      html += '<div class="rv-a"><span class="rv-a-label">Answer</span><p>' + escapeHtml(card.back) + '</p></div>' +
+        '<div class="rv-grades">' +
+        '<button class="rv-grade again" data-grade="again"><b>Again</b><span>' + pv.again + 'd</span></button>' +
+        '<button class="rv-grade good" data-grade="good"><b>Good</b><span>' + pv.good + 'd</span></button>' +
+        '<button class="rv-grade easy" data-grade="easy"><b>Easy</b><span>' + pv.easy + 'd</span></button>' +
+        '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderStudy() {
+var due = S.dueQueue(state.decks, TODAY);
+    var all = S.allCards(state.decks);
+    var studyLeftN = due.length + studyExtra().length;
+    $('#studyBig').textContent = studyLeftN ? (studyLeftN + (studyLeftN === 1 ? ' card due' : ' cards due')) : 'All caught up';
+    $('#studySource').textContent = state.decks.length + ' decks · ' + all.length + ' cards';
+    var ret = S.retention(state.reviewLog);
+    if (ret) {
+      $('#studyRecall').textContent = String(ret.pct);
+      $('#studyRecallLabel').textContent = 'Recall · ' + ret.reviews + ' reviews';
+    } else {
+      $('#studyRecall').textContent = '–';
+      $('#studyRecallLabel').textContent = 'Recall';
+    }
+    renderStudyReview(due);
+
+    var mins = S.weekMinutes(DEMO.study.minutes, state.reviewLog, TODAY);
+    $('#studyMinMeta').textContent = 'Today ' + mins[mins.length - 1] + 'm · target ' + DEMO.study.target + 'm';
+    renderBars($('#studyBars'), mins, {
+      labels: LAST7.map(function (day) { return DOW[new Date(day.date + 'T12:00:00Z').getUTCDay()]; }),
+      max: 45,
+      capPct: DEMO.study.target / 45 * 100
+    });
+
+    var list = $('#deckList');
+    list.innerHTML = '';
+    state.decks.forEach(function (dk) {
+      var dueN = S.deckDue(dk, TODAY);
+      var ease = dk.cards.reduce(function (a, c) { return a + (Number(c.ease) || 2.5); }, 0) / Math.max(1, dk.cards.length);
+      var row = document.createElement('div');
+      row.className = 'deck-row' + (dueN ? '' : ' clear');
+      row.innerHTML = '<span class="dk-body"><span class="dk-name">' + escapeHtml(dk.name) + '</span>' +
+        '<span class="dk-sub">' + dk.cards.length + ' cards · ease ' + (Math.round(ease * 100) / 100).toFixed(2) + '</span></span>' +
+        '<span class="dk-due">' + (dueN ? dueN + ' due' : 'clear') + '</span>';
+      list.appendChild(row);
+    });
+    $('#deckMeta').textContent = due.length + ' due · ' + all.length + ' cards';
+    var nd2 = S.nextDue(state.decks, TODAY);
+    $('#studyInsight').innerHTML = 'SM-2 · again −0.20 ease, easy +0.15' + (nd2 ? ' · next due ' + fmtDateShort(nd2) : '');
+  }
+
+function studyExtra() {
+    var all = S.allCards(state.decks);
+    return (studyState.extra || []).map(function (id) {
+      for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+      return null;
+    }).filter(Boolean);
+  }
+
+  function studyQueue() {
+    var due = S.dueQueue(state.decks, TODAY);
+    return due.length ? due : studyExtra();
+  }
+
+  function gradeStudyCard(grade) {
+    var queue = studyQueue();
+    if (!queue.length) return;
+    var card = queue[0];
+    var res = S.gradeCard(state.decks, card.id, grade, TODAY);
+    state.decks = res.decks;
+    state.reviewLog = state.reviewLog.concat([S.logEntry(card, grade, TODAY, 12)]);
+    studyState.extra = S.requeue(studyState.extra, card.id, grade);
+    studyFlash = { grade: grade, interval: res.card.interval };
+    studyState.revealed = false;
+    restState.revealed = false;
+    save();
+    renderAll();
+  }
+
+  /* ---------- year log calendar (date maths ported from solstice-calendar) ---------- */
+  var CAL_MONTH = TODAY.slice(0, 7);
+  var calLastFocus = null;
+
+  function calTotals(ym) {
+    var d = derive();
+    var m = CAL.monthMatrix(ym + '-01', 1);
+    var logged = 0, checkins = 0, perfect = 0, days = 0;
+    var areas = [0, 0, 0, 0];
+    m.days.forEach(function (iso) {
+      if (iso.slice(0, 7) !== ym) return;
+      var day = BY_DATE[iso];
+      if (!day || iso > TODAY) return;
+      var t = dayTicks(day, iso === TODAY, d);
+      var n = t.reduce(function (a, b) { return a + b; }, 0);
+      days++; checkins += n;
+      for (var k = 0; k < 4; k++) areas[k] += t[k];
+      if (n > 0) logged++;
+      if (n === 4) perfect++;
+    });
+    return { logged: logged, checkins: checkins, perfect: perfect, days: days, areas: areas };
+  }
+
+  function renderCalStrip(ym) {
+    var html = '';
+    CAL.MONTHS_S.forEach(function (name, i) {
+      var k = ym.slice(0, 4) + '-' + CAL.pad2(i + 1);
+      html += '<button class="cal-m' + (k === ym ? ' on' : '') + '" data-m="' + k + '" aria-pressed="' + (k === ym) + '" aria-label="' + CAL.MONTHS[i] + ' ' + ym.slice(0, 4) + '">' + name.slice(0, 1) + '</button>';
+    });
+    $('#calMonths').innerHTML = html;
+  }
+
+  function renderCalendar() {
+    var d = derive();
+    var ym = CAL_MONTH;
+    var m = CAL.monthMatrix(ym + '-01', 1);
+    var tot = calTotals(ym);
+    $('#calTitle').textContent = CAL.monthName(ym);
+    $('#calMeta').innerHTML = tot.logged + ' of ' + tot.days + ' days<br>logged';
+    renderCalStrip(ym);
+
+    var dows = '';
+    CAL.monthDowLabels(1).forEach(function (s) { dows += '<span>' + s.slice(0, 1) + '</span>'; });
+    $('#calDows').innerHTML = dows;
+
+    var html = '';
+    m.days.forEach(function (iso) {
+      var inMonth = iso.slice(0, 7) === ym;
+      var day = BY_DATE[iso];
+      var future = iso > TODAY;
+      var isToday = iso === TODAY;
+      var live = inMonth && day && !future;
+      var ticks = live ? dayTicks(day, isToday, d) : [0, 0, 0, 0];
+      var on = ticks.reduce(function (a, b) { return a + b; }, 0);
+      var cls = 'cal-day' + (inMonth ? '' : ' out') + (future ? ' future' : '') + (isToday ? ' today' : '') + (on === 4 ? ' perfect' : '');
+      var tk = '';
+      ticks.forEach(function (v, k) {
+        tk += '<i class="cal-tick' + (live ? (v ? ' on' : ' off') : ' void') + '"' + (live ? ' data-a="' + AREAS[k] + '"' : '') + '></i>';
+      });
+      var label = CAL.fmtDayLong(iso) + (live ? ', ' + on + ' of 4' : '');
+      html += '<button class="' + cls + '" data-date="' + iso + '"' + (live ? '' : ' disabled') + ' aria-label="' + label + '">' +
+        '<span class="cd-num">' + Number(iso.slice(8)) + '</span>' +
+        '<span class="cd-ticks">' + tk + '</span>' +
+      '</button>';
+    });
+    $('#calGrid').innerHTML = html;
+    var firstLive = null;
+    $$('#calGrid .cal-day').forEach(function (b) {
+      b.setAttribute('tabindex', '-1');
+      if (!b.disabled && !firstLive) firstLive = b;
+    });
+    var focusTarget = $('#calGrid .cal-day.today') || firstLive;
+    if (focusTarget) focusTarget.setAttribute('tabindex', '0');
+    $('#calPrev').disabled = ym <= '2026-01';
+    $('#calNext').disabled = ym >= '2026-12';
+    var areasHtml = '';
+    tot.areas.forEach(function (n, k) {
+      var pct = tot.days ? Math.round(n / tot.days * 100) : 0;
+      areasHtml += '<div class="ct-row" data-a="' + AREAS[k] + '"><span class="ct-name">' + AREA_NAMES[k] + '</span>' +
+        '<span class="ct-track"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="ct-val">' + n + '/' + tot.days + '</span></div>';
+    });
+    $('#calAreas').innerHTML = areasHtml;
+    var pct = tot.days ? Math.round(tot.logged / tot.days * 100) : 0;
+    var cons = '<div class="cc-head"><span class="sec-label">Consistency</span><span class="cc-meta">across 2026</span></div>' +
+      '<div class="cc-anchor"><span class="cc-big">' + pct + '%</span><span class="cc-note">of ' + CAL.monthName(ym) + ' days logged</span></div>' +
+      '<div class="cc-runs">';
+    for (var ci = 0; ci < 4; ci++) {
+      var dates = [];
+      HISTORY.forEach(function (day, di) {
+        if (dayTicks(day, di === HISTORY.length - 1, d)[ci]) dates.push(day.date);
+      });
+      cons += '<div class="cr-row" data-a="' + AREAS[ci] + '"><span class="cr-name">' + AREA_NAMES[ci] + '</span>' +
+        '<span class="cr-run">now <b>' + H.currentStreak(dates, TODAY) + '</b></span>' +
+        '<span class="cr-best">best <b>' + H.bestStreak(dates) + '</b></span></div>';
+    }
+    cons += '</div>';
+    $('#calCons').innerHTML = cons;
+    $('#calFoot').innerHTML = '<b>' + tot.checkins + '</b> check-ins this month' +
+      (tot.perfect ? ' \u00b7 <b>' + tot.perfect + '</b> perfect' : '') +
+      ' \u00b7 tap a day for the log \u00b7 sample';
+  }
+
+  function focusCalDay(iso) {
+    var el = $('#calGrid .cal-day[data-date="' + iso + '"]');
+    if (!el || el.disabled) return;
+    $$('#calGrid .cal-day').forEach(function (b) { b.setAttribute('tabindex', '-1'); });
+    el.setAttribute('tabindex', '0');
+    el.focus();
+  }
+
+  function calStep(dir) {
+    var next = CAL.addMonths(CAL_MONTH + '-01', dir).slice(0, 7);
+    if (next < '2026-01' || next > '2026-12') return;
+    CAL_MONTH = next;
+    renderCalendar();
+  }
+
+  function openCalendar() {
+    CAL_MONTH = TODAY.slice(0, 7);
+    renderCalendar();
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'calendar'); });
+    $('#nav').classList.add('hidden');
+    var scr = $('.screen[data-screen="calendar"]');
+    if (scr) scr.scrollTop = 0;
+  }
+
+  function renderYearCard() {
+    var d = derive();
+    var months = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var logged = 0, perfect = 0;
+    HISTORY.forEach(function (day, i) {
+      var t = dayTicks(day, i === HISTORY.length - 1, d);
+      var n = t.reduce(function (a, b) { return a + b; }, 0);
+      months[Number(day.date.slice(5, 7)) - 1] += n;
+      if (n > 0) logged++;
+      if (n === 4) perfect++;
+    });
+    var max = Math.max.apply(null, months) || 1;
+    var bars = '';
+    months.forEach(function (n, i) {
+      bars += '<i class="yc-bar' + (i === 11 ? ' now' : '') + '" style="height:' + Math.max(10, Math.round(n / max * 100)) + '%"></i>';
+    });
+    $('#yearBars').innerHTML = bars;
+    $('#yearSub').textContent = logged + ' days logged � ' + perfect + ' perfect';
+  }
+
+  function todayAreaDone(area) {
+    if (area === 'move') return state.exercises.every(Boolean);
+    if (area === 'screen') return state.screenLogged;
+    if (area === 'sleep') return state.wind.every(Boolean);
+    return state.supps.every(Boolean);
+  }
+
+  function toggleTodayArea(area) {
+    var next;
+    if (area === 'move') {
+      next = !state.exercises.every(Boolean);
+      state.exercises = state.exercises.map(function () { return next; });
+    } else if (area === 'screen') {
+      state.screenLogged = !state.screenLogged;
+    } else if (area === 'sleep') {
+      next = !state.wind.every(Boolean);
+      state.wind = state.wind.map(function () { return next; });
+    } else {
+      next = !state.supps.every(Boolean);
+      state.supps = state.supps.map(function () { return next; });
+    }
+    save();
+    renderAll();
+    renderDaySheet(TODAY);
+    var btn = $('.sh-check[data-area="' + area + '"]');
+    if (btn) btn.focus();
+  }
+
+  function renderDaySheet(iso) {
+    var day = BY_DATE[iso];
+    if (!day) return;
+    var d = derive();
+    var isToday = iso === TODAY;
+    var ticks = dayTicks(day, isToday, d);
+    var dt = CAL.fromYMD(iso);
+    $('#sheetKicker').textContent = CAL.fmtDayLong(iso) + (isToday ? ' \u00b7 today' : ' \u00b7 day ' + (CAL.diffDays(HISTORY[0].date, iso) + 1) + ' of ' + HISTORY.length);
+    $('#sheetTitle').textContent = dt.getDate() + ' ' + CAL.MONTHS[dt.getMonth()];
+
+    var rows;
+    if (isToday) {
+      var bed = state.sleepPlan.bedtimeMin, wake = state.sleepPlan.wakeMin;
+      var nightMin = ((wake - bed) % 1440 + 1440) % 1440;
+      var missedSupps = DEMO.supps.filter(function (s, i) { return !state.supps[i]; }).map(function (s) { return s.name; });
+      var moveOn = state.exercises.every(Boolean);
+      rows = [
+        { a: 'move', ic: 'i-move', name: 'Move', on: moveOn,
+          detail: moveOn ? (day.trainedBefore10 ? 'Trained by 10:00' : 'Session logged') : 'Not logged yet',
+          val: day.volumeKg ? fmtKg(day.volumeKg) : '0 kg' },
+        { a: 'screen', ic: 'i-screen', name: 'Screen', on: state.screenLogged,
+          detail: state.screenLogged ? 'Logged for today' : 'Not logged yet',
+          val: fmtMin(state.screenTodayMin) },
+        { a: 'sleep', ic: 'i-sleep', name: 'Sleep', on: state.wind.every(Boolean),
+          detail: fmtClock(bed) + ' to ' + fmtClock(wake),
+          val: fmtMin(nightMin) },
+        { a: 'supps', ic: 'i-supps', name: 'Supps', on: state.supps.every(Boolean),
+          detail: state.supps.every(Boolean) ? 'Full stack' : ('Missed ' + missedSupps.join(', ')),
+          val: state.supps.filter(Boolean).length + ' of 4' }
+      ];
+    } else {
+      var missed = DEMO.supps.filter(function (s, i) { return !day.supps[i]; }).map(function (s) { return s.name; });
+      rows = [
+        { a: 'move', ic: 'i-move', name: 'Move', on: day.moveDone,
+          detail: day.moveDone ? (day.trainedBefore10 ? 'Trained by 10:00' : 'Session logged') : 'Rest day',
+          val: day.volumeKg ? fmtKg(day.volumeKg) : '0 kg' },
+        { a: 'screen', ic: 'i-screen', name: 'Screen', on: day.screenOk,
+          detail: day.screenOk ? 'Under the 3h cap' : 'Over the 3h cap',
+          val: fmtMin(day.screenMin) },
+        { a: 'sleep', ic: 'i-sleep', name: 'Sleep', on: day.sleepOk,
+          detail: fmtClock(day.bedtimeMin) + ' to ' + fmtClock(day.wakeMin) + ' \u00b7 ' + day.wakeups + (day.wakeups === 1 ? ' wakeup' : ' wakeups'),
+          val: fmtMin(day.sleepMin) },
+        { a: 'supps', ic: 'i-supps', name: 'Supps', on: day.suppsAll,
+          detail: day.suppsAll ? 'Full stack' : ('Missed ' + missed.join(', ')),
+          val: day.suppsCount + ' of 4' }
+      ];
+    }
+
+    var body = '<div class="sh-weave">';
+    ticks.forEach(function (v, k) {
+      body += '<span class="sh-tick' + (v ? ' on' : ' off') + '" data-a="' + AREAS[k] + '"><i></i>' + AREA_NAMES[k] + '</span>';
+    });
+    body += '</div><div class="sh-rows">';
+    rows.forEach(function (r) {
+      body += '<div class="sh-row' + (r.on ? '' : ' off') + '" data-a="' + r.a + '">' +
+        '<span class="sh-tile"><svg class="ic"><use href="#' + r.ic + '"/></svg></span>' +
+        '<span class="sh-text"><span class="sh-name">' + r.name + '</span><span class="sh-detail">' + r.detail + '</span></span>' +
+        '<span class="sh-val">' + r.val + '</span>' +
+        (isToday ? '<button class="sh-check" data-area="' + r.a + '" aria-pressed="' + (r.on ? 'true' : 'false') + '" aria-label="' + (r.on ? 'Undo ' : 'Log ') + r.name + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' : '') +
+        '</div>';
+    });
+    body += '</div><div class="sh-foot"><span>Mood <b>' + day.mood.toFixed(1) + '</b> / 10</span><span>' + (isToday ? 'Tap a check to log today' : 'Sample data') + '</span></div>';
+    $('#sheetBody').innerHTML = body;
+  }
+
+  function openDaySheet(iso) {
+    if (!BY_DATE[iso]) return;
+    calLastFocus = document.activeElement;
+    renderDaySheet(iso);
+    var sheet = $('#daySheet');
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+    $('#sheetClose').focus();
+  }
+
+  function closeDaySheet() {
+    var sheet = $('#daySheet');
+    if (!sheet.classList.contains('open')) return;
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
+    if (calLastFocus && calLastFocus.focus) calLastFocus.focus();
+    calLastFocus = null;
+  }
+
+  /* ---------- settings: export / import dayward.v1 ---------- */
+  function setStatus(el, text, tone) {
+    el.textContent = text;
+    el.className = 'set-status' + (tone ? ' ' + tone : '');
+  }
+
+  function renderSettings() {
+    var d = derive();
+    var rows = [
+      { a: 'move', label: 'Move', val: d.moveTitle + ' · ' + state.exercises.filter(Boolean).length + ' of ' + state.exercises.length + ' sets' },
+      { a: 'screen', label: 'Screen', val: fmtMin(state.screenTodayMin) + ' logged · cap ' + d.m.capLabel },
+      { a: 'sleep', label: 'Sleep', val: fmtClock(state.sleepPlan.bedtimeMin) + ' → ' + fmtClock(state.sleepPlan.wakeMin) },
+      { a: 'supps', label: 'Supps', val: state.supps.filter(Boolean).length + ' of ' + state.supps.length + ' taken' }
+    ];
+    $('#backupRows').innerHTML = rows.map(function (r) {
+      return '<div class="bk-line" data-a="' + r.a + '"><span class="bk-rail"><i class="bk-dot"></i></span>' +
+        '<span class="bk-body"><span class="bk-label">' + r.label + '</span><span class="bk-val">' + r.val + '</span></span></div>';
+    }).join('');
+    $('#backupMeta').textContent = B.FORMAT + ' · schema ' + B.SCHEMA;
+    $('#backupCount').textContent = Object.keys(state).length + ' fields · today';
+    var extras = B.extrasOf(state);
+    $('#backupExtra').textContent = extras.length ? 'Also in the file: ' + extras.join(', ') : '';
+    renderAiKey();
+  }
+
+  var DIRTY = { today: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true };
+  function renderScreen(name) {
+    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
+    else if (name === 'move') renderMove();
+    else if (name === 'screen') renderScreenTime();
+    else if (name === 'sleep') renderSleep();
+    else if (name === 'supps') renderSupps();
+    else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); }
+    else if (name === 'study') renderStudy();
+    else if (name === 'money') renderMoney();
+    else if (name === 'yearlog') renderYearlog();
+    else if (name === 'calendar') renderCalendar();
+    else if (name === 'settings') renderSettings();
+    DIRTY[name] = false;
+  }
   function renderAll() {
     renderMood();
-    renderToday();
-    renderMove();
-    renderScreen();
-    renderSleep();
-    renderSupps();
-    renderWeek();
+    Object.keys(DIRTY).forEach(function (k) { DIRTY[k] = true; });
+    var activeScreen = $('.screen.active');
+    if (activeScreen) renderScreen(activeScreen.getAttribute('data-screen'));
+    renderRest();
+  }
+  function setBackgroundInert(on, includeWrapped) {
+    ['.screens', '#nav'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.inert = on || (sel === '#nav' && el.classList.contains('hidden'));
+    });
+    if (includeWrapped) {
+      var wrap = $('#wrapped');
+      if (wrap) wrap.inert = on;
+    }
+
+  }
+
+  /* ---------- Rest & recall: the rest ring on Move serves the next due card ---------- */
+  var REST_SECONDS = 90;
+  var restState = { running: false, total: REST_SECONDS, endsAt: 0, revealed: false };
+  var restTimer = null;
+
+  function restLeft() {
+    return restState.running ? Math.max(0, Math.ceil((restState.endsAt - Date.now()) / 1000)) : restState.total;
+  }
+
+  function renderRestCard() {
+    var el = $('#restCard');
+    if (!el) return;
+    var queue = studyQueue();
+    var card = queue[0] || null;
+    if (!restState.running) {
+      el.innerHTML = '<span class="rc-kicker">Rest ring</span>' +
+        '<p class="rc-q">' + REST_SECONDS + ' seconds between sets. One card while you recover.</p>' +
+        '<p class="rc-a">' + queue.length + ' card' + (queue.length === 1 ? '' : 's') + ' waiting' + (card ? ' · ' + escapeHtml(card.deckName || card.deck || '') : '') + '</p>';
+      return;
+    }
+    if (!card) {
+      el.innerHTML = '<span class="rc-kicker">Rest ring</span>' +
+        '<p class="rc-q">No cards left today.</p>' +
+        '<p class="rc-a">Next due ' + fmtDateShort(S.nextDue(state.decks, TODAY) || TODAY) + '</p>';
+      return;
+    }
+    var pv = S.preview(card, TODAY);
+    var html = '<span class="rc-kicker">' + escapeHtml(card.deckName || card.deck || 'Deck') + '</span>' +
+      '<p class="rc-q">' + escapeHtml(card.front) + '</p>';
+    if (!restState.revealed) {
+      html += '<button class="rc-reveal" id="restReveal" type="button">Show answer</button>';
+    } else {
+      html += '<p class="rc-a">' + escapeHtml(card.back) + '</p>' +
+        '<div class="rc-grades">' +
+        '<button class="rc-grade again" data-grade="again" type="button"><b>Again</b><span>' + pv.again + 'd</span></button>' +
+        '<button class="rc-grade good" data-grade="good" type="button"><b>Good</b><span>' + pv.good + 'd</span></button>' +
+        '<button class="rc-grade easy" data-grade="easy" type="button"><b>Easy</b><span>' + pv.easy + 'd</span></button>' +
+        '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function paintRestRing() {
+    var arc = $('#restArc');
+    if (!arc) return;
+    var C = 2 * Math.PI * 52;
+    var left = restLeft();
+    var frac = restState.total ? Math.max(0, Math.min(1, left / restState.total)) : 0;
+    arc.style.strokeDasharray = C.toFixed(1);
+    arc.style.strokeDashoffset = (C * (1 - frac)).toFixed(1);
+    $('#restTime').textContent = String(left);
+    $('#restUnit').textContent = restState.running ? 'sec' : 'rest';
+    $('#restMeta').textContent = restState.running ? ('Rest · ' + left + 's left') : ('Between sets · ' + restState.total + 's');
+    $('#restCta').textContent = restState.running ? 'End rest' : ('Start rest · ' + restState.total + 's');
+  }
+
+  function renderRest() {
+    if (!$('#moveRest')) return;
+    paintRestRing();
+    renderRestCard();
+  }
+
+  function tickRest() {
+    if (restState.running && restLeft() <= 0) {
+      restState.running = false;
+      if (restTimer) { clearInterval(restTimer); restTimer = null; }
+      renderRest();
+      return;
+    }
+    paintRestRing();
+  }
+
+  function startRest() {
+    restState.running = true;
+    restState.revealed = false;
+    restState.endsAt = Date.now() + restState.total * 1000;
+    if (restTimer) clearInterval(restTimer);
+    restTimer = setInterval(tickRest, 250);
+    renderRest();
+  }
+
+  function endRest() {
+    restState.running = false;
+    if (restTimer) { clearInterval(restTimer); restTimer = null; }
+    renderRest();
   }
 
   /* ---------- navigation ---------- */
   function setTab(name) {
+    if (name === 'study') { studyState.revealed = false; }
+    if (DIRTY[name]) renderScreen(name);
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === name); });
-    $$('.tab').forEach(function (t) {
+    var excuseListEl = $("#excuseList");
+  if (excuseListEl) {
+    excuseListEl.addEventListener("click", function (ev) {
+      if (ev.target.closest("#excuseMore")) { excuseListAll = !excuseListAll; renderExcuse(); }
+    });
+  }
+  var tallyBtn = $("#excuseTally");
+  if (tallyBtn) {
+    tallyBtn.addEventListener("click", function () { excuseLogOpen = !excuseLogOpen; renderExcuse(); });
+  }
+  var excuseInput = $("#excuseInput");
+  if (excuseInput) {
+    excuseInput.addEventListener('input', function () {
+      $('#excuseSend').disabled = !excuseInput.value.trim();
+    });
+    $('#excuseForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var text = excuseInput.value.trim().replace(/\s+/g, ' ');
+      if (!text) return;
+      var res = X.check(text, excuseCtx());
+      state.excuses.push({ date: TODAY, text: text.slice(0, 120), real: !!(res && res.real) });
+      save();
+      excuseInput.value = '';
+      $('#excuseSend').disabled = true;
+      excuseListAll = false;
+      renderExcuse();
+    });
+  }
+
+  $$('.tab').forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.classList.toggle('active', on);
       if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     $('#nav').classList.remove('hidden');
+    $('#nav').inert = false;
     var scr = $('.screen[data-screen="' + name + '"]');
+    if (scr) scr.scrollTop = 0;
+    renderNudge();
+  }
+
+  var weekReturnFocus = null;
+  function openWeek() {
+    weekReturnFocus = document.activeElement;
+    if (DIRTY.week) renderScreen('week');
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'week'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    var scr = $('.screen[data-screen="week"]');
+    if (scr) scr.scrollTop = 0;
+    var close = $('#closeWeek');
+    if (close) close.focus();
+  }
+  function closeWeek() {
+    setTab('today');
+    if (weekReturnFocus && weekReturnFocus.focus) weekReturnFocus.focus();
+    weekReturnFocus = null;
+  }
+
+  function openSettings() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'settings'); });
+    $('#nav').classList.add('hidden');
+    renderSettings();
+    var scr = $('.screen[data-screen="settings"]');
+    if (scr) scr.scrollTop = 0;
+    renderNudge();
+  }
+
+  function openSettings() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'settings'); });
+    $('#nav').classList.add('hidden');
+    renderSettings();
+    var scr = $('.screen[data-screen="settings"]');
     if (scr) scr.scrollTop = 0;
   }
 
-  function openWeek() {
-    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'week'); });
-    $('#nav').classList.add('hidden');
-    var scr = $('.screen[data-screen="week"]');
-    if (scr) scr.scrollTop = 0;
+  /* ---------- wrapped sound: a soft WebAudio bed, no asset files ---------- */
+  var audio = null;
+  var audioPad = null;
+  var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  function soundOn() { return state.sound !== false; }
+
+  function ensureAudio() {
+    if (audio) {
+      if (audio.ctx.state === 'suspended' && audio.ctx.resume) { try { audio.ctx.resume(); } catch (e) {} }
+      return audio.ctx;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      var ctx = new AC();
+      var master = ctx.createGain();
+      master.gain.value = soundOn() ? 0.5 : 0;
+      master.connect(ctx.destination);
+      audio = { ctx: ctx, master: master };
+      return ctx;
+    } catch (e) { return null; }
+  }
+
+  function stopPad(fade) {
+    if (!audioPad || !audio) return;
+    var ctx = audio.ctx, t = ctx.currentTime, p = audioPad;
+    audioPad = null;
+    try {
+      p.g.gain.cancelScheduledValues(t);
+      p.g.gain.setValueAtTime(p.g.gain.value, t);
+      p.g.gain.linearRampToValueAtTime(0, t + fade);
+      p.oscs.forEach(function (o) { o.stop(t + fade + 0.05); });
+    } catch (e) { /* already stopped */ }
+  }
+
+  function startPad(index) {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    stopPad(0.9);
+    var t = ctx.currentTime;
+    var g = ctx.createGain();
+    var f = ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 720; f.Q.value = 0.3;
+    var oscs = SND.padChord(index).map(function (hz, k) {
+      var o = ctx.createOscillator();
+      o.type = k === 3 ? 'sine' : 'triangle';
+      o.frequency.value = hz * (k % 2 ? 1.002 : 0.998);
+      o.connect(f);
+      o.start(t);
+      return o;
+    });
+    f.connect(g); g.connect(audio.master);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.08, t + 1.8);
+    audioPad = { g: g, oscs: oscs };
+  }
+
+  function playTick(ctx, when, freq) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(0.045, when + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
+    o.connect(g); g.connect(audio.master);
+    o.start(when); o.stop(when + 0.08);
+  }
+
+  function playChime(ctx, when, freq) {
+    [[1, 0.085, 1.6], [2.01, 0.03, 1.1], [3.02, 0.015, 0.7]].forEach(function (p) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq * p[0], when);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(p[1], when + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + p[2]);
+      o.connect(g); g.connect(audio.master);
+      o.start(when); o.stop(when + p[2] + 0.05);
+    });
+  }
+
+  function wrappedSoundFor(slide, index) {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    startPad(index);
+    if (slide.matrix || slide.dot) playChime(ctx, t + 0.05, SND.chimeFreq(index));
+    var dots = $$('#wrappedStage .w-matrix circle');
+    if (!dots.length) return;
+    var delays = dots.map(function (c) { return parseFloat(c.getAttribute('data-d')) || 0; });
+    SND.tickPlan(delays).forEach(function (tk) {
+      playTick(ctx, t + 0.12 + tk.delay, tk.freq);
+    });
+  }
+
+  function applySound() {
+    renderMute();
+    if (!audio) { if (soundOn()) ensureAudio(); return; }
+    try { audio.master.gain.value = soundOn() ? 0.5 : 0; } catch (e) {}
+    if (!soundOn()) stopPad(0.4);
+  }
+
+  function toggleSound() {
+    state.sound = !soundOn();
+    save();
+    applySound();
+    if (soundOn() && $('#wrapped').classList.contains('open')) wrappedSoundFor(wrapSlides[wrapIndex], wrapIndex);
+  }
+
+  function renderMute() {
+    var b = $('#wrappedMute');
+    if (!b) return;
+    b.setAttribute('aria-pressed', soundOn() ? 'true' : 'false');
+    b.setAttribute('aria-label', soundOn() ? 'Mute wrapped sound' : 'Unmute wrapped sound');
+  }
+
+  /* ---------- Wrapped count-up: titles count to their number with a spring ---------- */
+  function countUpHtml(text) {
+    return String(text).replace(/\d[\d,]*/g, function (m) {
+      var n = parseInt(m.replace(/,/g, ''), 10);
+      if (n >= 1900 && n <= 2100) return m;
+      return '<span class="w-num" data-count="' + n + '">0</span>';
+    });
+  }
+
+  function countUpWrapped() {
+    var nums = $$('#wrappedStage .w-num');
+    if (!nums.length) return;
+    var finished = function () { nums.forEach(function (s) { s.textContent = s.getAttribute('data-count'); }); };
+    if (mqReduce && mqReduce.matches) { finished(); return; }
+    var t0 = null, dur = 760;
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      nums.forEach(function (s) {
+        var target = parseFloat(s.getAttribute('data-count'));
+        s.textContent = String(Math.round(target * SND.springEase(p)));
+      });
+      if (p < 1) requestAnimationFrame(frame); else finished();
+    }
+    requestAnimationFrame(frame);
   }
 
   /* ---------- wrapped ---------- */
@@ -716,24 +3287,39 @@
     if (slide.dot) html += '<div class="w-bigdot"></div>';
     if (slide.matrix) html += '<div class="w-matrix">' + slide.matrix + '</div>';
     html += '<div class="w-kicker">' + slide.kicker + '</div>';
-    if (slide.title) html += '<h2 class="w-title">' + slide.title + '</h2>';
-    if (slide.sub) html += '<div class="w-sub">' + slide.sub + '</div>';
+    if (slide.title) html += '<h2 class="w-title">' + countUpHtml(slide.title) + '</h2>';
+    if (slide.sub) html += '<div class="w-sub">' + countUpHtml(slide.sub) + '</div>';
     if (slide.final) html += '<button class="w-done" id="wrappedDone">Back to today</button>';
-    $('#wrappedStage').innerHTML = html;
+    var wStage = $('#wrappedStage');
+    wStage.innerHTML = html;
+    wStage.classList.remove('swap');
+    void wStage.offsetWidth;
+    wStage.classList.add('swap');
     $('#wrappedTap').textContent = slide.final ? 'Done' : 'Tap to continue';
+    countUpWrapped();
+    wrappedSoundFor(slide, wrapIndex);
     var done = $('#wrappedDone');
     if (done) done.addEventListener('click', function (ev) { ev.stopPropagation(); closeWrapped(); });
+    var shareBtn = $('#wrappedShare');
+    if (shareBtn) shareBtn.addEventListener('click', function (ev) { ev.stopPropagation(); downloadWrappedCard(); });
   }
 
+  var wrapReturnFocus = null;
   function openWrapped() {
+    wrapReturnFocus = document.activeElement;
     buildWrapped();
     wrapIndex = 0;
     renderWrapped();
+    setBackgroundInert(true, false);
+    $('#wrapped').focus();
   }
   function closeWrapped() {
     var wrap = $('#wrapped');
     wrap.className = 'wrapped';
     wrap.setAttribute('aria-hidden', 'true');
+    setBackgroundInert(false, false);
+    if (wrapReturnFocus && wrapReturnFocus.focus) wrapReturnFocus.focus();
+    wrapReturnFocus = null;
   }
   function nextWrapped() {
     if (wrapIndex >= wrapSlides.length - 1) { closeWrapped(); return; }
@@ -746,7 +3332,7 @@
     if (!MOODS[key]) return;
     var changed = state.mood !== key;
     state.mood = key;
-    save();
+    save('mood ' + key);
     renderAll();
     if (animate && changed) {
       var line = $('#dayline');
@@ -772,11 +3358,13 @@
       state.screenLogged = !state.screenLogged;
     } else if (key === 'suppsPM') {
       state.supps[3] = !state.supps[3];
-    } else if (key === 'sleep') {
+} else if (key === 'sleep') {
       var next3 = !derive().sleepDone;
       state.wind = [next3, next3, next3];
+    } else if (key === 'study') {
+      state.studyDone = !derive().studyDone;
     }
-    save();
+    save('log ' + key);
     renderAll();
   }
 
@@ -788,7 +3376,7 @@
     var hours = ((nextWake - nextBed) % 1440 + 1440) % 1440;
     if (hours < 240 || hours > 600) return; // keep the plan between 4h and 10h
     state.sleepPlan = { bedtimeMin: nextBed, wakeMin: nextWake };
-    save();
+    save('sleep plan ' + which);
     renderSleep();
   }
 
@@ -798,49 +3386,191 @@
   });
   $('#readout').addEventListener('click', function () { setTab(MOODS[state.mood].route.tab); });
   $$('.st-main').forEach(function (b) {
+    if (!b.getAttribute('data-goto')) return;
     b.addEventListener('click', function () { setTab(b.getAttribute('data-goto')); });
   });
   $$('.st-check').forEach(function (b) {
+    if (!b.getAttribute('data-toggle')) return;
     b.addEventListener('click', function () { toggleStation(b.getAttribute('data-toggle')); });
   });
+  var excuseInput = $('#excuseInput');
+  if (excuseInput) {
+    excuseInput.addEventListener('input', function () {
+      $('#excuseSend').disabled = !excuseInput.value.trim();
+    });
+    $('#excuseForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var text = excuseInput.value.trim().replace(/\s+/g, ' ');
+      if (!text) return;
+      var res = X.check(text, excuseCtx());
+      state.excuses.push({ date: TODAY, text: text.slice(0, 120), real: !!(res && res.real) });
+      save();
+      excuseInput.value = '';
+      $('#excuseSend').disabled = true;
+      renderExcuse();
+    });
+  }
+
+  $('#dayline').addEventListener('click', routineAction);
   $$('.tab').forEach(function (t) {
     t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
   });
+  $('#noteBtn').addEventListener('click', openNoteSheet);
+  $('#noteScrim').addEventListener('click', closeNoteSheet);
+  $('#noteClose').addEventListener('click', closeNoteSheet);
+  $('#noteSave').addEventListener('click', saveNote);
+  $('#noteDelete').addEventListener('click', deleteNote);
+  $('#noteInput').addEventListener('input', updateNoteCount);
+  $('#noteInput').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); saveNote(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('#noteSheet').classList.contains('open')) closeNoteSheet();
+  });
+  $('#noteSearch').addEventListener('input', function () {
+    noteQuery = $('#noteSearch').value;
+    $('#noteClear').hidden = !noteQuery;
+    renderNotes();
+  });
+  $('#noteCopy').addEventListener('click', copyAllNotes);
+  $('#noteClear').addEventListener('click', function () {
+    noteQuery = '';
+    $('#noteSearch').value = '';
+    $('#noteClear').hidden = true;
+    renderNotes();
+    $('#noteSearch').focus();
+  });
+  $('#foodPlan').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-food-variant]');
+    if (!b) return;
+    state.foodVariant = +b.getAttribute('data-food-variant');
+    save();
+    renderFood();
+    var fm = $('#foodMeals');
+    fm.classList.remove('swap');
+    void fm.offsetWidth;
+    fm.classList.add('swap');
+  });
+  $('#foodOrder').addEventListener('click', function () {
+    state.foodOrderOpen = !state.foodOrderOpen;
+    save();
+    renderFood();
+  });
+$('#studyReview').addEventListener('click', function (ev) {
+    if (ev.target.closest('#studyReveal')) { studyState.revealed = true; renderStudy(); return; }
+    var g = ev.target.closest('.rv-grade');
+    if (g) gradeStudyCard(g.getAttribute('data-grade'));
+  });
+  $('#restCta').addEventListener('click', function () { if (restState.running) endRest(); else startRest(); });
+  $('#restCard').addEventListener('click', function (ev) {
+    if (ev.target.closest('#restReveal')) { restState.revealed = true; renderRestCard(); return; }
+    var g = ev.target.closest('.rc-grade');
+    if (g) gradeStudyCard(g.getAttribute('data-grade'));
+  });
+document.addEventListener('keydown', function (ev) {
+    if (ev.key !== ' ') return;
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    var scr = $('.screen.active');
+    if (!scr) return;
+    if ($('#wrapped').classList.contains('open') || $('#onboard').classList.contains('open')) return;
+    var name = scr.getAttribute('data-screen');
+    if (name === 'study') {
+      var due = studyQueue();
+      if (!due.length || studyState.revealed) return;
+      ev.preventDefault();
+      studyState.revealed = true;
+      renderStudy();
+    } else if (name === 'move' && restState.running && !restState.revealed) {
+      if (!studyQueue().length) return;
+      ev.preventDefault();
+      restState.revealed = true;
+      renderRestCard();
+    }
+  });
+
+  $('#foodMeals').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-food-meal]');
+    if (!b) return;
+    openCook(+b.getAttribute('data-food-meal'));
+  });
+  $('#foodFridge').addEventListener('click', function () {
+    state.foodFridge = !state.foodFridge;
+    save();
+    renderFood();
+  });
+  $('#cookClose').addEventListener('click', closeCook);
+  $('#cookBackdrop').addEventListener('click', closeCook);
+  $('#cookToggle').addEventListener('click', toggleCookTimer);
+  $('#cookNext').addEventListener('click', nextCookStep);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeCook(); });
   $('#openWeek').addEventListener('click', openWeek);
   $('#openWeek2').addEventListener('click', openWeek);
-  $('#closeWeek').addEventListener('click', function () { setTab('today'); });
+  $('#closeWeek').addEventListener('click', closeWeek);
 
   $('#moveCta').addEventListener('click', function () {
     var done = derive().moveDone;
     state.exercises = state.exercises.map(function () { return !done; });
-    save();
+    save('move session');
     renderAll();
   });
+  $('#openYearlog').addEventListener('click', openYearlog);
+  $('#closeYearlog').addEventListener('click', openWeek);
+  $('#ciCta').addEventListener('click', function () {
+    if (CI.step < 3) { CI.step += 1; renderCi(); return; }
+    ciFinish(false);
+  });
+  $('#ciSkipPred').addEventListener('click', function () { ciFinish(true); });
+  $('#ciBack').addEventListener('click', function () {
+    if (CI.step === 0) { closeCi(); return; }
+    CI.step -= 1; renderCi();
+  });
+  $('#ciSkip').addEventListener('click', closeCi);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('#checkin').classList.contains('open')) closeCi();
+  });
+
+  $('#moveCta').addEventListener('click', function () { openRunner(); });
   $('#exerciseList').addEventListener('click', function (ev) {
     var row = ev.target.closest('.list-row');
     if (!row) return;
     var i = parseInt(row.getAttribute('data-ex'), 10);
     state.exercises[i] = !state.exercises[i];
-    save();
+    save('exercise ' + (i + 1));
     renderAll();
   });
   $('#screenMinus').addEventListener('click', function () {
     state.screenTodayMin = clamp(state.screenTodayMin - 15, 0, 720);
-    save(); renderAll();
+    save('screen -15'); renderAll();
   });
   $('#screenPlus').addEventListener('click', function () {
     state.screenTodayMin = clamp(state.screenTodayMin + 15, 0, 720);
-    save(); renderAll();
+    save('screen +15'); renderAll();
   });
   $('#curfewSwitch').addEventListener('click', function () {
     state.curfew = !state.curfew;
-    save(); renderAll();
+    save('curfew'); renderAll();
   });
   $('#windList').addEventListener('click', function (ev) {
     var row = ev.target.closest('.list-row');
     if (!row) return;
     var i = parseInt(row.getAttribute('data-wind'), 10);
     state.wind[i] = !state.wind[i];
+    save('wind-down ' + (i + 1)); renderAll();
+  });
+  $('#lightRemind').addEventListener('click', function () {
+    state.light = !state.light;
+    save(); renderAll();
+  });
+  $('#lightNudge').addEventListener('click', function () {
+    state.light = true;
+    save(); renderAll();
+  });
+  $('#lightRemind').addEventListener('click', function () {
+    state.light = !state.light;
+    save(); renderAll();
+  });
+  $('#lightNudge').addEventListener('click', function () {
+    state.light = true;
     save(); renderAll();
   });
   $('#suppList').addEventListener('click', function (ev) {
@@ -848,7 +3578,7 @@
     if (!row) return;
     var i = parseInt(row.getAttribute('data-supp'), 10);
     state.supps[i] = !state.supps[i];
-    save(); renderAll();
+    save('supp ' + (i + 1)); renderAll();
   });
   $('#bedMinus').addEventListener('click', function () { stepSleepPlan('bed', -15); });
   $('#bedPlus').addEventListener('click', function () { stepSleepPlan('bed', 15); });
@@ -856,12 +3586,31 @@
   $('#wakePlus').addEventListener('click', function () { stepSleepPlan('wake', 15); });
 
   $('#openWrapped').addEventListener('click', openWrapped);
+  $('#wrappedMute').addEventListener('click', function (ev) { ev.stopPropagation(); toggleSound(); });
   $('#wrappedClose').addEventListener('click', function (ev) { ev.stopPropagation(); closeWrapped(); });
   $('#wrappedStage').addEventListener('click', nextWrapped);
+  function trapFocus(container, ev) {
+    var focusables = $$('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])', container).filter(function (el) { return !el.disabled && el.getClientRects().length > 0; });
+    if (!focusables.length) return;
+    var first = focusables[0], last = focusables[focusables.length - 1];
+    var active = document.activeElement;
+    if (ev.shiftKey && (active === first || !container.contains(active))) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && (active === last || !container.contains(active))) { ev.preventDefault(); first.focus(); }
+  }
   document.addEventListener('keydown', function (ev) {
+    if ($('#routineSheet').classList.contains('open')) {
+      if (ev.key === 'Escape') closeRoutine();
+      return;
+    }
+    if ($('#onboard').classList.contains('open')) {
+      if (ev.key === 'Escape') finishOb();
+      if (ev.key === 'Tab') trapFocus($('#onboard'), ev);
+      return;
+    }
     var open = $('#wrapped').classList.contains('open');
     if (!open) return;
     if (ev.key === 'Escape') closeWrapped();
+    if (ev.key === 'Tab') { trapFocus($('#wrapped'), ev); return; }
     if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); nextWrapped(); }
     if (ev.key === 'ArrowLeft') { wrapIndex = Math.max(0, wrapIndex - 1); renderWrapped(); }
   });
@@ -883,19 +3632,2339 @@
       if (hours < 240 || hours > 600) return;
       if (nextBed !== state.sleepPlan.bedtimeMin) { state.sleepPlan.bedtimeMin = nextBed; renderSleep(); }
     });
-    var end = function () { if (drag) { drag = null; save(); } };
+    var end = function () { if (drag) { drag = null; save('sleep plan drag'); } };
     moon.addEventListener('pointerup', end);
     moon.addEventListener('pointercancel', end);
   })();
 
+$('#openCalendar').addEventListener('click', openCalendar);
+$('#closeCalendar').addEventListener('click', openWeek);
+$('#calPrev').addEventListener('click', function () { calStep(-1); });
+$('#calNext').addEventListener('click', function () { calStep(1); });
+$('#calMonths').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.cal-m');
+  if (!b) return;
+  CAL_MONTH = b.getAttribute('data-m');
+  renderCalendar();
+});
+$('#calGrid').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.cal-day');
+  if (!b || b.disabled) return;
+  openDaySheet(b.getAttribute('data-date'));
+});
+$('#sheetBody').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.sh-check');
+  if (!b) return;
+  toggleTodayArea(b.getAttribute('data-area'));
+});
+$('#sheetClose').addEventListener('click', closeDaySheet);
+$('#sheetScrim').addEventListener('click', closeDaySheet);
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeDaySheet(); });
+  $('#calGrid').addEventListener('keydown', function (ev) {
+    var b = ev.target.closest('.cal-day');
+    if (!b) return;
+    var iso = b.getAttribute('data-date');
+    var next = null;
+    if (ev.key === 'ArrowLeft') next = CAL.addDays(iso, -1);
+    else if (ev.key === 'ArrowRight') next = CAL.addDays(iso, 1);
+    else if (ev.key === 'ArrowUp') next = CAL.addDays(iso, -7);
+    else if (ev.key === 'ArrowDown') next = CAL.addDays(iso, 7);
+    else if (ev.key === 'Home') next = CAL.startOfMonth(iso);
+    else if (ev.key === 'End') next = iso.slice(0, 7) + '-' + CAL.pad2(CAL.daysInMonth(iso.slice(0, 7)));
+    else if (ev.key === 'PageUp') { ev.preventDefault(); calStep(-1); focusCalDay(CAL_MONTH + '-01'); return; }
+    else if (ev.key === 'PageDown') { ev.preventDefault(); calStep(1); focusCalDay(CAL_MONTH + '-01'); return; }
+    if (!next) return;
+    ev.preventDefault();
+    var mk = next.slice(0, 7);
+    if (mk < '2026-01' || mk > '2026-12') return;
+    if (mk !== CAL_MONTH) { CAL_MONTH = mk; renderCalendar(); }
+    focusCalDay(next);
+  });
+
+  /* routine builder events */
+  $$('.rb-tab').forEach(function (b) {
+    b.addEventListener('click', function () { rbKind = b.getAttribute('data-rb-tab'); renderBuilder(); });
+  });
+  $('#rbTpl').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-rb-tpl]');
+    if (!b) return;
+    var id = b.getAttribute('data-rb-tpl');
+    var next = R.applyTemplate(state.routines, DEMO.templates, id);
+    if (!next) return;
+    state.routines = next;
+    commitBuilder();
+    state.routineTemplate = id;
+    save();
+    renderBuilder();
+  });
+  $('#rbClose').addEventListener('click', closeRoutine);
+  $('#rbDone').addEventListener('click', closeRoutine);
+  $('#openRoutines').addEventListener('click', function () { setTab('today'); openRoutine('morning'); });
+  $('#rbAdd').addEventListener('click', function () {
+    var next = R.addStep(state.routines[rbKind], {});
+    if (!next) return;
+    state.routines[rbKind] = next;
+    commitBuilder();
+    var inputs = $('.rb-label');
+    if (inputs.length) { inputs[inputs.length - 1].focus(); inputs[inputs.length - 1].select(); }
+  });
+  $('#rbStage').addEventListener('click', function (ev) {
+    var t, list = state.routines[rbKind];
+    if ((t = ev.target.closest('[data-rb-remove]'))) {
+      var next = R.removeStep(list, t.getAttribute('data-rb-remove'));
+      if (next) { state.routines[rbKind] = next; commitBuilder(); }
+      return;
+    }
+    if ((t = ev.target.closest('[data-rb-setarea]'))) {
+      var p1 = t.getAttribute('data-rb-setarea').split(':');
+      state.routines[rbKind] = R.updateStep(list, p1[0], { area: p1[1] });
+      commitBuilder();
+      return;
+    }
+    if ((t = ev.target.closest('[data-rb-min]'))) {
+      var p2 = t.getAttribute('data-rb-min').split(':');
+      state.routines[rbKind] = R.stepMinutes(list, p2[0], parseInt(p2[1], 10));
+      commitBuilder();
+      return;
+    }
+    if ((t = ev.target.closest('[data-rb-move]'))) {
+      var p3 = t.getAttribute('data-rb-move').split(':');
+      state.routines[rbKind] = R.moveStep(list, p3[0], parseInt(p3[1], 10));
+      commitBuilder();
+    }
+  });
+  $('#rbStage').addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute || !t.getAttribute('data-rb-label')) return;
+    var id = t.getAttribute('data-rb-label');
+    state.routines[rbKind] = R.updateStep(state.routines[rbKind], id, { label: t.value });
+    save();
+    renderRoutines();
+  });
+
   $('#openOnboard').addEventListener('click', function () { setTab('today'); openOb(); });
 
+  $('#themeAuto').addEventListener('click', function () { setAuto(false); });
+  $('#themeAutoTime').addEventListener('click', function () { setAuto(true); });
+  setInterval(function () { if (!state.theme && state.autoTime) applyTheme(); }, 60000);
+  $('#themes').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.theme-pick');
+    if (b) setTheme(b.getAttribute('data-theme'));
+  });
+  $('#themes').addEventListener('keydown', function (ev) {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    var list = $$('.theme-pick');
+    var i = list.indexOf(document.activeElement);
+    if (i < 0) return;
+    ev.preventDefault();
+    var next = list[(i + (ev.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+    next.focus();
+    setTheme(next.getAttribute('data-theme'));
+  });
+  if (mqLight) {
+    var onScheme = function () { if (!state.theme) applyTheme(); };
+    if (mqLight.addEventListener) mqLight.addEventListener('change', onScheme);
+    else if (mqLight.addListener) mqLight.addListener(onScheme);
+  }
+
   $('#resetDemo').addEventListener('click', function () {
-    try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    store.remove(STORE_KEY);
     state = defaults();
-    save();
+    studyState.extra = [];
+    endRest();
+    save('reset demo');
+    applyTheme();
     renderAll();
     setTab('today');
+  });
+
+  /* ================= Move session runner ================= */
+  var SE = window.DaywardSession;
+  var RING_C = 2 * Math.PI * 64;
+  var RING_DOTS = 30;
+  var runner = null;
+
+  function runnerTotalSets() {
+    return DEMO.exercises.reduce(function (n, ex) { return n + ex.sets; }, 0);
+  }
+  function runnerLoggedSets() {
+    return runner ? runner.logged.reduce(function (n, a) { return n + a.length; }, 0) : 0;
+  }
+  function runnerCurrent() {
+    for (var i = 0; i < DEMO.exercises.length; i++) {
+      if (runner.logged[i].length < DEMO.exercises[i].sets) return { i: i, ex: DEMO.exercises[i], set: runner.logged[i].length };
+    }
+    return null;
+  }
+  function loggedFromRecord(rec) {
+    return DEMO.exercises.map(function (ex) {
+      var hit = null;
+      (rec.exercises || []).forEach(function (r) { if (r && r.id === ex.id) hit = r; });
+      return hit && Array.isArray(hit.sets) ? hit.sets.map(function (s) { return { kg: s.kg, reps: s.reps }; }) : [];
+    });
+  }
+  function runnerResting() { return !!(runner && runner.restEndsAt); }
+
+  function newRunnerState(startedAt) {
+    return {
+      startedAt: startedAt || Date.now(), finishedAt: 0,
+      logged: DEMO.exercises.map(function () { return []; }),
+      studiedMs: 0, cards: [], cardNo: 0, card: null, restStart: 0,
+      restEndsAt: 0, restTimer: 0, raf: 0, pulse: false, summary: null
+    };
+  }
+
+  function openRunner() {
+    if (!runner) {
+      var draft = state.sessionDraft;
+      var last = state.sessions && state.sessions[state.sessions.length - 1];
+      var draftSets = draft && Array.isArray(draft.logged)
+        ? draft.logged.reduce(function (n, a) { return n + (a ? a.length : 0); }, 0) : 0;
+      if (draft && draftSets > 0 && draft.logged.length === DEMO.exercises.length) {
+        runner = newRunnerState(draft.startedAt);
+        runner.logged = draft.logged.map(function (a) { return (a || []).slice(); });
+        runner.studiedMs = draft.studiedMs || 0;
+        runner.cards = Array.isArray(draft.cards) ? draft.cards.slice() : [];
+        runner.cardNo = draft.cardNo || 0;
+      } else if (derive().moveDone && last) {
+        var logged = loggedFromRecord(last);
+        runner = newRunnerState(last.startedAt);
+        runner.finishedAt = last.finishedAt;
+        runner.logged = logged;
+        runner.summary = { rec: last, totals: SE.summarize(DEMO.exercises, logged) };
+      } else {
+        runner = newRunnerState();
+      }
+    }
+    var el = $('#runner');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    renderRunner();
+  }
+
+  function saveRunnerDraft() {
+    if (!runner || runner.summary) return;
+    if (runnerLoggedSets() === 0) return;
+    state.sessionDraft = {
+      startedAt: runner.startedAt,
+      logged: runner.logged,
+      studiedMs: runner.studiedMs,
+      cards: runner.cards,
+      cardNo: runner.cardNo
+    };
+    save();
+  }
+
+  function stopRunnerRest() {
+    if (!runner) return;
+    if (runner.restEndsAt) {
+      var spent = Math.max(0, Math.min(SE.REST_SECONDS * 1000, Date.now() - runner.restStart));
+      runner.studiedMs += spent;
+      saveRunnerDraft();
+    }
+    if (runner.restTimer) clearTimeout(runner.restTimer);
+    if (runner.raf) cancelAnimationFrame(runner.raf);
+    runner.restTimer = 0; runner.raf = 0; runner.restEndsAt = 0;
+  }
+
+  function closeRunner() {
+    stopRunnerRest();
+    var el = $('#runner');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    runner = null;
+    renderAll();
+  }
+
+  function startRunnerRest() {
+    stopRunnerRest();
+    var deck = DEMO.studyDeck || [];
+    if (deck.length) {
+      var card = deck[runner.cardNo % deck.length];
+      runner.cardNo += 1;
+      runner.card = { id: card.id, subject: card.subject, q: card.q, a: card.a, revealed: false, got: false };
+      runner.cards.push(runner.card);
+    }
+    runner.restStart = Date.now();
+    runner.restEndsAt = runner.restStart + SE.REST_SECONDS * 1000;
+    renderRunner();
+    runner.restTimer = setTimeout(function () { endRunnerRest(true); }, SE.REST_SECONDS * 1000);
+    runner.raf = requestAnimationFrame(tickRunnerRest);
+  }
+
+  function toggleRunnerCard() {
+    if (!runner || !runner.card || !runner.restEndsAt) return;
+    runner.card.revealed = !runner.card.revealed;
+    renderRunner();
+  }
+
+  function gotRunnerCard() {
+    if (!runner || !runner.card) return;
+    runner.card.got = true;
+    saveRunnerDraft();
+    renderRunner();
+  }
+
+  function fmtSec(sec) {
+    var s = Math.max(0, Math.round(sec));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function fmtSecLong(sec) {
+    var s = Math.max(0, Math.round(sec));
+    return s >= 60 ? Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's' : s + 's';
+  }
+  function paintRunnerRing(frac, seconds) {
+    var arc = $('#srArc');
+    if (arc) arc.setAttribute('stroke-dashoffset', (RING_C * (1 - frac)).toFixed(2));
+    var num = $('#srNum');
+    if (num) num.textContent = String(Math.max(0, seconds));
+    var ct = $('#srCardT');
+    if (ct) ct.textContent = fmtSec(seconds);
+    var marks = $('#srMarks');
+    if (marks) {
+      var on = Math.round(frac * RING_DOTS);
+      for (var k = 0; k < marks.children.length; k++) marks.children[k].classList.toggle('on', k < on);
+    }
+  }
+
+  function tickRunnerRest() {
+    if (!runner || !runner.restEndsAt) return;
+    var remain = (runner.restEndsAt - Date.now()) / 1000;
+    if (remain <= 0) { endRunnerRest(true); return; }
+    paintRunnerRing(Math.max(0, remain / SE.REST_SECONDS), Math.ceil(remain));
+    runner.raf = requestAnimationFrame(tickRunnerRest);
+  }
+
+  function endRunnerRest(auto) {
+    if (!runner) return;
+    stopRunnerRest();
+    runner.pulse = !!auto;
+    renderRunner();
+    if (auto) setTimeout(function () { if (runner) runner.pulse = false; }, 900);
+  }
+
+  function onRunnerLog() {
+    if (!runner || runner.summary) return;
+    var cur = runnerCurrent();
+    if (!cur) { finishRunner(); return; }
+    runner.logged[cur.i].push({ kg: cur.ex.weightKg, reps: cur.ex.reps });
+    stopRunnerRest();
+    if (runnerCurrent()) startRunnerRest();
+    else { runner.pulse = true; renderRunner(); }
+    saveRunnerDraft();
+  }
+
+  function finishRunner() {
+    if (!runner || runner.summary) return;
+    stopRunnerRest();
+    var finishedAt = Date.now();
+    var totals = SE.summarize(DEMO.exercises, runner.logged);
+    var rec = SE.record({
+      id: 's' + finishedAt.toString(36), date: TODAY,
+      startedAt: runner.startedAt, finishedAt: finishedAt,
+      exercises: DEMO.exercises, logged: runner.logged,
+      studiedSec: Math.round(runner.studiedMs / 1000), cards: runner.cards
+    });
+    var earned = [];
+    if (rec.sets > 0) {
+      earned = ML.sessionMedals(state.sessions || [], rec, { title: derive().moveTitle, e1rmName: totals.bestE1rmName });
+      state.sessions = (state.sessions || []).concat([rec]).slice(-60);
+      if (earned.length) state.medals = (state.medals || []).concat(earned).slice(-40);
+      DEMO.exercises.forEach(function (ex, i) {
+        if (runner.logged[i].length >= ex.sets) state.exercises[i] = true;
+      });
+      state.sessionDraft = null;
+      save();
+      renderAll();
+    } else { state.sessionDraft = null; save(); }
+    runner.summary = { rec: rec, totals: totals, earned: earned };
+    renderRunner();
+  }
+
+  function renderRunnerSummary(el) {
+    var sum = runner.summary, rec = sum.rec, tot = sum.totals;
+    var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
+    var sets = rec.sets != null ? rec.sets : tot.sets;
+    var html = '';
+    html += '<header class="sr-top">' +
+      '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="sr-top-title">Session complete</span>' +
+      '<span class="sr-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
+      '</header>';
+    html += '<section class="sr-sum">' +
+      '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + '</span>' +
+      '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
+      '<p class="sr-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
+      '</section>';
+    var dotsHtml = '';
+    for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
+    html += '<div class="sr-sum-dots" aria-hidden="true">' + dotsHtml + '</div>';
+    html += '<div class="sr-stat">' +
+      '<span class="sr-stat-k">Best e1RM</span>' +
+      '<span class="sr-stat-v">' + tot.bestE1rm.toFixed(1) + '<i>kg</i></span>' +
+      '<span class="sr-stat-n">' + (tot.bestE1rmName || '—') + '</span>' +
+      '</div>';
+    html += '<div class="sr-next"><div class="sr-next-head"><span>Next loads</span><span>+' + SE.INCREMENT_KG + ' kg next time</span></div>';
+    tot.rows.forEach(function (row) {
+      if (!row.sets) return;
+      var val;
+      if (row.next) {
+        val = '<b>' + row.next.loadKg + ' kg</b><i>' + (row.next.stack && row.next.stack.length ? row.next.stack.join(' + ') + ' / side' : 'per hand') + '</i>';
+      } else {
+        val = '<b>bodyweight</b>';
+      }
+      html += '<div class="sr-next-row"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-val">' + val + '</span></div>';
+    });
+    html += '</div>';
+    var studySec = rec.studiedSec || 0;
+    var cards = rec.cards || [];
+    var got = cards.filter(function (c) { return c && c.got; }).length;
+    html += '<div class="sr-study">' +
+      '<span class="sr-study-k">Rest-seconds studied</span>' +
+      '<span class="sr-study-v">' + fmtSecLong(studySec) + '</span>' +
+      '<span class="sr-study-n">' + (cards.length === 0 ? 'No recall cards this session' : cards.length + (cards.length === 1 ? ' recall card' : ' recall cards') + ' · ' + got + ' got it') + '</span>' +
+      '</div>';
+    if (sum.earned && sum.earned.length) {
+      var em = sum.earned[0];
+      html += '<button class="sr-medal" id="srMedalOpen">' +
+        medalSvg(em, 'sum', 46) +
+        '<span class="sr-medal-txt"><b>New medal · ' + ML.kindLabel(em.kind) + '</b><span>' + ML.fmtValue(em) + (sum.earned.length > 1 ? ' · +' + (sum.earned.length - 1) + ' more' : '') + '</span></span>' +
+        '<svg class="ic sr-medal-go"><use href="#i-right"/></svg>' +
+        '</button>';
+    }
+    html += '<button class="sr-log sr-log-finish" id="srDone"><span class="sr-log-main">Done</span><span class="sr-log-sub">Back to Move</span></button>';
+    el.innerHTML = html;
+  }
+
+  function renderRunner() {
+    var el = $('#runnerInner');
+    if (!runner || !el) return;
+    if (runner.summary) { renderRunnerSummary(el); return; }
+    var cur = runnerCurrent();
+    var doneSets = runnerLoggedSets();
+    var totSets = runnerTotalSets();
+    var resting = runnerResting();
+    var remain = resting ? Math.max(0, (runner.restEndsAt - Date.now()) / 1000) : SE.REST_SECONDS;
+    var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
+    var html = '';
+
+    html += '<header class="sr-top">' +
+      '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="sr-top-title">' + derive().moveTitle + '</span>' +
+      '<span class="sr-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
+      '</header>';
+
+    if (cur) {
+      html += '<section class="sr-head">' +
+        '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
+        '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
+        '<p class="sr-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
+        '</section>';
+    } else {
+      html += '<section class="sr-head">' +
+        '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
+        '<h2 class="sr-name">All sets logged.</h2>' +
+        '<p class="sr-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
+        '</section>';
+    }
+
+    var rowI = cur ? cur.i : DEMO.exercises.length - 1;
+    var rowEx = DEMO.exercises[rowI];
+    var doneCount = runner.logged[rowI].length;
+    html += '<div class="sr-sets" role="list" aria-label="' + rowEx.name + ' sets">';
+    for (var s = 0; s < rowEx.sets; s++) {
+      var isDone = s < doneCount;
+      var isNow = !!cur && s === doneCount;
+      var cls = isDone ? 'done' : (isNow ? 'now' : 'todo');
+      var tag = '';
+      if (isDone) tag = round1(A.e1rm(runner.logged[rowI][s].kg, runner.logged[rowI][s].reps)) + ' e1RM';
+      else if (isNow) tag = 'up next';
+      html += '<div class="sr-set ' + cls + '" role="listitem">' +
+        '<span class="sr-n">' + (s + 1) + '</span>' +
+        '<span class="sr-state"><svg class="ic"><use href="#i-check"/></svg></span>' +
+        '<span class="sr-main"><b>' + rowEx.weightKg + '</b> kg × ' + rowEx.reps + (rowEx.perHand ? '<i> / hand</i>' : '') + '</span>' +
+        '<span class="sr-tag">' + tag + '</span>' +
+        '</div>';
+    }
+    html += '</div>';
+
+    var dots = '';
+    for (var k = 0; k < RING_DOTS; k++) {
+      var ang = (-90 + k * (360 / RING_DOTS)) * Math.PI / 180;
+      dots += '<circle class="sr-mark' + (k < Math.round(frac * RING_DOTS) ? ' on' : '') + '" cx="' + (80 + 47 * Math.cos(ang)).toFixed(1) + '" cy="' + (80 + 47 * Math.sin(ang)).toFixed(1) + '" r="1.8"/>';
+    }
+    var inCard = resting && runner.card;
+    var centre = inCard
+      ? '<button class="sr-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
+          '<span class="sr-card-sub">' + runner.card.subject + ' · recall</span>' +
+          '<span class="sr-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
+          '<span class="sr-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
+        '</button>'
+      : '<div class="sr-mid"><span class="sr-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
+    html += '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
+      '<div class="sr-ringwrap">' +
+        '<svg class="sr-ring" viewBox="0 0 160 160" aria-hidden="true">' +
+          '<circle class="sr-track" cx="80" cy="80" r="64"/>' +
+          '<circle class="sr-arc" id="srArc" cx="80" cy="80" r="64" stroke-dasharray="' + RING_C.toFixed(2) + '" stroke-dashoffset="' + (RING_C * (1 - frac)).toFixed(2) + '"/>' +
+          '<g id="srMarks">' + dots + '</g>' +
+        '</svg>' +
+        centre +
+      '</div>' +
+      (resting
+        ? '<div class="sr-rest-actions">' +
+            (inCard && runner.card.revealed ? '<button class="sr-got' + (runner.card.got ? ' on' : '') + '" id="srGot">' + (runner.card.got ? 'Got it ✓' : 'Got it') + '</button>' : '') +
+            '<button class="sr-skip" id="srSkip">Skip rest</button>' +
+          '</div>'
+        : '<span class="sr-rest-note">' + (cur ? '90 s rest · one recall card each' : 'all sets done') + '</span>') +
+      '</div>';
+
+    if (cur) {
+      html += '<button class="sr-log" id="srLog"><span class="sr-log-main">Log set</span><span class="sr-log-sub">' + cur.ex.weightKg + ' kg × ' + cur.ex.reps + '</span></button>';
+    } else {
+      html += '<button class="sr-log sr-log-finish" id="srLog"><span class="sr-log-main">Finish session</span><span class="sr-log-sub">' + doneSets + ' sets</span></button>';
+    }
+    if (cur && doneSets > 0) html += '<button class="sr-early" id="srEarly">Finish early</button>';
+    el.innerHTML = html;
+  }
+
+  $('#runner').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    if (t.id === 'srClose') { closeRunner(); return; }
+    if (t.id === 'srMedalOpen') { var em = runner && runner.summary && runner.summary.earned && runner.summary.earned[0]; openMedalScreen(em ? em.id : null); return; }
+    if (t.id === 'srLog') { onRunnerLog(); return; }
+    if (t.id === 'srCard') { toggleRunnerCard(); return; }
+    if (t.id === 'srGot') { gotRunnerCard(); return; }
+    if (t.id === 'srSkip') { endRunnerRest(false); return; }
+    if (t.id === 'srEarly') { finishRunner(); return; }
+    if (t.id === 'srDone') { closeRunner(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if ($('#medalScreen').classList.contains('open')) { closeMedalScreen(); return; }
+    if (runner) closeRunner();
+  });
+
+  /* ================= Medal object + medal screen ================= */
+  var ML = window.DaywardMedal;
+  var MEDAL_METAL = {
+    volume: { a: '#FFE9B0', b: '#E7B863', c: '#8C6527', rim: '#FFD98A', edge: '#6B4A1B', ink: '#4B3410', soft: '#FFF4D2' },
+    e1rm: { a: '#F4F8FD', b: '#BBC6D4', c: '#5D6A7C', rim: '#E9EFF7', edge: '#3F4A58', ink: '#27303C', soft: '#FFFFFF' },
+    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' }
+  };
+  var medalSel = 0;
+  var medalRunKm = 5;
+
+  function medalSvg(m, idx, size) {
+    var k = MEDAL_METAL[m.kind] || MEDAL_METAL.volume;
+    var id = 'md' + String(idx).replace(/[^a-z0-9]/gi, '');
+    var px = size || 240;
+    var pts = (m.route || []).map(function (q) {
+      return { x: 100 + (q.x - 0.5) * 104, y: 100 + (q.y - 0.5) * 104 };
+    });
+    var d = ML.smoothPath(pts);
+    var dots = '';
+    pts.forEach(function (p, i) {
+      var r = i === 0 ? 2.8 : (i === pts.length - 1 ? 3.2 : 1.9);
+      dots += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + k.ink + '"/>' +
+        '<circle cx="' + (p.x - 0.7).toFixed(1) + '" cy="' + (p.y - 0.9).toFixed(1) + '" r="' + (r * 0.38).toFixed(1) + '" fill="' + k.soft + '" opacity=".5"/>';
+    });
+    var rim = ML.rimTop(m);
+    var date = ML.dateText(m.date);
+    var label = m.title + ' · ' + ML.fmtValue(m) + ' · ' + ML.kindLabel(m.kind);
+    return '<svg class="medal-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="' + px + '" height="' + px + '" role="img" aria-label="' + label + '">' +
+      '<defs>' +
+        '<radialGradient id="' + id + '-face" cx="34%" cy="26%" r="86%">' +
+          '<stop offset="0" stop-color="' + k.a + '"/><stop offset=".52" stop-color="' + k.b + '"/><stop offset="1" stop-color="' + k.c + '"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="' + id + '-rim" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + k.rim + '"/><stop offset=".48" stop-color="' + k.b + '"/><stop offset="1" stop-color="' + k.edge + '"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="' + id + '-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>' +
+        '<radialGradient id="' + id + '-gloss" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+        '<clipPath id="' + id + '-clip"><circle cx="100" cy="100" r="56"/></clipPath>' +
+        '<path id="' + id + '-arc" d="M 100 100 m -88 0 a 88 88 0 1 1 176 0"/>' +
+      '</defs>' +
+      '<circle cx="100" cy="104" r="95" fill="#000" opacity=".35"/>' +
+      '<circle cx="100" cy="100" r="95" fill="url(#' + id + '-rim)"/>' +
+      '<circle cx="100" cy="100" r="92.2" fill="none" stroke="#000" stroke-opacity=".26" stroke-width="2.8" stroke-dasharray="1.4 3.6"/>' +
+      '<circle cx="100" cy="100" r="81" fill="url(#' + id + '-face)"/>' +
+      '<circle cx="100" cy="100" r="80.5" fill="none" stroke="url(#' + id + '-edge)" stroke-width="2.4"/>' +
+      '<circle cx="100" cy="100" r="57.5" fill="none" stroke="' + k.edge + '" stroke-opacity=".4" stroke-width="1.1"/>' +
+      '<circle cx="100" cy="100" r="56.8" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
+      '<text font-family="DM Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" letter-spacing="1.4" font-weight="500" fill="' + k.ink + '">' +
+        '<textPath href="#' + id + '-arc" startOffset="50%" text-anchor="middle">' + rim + '</textPath>' +
+      '</text>' +
+      '<g clip-path="url(#' + id + '-clip)">' +
+        '<path d="' + d + '" fill="none" stroke="' + k.soft + '" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" transform="translate(0 .9)"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + k.ink + '" stroke-opacity=".84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+        dots +
+      '</g>' +
+      '<ellipse cx="64" cy="52" rx="38" ry="18" transform="rotate(-32 64 52)" fill="url(#' + id + '-gloss)" opacity=".5"/>' +
+      '<path d="M 26 82 A 74 74 0 0 1 90 26" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<text x="100" y="168" text-anchor="middle" font-family="DM Mono, ui-monospace, Menlo, Consolas, monospace" font-size="9.2" letter-spacing="1.5" font-weight="500" fill="' + k.ink + '">' + date + '</text>' +
+      '</svg>';
+  }
+
+  function ghostMedalSvg() {
+    return '<svg class="medal-svg medal-ghost" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="190" height="190" aria-hidden="true">' +
+      '<circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5" stroke-dasharray="5 6"/>' +
+      '<circle cx="100" cy="100" r="81" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>' +
+      '<path d="M 64 128 C 72 121 80 133 90 118 C 100 104 106 112 116 96 C 126 80 134 86 138 72" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 6"/>' +
+      '</svg>';
+  }
+
+  function openMedalScreen(id) {
+    var list = state.medals || [];
+    medalSel = 0;
+    if (id) list.forEach(function (m, i) { if (m.id === id) medalSel = i; });
+    renderMedalScreen();
+    var el = $('#medalScreen');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeMedalScreen() {
+    var el = $('#medalScreen');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  function medalRunHtml() {
+    var best = 0;
+    (state.runs || []).forEach(function (r) { if (r.km > best) best = r.km; });
+    return '<div class="ms-run">' +
+      '<div class="ms-run-head"><span>Outdoor run</span><span>' + (best ? 'Best ' + best + ' km' : 'No runs yet') + '</span></div>' +
+      '<div class="ms-run-row">' +
+        '<button class="ms-step" id="msRunMinus" aria-label="Half a km less">−</button>' +
+        '<span class="ms-km">' + medalRunKm.toFixed(1) + '<i>km</i></span>' +
+        '<button class="ms-step" id="msRunPlus" aria-label="Half a km more">+</button>' +
+        '<button class="ms-logrun" id="msRunLog">Log run</button>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderMedalScreen() {
+    var el = $('#medalInner');
+    if (!el) return;
+    var list = state.medals || [];
+    if (medalSel >= list.length) medalSel = list.length - 1;
+    if (medalSel < 0) medalSel = 0;
+    var sel = list[medalSel];
+    var html = '<header class="ms-top">' +
+      '<button class="ms-close" id="msClose" aria-label="Close medals"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="ms-title">Medals</span>' +
+      '<span class="ms-count">' + list.length + ' earned</span>' +
+      '</header>';
+
+    if (sel) {
+      html += '<div class="ms-hero">' + medalSvg(sel, 'hero', 236) + '</div>';
+      html += '<div class="ms-cap">' +
+        '<span class="ms-kind">' + ML.kindLabel(sel.kind) + '</span>' +
+        '<h2 class="ms-name">' + sel.title + '</h2>' +
+        '<p class="ms-val">' + ML.fmtValue(sel) + (sel.prev > 0 ? ' · up from ' + ML.fmtValue({ kind: sel.kind, value: sel.prev, unit: sel.unit }) : ' · first mark') + '</p>' +
+        '<p class="ms-date">' + ML.dateText(sel.date) + '</p>' +
+        '</div>';
+      html += '<div class="ms-row">';
+      list.forEach(function (m, i) {
+        html += '<button class="ms-disc' + (i === medalSel ? ' sel' : '') + '" data-medal="' + i + '" aria-label="' + m.title + ' · ' + ML.fmtValue(m) + '">' + medalSvg(m, 'r' + i, 56) + '</button>';
+      });
+      html += '</div>';
+      html += medalRunHtml();
+      html += '<button class="ms-save" id="msSave"><span class="ms-save-main">Save medal</span><span class="ms-save-sub">PNG</span></button>';
+    } else {
+      html += '<div class="ms-empty">' + ghostMedalSvg() +
+        '<h2 class="ms-name">No medals yet.</h2>' +
+        '<p class="ms-val">Beat your best session volume or e1RM, or log an outdoor run.</p>' +
+        '</div>';
+      html += medalRunHtml();
+    }
+    el.innerHTML = html;
+  }
+
+  function logMedalRun() {
+    var km = Math.round(medalRunKm * 10) / 10;
+    var run = { id: 'r' + Date.now().toString(36), date: TODAY, km: km };
+    var prev = state.runs || [];
+    var medal = ML.runMedal(prev, run);
+    state.runs = prev.concat([run]).slice(-40);
+    if (medal) {
+      state.medals = (state.medals || []).concat([medal]).slice(-40);
+      medalSel = state.medals.length - 1;
+    }
+    save();
+    renderAll();
+    renderMedalScreen();
+  }
+
+  function saveMedalPng() {
+    var list = state.medals || [];
+    var m = list[medalSel];
+    if (!m) return;
+    var svg = medalSvg(m, 'save', 720);
+    var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = 720; c.height = 720;
+      var ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, 720, 720);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (png) {
+        if (!png) return;
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(png);
+        a.download = 'dayward-medal-' + m.kind + '-' + m.date + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      }, 'image/png');
+    };
+    img.src = url;
+  }
+
+  function renderMedalStrip() {
+    var strip = $('#medalStrip');
+    if (!strip) return;
+    var medals = state.medals || [];
+    if (!medals.length) { strip.hidden = true; strip.innerHTML = ''; return; }
+    strip.hidden = false;
+    var mini = '';
+    medals.slice(-4).reverse().forEach(function (m, i) { mini += medalSvg(m, 'st' + i, 30); });
+    var latest = medals[medals.length - 1];
+    strip.innerHTML = '<span class="ms-strip-discs">' + mini + '</span>' +
+      '<span class="ms-strip-txt"><b>' + medals.length + (medals.length === 1 ? ' medal' : ' medals') + '</b><span>' + latest.title + ' · ' + ML.fmtValue(latest) + '</span></span>' +
+      '<svg class="ic ms-strip-go"><use href="#i-right"/></svg>';
+  }
+
+  $('#medalStrip').addEventListener('click', function () { openMedalScreen(); });
+  $('#medalScreen').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    if (t.id === 'msClose') { closeMedalScreen(); return; }
+    if (t.id === 'msSave') { saveMedalPng(); return; }
+    if (t.id === 'msRunPlus') { medalRunKm = Math.min(42, Math.round((medalRunKm + 0.5) * 10) / 10); renderMedalScreen(); return; }
+    if (t.id === 'msRunMinus') { medalRunKm = Math.max(0.5, Math.round((medalRunKm - 0.5) * 10) / 10); renderMedalScreen(); return; }
+    if (t.id === 'msRunLog') { logMedalRun(); return; }
+    var d = t.getAttribute('data-medal');
+    if (d != null) { medalSel = parseInt(d, 10) || 0; renderMedalScreen(); }
+  });
+
+  /* ---------- settings sheet: export, restore, clear ---------- */
+  $('#openSettings').addEventListener('click', openSettings);
+  $('#openSettingsTop').addEventListener('click', openSettings);
+  $('#closeSettings').addEventListener('click', function () { setTab('today'); });
+
+  $('#exportBtn').addEventListener('click', function () {
+    var now = new Date();
+    var json = B.stringify(state, now);
+    var name = B.fileName(now);
+    try {
+      var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    } catch (e) { /* no download route: the JSON box still holds the backup */ }
+    $('#backupJson').value = json;
+    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + Math.max(0.1, new Blob([json]).size / 1024).toFixed(1) + ' KB', 'ok');
+  });
+
+  function restoreBackup(text) {
+    try {
+      var res = B.read(text, defaults(), TODAY);
+      state = res.state;
+      save();
+      renderAll();
+      $('#backupJson').value = '';
+      setStatus($('#exportStatus'), 'Not exported yet', '');
+      setStatus($('#importStatus'), (res.migrated ? 'Restored · migrated schema ' + res.from + ' → ' + res.schema : 'Restored · schema ' + res.schema) + ' · ' + res.state.dayKey, 'ok');
+    } catch (err) {
+      setStatus($('#importStatus'), err && err.message ? err.message : 'Could not restore that backup.', 'err');
+    }
+  }
+
+  $('#importBtn').addEventListener('click', function () { restoreBackup($('#backupJson').value); });
+  $('#pickFile').addEventListener('click', function () { $('#backupFile').click(); });
+  $('#backupFile').addEventListener('change', function (ev) {
+    var input = ev.target;
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || '');
+      $('#backupJson').value = text;
+      restoreBackup(text);
+      input.value = '';
+    };
+    reader.onerror = function () {
+      setStatus($('#importStatus'), 'Could not read that file.', 'err');
+      input.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  var clearTimer = 0;
+  function disarmClear() {
+    clearTimeout(clearTimer);
+    clearTimer = 0;
+    var b = $('#clearBtn');
+    b.classList.remove('armed');
+    b.textContent = 'Clear this device';
+  }
+  $('#clearBtn').addEventListener('click', function () {
+    var b = $('#clearBtn');
+    if (!clearTimer) {
+      b.classList.add('armed');
+      b.textContent = 'Tap again to clear everything';
+      clearTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    disarmClear();
+    try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    state = defaults();
+    state.onboarded = true;
+    save();
+    applyTheme();
+    renderAll();
+    setStatus($('#importStatus'), '', '');
+    setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
+  });
+
+  /* ================= Move session runner ================= */
+  var SE = window.DaywardSession;
+  var RING_C = 2 * Math.PI * 64;
+  var RING_DOTS = 30;
+  var runner = null;
+
+  function runnerTotalSets() {
+    return DEMO.exercises.reduce(function (n, ex) { return n + ex.sets; }, 0);
+  }
+  function runnerLoggedSets() {
+    return runner ? runner.logged.reduce(function (n, a) { return n + a.length; }, 0) : 0;
+  }
+  function runnerCurrent() {
+    for (var i = 0; i < DEMO.exercises.length; i++) {
+      if (runner.logged[i].length < DEMO.exercises[i].sets) return { i: i, ex: DEMO.exercises[i], set: runner.logged[i].length };
+    }
+    return null;
+  }
+  function loggedFromRecord(rec) {
+    return DEMO.exercises.map(function (ex) {
+      var hit = null;
+      (rec.exercises || []).forEach(function (r) { if (r && r.id === ex.id) hit = r; });
+      return hit && Array.isArray(hit.sets) ? hit.sets.map(function (s) { return { kg: s.kg, reps: s.reps }; }) : [];
+    });
+  }
+  function runnerResting() { return !!(runner && runner.restEndsAt); }
+
+  function newRunnerState(startedAt) {
+    return {
+      startedAt: startedAt || Date.now(), finishedAt: 0,
+      logged: DEMO.exercises.map(function () { return []; }),
+      studiedMs: 0, cards: [], cardNo: 0, card: null, restStart: 0,
+      restEndsAt: 0, restTimer: 0, raf: 0, pulse: false, summary: null
+    };
+  }
+
+  function openRunner() {
+    if (!runner) {
+      var draft = state.sessionDraft;
+      var last = state.sessions && state.sessions[state.sessions.length - 1];
+      var draftSets = draft && Array.isArray(draft.logged)
+        ? draft.logged.reduce(function (n, a) { return n + (a ? a.length : 0); }, 0) : 0;
+      if (draft && draftSets > 0 && draft.logged.length === DEMO.exercises.length) {
+        runner = newRunnerState(draft.startedAt);
+        runner.logged = draft.logged.map(function (a) { return (a || []).slice(); });
+        runner.studiedMs = draft.studiedMs || 0;
+        runner.cards = Array.isArray(draft.cards) ? draft.cards.slice() : [];
+        runner.cardNo = draft.cardNo || 0;
+      } else if (derive().moveDone && last) {
+        var logged = loggedFromRecord(last);
+        runner = newRunnerState(last.startedAt);
+        runner.finishedAt = last.finishedAt;
+        runner.logged = logged;
+        runner.summary = { rec: last, totals: SE.summarize(DEMO.exercises, logged) };
+      } else {
+        runner = newRunnerState();
+      }
+    }
+    var el = $('#runner');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    renderRunner();
+  }
+
+  function saveRunnerDraft() {
+    if (!runner || runner.summary) return;
+    if (runnerLoggedSets() === 0) return;
+    state.sessionDraft = {
+      startedAt: runner.startedAt,
+      logged: runner.logged,
+      studiedMs: runner.studiedMs,
+      cards: runner.cards,
+      cardNo: runner.cardNo
+    };
+    save();
+  }
+
+  function stopRunnerRest() {
+    if (!runner) return;
+    if (runner.restEndsAt) {
+      var spent = Math.max(0, Math.min(SE.REST_SECONDS * 1000, Date.now() - runner.restStart));
+      runner.studiedMs += spent;
+      saveRunnerDraft();
+    }
+    if (runner.restTimer) clearTimeout(runner.restTimer);
+    if (runner.raf) cancelAnimationFrame(runner.raf);
+    runner.restTimer = 0; runner.raf = 0; runner.restEndsAt = 0;
+  }
+
+  function closeRunner() {
+    stopRunnerRest();
+    var el = $('#runner');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    runner = null;
+    renderAll();
+  }
+
+  function startRunnerRest() {
+    stopRunnerRest();
+    var deck = DEMO.studyDeck || [];
+    if (deck.length) {
+      var card = deck[runner.cardNo % deck.length];
+      runner.cardNo += 1;
+      runner.card = { id: card.id, subject: card.subject, q: card.q, a: card.a, revealed: false, got: false };
+      runner.cards.push(runner.card);
+    }
+    runner.restStart = Date.now();
+    runner.restEndsAt = runner.restStart + SE.REST_SECONDS * 1000;
+    renderRunner();
+    runner.restTimer = setTimeout(function () { endRunnerRest(true); }, SE.REST_SECONDS * 1000);
+    runner.raf = requestAnimationFrame(tickRunnerRest);
+  }
+
+  function toggleRunnerCard() {
+    if (!runner || !runner.card || !runner.restEndsAt) return;
+    runner.card.revealed = !runner.card.revealed;
+    renderRunner();
+  }
+
+  function gotRunnerCard() {
+    if (!runner || !runner.card) return;
+    runner.card.got = true;
+    saveRunnerDraft();
+    renderRunner();
+  }
+
+  function fmtSec(sec) {
+    var s = Math.max(0, Math.round(sec));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function fmtSecLong(sec) {
+    var s = Math.max(0, Math.round(sec));
+    return s >= 60 ? Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's' : s + 's';
+  }
+  function paintRunnerRing(frac, seconds) {
+    var arc = $('#srArc');
+    if (arc) arc.setAttribute('stroke-dashoffset', (RING_C * (1 - frac)).toFixed(2));
+    var num = $('#srNum');
+    if (num) num.textContent = String(Math.max(0, seconds));
+    var ct = $('#srCardT');
+    if (ct) ct.textContent = fmtSec(seconds);
+    var marks = $('#srMarks');
+    if (marks) {
+      var on = Math.round(frac * RING_DOTS);
+      for (var k = 0; k < marks.children.length; k++) marks.children[k].classList.toggle('on', k < on);
+    }
+  }
+
+  function tickRunnerRest() {
+    if (!runner || !runner.restEndsAt) return;
+    var remain = (runner.restEndsAt - Date.now()) / 1000;
+    if (remain <= 0) { endRunnerRest(true); return; }
+    paintRunnerRing(Math.max(0, remain / SE.REST_SECONDS), Math.ceil(remain));
+    runner.raf = requestAnimationFrame(tickRunnerRest);
+  }
+
+  function endRunnerRest(auto) {
+    if (!runner) return;
+    stopRunnerRest();
+    runner.pulse = !!auto;
+    renderRunner();
+    if (auto) setTimeout(function () { if (runner) runner.pulse = false; }, 900);
+  }
+
+  function onRunnerLog() {
+    if (!runner || runner.summary) return;
+    var cur = runnerCurrent();
+    if (!cur) { finishRunner(); return; }
+    var prior = runner.priorBest || (runner.priorBest = SE.bestByExercise(state.sessions || []));
+    var isPr = SE.isPr(cur.ex.weightKg, cur.ex.reps, prior[cur.ex.id], runner.logged[cur.i]);
+    runner.logged[cur.i].push({ kg: cur.ex.weightKg, reps: cur.ex.reps, pr: isPr });
+    if (isPr) prior[cur.ex.id] = A.e1rm(cur.ex.weightKg, cur.ex.reps);
+    stopRunnerRest();
+    if (runnerCurrent()) startRunnerRest();
+    else { runner.pulse = true; renderRunner(); }
+    saveRunnerDraft();
+  }
+
+  function finishRunner() {
+    if (!runner || runner.summary) return;
+    stopRunnerRest();
+    var finishedAt = Date.now();
+    var totals = SE.summarize(DEMO.exercises, runner.logged);
+    var rec = SE.record({
+      id: 's' + finishedAt.toString(36), date: TODAY,
+      startedAt: runner.startedAt, finishedAt: finishedAt,
+      exercises: DEMO.exercises, logged: runner.logged,
+      studiedSec: Math.round(runner.studiedMs / 1000), cards: runner.cards
+    });
+    var earned = [];
+    if (rec.sets > 0) {
+      earned = ML.sessionMedals(state.sessions || [], rec, { title: derive().moveTitle, e1rmName: totals.bestE1rmName });
+      state.sessions = (state.sessions || []).concat([rec]).slice(-60);
+      if (earned.length) state.medals = (state.medals || []).concat(earned).slice(-40);
+      DEMO.exercises.forEach(function (ex, i) {
+        if (runner.logged[i].length >= ex.sets) state.exercises[i] = true;
+      });
+      state.sessionDraft = null;
+      save();
+      renderAll();
+    } else { state.sessionDraft = null; save(); }
+    runner.summary = { rec: rec, totals: totals, earned: earned };
+    renderRunner();
+  }
+
+  function renderRunnerSummary(el) {
+    var sum = runner.summary, rec = sum.rec, tot = sum.totals;
+    var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
+    var sets = rec.sets != null ? rec.sets : tot.sets;
+    var html = '';
+    html += '<header class="sr-top">' +
+      '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="sr-top-title">Session complete</span>' +
+      '<span class="sr-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
+      '</header>';
+    html += '<section class="sr-sum">' +
+      '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + (rec.prSets ? ' · ' + rec.prSets + ' PR' : '') + '</span>' +
+      '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
+      '<p class="sr-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
+      '</section>';
+    var dotsHtml = '';
+    for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
+    html += '<div class="sr-sum-dots" aria-hidden="true">' + dotsHtml + '</div>';
+    html += '<div class="sr-stat">' +
+      '<span class="sr-stat-k">Best e1RM</span>' +
+      '<span class="sr-stat-v">' + tot.bestE1rm.toFixed(1) + '<i>kg</i></span>' +
+      '<span class="sr-stat-n">' + (tot.bestE1rmName || '—') + '</span>' +
+      '</div>';
+    html += '<div class="sr-next"><div class="sr-next-head"><span>Next loads</span><span>+' + SE.INCREMENT_KG + ' kg next time</span></div>';
+    tot.rows.forEach(function (row) {
+      if (!row.sets) return;
+      var val;
+      if (row.next) {
+        val = '<b>' + row.next.loadKg + ' kg</b><i>' + (row.next.stack && row.next.stack.length ? row.next.stack.join(' + ') + ' / side' : 'per hand') + '</i>';
+      } else {
+        val = '<b>bodyweight</b>';
+      }
+      html += '<div class="sr-next-row"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-val">' + val + '</span></div>';
+    });
+    html += '</div>';
+    var studySec = rec.studiedSec || 0;
+    var cards = rec.cards || [];
+    var got = cards.filter(function (c) { return c && c.got; }).length;
+    html += '<div class="sr-study">' +
+      '<span class="sr-study-k">Rest-seconds studied</span>' +
+      '<span class="sr-study-v">' + fmtSecLong(studySec) + '</span>' +
+      '<span class="sr-study-n">' + (cards.length === 0 ? 'No recall cards this session' : cards.length + (cards.length === 1 ? ' recall card' : ' recall cards') + ' · ' + got + ' got it') + '</span>' +
+      '</div>';
+    if (sum.earned && sum.earned.length) {
+      var em = sum.earned[0];
+      html += '<button class="sr-medal" id="srMedalOpen" aria-label="Open the medal in Medals">' +
+        '<span class="sr-medal-disc">' + medalSvg(em, 'sum', 88) + '</span>' +
+        '<span class="sr-medal-txt">' +
+          '<span class="sr-medal-k">New medal</span>' +
+          '<span class="sr-medal-num">' + ML.rimTop(em) + '</span>' +
+          '<span class="sr-medal-date">' + ML.dateText(em.date) + (sum.earned.length > 1 ? ' · +' + (sum.earned.length - 1) + ' more' : '') + '</span>' +
+        '</span>' +
+        '<svg class="ic sr-medal-go"><use href="#i-right"/></svg>' +
+        '</button>';
+    }
+    html += '<button class="sr-log sr-log-finish" id="srDone"><span class="sr-log-main">Done</span><span class="sr-log-sub">Back to Move</span></button>';
+    el.innerHTML = html;
+  }
+
+  function renderRunner() {
+    var el = $('#runnerInner');
+    if (!runner || !el) return;
+    if (runner.summary) { renderRunnerSummary(el); return; }
+    var cur = runnerCurrent();
+    var doneSets = runnerLoggedSets();
+    var totSets = runnerTotalSets();
+    var resting = runnerResting();
+    var remain = resting ? Math.max(0, (runner.restEndsAt - Date.now()) / 1000) : SE.REST_SECONDS;
+    var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
+    var html = '';
+
+    html += '<header class="sr-top">' +
+      '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="sr-top-title">' + derive().moveTitle + '</span>' +
+      '<span class="sr-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
+      '</header>';
+
+    if (cur) {
+      html += '<section class="sr-head">' +
+        '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
+        '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
+        '<p class="sr-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
+        '</section>';
+    } else {
+      html += '<section class="sr-head">' +
+        '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
+        '<h2 class="sr-name">All sets logged.</h2>' +
+        '<p class="sr-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
+        '</section>';
+    }
+
+    var rowI = cur ? cur.i : DEMO.exercises.length - 1;
+    var rowEx = DEMO.exercises[rowI];
+    var doneCount = runner.logged[rowI].length;
+    html += '<div class="sr-sets" role="list" aria-label="' + rowEx.name + ' sets">';
+    var priorBest = runner.priorBest || (runner.priorBest = SE.bestByExercise(state.sessions || []));
+    for (var s = 0; s < rowEx.sets; s++) {
+      var isDone = s < doneCount;
+      var isNow = !!cur && s === doneCount;
+      var entry = isDone ? runner.logged[rowI][s] : null;
+      var prNow = isNow && SE.isPr(rowEx.weightKg, rowEx.reps, priorBest[rowEx.id], runner.logged[rowI]);
+      var cls = (isDone ? 'done' : (isNow ? 'now' : 'todo')) + ((entry && entry.pr) || prNow ? ' pr' : '');
+      var tag = '';
+      if (isDone) tag = (entry.pr ? '<i class="sr-pr">PR</i>' : '') + round1(A.e1rm(entry.kg, entry.reps)) + ' e1RM';
+      else if (isNow) tag = (prNow ? '<i class="sr-pr">PR</i>' : '') + 'up next';
+      html += '<div class="sr-set ' + cls + '" role="listitem">' +
+        '<span class="sr-n">' + (s + 1) + '</span>' +
+        '<span class="sr-state"><svg class="ic"><use href="#i-check"/></svg></span>' +
+        '<span class="sr-main"><b>' + rowEx.weightKg + '</b> kg × ' + rowEx.reps + (rowEx.perHand ? '<i> / hand</i>' : '') + '</span>' +
+        '<span class="sr-tag">' + tag + '</span>' +
+        '</div>';
+    }
+    html += '</div>';
+
+    var dots = '';
+    for (var k = 0; k < RING_DOTS; k++) {
+      var ang = (-90 + k * (360 / RING_DOTS)) * Math.PI / 180;
+      dots += '<circle class="sr-mark' + (k < Math.round(frac * RING_DOTS) ? ' on' : '') + '" cx="' + (80 + 47 * Math.cos(ang)).toFixed(1) + '" cy="' + (80 + 47 * Math.sin(ang)).toFixed(1) + '" r="1.8"/>';
+    }
+    var inCard = resting && runner.card;
+    var centre = inCard
+      ? '<button class="sr-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
+          '<span class="sr-card-sub">' + runner.card.subject + ' · recall</span>' +
+          '<span class="sr-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
+          '<span class="sr-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
+        '</button>'
+      : '<div class="sr-mid"><span class="sr-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
+    html += '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
+      '<div class="sr-ringwrap">' +
+        '<svg class="sr-ring" viewBox="0 0 160 160" aria-hidden="true">' +
+          '<circle class="sr-track" cx="80" cy="80" r="64"/>' +
+          '<circle class="sr-arc" id="srArc" cx="80" cy="80" r="64" stroke-dasharray="' + RING_C.toFixed(2) + '" stroke-dashoffset="' + (RING_C * (1 - frac)).toFixed(2) + '"/>' +
+          '<g id="srMarks">' + dots + '</g>' +
+        '</svg>' +
+        centre +
+      '</div>' +
+      (resting
+        ? '<div class="sr-rest-actions">' +
+            (inCard && runner.card.revealed ? '<button class="sr-got' + (runner.card.got ? ' on' : '') + '" id="srGot">' + (runner.card.got ? 'Got it ✓' : 'Got it') + '</button>' : '') +
+            '<button class="sr-skip" id="srSkip">Skip rest</button>' +
+          '</div>'
+        : '<span class="sr-rest-note">' + (cur ? '90 s rest · one recall card each' : 'all sets done') + '</span>') +
+      '</div>';
+
+    if (cur) {
+      html += '<button class="sr-log" id="srLog"><span class="sr-log-main">Log set</span><span class="sr-log-sub">' + cur.ex.weightKg + ' kg × ' + cur.ex.reps + '</span></button>';
+    } else {
+      html += '<button class="sr-log sr-log-finish" id="srLog"><span class="sr-log-main">Finish session</span><span class="sr-log-sub">' + doneSets + ' sets</span></button>';
+    }
+    if (cur && doneSets > 0) html += '<button class="sr-early" id="srEarly">Finish early</button>';
+    el.innerHTML = html;
+  }
+
+  $('#runner').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    if (t.id === 'srClose') { closeRunner(); return; }
+    if (t.id === 'srMedalOpen') { var em = runner && runner.summary && runner.summary.earned && runner.summary.earned[0]; openMedalScreen(em ? em.id : null); return; }
+    if (t.id === 'srLog') { onRunnerLog(); return; }
+    if (t.id === 'srCard') { toggleRunnerCard(); return; }
+    if (t.id === 'srGot') { gotRunnerCard(); return; }
+    if (t.id === 'srSkip') { endRunnerRest(false); return; }
+    if (t.id === 'srEarly') { finishRunner(); return; }
+    if (t.id === 'srDone') { closeRunner(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if ($('#medalScreen').classList.contains('open')) { closeMedalScreen(); return; }
+    if (runner) closeRunner();
+  });
+
+  /* ================= Medal object + medal screen ================= */
+  var ML = window.DaywardMedal;
+  var MEDAL_METAL = {
+    volume: { a: '#FFE9B0', b: '#E7B863', c: '#8C6527', rim: '#FFD98A', edge: '#6B4A1B', ink: '#4B3410', soft: '#FFF4D2' },
+    e1rm: { a: '#F4F8FD', b: '#BBC6D4', c: '#5D6A7C', rim: '#E9EFF7', edge: '#3F4A58', ink: '#27303C', soft: '#FFFFFF' },
+    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' }
+  };
+  var medalSel = 0;
+  var medalRunKm = 5;
+
+  function medalSvg(m, idx, size) {
+    var k = MEDAL_METAL[m.kind] || MEDAL_METAL.volume;
+    var id = 'md' + String(idx).replace(/[^a-z0-9]/gi, '');
+    var px = size || 240;
+    var pts = (m.route || []).map(function (q) {
+      return { x: 100 + (q.x - 0.5) * 104, y: 100 + (q.y - 0.5) * 104 };
+    });
+    var d = ML.smoothPath(pts);
+    var dots = '';
+    pts.forEach(function (p, i) {
+      var r = i === 0 ? 2.8 : (i === pts.length - 1 ? 3.2 : 1.9);
+      dots += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + k.ink + '"/>' +
+        '<circle cx="' + (p.x - 0.7).toFixed(1) + '" cy="' + (p.y - 0.9).toFixed(1) + '" r="' + (r * 0.38).toFixed(1) + '" fill="' + k.soft + '" opacity=".5"/>';
+    });
+    var rim = ML.rimTop(m);
+    var date = ML.dateText(m.date);
+    var label = m.title + ' · ' + ML.fmtValue(m) + ' · ' + ML.kindLabel(m.kind);
+    return '<svg class="medal-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="' + px + '" height="' + px + '" role="img" aria-label="' + label + '">' +
+      '<defs>' +
+        '<radialGradient id="' + id + '-face" cx="34%" cy="26%" r="86%">' +
+          '<stop offset="0" stop-color="' + k.a + '"/><stop offset=".52" stop-color="' + k.b + '"/><stop offset="1" stop-color="' + k.c + '"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="' + id + '-rim" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + k.rim + '"/><stop offset=".48" stop-color="' + k.b + '"/><stop offset="1" stop-color="' + k.edge + '"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="' + id + '-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>' +
+        '<radialGradient id="' + id + '-gloss" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+        '<clipPath id="' + id + '-clip"><circle cx="100" cy="100" r="56"/></clipPath>' +
+        '<path id="' + id + '-arc" d="M 100 100 m -88 0 a 88 88 0 1 1 176 0"/>' +
+      '</defs>' +
+      '<circle cx="100" cy="104" r="95" fill="#000" opacity=".35"/>' +
+      '<circle cx="100" cy="100" r="95" fill="url(#' + id + '-rim)"/>' +
+      '<circle cx="100" cy="100" r="92.2" fill="none" stroke="#000" stroke-opacity=".26" stroke-width="2.8" stroke-dasharray="1.4 3.6"/>' +
+      '<circle cx="100" cy="100" r="81" fill="url(#' + id + '-face)"/>' +
+      '<circle cx="100" cy="100" r="80.5" fill="none" stroke="url(#' + id + '-edge)" stroke-width="2.4"/>' +
+      '<circle cx="100" cy="100" r="57.5" fill="none" stroke="' + k.edge + '" stroke-opacity=".4" stroke-width="1.1"/>' +
+      '<circle cx="100" cy="100" r="56.8" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
+      '<text font-family="DM Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" letter-spacing="1.4" font-weight="500" fill="' + k.ink + '">' +
+        '<textPath href="#' + id + '-arc" startOffset="50%" text-anchor="middle">' + rim + '</textPath>' +
+      '</text>' +
+      '<g clip-path="url(#' + id + '-clip)">' +
+        '<path d="' + d + '" fill="none" stroke="' + k.soft + '" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" transform="translate(0 .9)"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + k.ink + '" stroke-opacity=".84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+        dots +
+      '</g>' +
+      '<ellipse cx="64" cy="52" rx="38" ry="18" transform="rotate(-32 64 52)" fill="url(#' + id + '-gloss)" opacity=".5"/>' +
+      '<path d="M 26 82 A 74 74 0 0 1 90 26" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<text x="100" y="168" text-anchor="middle" font-family="DM Mono, ui-monospace, Menlo, Consolas, monospace" font-size="9.2" letter-spacing="1.5" font-weight="500" fill="' + k.ink + '">' + date + '</text>' +
+      '</svg>';
+  }
+
+  function ghostMedalSvg() {
+    return '<svg class="medal-svg medal-ghost" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="190" height="190" aria-hidden="true">' +
+      '<circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5" stroke-dasharray="5 6"/>' +
+      '<circle cx="100" cy="100" r="81" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>' +
+      '<path d="M 64 128 C 72 121 80 133 90 118 C 100 104 106 112 116 96 C 126 80 134 86 138 72" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 6"/>' +
+      '</svg>';
+  }
+
+  function openMedalScreen(id) {
+    var list = state.medals || [];
+    medalSel = 0;
+    if (id) list.forEach(function (m, i) { if (m.id === id) medalSel = i; });
+    renderMedalScreen();
+    var el = $('#medalScreen');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeMedalScreen() {
+    var el = $('#medalScreen');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  function medalRunHtml() {
+    var best = 0;
+    (state.runs || []).forEach(function (r) { if (r.km > best) best = r.km; });
+    return '<div class="ms-run">' +
+      '<div class="ms-run-head"><span>Outdoor run</span><span>' + (best ? 'Best ' + best + ' km' : 'No runs yet') + '</span></div>' +
+      '<div class="ms-run-row">' +
+        '<button class="ms-step" id="msRunMinus" aria-label="Half a km less">−</button>' +
+        '<span class="ms-km">' + medalRunKm.toFixed(1) + '<i>km</i></span>' +
+        '<button class="ms-step" id="msRunPlus" aria-label="Half a km more">+</button>' +
+        '<button class="ms-logrun" id="msRunLog">Log run</button>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderMedalScreen() {
+    var el = $('#medalInner');
+    if (!el) return;
+    var list = state.medals || [];
+    if (medalSel >= list.length) medalSel = list.length - 1;
+    if (medalSel < 0) medalSel = 0;
+    var sel = list[medalSel];
+    var html = '<header class="ms-top">' +
+      '<button class="ms-close" id="msClose" aria-label="Close medals"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="ms-title">Medals</span>' +
+      '<span class="ms-count">' + list.length + ' earned</span>' +
+      '</header>';
+
+    if (sel) {
+      html += '<div class="ms-hero">' + medalSvg(sel, 'hero', 236) + '</div>';
+      html += '<div class="ms-cap">' +
+        '<span class="ms-kind">' + ML.kindLabel(sel.kind) + '</span>' +
+        '<h2 class="ms-name">' + sel.title + '</h2>' +
+        '<p class="ms-val">' + ML.fmtValue(sel) + (sel.prev > 0 ? ' · up from ' + ML.fmtValue({ kind: sel.kind, value: sel.prev, unit: sel.unit }) : ' · first mark') + '</p>' +
+        '<p class="ms-date">' + ML.dateText(sel.date) + '</p>' +
+        '</div>';
+      html += '<div class="ms-row">';
+      list.forEach(function (m, i) {
+        html += '<button class="ms-disc' + (i === medalSel ? ' sel' : '') + '" data-medal="' + i + '" aria-label="' + m.title + ' · ' + ML.fmtValue(m) + '">' + medalSvg(m, 'r' + i, 56) + '</button>';
+      });
+      html += '</div>';
+      html += medalRunHtml();
+      html += '<button class="ms-save" id="msSave"><span class="ms-save-main">Save medal</span><span class="ms-save-sub">PNG</span></button>';
+    } else {
+      html += '<div class="ms-empty">' + ghostMedalSvg() +
+        '<h2 class="ms-name">No medals yet.</h2>' +
+        '<p class="ms-val">Beat your best session volume or e1RM, or log an outdoor run.</p>' +
+        '</div>';
+      html += medalRunHtml();
+    }
+    el.innerHTML = html;
+  }
+
+  function logMedalRun() {
+    var km = Math.round(medalRunKm * 10) / 10;
+    var run = { id: 'r' + Date.now().toString(36), date: TODAY, km: km };
+    var prev = state.runs || [];
+    var medal = ML.runMedal(prev, run);
+    state.runs = prev.concat([run]).slice(-40);
+    if (medal) {
+      state.medals = (state.medals || []).concat([medal]).slice(-40);
+      medalSel = state.medals.length - 1;
+    }
+    save();
+    renderAll();
+    renderMedalScreen();
+  }
+
+  function saveMedalPng() {
+    var list = state.medals || [];
+    var m = list[medalSel];
+    if (!m) return;
+    var svg = medalSvg(m, 'save', 720);
+    var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = 720; c.height = 720;
+      var ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, 720, 720);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (png) {
+        if (!png) return;
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(png);
+        a.download = 'dayward-medal-' + m.kind + '-' + m.date + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      }, 'image/png');
+    };
+    img.src = url;
+  }
+
+  function renderMedalStrip() {
+    var strip = $('#medalStrip');
+    if (!strip) return;
+    var medals = state.medals || [];
+    if (!medals.length) { strip.hidden = true; strip.innerHTML = ''; return; }
+    strip.hidden = false;
+    var mini = '';
+    medals.slice(-4).reverse().forEach(function (m, i) { mini += medalSvg(m, 'st' + i, 30); });
+    var latest = medals[medals.length - 1];
+    strip.innerHTML = '<span class="ms-strip-discs">' + mini + '</span>' +
+      '<span class="ms-strip-txt"><b>' + medals.length + (medals.length === 1 ? ' medal' : ' medals') + '</b><span>' + latest.title + ' · ' + ML.fmtValue(latest) + '</span></span>' +
+      '<svg class="ic ms-strip-go"><use href="#i-right"/></svg>';
+  }
+
+  $('#medalStrip').addEventListener('click', function () { openMedalScreen(); });
+  $('#medalScreen').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    if (t.id === 'msClose') { closeMedalScreen(); return; }
+    if (t.id === 'msSave') { saveMedalPng(); return; }
+    if (t.id === 'msRunPlus') { medalRunKm = Math.min(42, Math.round((medalRunKm + 0.5) * 10) / 10); renderMedalScreen(); return; }
+    if (t.id === 'msRunMinus') { medalRunKm = Math.max(0.5, Math.round((medalRunKm - 0.5) * 10) / 10); renderMedalScreen(); return; }
+    if (t.id === 'msRunLog') { logMedalRun(); return; }
+    var d = t.getAttribute('data-medal');
+    if (d != null) { medalSel = parseInt(d, 10) || 0; renderMedalScreen(); }
+  });
+
+  /* ---------- settings sheet: export, restore, clear ---------- */
+  $('#openSettings').addEventListener('click', openSettings);
+  $('#openSettingsTop').addEventListener('click', openSettings);
+  $('#closeSettings').addEventListener('click', function () { setTab('today'); });
+
+  function downloadJson(json, name) {
+    try {
+      var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    } catch (e) { /* no download route: the JSON box still holds the backup */ }
+  }
+
+  $('#exportBtn').addEventListener('click', function () {
+    var now = new Date();
+    var json = B.stringify(state, now);
+    var name = B.fileName(now);
+    downloadJson(json, name);
+    $('#backupJson').value = json;
+    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + Math.max(0.1, new Blob([json]).size / 1024).toFixed(1) + ' KB', 'ok');
+  });
+
+  $('#exportSettingsBtn').addEventListener('click', function () {
+    var settings = B.settingsOf(state);
+    var keys = Object.keys(settings);
+    if (!keys.length) {
+      setStatus($('#exportStatus'), 'No settings saved on this device yet', '');
+      return;
+    }
+    var now = new Date();
+    var json = B.stringifySettings(state, now);
+    var name = B.settingsFileName(now);
+    downloadJson(json, name);
+    $('#backupJson').value = json;
+    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + keys.length + (keys.length === 1 ? ' setting' : ' settings'), 'ok');
+  });
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fmtDiff(key, v) {
+    if (v === undefined) return 'not set';
+    if (key === 'screenTodayMin' && typeof v === 'number') return fmtMin(v);
+    if (key === 'sleepPlan' && v && typeof v === 'object') return fmtClock(v.bedtimeMin) + ' → ' + fmtClock(v.wakeMin);
+    if (Array.isArray(v) && v.length && v.every(function (x) { return typeof x === 'boolean'; })) return v.filter(Boolean).length + ' of ' + v.length;
+    if (typeof v === 'boolean') return v ? 'on' : 'off';
+    if (Array.isArray(v)) return v.length + (v.length === 1 ? ' entry' : ' entries');
+    if (v && typeof v === 'object') {
+      var j = JSON.stringify(v);
+      return j.length > 22 ? j.slice(0, 21) + '…' : j;
+    }
+    var s = String(v);
+    return s.length > 22 ? s.slice(0, 21) + '…' : s;
+  }
+
+  function renderDiff(changed) {
+    var box = $('#restoreDiff');
+    if (!changed.length) {
+      box.innerHTML = '<div class="bk-diff-head none">No changes · this backup matches the device</div>';
+      return;
+    }
+    var rows = changed.slice(0, 6).map(function (c) {
+      return '<div class="bk-diff-row"><span class="bk-diff-k">' + esc(c.key) + '</span>' +
+        '<span class="bk-diff-o">' + esc(fmtDiff(c.key, c.before)) + '</span>' +
+        '<span class="bk-diff-a">→</span>' +
+        '<span class="bk-diff-n">' + esc(fmtDiff(c.key, c.after)) + '</span></div>';
+    }).join('');
+    var more = changed.length > 6 ? '<div class="bk-diff-more">+' + (changed.length - 6) + ' more changed</div>' : '';
+    box.innerHTML = '<div class="bk-diff-head">' + changed.length + (changed.length === 1 ? ' field' : ' fields') + ' changed</div>' + rows + more;
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+  }
+
+  function restoreBackup(text) {
+    try {
+      var before = JSON.parse(JSON.stringify(state));
+      var res = B.read(text, defaults(), TODAY);
+      if (res.kind === 'settings') state = B.normalize(B.mergeSettings(state, res.settings), defaults(), TODAY);
+      else state = res.state;
+      save();
+      renderAll();
+      $('#backupJson').value = '';
+      setStatus($('#exportStatus'), 'Not exported yet', '');
+      renderDiff(B.diff(before, state));
+      var how = res.kind === 'settings' ? 'settings' : (res.migrated ? 'migrated schema ' + res.from + ' → ' + res.schema : 'schema ' + res.schema);
+      setStatus($('#importStatus'), 'Restored · ' + how + ' · ' + state.dayKey, 'ok');
+    } catch (err) {
+      setStatus($('#importStatus'), err && err.message ? err.message : 'Could not restore that backup.', 'err');
+    }
+  }
+
+  $('#importBtn').addEventListener('click', function () { restoreBackup($('#backupJson').value); });
+  $('#pickFile').addEventListener('click', function () { $('#backupFile').click(); });
+  $('#backupFile').addEventListener('change', function (ev) {
+    var input = ev.target;
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || '');
+      $('#backupJson').value = text;
+      restoreBackup(text);
+      input.value = '';
+    };
+    reader.onerror = function () {
+      setStatus($('#importStatus'), 'Could not read that file.', 'err');
+      input.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  var clearTimer = 0;
+  function disarmClear() {
+    clearTimeout(clearTimer);
+    clearTimer = 0;
+    var b = $('#clearBtn');
+    b.classList.remove('armed');
+    b.textContent = 'Clear this device';
+  }
+  $('#clearBtn').addEventListener('click', function () {
+    var b = $('#clearBtn');
+    if (!clearTimer) {
+      b.classList.add('armed');
+      b.textContent = 'Tap again to clear everything';
+      clearTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    disarmClear();
+    try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    state = defaults();
+    state.onboarded = true;
+    save();
+    renderAll();
+    $('#restoreDiff').innerHTML = '';
+    setStatus($('#importStatus'), '', '');
+    setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
+  });
+
+  /* ================= Move session runner ================= */
+  var SE = window.DaywardSession;
+  var RING_C = 2 * Math.PI * 64;
+  var RING_DOTS = 30;
+  var runner = null;
+
+  function runnerTotalSets() {
+    return DEMO.exercises.reduce(function (n, ex) { return n + ex.sets; }, 0);
+  }
+  function runnerLoggedSets() {
+    return runner ? runner.logged.reduce(function (n, a) { return n + a.length; }, 0) : 0;
+  }
+  function runnerCurrent() {
+    for (var i = 0; i < DEMO.exercises.length; i++) {
+      if (runner.logged[i].length < DEMO.exercises[i].sets) return { i: i, ex: DEMO.exercises[i], set: runner.logged[i].length };
+    }
+    return null;
+  }
+  function loggedFromRecord(rec) {
+    return DEMO.exercises.map(function (ex) {
+      var hit = null;
+      (rec.exercises || []).forEach(function (r) { if (r && r.id === ex.id) hit = r; });
+      return hit && Array.isArray(hit.sets) ? hit.sets.map(function (s) { return { kg: s.kg, reps: s.reps }; }) : [];
+    });
+  }
+  function runnerResting() { return !!(runner && runner.restEndsAt); }
+
+  function newRunnerState(startedAt) {
+    return {
+      startedAt: startedAt || Date.now(), finishedAt: 0,
+      logged: DEMO.exercises.map(function () { return []; }),
+      studiedMs: 0, cards: [], cardNo: 0, card: null, restStart: 0,
+      restEndsAt: 0, restTimer: 0, raf: 0, pulse: false, summary: null
+    };
+  }
+
+  function openRunner() {
+    if (!runner) {
+      var draft = state.sessionDraft;
+      var last = state.sessions && state.sessions[state.sessions.length - 1];
+      var draftSets = draft && Array.isArray(draft.logged)
+        ? draft.logged.reduce(function (n, a) { return n + (a ? a.length : 0); }, 0) : 0;
+      if (draft && draftSets > 0 && draft.logged.length === DEMO.exercises.length) {
+        runner = newRunnerState(draft.startedAt);
+        runner.logged = draft.logged.map(function (a) { return (a || []).slice(); });
+        runner.studiedMs = draft.studiedMs || 0;
+        runner.cards = Array.isArray(draft.cards) ? draft.cards.slice() : [];
+        runner.cardNo = draft.cardNo || 0;
+      } else if (derive().moveDone && last) {
+        var logged = loggedFromRecord(last);
+        runner = newRunnerState(last.startedAt);
+        runner.finishedAt = last.finishedAt;
+        runner.logged = logged;
+        runner.summary = { rec: last, totals: SE.summarize(DEMO.exercises, logged) };
+      } else {
+        runner = newRunnerState();
+      }
+    }
+    var el = $('#runner');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    renderRunner();
+  }
+
+  function saveRunnerDraft() {
+    if (!runner || runner.summary) return;
+    if (runnerLoggedSets() === 0) return;
+    state.sessionDraft = {
+      startedAt: runner.startedAt,
+      logged: runner.logged,
+      studiedMs: runner.studiedMs,
+      cards: runner.cards,
+      cardNo: runner.cardNo
+    };
+    save();
+  }
+
+  function stopRunnerRest() {
+    if (!runner) return;
+    if (runner.restEndsAt) {
+      var spent = Math.max(0, Math.min(SE.REST_SECONDS * 1000, Date.now() - runner.restStart));
+      runner.studiedMs += spent;
+      saveRunnerDraft();
+    }
+    if (runner.restTimer) clearTimeout(runner.restTimer);
+    if (runner.raf) cancelAnimationFrame(runner.raf);
+    runner.restTimer = 0; runner.raf = 0; runner.restEndsAt = 0;
+  }
+
+  function closeRunner() {
+    stopRunnerRest();
+    var el = $('#runner');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    runner = null;
+    renderAll();
+  }
+
+  function startRunnerRest() {
+    stopRunnerRest();
+    var deck = DEMO.studyDeck || [];
+    if (deck.length) {
+      var card = deck[runner.cardNo % deck.length];
+      runner.cardNo += 1;
+      runner.card = { id: card.id, subject: card.subject, q: card.q, a: card.a, revealed: false, got: false };
+      runner.cards.push(runner.card);
+    }
+    runner.restStart = Date.now();
+    runner.restEndsAt = runner.restStart + SE.REST_SECONDS * 1000;
+    renderRunner();
+    runner.restTimer = setTimeout(function () { endRunnerRest(true); }, SE.REST_SECONDS * 1000);
+    runner.raf = requestAnimationFrame(tickRunnerRest);
+  }
+
+  function toggleRunnerCard() {
+    if (!runner || !runner.card || !runner.restEndsAt) return;
+    runner.card.revealed = !runner.card.revealed;
+    renderRunner();
+  }
+
+  function gotRunnerCard() {
+    if (!runner || !runner.card) return;
+    runner.card.got = true;
+    saveRunnerDraft();
+    renderRunner();
+  }
+
+  function fmtSec(sec) {
+    var s = Math.max(0, Math.round(sec));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function fmtSecLong(sec) {
+    var s = Math.max(0, Math.round(sec));
+    return s >= 60 ? Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's' : s + 's';
+  }
+  function paintRunnerRing(frac, seconds) {
+    var arc = $('#srArc');
+    if (arc) arc.setAttribute('stroke-dashoffset', (RING_C * (1 - frac)).toFixed(2));
+    var num = $('#srNum');
+    if (num) num.textContent = String(Math.max(0, seconds));
+    var ct = $('#srCardT');
+    if (ct) ct.textContent = fmtSec(seconds);
+    var marks = $('#srMarks');
+    if (marks) {
+      var on = Math.round(frac * RING_DOTS);
+      for (var k = 0; k < marks.children.length; k++) marks.children[k].classList.toggle('on', k < on);
+    }
+  }
+
+  function tickRunnerRest() {
+    if (!runner || !runner.restEndsAt) return;
+    var remain = (runner.restEndsAt - Date.now()) / 1000;
+    if (remain <= 0) { endRunnerRest(true); return; }
+    paintRunnerRing(Math.max(0, remain / SE.REST_SECONDS), Math.ceil(remain));
+    runner.raf = requestAnimationFrame(tickRunnerRest);
+  }
+
+  function endRunnerRest(auto) {
+    if (!runner) return;
+    stopRunnerRest();
+    runner.pulse = !!auto;
+    renderRunner();
+    if (auto) setTimeout(function () { if (runner) runner.pulse = false; }, 900);
+  }
+
+  function onRunnerLog() {
+    if (!runner || runner.summary) return;
+    var cur = runnerCurrent();
+    if (!cur) { finishRunner(); return; }
+    var prior = runner.priorBest || (runner.priorBest = SE.bestByExercise(state.sessions || []));
+    var isPr = SE.isPr(cur.ex.weightKg, cur.ex.reps, prior[cur.ex.id], runner.logged[cur.i]);
+    runner.logged[cur.i].push({ kg: cur.ex.weightKg, reps: cur.ex.reps, pr: isPr });
+    if (isPr) prior[cur.ex.id] = A.e1rm(cur.ex.weightKg, cur.ex.reps);
+    stopRunnerRest();
+    if (runnerCurrent()) startRunnerRest();
+    else { runner.pulse = true; renderRunner(); }
+    saveRunnerDraft();
+  }
+
+  function finishRunner() {
+    if (!runner || runner.summary) return;
+    stopRunnerRest();
+    var finishedAt = Date.now();
+    var totals = SE.summarize(DEMO.exercises, runner.logged);
+    var rec = SE.record({
+      id: 's' + finishedAt.toString(36), date: TODAY,
+      startedAt: runner.startedAt, finishedAt: finishedAt,
+      exercises: DEMO.exercises, logged: runner.logged,
+      studiedSec: Math.round(runner.studiedMs / 1000), cards: runner.cards
+    });
+    var earned = [];
+    if (rec.sets > 0) {
+      earned = ML.sessionMedals(state.sessions || [], rec, { title: derive().moveTitle, e1rmName: totals.bestE1rmName });
+      state.sessions = (state.sessions || []).concat([rec]).slice(-60);
+      if (earned.length) state.medals = (state.medals || []).concat(earned).slice(-40);
+      DEMO.exercises.forEach(function (ex, i) {
+        if (runner.logged[i].length >= ex.sets) state.exercises[i] = true;
+      });
+      state.sessionDraft = null;
+      save();
+      renderAll();
+    } else { state.sessionDraft = null; save(); }
+    runner.summary = { rec: rec, totals: totals, earned: earned };
+    renderRunner();
+  }
+
+  function renderRunnerSummary(el) {
+    var sum = runner.summary, rec = sum.rec, tot = sum.totals;
+    var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
+    var sets = rec.sets != null ? rec.sets : tot.sets;
+    var html = '';
+    html += '<header class="sr-top">' +
+      '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="sr-top-title">Session complete</span>' +
+      '<span class="sr-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
+      '</header>';
+    html += '<section class="sr-sum">' +
+      '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + (rec.prSets ? ' · ' + rec.prSets + ' PR' : '') + '</span>' +
+      '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
+      '<p class="sr-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
+      '</section>';
+    var dotsHtml = '';
+    for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
+    html += '<div class="sr-sum-dots" aria-hidden="true">' + dotsHtml + '</div>';
+    html += '<div class="sr-stat">' +
+      '<span class="sr-stat-k">Best e1RM</span>' +
+      '<span class="sr-stat-v">' + tot.bestE1rm.toFixed(1) + '<i>kg</i></span>' +
+      '<span class="sr-stat-n">' + (tot.bestE1rmName || '—') + '</span>' +
+      '</div>';
+    html += '<div class="sr-next"><div class="sr-next-head"><span>Next loads</span><span>+' + SE.INCREMENT_KG + ' kg next time</span></div>';
+    tot.rows.forEach(function (row) {
+      if (!row.sets) return;
+      var val;
+      if (row.next) {
+        val = '<b>' + row.next.loadKg + ' kg</b><i>' + (row.next.stack && row.next.stack.length ? row.next.stack.join(' + ') + ' / side' : 'per hand') + '</i>';
+      } else {
+        val = '<b>bodyweight</b>';
+      }
+      html += '<div class="sr-next-row"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-val">' + val + '</span></div>';
+    });
+    html += '</div>';
+    var studySec = rec.studiedSec || 0;
+    var cards = rec.cards || [];
+    var got = cards.filter(function (c) { return c && c.got; }).length;
+    html += '<div class="sr-study">' +
+      '<span class="sr-study-k">Rest-seconds studied</span>' +
+      '<span class="sr-study-v">' + fmtSecLong(studySec) + '</span>' +
+      '<span class="sr-study-n">' + (cards.length === 0 ? 'No recall cards this session' : cards.length + (cards.length === 1 ? ' recall card' : ' recall cards') + ' · ' + got + ' got it') + '</span>' +
+      '</div>';
+    if (sum.earned && sum.earned.length) {
+      var em = sum.earned[0];
+      html += '<button class="sr-medal" id="srMedalOpen" aria-label="Open the medal in Medals">' +
+        '<span class="sr-medal-disc">' + medalSvg(em, 'sum', 88) + '</span>' +
+        '<span class="sr-medal-txt">' +
+          '<span class="sr-medal-k">New medal</span>' +
+          '<span class="sr-medal-num">' + ML.rimTop(em) + '</span>' +
+          '<span class="sr-medal-date">' + ML.dateText(em.date) + (sum.earned.length > 1 ? ' · +' + (sum.earned.length - 1) + ' more' : '') + '</span>' +
+        '</span>' +
+        '<svg class="ic sr-medal-go"><use href="#i-right"/></svg>' +
+        '</button>';
+    }
+    html += '<button class="sr-log sr-log-finish" id="srDone"><span class="sr-log-main">Done</span><span class="sr-log-sub">Back to Move</span></button>';
+    el.innerHTML = html;
+  }
+
+  function renderRunner() {
+    var el = $('#runnerInner');
+    if (!runner || !el) return;
+    if (runner.summary) { renderRunnerSummary(el); return; }
+    var cur = runnerCurrent();
+    var doneSets = runnerLoggedSets();
+    var totSets = runnerTotalSets();
+    var resting = runnerResting();
+    var remain = resting ? Math.max(0, (runner.restEndsAt - Date.now()) / 1000) : SE.REST_SECONDS;
+    var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
+    var html = '';
+
+    html += '<header class="sr-top">' +
+      '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="sr-top-title">' + derive().moveTitle + '</span>' +
+      '<span class="sr-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
+      '</header>';
+
+    if (cur) {
+      html += '<section class="sr-head">' +
+        '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
+        '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
+        '<p class="sr-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
+        '</section>';
+      if (cur.set === 0 && CO) {
+        var wu = CO.warmupSets({ targetLoad: cur.ex.bodyweight ? 0 : cur.ex.weightKg, targetReps: cur.ex.reps });
+        var wuTxt = wu.map(function (w) { return w.weightKg ? (w.weightKg + ' kg × ' + w.reps) : ('× ' + w.reps); }).join(' · ');
+        html += '<p class="sr-warm">Warm-up · ' + wuTxt + '</p>';
+      }
+    } else {
+      html += '<section class="sr-head">' +
+        '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
+        '<h2 class="sr-name">All sets logged.</h2>' +
+        '<p class="sr-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
+        '</section>';
+    }
+
+    var rowI = cur ? cur.i : DEMO.exercises.length - 1;
+    var rowEx = DEMO.exercises[rowI];
+    var doneCount = runner.logged[rowI].length;
+    html += '<div class="sr-sets" role="list" aria-label="' + rowEx.name + ' sets">';
+    var priorBest = runner.priorBest || (runner.priorBest = SE.bestByExercise(state.sessions || []));
+    for (var s = 0; s < rowEx.sets; s++) {
+      var isDone = s < doneCount;
+      var isNow = !!cur && s === doneCount;
+      var entry = isDone ? runner.logged[rowI][s] : null;
+      var prNow = isNow && SE.isPr(rowEx.weightKg, rowEx.reps, priorBest[rowEx.id], runner.logged[rowI]);
+      var cls = (isDone ? 'done' : (isNow ? 'now' : 'todo')) + ((entry && entry.pr) || prNow ? ' pr' : '');
+      var tag = '';
+      if (isDone) tag = (entry.pr ? '<i class="sr-pr">PR</i>' : '') + round1(A.e1rm(entry.kg, entry.reps)) + ' e1RM';
+      else if (isNow) tag = (prNow ? '<i class="sr-pr">PR</i>' : '') + 'up next';
+      html += '<div class="sr-set ' + cls + '" role="listitem">' +
+        '<span class="sr-n">' + (s + 1) + '</span>' +
+        '<span class="sr-state"><svg class="ic"><use href="#i-check"/></svg></span>' +
+        '<span class="sr-main"><b>' + rowEx.weightKg + '</b> kg × ' + rowEx.reps + (rowEx.perHand ? '<i> / hand</i>' : '') + '</span>' +
+        '<span class="sr-tag">' + tag + '</span>' +
+        '</div>';
+    }
+    html += '</div>';
+
+    var dots = '';
+    for (var k = 0; k < RING_DOTS; k++) {
+      var ang = (-90 + k * (360 / RING_DOTS)) * Math.PI / 180;
+      dots += '<circle class="sr-mark' + (k < Math.round(frac * RING_DOTS) ? ' on' : '') + '" cx="' + (80 + 47 * Math.cos(ang)).toFixed(1) + '" cy="' + (80 + 47 * Math.sin(ang)).toFixed(1) + '" r="1.8"/>';
+    }
+    var inCard = resting && runner.card;
+    var centre = inCard
+      ? '<button class="sr-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
+          '<span class="sr-card-sub">' + runner.card.subject + ' · recall</span>' +
+          '<span class="sr-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
+          '<span class="sr-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
+        '</button>'
+      : '<div class="sr-mid"><span class="sr-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
+    html += '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
+      '<div class="sr-ringwrap">' +
+        '<svg class="sr-ring" viewBox="0 0 160 160" aria-hidden="true">' +
+          '<circle class="sr-track" cx="80" cy="80" r="64"/>' +
+          '<circle class="sr-arc" id="srArc" cx="80" cy="80" r="64" stroke-dasharray="' + RING_C.toFixed(2) + '" stroke-dashoffset="' + (RING_C * (1 - frac)).toFixed(2) + '"/>' +
+          '<g id="srMarks">' + dots + '</g>' +
+        '</svg>' +
+        centre +
+      '</div>' +
+      (resting
+        ? '<div class="sr-rest-actions">' +
+            (inCard && runner.card.revealed ? '<button class="sr-got' + (runner.card.got ? ' on' : '') + '" id="srGot">' + (runner.card.got ? 'Got it ✓' : 'Got it') + '</button>' : '') +
+            '<button class="sr-skip" id="srSkip">Skip rest</button>' +
+          '</div>'
+        : '<span class="sr-rest-note">' + (cur ? '90 s rest · one recall card each' : 'all sets done') + '</span>') +
+      '</div>';
+
+    if (cur) {
+      html += '<button class="sr-log" id="srLog"><span class="sr-log-main">Log set</span><span class="sr-log-sub">' + cur.ex.weightKg + ' kg × ' + cur.ex.reps + '</span></button>';
+    } else {
+      html += '<button class="sr-log sr-log-finish" id="srLog"><span class="sr-log-main">Finish session</span><span class="sr-log-sub">' + doneSets + ' sets</span></button>';
+    }
+    if (cur && doneSets > 0) html += '<button class="sr-early" id="srEarly">Finish early</button>';
+    el.innerHTML = html;
+  }
+
+  $('#runner').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    if (t.id === 'srClose') { closeRunner(); return; }
+    if (t.id === 'srMedalOpen') { var em = runner && runner.summary && runner.summary.earned && runner.summary.earned[0]; openMedalScreen(em ? em.id : null); return; }
+    if (t.id === 'srLog') { onRunnerLog(); return; }
+    if (t.id === 'srCard') { toggleRunnerCard(); return; }
+    if (t.id === 'srGot') { gotRunnerCard(); return; }
+    if (t.id === 'srSkip') { endRunnerRest(false); return; }
+    if (t.id === 'srEarly') { finishRunner(); return; }
+    if (t.id === 'srDone') { closeRunner(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if ($('#medalScreen').classList.contains('open')) { closeMedalScreen(); return; }
+    if (runner) closeRunner();
+  });
+
+  /* ================= Medal object + medal screen ================= */
+  var ML = window.DaywardMedal;
+  var MEDAL_METAL = {
+    volume: { a: '#FFE9B0', b: '#E7B863', c: '#8C6527', rim: '#FFD98A', edge: '#6B4A1B', ink: '#4B3410', soft: '#FFF4D2' },
+    e1rm: { a: '#F4F8FD', b: '#BBC6D4', c: '#5D6A7C', rim: '#E9EFF7', edge: '#3F4A58', ink: '#27303C', soft: '#FFFFFF' },
+    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' }
+  };
+  var medalSel = 0;
+  var medalRunKm = 5;
+
+  function medalSvg(m, idx, size) {
+    var k = MEDAL_METAL[m.kind] || MEDAL_METAL.volume;
+    var id = 'md' + String(idx).replace(/[^a-z0-9]/gi, '');
+    var px = size || 240;
+    var pts = (m.route || []).map(function (q) {
+      return { x: 100 + (q.x - 0.5) * 104, y: 100 + (q.y - 0.5) * 104 };
+    });
+    var d = ML.smoothPath(pts);
+    var dots = '';
+    pts.forEach(function (p, i) {
+      var r = i === 0 ? 2.8 : (i === pts.length - 1 ? 3.2 : 1.9);
+      dots += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r + '" fill="' + k.ink + '"/>' +
+        '<circle cx="' + (p.x - 0.7).toFixed(1) + '" cy="' + (p.y - 0.9).toFixed(1) + '" r="' + (r * 0.38).toFixed(1) + '" fill="' + k.soft + '" opacity=".5"/>';
+    });
+    var rim = ML.rimTop(m);
+    var date = ML.dateText(m.date);
+    var label = m.title + ' · ' + ML.fmtValue(m) + ' · ' + ML.kindLabel(m.kind);
+    return '<svg class="medal-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="' + px + '" height="' + px + '" role="img" aria-label="' + label + '">' +
+      '<defs>' +
+        '<radialGradient id="' + id + '-face" cx="34%" cy="26%" r="86%">' +
+          '<stop offset="0" stop-color="' + k.a + '"/><stop offset=".52" stop-color="' + k.b + '"/><stop offset="1" stop-color="' + k.c + '"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="' + id + '-rim" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + k.rim + '"/><stop offset=".48" stop-color="' + k.b + '"/><stop offset="1" stop-color="' + k.edge + '"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="' + id + '-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>' +
+        '<radialGradient id="' + id + '-gloss" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+        '<clipPath id="' + id + '-clip"><circle cx="100" cy="100" r="56"/></clipPath>' +
+        '<path id="' + id + '-arc" d="M 100 100 m -88 0 a 88 88 0 1 1 176 0"/>' +
+      '</defs>' +
+      '<circle cx="100" cy="104" r="95" fill="#000" opacity=".35"/>' +
+      '<circle cx="100" cy="100" r="95" fill="url(#' + id + '-rim)"/>' +
+      '<circle cx="100" cy="100" r="92.2" fill="none" stroke="#000" stroke-opacity=".26" stroke-width="2.8" stroke-dasharray="1.4 3.6"/>' +
+      '<circle cx="100" cy="100" r="81" fill="url(#' + id + '-face)"/>' +
+      '<circle cx="100" cy="100" r="80.5" fill="none" stroke="url(#' + id + '-edge)" stroke-width="2.4"/>' +
+      '<circle cx="100" cy="100" r="57.5" fill="none" stroke="' + k.edge + '" stroke-opacity=".4" stroke-width="1.1"/>' +
+      '<circle cx="100" cy="100" r="56.8" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
+      '<text font-family="DM Mono, ui-monospace, Menlo, Consolas, monospace" font-size="12" letter-spacing="1.4" font-weight="500" fill="' + k.ink + '">' +
+        '<textPath href="#' + id + '-arc" startOffset="50%" text-anchor="middle">' + rim + '</textPath>' +
+      '</text>' +
+      '<g clip-path="url(#' + id + '-clip)">' +
+        '<path d="' + d + '" fill="none" stroke="' + k.soft + '" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" transform="translate(0 .9)"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + k.ink + '" stroke-opacity=".84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+        dots +
+      '</g>' +
+      '<ellipse cx="64" cy="52" rx="38" ry="18" transform="rotate(-32 64 52)" fill="url(#' + id + '-gloss)" opacity=".5"/>' +
+      '<path d="M 26 82 A 74 74 0 0 1 90 26" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<text x="100" y="168" text-anchor="middle" font-family="DM Mono, ui-monospace, Menlo, Consolas, monospace" font-size="9.2" letter-spacing="1.5" font-weight="500" fill="' + k.ink + '">' + date + '</text>' +
+      '</svg>';
+  }
+
+  function ghostMedalSvg() {
+    return '<svg class="medal-svg medal-ghost" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="190" height="190" aria-hidden="true">' +
+      '<circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5" stroke-dasharray="5 6"/>' +
+      '<circle cx="100" cy="100" r="81" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>' +
+      '<path d="M 64 128 C 72 121 80 133 90 118 C 100 104 106 112 116 96 C 126 80 134 86 138 72" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 6"/>' +
+      '</svg>';
+  }
+
+  function openMedalScreen(id) {
+    var list = state.medals || [];
+    medalSel = 0;
+    if (id) list.forEach(function (m, i) { if (m.id === id) medalSel = i; });
+    renderMedalScreen();
+    var el = $('#medalScreen');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeMedalScreen() {
+    var el = $('#medalScreen');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  function medalRunHtml() {
+    var best = 0;
+    (state.runs || []).forEach(function (r) { if (r.km > best) best = r.km; });
+    return '<div class="ms-run">' +
+      '<div class="ms-run-head"><span>Outdoor run</span><span>' + (best ? 'Best ' + best + ' km' : 'No runs yet') + '</span></div>' +
+      '<div class="ms-run-row">' +
+        '<button class="ms-step" id="msRunMinus" aria-label="Half a km less">−</button>' +
+        '<span class="ms-km">' + medalRunKm.toFixed(1) + '<i>km</i></span>' +
+        '<button class="ms-step" id="msRunPlus" aria-label="Half a km more">+</button>' +
+        '<button class="ms-logrun" id="msRunLog">Log run</button>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderMedalScreen() {
+    var el = $('#medalInner');
+    if (!el) return;
+    var list = state.medals || [];
+    if (medalSel >= list.length) medalSel = list.length - 1;
+    if (medalSel < 0) medalSel = 0;
+    var sel = list[medalSel];
+    var html = '<header class="ms-top">' +
+      '<button class="ms-close" id="msClose" aria-label="Close medals"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="ms-title">Medals</span>' +
+      '<span class="ms-count">' + list.length + ' earned</span>' +
+      '</header>';
+
+    if (sel) {
+      html += '<div class="ms-hero">' + medalSvg(sel, 'hero', 236) + '</div>';
+      html += '<div class="ms-cap">' +
+        '<span class="ms-kind">' + ML.kindLabel(sel.kind) + '</span>' +
+        '<h2 class="ms-name">' + sel.title + '</h2>' +
+        '<p class="ms-val">' + ML.fmtValue(sel) + (sel.prev > 0 ? ' · up from ' + ML.fmtValue({ kind: sel.kind, value: sel.prev, unit: sel.unit }) : ' · first mark') + '</p>' +
+        '<p class="ms-date">' + ML.dateText(sel.date) + '</p>' +
+        '</div>';
+      html += '<div class="ms-row">';
+      list.forEach(function (m, i) {
+        html += '<button class="ms-disc' + (i === medalSel ? ' sel' : '') + '" data-medal="' + i + '" aria-label="' + m.title + ' · ' + ML.fmtValue(m) + '">' + medalSvg(m, 'r' + i, 56) + '</button>';
+      });
+      html += '</div>';
+      html += medalRunHtml();
+      html += '<button class="ms-save" id="msSave"><span class="ms-save-main">Save medal</span><span class="ms-save-sub">PNG</span></button>';
+    } else {
+      html += '<div class="ms-empty">' + ghostMedalSvg() +
+        '<h2 class="ms-name">No medals yet.</h2>' +
+        '<p class="ms-val">Beat your best session volume or e1RM, or log an outdoor run.</p>' +
+        '</div>';
+      html += medalRunHtml();
+    }
+    el.innerHTML = html;
+  }
+
+  function logMedalRun() {
+    var km = Math.round(medalRunKm * 10) / 10;
+    var run = { id: 'r' + Date.now().toString(36), date: TODAY, km: km };
+    var prev = state.runs || [];
+    var medal = ML.runMedal(prev, run);
+    state.runs = prev.concat([run]).slice(-40);
+    if (medal) {
+      state.medals = (state.medals || []).concat([medal]).slice(-40);
+      medalSel = state.medals.length - 1;
+    }
+    save('log ' + key);
+    renderAll();
+    renderMedalScreen();
+  }
+
+  function saveMedalPng() {
+    var list = state.medals || [];
+    var m = list[medalSel];
+    if (!m) return;
+    var svg = medalSvg(m, 'save', 720);
+    var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = 720; c.height = 720;
+      var ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, 720, 720);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (png) {
+        if (!png) return;
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(png);
+        a.download = 'dayward-medal-' + m.kind + '-' + m.date + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      }, 'image/png');
+    };
+    img.src = url;
+  }
+
+  function renderMedalStrip() {
+    var strip = $('#medalStrip');
+    if (!strip) return;
+    var medals = state.medals || [];
+    if (!medals.length) { strip.hidden = true; strip.innerHTML = ''; return; }
+    strip.hidden = false;
+    var mini = '';
+    medals.slice(-4).reverse().forEach(function (m, i) { mini += medalSvg(m, 'st' + i, 30); });
+    var latest = medals[medals.length - 1];
+    strip.innerHTML = '<span class="ms-strip-discs">' + mini + '</span>' +
+      '<span class="ms-strip-txt"><b>' + medals.length + (medals.length === 1 ? ' medal' : ' medals') + '</b><span>' + latest.title + ' · ' + ML.fmtValue(latest) + '</span></span>' +
+      '<svg class="ic ms-strip-go"><use href="#i-right"/></svg>';
+  }
+
+  $('#medalStrip').addEventListener('click', function () { openMedalScreen(); });
+  $('#medalScreen').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    if (t.id === 'msClose') { closeMedalScreen(); return; }
+    if (t.id === 'msSave') { saveMedalPng(); return; }
+    if (t.id === 'msRunPlus') { medalRunKm = Math.min(42, Math.round((medalRunKm + 0.5) * 10) / 10); renderMedalScreen(); return; }
+    if (t.id === 'msRunMinus') { medalRunKm = Math.max(0.5, Math.round((medalRunKm - 0.5) * 10) / 10); renderMedalScreen(); return; }
+    if (t.id === 'msRunLog') { logMedalRun(); return; }
+    var d = t.getAttribute('data-medal');
+    if (d != null) { medalSel = parseInt(d, 10) || 0; renderMedalScreen(); }
+  });
+
+  /* ================= Move: records wall, history, exercise library (ported from Arise) ================= */
+  var libMuscle = 'All';
+
+  function renderRecords() {
+    var el = $('#recordsWall');
+    if (!el || !REC) return;
+    var meta = $('#recordsMeta');
+    var wall = REC.recordsWall(state.sessions || [], { todayISO: TODAY });
+    if (!wall.length) {
+      el.innerHTML = '<div class="rw-empty">No lifts yet — finish a session and your bests land here.</div>';
+      if (meta) meta.textContent = 'No lifts';
+      return;
+    }
+    if (meta) meta.textContent = wall.length + (wall.length === 1 ? ' lift' : ' lifts');
+    el.innerHTML = wall.slice(0, 6).map(function (r) {
+      var bands = REC.REP_BANDS.map(function (b) {
+        var x = r.bands[b];
+        return '<span class="rw-band' + (x ? ' on' : '') + '"><i>' + (b === 1 ? '1' : b + '+') + '</i>' + (x ? x.kg : '—') + '</span>';
+      }).join('');
+      return '<div class="rw-row"><div class="rw-top"><span class="rw-name">' + r.name + '</span><span class="rw-e1">' + (r.bestE1rm ? r.bestE1rm.e1rm : '—') + ' kg e1RM</span></div><div class="rw-bands">' + bands + '</div></div>';
+    }).join('');
+  }
+
+  function renderHistory() {
+    var el = $('#moveHistory');
+    if (!el) return;
+    var meta = $('#historyMeta');
+    var all = (state.sessions || []).slice().reverse();
+    if (!all.length) {
+      el.innerHTML = '<div class="rw-empty">No sessions saved yet.</div>';
+      if (meta) meta.textContent = '0 sessions';
+      return;
+    }
+    if (meta) meta.textContent = all.length + (all.length === 1 ? ' session' : ' sessions');
+    el.innerHTML = all.slice(0, 4).map(function (s) {
+      var m = Math.max(1, Math.round((s.seconds || 0) / 60));
+      return '<div class="list-row"><span class="lr-body"><span class="lr-name">' + fmtDateShort(s.date) + ' · ' + fmtKg(s.volumeKg) + ' kg</span><span class="lr-sub">' +
+        s.sets + ' sets · ' + m + ' min · e1RM ' + round1(s.bestE1rm) + ' kg' + (s.prSets ? ' · ' + s.prSets + ' PR' : '') + '</span></span></div>';
+    }).join('');
+  }
+
+  function renderLibrary() {
+    var chips = $('#libChips'), list = $('#libList');
+    if (!chips || !list || !LIB) return;
+    var muscles = ['All'].concat(LIB.MUSCLES.filter(function (m) { return m !== 'Cardio'; }));
+    chips.innerHTML = muscles.map(function (m) {
+      return '<button class="lib-chip' + (m === libMuscle ? ' on' : '') + '" data-muscle="' + m + '">' + m + '</button>';
+    }).join('');
+    var items = LIB.filterExercises({ muscle: libMuscle }).slice(0, 8);
+    list.innerHTML = items.map(function (e) {
+      var eq = (e.equipment || []).join(' · ');
+      var subs = (e.substitution || []).map(function (id) { var s = LIB.exerciseById(id); return s ? s.name : null; }).filter(Boolean).slice(0, 2);
+      return '<div class="lib-row"><div class="lib-top"><span class="lib-name">' + e.name + '</span><span class="lib-lvl">' + e.level + '</span></div>' +
+        '<div class="lib-sub">' + e.muscle + ' · ' + eq + (subs.length ? ' · swap ' + subs.join(', ') : '') + '</div></div>';
+    }).join('');
+    var meta = $('#libMeta');
+    if (meta) meta.textContent = LIB.EXERCISES.length + ' lifts';
+  }
+
+  var libChipsEl = $('#libChips');
+  if (libChipsEl) libChipsEl.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.lib-chip') : null;
+    if (!b) return;
+    libMuscle = b.getAttribute('data-muscle') || 'All';
+    renderLibrary();
+  });
+
+  /* ---------- settings sheet: export, restore, clear ---------- */
+  $('#openSettings').addEventListener('click', openSettings);
+  $('#openSettingsTop').addEventListener('click', openSettings);
+  $('#closeSettings').addEventListener('click', function () { setTab('today'); });
+
+  function downloadJson(json, name) {
+    try {
+      var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    } catch (e) { /* no download route: the JSON box still holds the backup */ }
+  }
+
+  $('#exportBtn').addEventListener('click', function () {
+    var now = new Date();
+    var json = B.stringify(state, now);
+    var name = B.fileName(now);
+    downloadJson(json, name);
+    $('#backupJson').value = json;
+    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + Math.max(0.1, new Blob([json]).size / 1024).toFixed(1) + ' KB', 'ok');
+  });
+
+  $('#exportSettingsBtn').addEventListener('click', function () {
+    var settings = B.settingsOf(state);
+    var keys = Object.keys(settings);
+    if (!keys.length) {
+      setStatus($('#exportStatus'), 'No settings saved on this device yet', '');
+      return;
+    }
+    var now = new Date();
+    var json = B.stringifySettings(state, now);
+    var name = B.settingsFileName(now);
+    downloadJson(json, name);
+    $('#backupJson').value = json;
+    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + keys.length + (keys.length === 1 ? ' setting' : ' settings'), 'ok');
+  });
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fmtDiff(key, v) {
+    if (v === undefined) return 'not set';
+    if (key === 'screenTodayMin' && typeof v === 'number') return fmtMin(v);
+    if (key === 'sleepPlan' && v && typeof v === 'object') return fmtClock(v.bedtimeMin) + ' → ' + fmtClock(v.wakeMin);
+    if (Array.isArray(v) && v.length && v.every(function (x) { return typeof x === 'boolean'; })) return v.filter(Boolean).length + ' of ' + v.length;
+    if (typeof v === 'boolean') return v ? 'on' : 'off';
+    if (Array.isArray(v)) return v.length + (v.length === 1 ? ' entry' : ' entries');
+    if (v && typeof v === 'object') {
+      var j = JSON.stringify(v);
+      return j.length > 22 ? j.slice(0, 21) + '…' : j;
+    }
+    var s = String(v);
+    return s.length > 22 ? s.slice(0, 21) + '…' : s;
+  }
+
+  function renderDiff(changed) {
+    var box = $('#restoreDiff');
+    if (!changed.length) {
+      box.innerHTML = '<div class="bk-diff-head none">No changes · this backup matches the device</div>';
+      return;
+    }
+    var rows = changed.slice(0, 6).map(function (c) {
+      return '<div class="bk-diff-row"><span class="bk-diff-k">' + esc(c.key) + '</span>' +
+        '<span class="bk-diff-o">' + esc(fmtDiff(c.key, c.before)) + '</span>' +
+        '<span class="bk-diff-a">→</span>' +
+        '<span class="bk-diff-n">' + esc(fmtDiff(c.key, c.after)) + '</span></div>';
+    }).join('');
+    var more = changed.length > 6 ? '<div class="bk-diff-more">+' + (changed.length - 6) + ' more changed</div>' : '';
+    box.innerHTML = '<div class="bk-diff-head">' + changed.length + (changed.length === 1 ? ' field' : ' fields') + ' changed</div>' + rows + more;
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+  }
+
+  function restoreBackup(text) {
+    try {
+      var before = JSON.parse(JSON.stringify(state));
+      var res = B.read(text, defaults(), TODAY);
+      if (res.kind === 'settings') state = B.normalize(B.mergeSettings(state, res.settings), defaults(), TODAY);
+      else state = res.state;
+      save();
+      renderAll();
+      $('#backupJson').value = '';
+      setStatus($('#exportStatus'), 'Not exported yet', '');
+      renderDiff(B.diff(before, state));
+      var how = res.kind === 'settings' ? 'settings' : (res.migrated ? 'migrated schema ' + res.from + ' → ' + res.schema : 'schema ' + res.schema);
+      setStatus($('#importStatus'), 'Restored · ' + how + ' · ' + state.dayKey, 'ok');
+    } catch (err) {
+      setStatus($('#importStatus'), err && err.message ? err.message : 'Could not restore that backup.', 'err');
+    }
+  }
+
+  $('#importBtn').addEventListener('click', function () { restoreBackup($('#backupJson').value); });
+  $('#pickFile').addEventListener('click', function () { $('#backupFile').click(); });
+  $('#backupFile').addEventListener('change', function (ev) {
+    var input = ev.target;
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || '');
+      $('#backupJson').value = text;
+      restoreBackup(text);
+      input.value = '';
+    };
+    reader.onerror = function () {
+      setStatus($('#importStatus'), 'Could not read that file.', 'err');
+      input.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  var clearTimer = 0;
+  function disarmClear() {
+    clearTimeout(clearTimer);
+    clearTimer = 0;
+    var b = $('#clearBtn');
+    b.classList.remove('armed');
+    b.textContent = 'Clear this device';
+  }
+  $('#clearBtn').addEventListener('click', function () {
+    var b = $('#clearBtn');
+    if (!clearTimer) {
+      b.classList.add('armed');
+      b.textContent = 'Tap again to clear everything';
+      clearTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    disarmClear();
+    try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    state = defaults();
+    state.onboarded = true;
+    save();
+    applyTheme();
+    renderAll();
+    $('#restoreDiff').innerHTML = '';
+    setStatus($('#importStatus'), '', '');
+    setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
   });
 
   /* ================= onboarding (appkittie-onboarding: one question per screen) ================= */
@@ -905,7 +5974,7 @@
     movePick: state.movePick || 'Push day',
     mood: state.mood || 'steady',
     sleep: { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin },
-    steps: ['welcome', 'focus', 'sleep', 'move', 'mood', 'ready']
+    steps: ['welcome', 'value', 'focus', 'sleep', 'move', 'mood', 'ready']
   };
   var FOCUS_ITEMS = [
     { key: 'move', name: 'Move', sub: 'Workouts, volume, weekly sets', rgb: '255,149,96', icon: 'i-move' },
@@ -943,6 +6012,27 @@
       '<circle cx="70" cy="70" r="42" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/></svg>';
   }
 
+  function obWeave() {
+    var d = derive();
+    var days = LAST7.map(function (day, i) {
+      var dow = new Date(day.date + 'T12:00:00Z').getUTCDay();
+      return { ticks: dayTicks(day, i === LAST7.length - 1, d), label: DOW[dow], today: i === LAST7.length - 1 };
+    });
+    var names = { move: 'Move', screen: 'Screen', sleep: 'Sleep', supps: 'Supps' };
+    var html = '<div class="ob-weave" role="img" aria-label="Last seven days for Move, Screen, Sleep and Supps. Today is the right-hand column.">';
+    AREAS.forEach(function (a, k) {
+      html += '<div class="ow-row"><span class="ow-name">' + names[a] + '</span>';
+      days.forEach(function (day) {
+        html += '<span class="ow-cell' + (day.ticks[k] ? ' on' : '') + (day.today ? ' today' : '') + '" data-a="' + a + '"></span>';
+      });
+      html += '</div>';
+    });
+    html += '<div class="ow-row ow-days"><span></span>';
+    days.forEach(function (day) { html += '<span class="ow-day' + (day.today ? ' today' : '') + '">' + day.label + '</span>'; });
+    html += '</div></div>';
+    return html;
+  }
+
   function renderOb() {
     var id = OB.steps[OB.step];
     var prog = '';
@@ -957,7 +6047,7 @@
     if (id === 'welcome') {
       html += '<div class="ob-kicker">Dayward</div>';
       html += '<h2 class="ob-title">One place for your whole day.</h2>';
-      html += '<p class="ob-sub">Move, Screen, Sleep, Supps — one route, one mood check. Six taps to set your route. Nothing leaves your phone.</p>';
+      html += '<p class="ob-sub">Nothing leaves your phone.</p>';
       html += '<div class="ob-body"><svg class="ob-art" width="250" height="236" viewBox="0 0 250 236" aria-hidden="true">' +
         '<defs><linearGradient id="obLine" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="214"><stop stop-color="#FF9560"/><stop offset=".36" stop-color="#6CCBFF"/><stop offset=".66" stop-color="#B9E87A"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs>' +
         '<path d="M70 22v192" stroke="url(#obLine)" stroke-width="3" stroke-linecap="round"/>' +
@@ -968,11 +6058,17 @@
         '<text x="92" y="126" class="ob-n">Screen</text><text x="92" y="139" class="ob-s">2h 18m · cap 3h</text>' +
         '<text x="92" y="182" class="ob-n">Sleep</text><text x="92" y="195" class="ob-s">23:00 lights out</text>' +
         '</svg></div>';
-      cta.textContent = 'Get started'; cta.disabled = false;
+      cta.textContent = 'Set up my route'; cta.disabled = false;
+    } else if (id === 'value') {
+      html += '<div class="ob-kicker">What you get</div>';
+      html += '<h2 class="ob-title">Your week, at a glance.</h2>';
+      html += '<p class="ob-sub">Every check-in adds a tick.</p>';
+      html += '<div class="ob-body">' + obWeave() + '</div>';
+      cta.textContent = 'Continue'; cta.disabled = false;
     } else if (id === 'focus') {
-      html += '<div class="ob-kicker">Step 1 · Your areas</div>';
-      html += '<h2 class="ob-title">What should Dayward watch?</h2>';
-      html += '<p class="ob-sub">Pick the parts of your day you want on the line. Switch any on later.</p>';
+      html += '<div class="ob-kicker">Areas</div>';
+      html += '<h2 class="ob-title">What should Dayward track?</h2>';
+      html += '<p class="ob-sub">Pick one or more.</p>';
       html += '<div class="ob-body"><div class="ob-choices">';
       FOCUS_ITEMS.forEach(function (f, i) {
         html += '<button class="ob-choice' + (OB.focus[i] ? ' sel' : '') + '" data-ob-focus="' + i + '" style="--crgb:' + f.rgb + '" aria-pressed="' + (OB.focus[i] ? 'true' : 'false') + '">' +
@@ -983,9 +6079,9 @@
       html += '</div></div>';
       cta.textContent = 'Continue'; cta.disabled = !OB.focus.some(Boolean);
     } else if (id === 'sleep') {
-      html += '<div class="ob-kicker">Step 2 · Sleep plan</div>';
-      html += '<h2 class="ob-title">When do you usually sleep?</h2>';
-      html += '<p class="ob-sub">The moon fills as the night grows. Set a rough bedtime — move it any night.</p>';
+      html += '<div class="ob-kicker">Sleep</div>';
+      html += '<h2 class="ob-title">When do you sleep?</h2>';
+      html += '<p class="ob-sub">Rough is fine. Change it any night.</p>';
       html += '<div class="ob-body"><div class="ob-sleep">' + obSleepSvg() +
         '<div class="ob-sleep-hours"><b id="obSleepHours">' + fmtH(obSleepHours()) + '</b><span>' + fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + '</span></div>' +
         '<div class="plan-rows" style="width:100%;margin-top:10px">' +
@@ -994,9 +6090,9 @@
         '</div></div></div>';
       cta.textContent = 'Continue'; cta.disabled = false;
     } else if (id === 'move') {
-      html += '<div class="ob-kicker">Step 3 · Move</div>';
-      html += '<h2 class="ob-title">How do you like to train?</h2>';
-      html += '<p class="ob-sub">Sets the first station on your route. The mood check can swap it any day.</p>';
+      html += '<div class="ob-kicker">Move</div>';
+      html += '<h2 class="ob-title">What do you usually train?</h2>';
+      html += '<p class="ob-sub">Sets your first station.</p>';
       html += '<div class="ob-body"><div class="ob-choices">';
       MOVE_PICKS.forEach(function (p) {
         html += '<button class="ob-choice' + (OB.movePick === p.name ? ' sel' : '') + '" data-ob-move="' + p.name + '" style="--crgb:255,149,96" aria-pressed="' + (OB.movePick === p.name ? 'true' : 'false') + '">' +
@@ -1007,9 +6103,8 @@
       html += '</div></div>';
       cta.textContent = 'Continue'; cta.disabled = !OB.movePick;
     } else if (id === 'mood') {
-      html += '<div class="ob-kicker">Step 4 · Right now</div>';
+      html += '<div class="ob-kicker">Right now</div>';
       html += '<h2 class="ob-title">What do you feel like?</h2>';
-      html += '<p class="ob-sub">This is how every day starts: pick a feel, the rest of the route moves around it.</p>';
       html += '<div class="ob-body"><div class="ob-mood" role="group" aria-label="How do you feel?">';
       [['wired', 'i-bolt', 'Wired'], ['bright', 'i-sun', 'Bright'], ['steady', 'i-steady', 'Steady'], ['flat', 'i-flat', 'Flat'], ['foggy', 'i-fog', 'Foggy']].forEach(function (m) {
         html += '<button class="mood-btn' + (OB.mood === m[0] ? ' sel' : '') + '" data-ob-mood="' + m[0] + '" aria-pressed="' + (OB.mood === m[0] ? 'true' : 'false') + '"><span class="disc"><svg class="ic"><use href="#' + m[1] + '"/></svg></span><span class="m-label">' + m[2] + '</span></button>';
@@ -1025,9 +6120,9 @@
       if (OB.focus[1]) stations.push({ area: 'screen', rgb: '108,203,255', icon: 'i-screen', time: '15:10', name: 'Cap ' + m.capLabel + ' a day', sub: 'Curfew ' + m.curfew });
       if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: m.magnesium, name: 'Magnesium 300mg', sub: 'before bed' });
       if (OB.focus[2]) stations.push({ area: 'sleep', rgb: '154,151,255', icon: 'i-sleep', time: m.lights, name: 'Lights out', sub: fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + ' · ' + fmtH(obSleepHours()) });
-      html += '<div class="ob-kicker">Step 5 · Your route is ready</div>';
+      html += '<div class="ob-kicker">Your route</div>';
       html += '<h2 class="ob-title">' + m.label + ', ' + title.toLowerCase() + '.</h2>';
-      html += '<p class="ob-sub">Every station comes from your answers. Change any of them from Today.</p>';
+      html += '<p class="ob-sub">Edit any station in Today.</p>';
       html += '<div class="ob-body"><div class="ob-ready">';
       stations.forEach(function (s) {
         html += '<div class="ob-line" style="--crgb:' + s.rgb + '"><span class="ol-time">' + s.time + '</span><span class="ol-rail"><span class="ol-node"></span></span>' +
@@ -1053,13 +6148,16 @@
     state.focus = OB.focus.slice();
     state.movePick = OB.movePick;
     state.mood = OB.mood;
-    state.sleepPlan = { bedtimeMin: OB.sleep.bedtimeMin, wakeMin: OB.sleep.wakeMin };
-    save();
+    state.sleepPlan = { bedtimeMin: OB.sleep.bedtimeMin, wakeMin: OB.wakeMin };
+    save('onboarding');
     var ob = $('#onboard');
-    ob.className = 'onboard';
+    ob.className = 'onboard closing';
     ob.setAttribute('aria-hidden', 'true');
+    setBackgroundInert(false, true);
     renderAll();
     setTab('today');
+    var readout = $('#readout');
+    if (readout) readout.focus();
   }
 
   function openOb() {
@@ -1071,7 +6169,9 @@
     var ob = $('#onboard');
     ob.className = 'onboard open';
     ob.setAttribute('aria-hidden', 'false');
+    setBackgroundInert(true, true);
     renderOb();
+    ob.focus();
   }
 
   $('#obCta').addEventListener('click', function () {
@@ -1080,13 +6180,17 @@
   });
   $('#obBack').addEventListener('click', function () { obStep(-1); });
   $('#obSkip').addEventListener('click', function () { if (OB.step > 0) finishOb(); });
+  function focusObChoice(attr, value) {
+    var el = $('#obStage [' + attr + '="' + value + '"]');
+    if (el) el.focus();
+  }
   $('#obStage').addEventListener('click', function (ev) {
     var f = ev.target.closest('[data-ob-focus]');
-    if (f) { var i = +f.getAttribute('data-ob-focus'); OB.focus[i] = !OB.focus[i]; renderOb(); return; }
+    if (f) { var i = +f.getAttribute('data-ob-focus'); OB.focus[i] = !OB.focus[i]; renderOb(); focusObChoice('data-ob-focus', String(i)); return; }
     var mv = ev.target.closest('[data-ob-move]');
-    if (mv) { OB.movePick = mv.getAttribute('data-ob-move'); renderOb(); return; }
+    if (mv) { OB.movePick = mv.getAttribute('data-ob-move'); renderOb(); focusObChoice('data-ob-move', OB.movePick); return; }
     var md = ev.target.closest('[data-ob-mood]');
-    if (md) { OB.mood = md.getAttribute('data-ob-mood'); renderOb(); return; }
+    if (md) { OB.mood = md.getAttribute('data-ob-mood'); renderOb(); focusObChoice('data-ob-mood', OB.mood); return; }
     var sl = ev.target.closest('[data-ob-sleep]');
     if (sl) {
       var parts = sl.getAttribute('data-ob-sleep').split(':');
@@ -1098,12 +6202,1475 @@
       if (hh < 240 || hh > 600) return;
       OB.sleep = { bedtimeMin: nb, wakeMin: nw };
       renderOb();
+      focusObChoice('data-ob-sleep', sl.getAttribute('data-ob-sleep'));
     }
   });
+
+
+  /* ---------- settings: AI context ---------- */
+  function fmtKB(bytes) { return (bytes / 1024).toFixed(1) + ' KB'; }
+  function buildAiContext() {
+    if (!window.DaywardContext || !window.DaywardContext.buildContext) return null;
+    return window.DaywardContext.buildContext(state, DEMO, TODAY);
+  }
+  function setCtxStatus(text) { var el = $('#ctxStatus'); if (el) el.textContent = text; }
+  function openSettings() {
+    var overlay = $('#settings');
+    if (!overlay) {
+      $$('.screen').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-screen') === 'settings'); });
+      var nav = $('#nav'); if (nav) nav.classList.add('hidden');
+      renderSettings();
+      var scr = $('.screen[data-screen="settings"]'); if (scr) scr.scrollTop = 0;
+      return;
+    }
+    var ctx = buildAiContext();
+    if (!ctx) return;
+    var metaEl = $('#ctxMeta'); if (metaEl) metaEl.textContent = fmtKB(ctx.bytes) + ' · ' + ctx.sections + ' sections';
+    var prevEl = $('#ctxPreview'); if (prevEl) prevEl.textContent = ctx.text;
+    $('#ctxPreview').textContent = ctx.text;
+    setCtxStatus('');
+    var s = $('#settings');
+    s.className = 'settings open';
+    s.setAttribute('aria-hidden', 'false');
+    var sc = $('.set-scroll', s);
+    if (sc) sc.scrollTop = 0;
+  }
+  function closeSettings() {
+    var s = $('#settings');
+    if (!s) return;
+    s.className = 'settings';
+    s.setAttribute('aria-hidden', 'true');
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) {}
+  }
+  $('#openSettings').addEventListener('click', openSettings);
+  var scEl = $('#settingsClose'); if (scEl) scEl.addEventListener('click', closeSettings);
+  var settingsEl = $('#settings'); if (settingsEl) settingsEl.addEventListener('click', function (ev) { if (ev.target === settingsEl) closeSettings(); });
+  document.addEventListener('keydown', function (ev) { var stEl = $('#settings'); if (ev.key === 'Escape' && stEl && stEl.classList.contains('open')) closeSettings(); });
+  var ctxCopyEl = $('#ctxCopy'); if (ctxCopyEl) ctxCopyEl.addEventListener('click', function () {
+    var ctx = buildAiContext();
+    if (!ctx) return;
+    var done = function () { setCtxStatus('Copied · ' + fmtKB(ctx.bytes) + ' · ' + ctx.sections + ' sections'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ctx.text).then(done).catch(function () { fallbackCopy(ctx.text); done(); });
+    } else { fallbackCopy(ctx.text); done(); }
+  });
+  var ctxDlEl = $('#ctxDownload'); if (ctxDlEl) ctxDlEl.addEventListener('click', function () {
+    var ctx = buildAiContext();
+    if (!ctx) return;
+    var blob = new Blob([JSON.stringify(ctx.data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'dayward-context.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setCtxStatus('Saved dayward-context.json · ' + fmtKB(ctx.bytes));
+  });
+
+
+  /* ---------- health import ---------- */
+  function fmtHealthSummary(s) {
+    return '<b>' + s.days + ' day' + (s.days === 1 ? '' : 's') + '</b>' +
+      (s.sleepAvgMin != null ? ' · sleep avg ' + fmtMin(s.sleepAvgMin) : '') +
+      (s.stepsAvg != null ? ' · ' + fmtKg(s.stepsAvg) + ' steps avg' : '') +
+      (s.screenAvgMin != null ? ' · ' + fmtMin(s.screenAvgMin) + ' screen avg' : '');
+  }
+  function renderHealth() {
+    var sum = $('#healthSummary'), days = $('#healthDays');
+    if (!sum || !days) return;
+    var h = state.health;
+    if (!h || !Array.isArray(h.rows) || !h.rows.length) { sum.hidden = true; days.innerHTML = ''; return; }
+    sum.hidden = false;
+    sum.innerHTML = fmtHealthSummary(h.summary);
+    var html = '<div class="hday hd"><span>Day</span><span>Sleep</span><span>Steps</span><span>Screen</span></div>';
+    h.rows.slice(-7).reverse().forEach(function (r) {
+      html += '<div class="hday"><span>' + r.date.slice(5).replace('-', '/') + '</span><span>' + fmtMin(r.sleepMin) + '</span><span>' + fmtKg(r.steps) + '</span><span>' + fmtMin(r.screenMin) + '</span></div>';
+    });
+    days.innerHTML = html;
+  }
+  function handleHealthFile(file) {
+    var errEl = $('#healthError'), okEl = $('#healthStatus');
+    if (!file) return;
+    if (errEl) errEl.textContent = '';
+    if (okEl) okEl.textContent = '';
+    var reader = new FileReader();
+    reader.onload = function () {
+      var res = window.DaywardHealthImport
+        ? window.DaywardHealthImport.parseHealthCsv(String(reader.result || ''), TODAY)
+        : { ok: false, error: 'Health import is not available.' };
+      if (!res.ok) { if (errEl) errEl.textContent = res.error; return; }
+      state.health = {
+        source: file.name || 'health.csv',
+        importedAt: TODAY,
+        days: res.summary.days,
+        from: res.summary.from,
+        to: res.summary.to,
+        summary: res.summary,
+        rows: res.days
+      };
+      save('health import');
+      renderHealth();
+      if (okEl) okEl.textContent = 'Imported ' + res.summary.days + ' days from ' + (file.name || 'CSV') + (res.warnings.length ? ' · ' + res.warnings[0] : '');
+    };
+    reader.onerror = function () { if (errEl) errEl.textContent = 'Could not read that file. Try exporting it again as CSV.'; };
+    reader.readAsText(file);
+  }
+  var healthFileEl = $('#healthFile'); if (healthFileEl) healthFileEl.addEventListener('change', function (ev) {
+    handleHealthFile(ev.target.files && ev.target.files[0]);
+    ev.target.value = '';
+  });
+  ['dragover', 'dragenter'].forEach(function (t) {
+    var healthDropEl = $('#healthDrop'); if (healthDropEl) healthDropEl.addEventListener(t, function (ev) { ev.preventDefault(); $('#healthDrop').classList.add('over'); });
+  });
+  ['dragleave', 'dragend', 'drop'].forEach(function (t) {
+    var healthDropEl = $('#healthDrop'); if (healthDropEl) healthDropEl.addEventListener(t, function (ev) { ev.preventDefault(); $('#healthDrop').classList.remove('over'); });
+  });
+  var healthDropEl = $('#healthDrop'); if (healthDropEl) healthDropEl.addEventListener('drop', function (ev) {
+    var dt = ev.dataTransfer;
+    handleHealthFile(dt && dt.files && dt.files[0]);
+  });
+  renderHealth();
 
   // expose for the "set up again" button in Week
   window.__daywardOpenOnboarding = openOb;
 
+  applyTheme();
   renderAll();
+  var eveningBtn = $('#eveningPrompt');
+  if (eveningBtn) eveningBtn.addEventListener('click', openCi);
   if (!state.onboarded) openOb();
+  var spendCat = 'groceries';
+
+  function renderEvening() {
+    var el = $('#eveningPrompt');
+    if (!el) return;
+    var done = !!(state.checkins[TODAY] && state.checkins[TODAY].done);
+    el.hidden = done;
+    var b = M.bandFor(TODAY_DATA.mood);
+    el.style.setProperty('--mrgb', b.rgb);
+    var ic = $('#eveningIc');
+    if (ic) ic.innerHTML = '<svg class="ic"><use href="#' + b.icon + '"/></svg>';
+  }
+
+  function weekSparkSvg(vals) {
+    var W = 88, H = 30, lo = Math.min.apply(null, vals) - 0.5, hi = Math.max.apply(null, vals) + 0.5;
+    var x = function (i) { return (4 + i * (W - 8) / (vals.length - 1)).toFixed(1); };
+    var y = function (v) { return (H - 5 - (v - lo) / (hi - lo) * (H - 12)).toFixed(1); };
+    var parts = ['<polyline class="ywk-line" points="' + vals.map(function (v, i) { return x(i) + ',' + y(v); }).join(' ') + '"/>'];
+    vals.forEach(function (v, i) {
+      var b = M.bandFor(v);
+      parts.push('<circle cx="' + x(i) + '" cy="' + y(v) + '" r="' + (i === vals.length - 1 ? 2.7 : 1.8) + '" fill="rgb(' + b.rgb + ')"' + (i === vals.length - 1 ? ' class="ywk-today"' : '') + '/>');
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + parts.join('') + '</svg>';
+  }
+
+  function renderWeekSpark() {
+    var wk = HISTORY.slice(-7).map(function (d) { return d.mood; });
+    var avg = M.average(HISTORY, 7);
+    $('#ywkVal').textContent = avg.toFixed(1);
+    $('#weekSpark').innerHTML = weekSparkSvg(wk);
+    $('#ywk').setAttribute('aria-label', 'Mood this week: average ' + avg.toFixed(1) + ', from ' + Math.min.apply(null, wk).toFixed(1) + ' to ' + Math.max.apply(null, wk).toFixed(1));
+  }
+
+  function cleanSpend(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function (e) {
+      return e && Number.isFinite(e.amount) && e.amount > 0 && typeof e.category === 'string';
+    }).map(function (e) {
+      return {
+        date: typeof e.date === 'string' ? e.date : TODAY,
+        merchant: typeof e.merchant === 'string' && e.merchant.trim() ? e.merchant.trim().slice(0, 24) : 'Other',
+        category: FM.catByKey(e.category).key,
+        amount: Math.round(e.amount)
+      };
+    });
+  }
+
+  function renderCatChips() {
+    var el = $('#spendCats');
+    if (!el) return;
+    el.innerHTML = FM.CATEGORIES.map(function (c) {
+      return '<button class="cat-chip' + (c.key === spendCat ? ' sel' : '') + '" data-cat="' + c.key + '" aria-pressed="' + (c.key === spendCat) + '" style="--crgb:' + c.rgb + '">' + c.label + '</button>';
+    }).join('');
+  }
+
+  function renderMoney() {
+    if (!$('#moneyBig')) return;
+    var month = TODAY.slice(0, 7);
+    var s = FM.summary(state.spend, DEMO.spend.budget, month, TODAY);
+    $('#moneyBig').textContent = FM.fmtGBP(s.total);
+    $('#moneyCount').textContent = s.count + (s.count === 1 ? ' entry' : ' entries');
+    $('#moneyMeta').textContent = 'December · budget ' + FM.fmtGBP(s.budget);
+    $('#budgetMeta').textContent = FM.fmtGBP(s.budget) + ' a month';
+    $('#moneySub').innerHTML = s.left >= 0
+      ? '<b>' + FM.fmtGBP(s.left) + ' left</b> of the ' + FM.fmtGBP(s.budget) + ' budget · ' + s.daysLeft + ' days to go'
+      : '<b>' + FM.fmtGBP(-s.left) + ' over</b> the ' + FM.fmtGBP(s.budget) + ' budget';
+
+    var stack = $('#moneyStack');
+    stack.innerHTML = s.categories.map(function (c) {
+      return c.pct > 0 ? '<i style="width:' + c.pct + '%;background:rgb(' + c.rgb + ')"></i>' : '';
+    }).join('');
+    stack.setAttribute('aria-label', 'Spending by category: ' + s.categories.map(function (c) { return c.label + ' ' + FM.fmtGBP(c.amount); }).join(', '));
+    $('#moneyKey').innerHTML = s.categories.map(function (c) {
+      return '<div class="mk-row"><span class="mk-dot" style="background:rgb(' + c.rgb + ')"></span><span class="mk-lbl">' + c.label + '</span><span class="mk-amt">' + FM.fmtGBP(c.amount) + '</span></div>';
+    }).join('');
+
+    var pct = Math.max(0, Math.min(100, Math.round(s.total / s.budget * 100)));
+    $('#budgetFill').style.width = pct + '%';
+    $('#budgetFill').classList.toggle('over', s.left < 0);
+    $('#budgetLeft').textContent = FM.fmtGBP(Math.abs(s.left));
+    $('#budgetLeftLbl').textContent = s.left >= 0 ? 'left to spend' : 'over budget';
+    $('#budgetUsed').textContent = s.pct + '% used';
+
+    var maxM = s.merchants.length ? s.merchants[0].amount : 1;
+    $('#moneyMerchants').innerHTML = s.merchants.map(function (m, i) {
+      return '<div class="m-row"><span class="m-rank">' + (i + 1) + '</span>' +
+        '<span class="m-body"><span class="m-name">' + esc(m.merchant) + '</span><span class="m-sub">' + m.count + (m.count === 1 ? ' purchase' : ' purchases') + '</span>' +
+        '<span class="m-track"><span class="m-fill" style="width:' + Math.round(m.amount / maxM * 100) + '%"></span></span></span>' +
+        '<span class="m-amt">' + FM.fmtGBP(m.amount) + '</span></div>';
+    }).join('');
+
+    renderCatChips();
+  }
+
+  function addSpend() {
+    var amtEl = $('#spendAmount'), merEl = $('#spendMerchant');
+    var pence = FM.parseAmount(amtEl.value);
+    if (pence == null) return;
+    state.spend.push({
+      date: TODAY,
+      merchant: (merEl.value || '').trim().slice(0, 24) || 'Other',
+      category: spendCat,
+      amount: pence
+    });
+    save();
+    amtEl.value = '';
+    merEl.value = '';
+    $('#spendAdd').disabled = true;
+    renderAll();
+  }
+
+  (function initSpend() {
+    var cats = document.getElementById('spendCats');
+    if (cats) cats.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.cat-chip');
+      if (!b) return;
+      spendCat = b.getAttribute('data-cat');
+      renderCatChips();
+    });
+    var add = document.getElementById('spendAdd');
+    if (add) add.addEventListener('click', addSpend);
+    var amt = document.getElementById('spendAmount');
+    if (amt) {
+      amt.addEventListener('input', function () { var b = document.getElementById('spendAdd'); if (b) b.disabled = FM.parseAmount(this.value) == null; });
+      amt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') addSpend(); });
+    }
+  })();
+
+
+  function briefNextTab(d) {
+    for (var i = 0; i < BRIEF_ORDER.length; i++) {
+      if (!briefDone(d, BRIEF_ORDER[i][0])) return { tab: BRIEF_ORDER[i][1], label: BRIEF_ORDER[i][2] };
+    }
+    return { tab: d.m.route.tab, label: d.m.route.label };
+  }
+
+
+  function briefDone(d, key) {
+    if (key === 'move') return d.moveDone;
+    if (key === 'suppsAM') return d.suppsAM;
+    if (key === 'screen') return state.screenLogged;
+    if (key === 'study') return d.studyDone;
+    if (key === 'suppsPM') return d.suppsPM;
+    return d.sleepDone;
+  }
+
+  function setWhy(name, html) {
+    var el = document.getElementById('why-' + name);
+    if (el) el.innerHTML = html;
+  }
+
+  function toggleWhy(btn) {
+    var el = document.getElementById('why-' + btn.getAttribute('data-why'));
+    if (!el) return;
+    var open = el.hasAttribute('hidden');
+    if (open) el.removeAttribute('hidden'); else el.setAttribute('hidden', '');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function applyStationTemp() {
+    $$('.station').forEach(function (st) {
+      if (!state.dayTemp) {
+        st.style.removeProperty('--c');
+        st.style.removeProperty('--crgb');
+        st.removeAttribute('data-temp');
+        return;
+      }
+      var timeEl = $('[data-f="time"]', st);
+      var hour = ST.hourOf(timeEl ? timeEl.textContent : '12:00');
+      var a = ST.accentFor(st.getAttribute('data-area'), hour);
+      st.style.setProperty('--crgb', a.rgb.join(','));
+      st.style.setProperty('--c', 'rgb(' + a.rgb.join(',') + ')');
+      st.setAttribute('data-temp', a.warm ? 'warm' : 'cool');
+    });
+  }
+
+  function todayRest() {
+    for (var i = 0; i < state.rests.length; i++) if (state.rests[i].date === TODAY) return state.rests[i];
+    return null;
+  }
+
+  function setRest(reason) {
+    state.rests = state.rests.filter(function (r) { return r.date !== TODAY; });
+    state.rests.push({ date: TODAY, reason: reason });
+    restPickOpen = false;
+    save();
+    renderAll();
+  }
+
+  function clearRest() {
+    state.rests = state.rests.filter(function (r) { return r.date !== TODAY; });
+    restPickOpen = false;
+    save();
+    renderAll();
+  }
+
+
+  function fmtHoursLabel(mins) {
+    var h = mins / 60;
+    return (h === Math.round(h) ? String(h) : h.toFixed(1)) + 'h';
+  }
+
+  function renderWhatIf() {
+    var root = document.getElementById('whatIf');
+    if (!root || !W) return;
+    var sleep = +document.getElementById('wiSleep').value;
+    var cap = +document.getElementById('wiScreen').value;
+    var mornings = +document.getElementById('wiMorning').value;
+    var r = W.simulate(HISTORY, { sleepMin: sleep, screenCapMin: cap, morningDays: mornings });
+    var se = W.screenEffect(HISTORY, cap);
+    document.getElementById('wiSleepVal').textContent = sleep ? '+' + sleep + 'm' : 'off';
+    document.getElementById('wiScreenVal').textContent = fmtHoursLabel(cap);
+    document.getElementById('wiMorningVal').textContent = mornings + (mornings === 1 ? ' day/wk' : ' days/wk');
+    document.getElementById('wiMood').textContent = (r.mood >= 0 ? '+' : '−') + Math.abs(r.mood).toFixed(1);
+    document.getElementById('wiSleepOut').textContent = (r.sleepMin >= 0 ? '+' : '−') + fmtMin(Math.abs(r.sleepMin));
+    var note = HISTORY.length + ' days';
+    if (se.ok) note += ' · ' + se.nights + ' under ' + fmtHoursLabel(cap);
+    else note += ' · only ' + se.nights + ' under ' + fmtHoursLabel(cap) + ' — not enough to say';
+    note += ' · observational, not causal';
+    document.getElementById('wiNote').textContent = note;
+  }
+
+  function renderEaten() {
+    var top = F.topCooked(state.foodCooked, 3);
+    var eat = '<div class="fc-eaten-head"><span class="sec-label">Recipes I ate most</span></div>';
+    if (top.length) {
+      eat += '<ol class="fc-eaten-list">';
+      top.forEach(function (r, i) {
+        eat += '<li><span class="fc-rank">' + (i + 1) + '</span><span class="fc-eaten-name">' + r.name + '</span><span class="fc-eaten-count">' + r.count + '×</span></li>';
+      });
+      eat += '</ol>';
+    } else {
+      eat += '<p class="fc-eaten-empty">Nothing cooked yet — tap a meal to start its timer.</p>';
+    }
+    $('#foodEaten').innerHTML = eat;
+  }
+
+  function logCooked(id) {
+    if (!id) return;
+    state.foodCooked = F.bumpCooked(state.foodCooked, id);
+    save();
+    renderFood();
+  }
+
+  function openCookMeal(m) {
+    if (!m) return;
+    if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
+    cook.meal = m;
+    cook.total = m.minutes * 60;
+    cook.left = cook.total;
+    cook.running = false;
+    cook.step = 0;
+    $('#cookKicker').textContent = m.label + ' · ' + m.clock;
+    $('#cookName').textContent = m.name;
+    $('#cookMeta').textContent = m.kcal + ' kcal · ' + m.protein + ' g protein · ' + m.minutes + ' min';
+    renderCook();
+    var ck = $('#cook');
+    ck.classList.add('open');
+    ck.setAttribute('aria-hidden', 'false');
+    $('#cookClose').focus();
+  }
+
+  function renderFoodScreen() {
+    renderFoodWeek();
+    renderFoodRecipes();
+    renderFoodShop();
+    $$('.fseg-btn').forEach(function (b) {
+      var on = b.getAttribute('data-fpane') === FOOD_PANE;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    ['week', 'recipes', 'shop'].forEach(function (p) {
+      var el = $('#fpane-' + p);
+      if (el) el.hidden = p !== FOOD_PANE;
+    });
+  }
+
+  function renderFoodWeek() {
+    var days = F.planWeek(TODAY, state.foodVariant + state.foodWeekShift, state.foodFridge ? state.foodPantry : false);
+    foodWeekCache = days;
+    var t = F.weekTotals(days);
+    $('#foodWeekMeta').textContent = t.avgKcal + ' kcal avg';
+    var html = '<div class="fstat">' +
+      '<div class="fstat-cell"><b>' + t.avgKcal + '</b><span>kcal a day</span></div>' +
+      '<div class="fstat-cell"><b>' + t.avgProtein + 'g</b><span>protein a day</span></div>' +
+      '<div class="fstat-cell"><b>£' + t.cost.toFixed(2) + '</b><span>of £' + F.DAILY.budget + ' budget</span></div>' +
+      '</div>' +
+      '<div class="fbar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round((t.cost / F.DAILY.budget) * 100)) + '%"></i></div>';
+    days.forEach(function (d, i) {
+      var dt = new Date(d.date + 'T12:00:00Z');
+      var label = i === 0 ? 'Today' : DAY_NAMES[dt.getUTCDay()] + ' ' + dt.getUTCDate();
+      html += '<div class="fday' + (i === 0 ? ' today' : '') + '">' +
+        '<div class="fday-head"><span class="fday-name">' + label + '</span><span class="fday-mac">' + d.totals.kcal + ' kcal · ' + d.totals.protein + ' g</span></div>';
+      d.meals.forEach(function (m, k) {
+        html += '<button type="button" class="fday-meal" data-fweek="' + i + ':' + k + '">' +
+          '<span class="fday-slot">' + m.label + '</span><span class="fday-title">' + m.name + '</span>' +
+          '<span class="fday-time">' + m.minutes + ' min</span></button>';
+      });
+      html += '</div>';
+    });
+    html += '<button type="button" class="fbtn" id="foodShuffleWeek">Shuffle week</button>';
+    $('#fpane-week').innerHTML = html;
+  }
+
+  function renderFoodList() {
+    var list = F.filterRecipes({ q: state.foodQuery, slot: state.foodSlot, canMake: state.foodCanMake, pantry: state.foodPantry });
+    var html = '';
+    list.forEach(function (r) {
+      html += '<button type="button" class="frec" data-frecipe="' + r.id + '">' +
+        '<span class="frec-name">' + r.name + '</span>' +
+        '<span class="frec-meta">' + r.time + ' min · ' + r.kcal + ' kcal · ' + r.protein + ' g P · £' + r.cost.toFixed(2) + '</span>' +
+      '</button>';
+    });
+    if (!list.length) html = '<p class="fempty">No recipes match — clear the filter.</p>';
+    $('#foodList').innerHTML = html;
+  }
+
+  function renderFoodRecipes() {
+    $$('#foodSlotChips [data-fslot]').forEach(function (b) {
+      var on = b.getAttribute('data-fslot') === state.foodSlot;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var cm = $('#foodOnlyMake');
+    cm.classList.toggle('on', state.foodCanMake);
+    cm.setAttribute('aria-pressed', state.foodCanMake ? 'true' : 'false');
+    renderFoodList();
+  }
+
+  function renderFoodShop() {
+    var days = F.planWeek(TODAY, state.foodVariant + state.foodWeekShift, state.foodFridge ? state.foodPantry : false);
+    var t = F.weekTotals(days);
+    var items = F.weekShopping(days, state.foodPantry);
+    var groups = {};
+    var bought = 0;
+    items.forEach(function (it) {
+      var a = F.aisleOf(it.name);
+      (groups[a] = groups[a] || []).push(it);
+      if (state.foodBought[it.name]) bought++;
+    });
+    var html = '<div class="fshop-top"><span class="fshop-count">' + (items.length - bought) + ' to buy</span>' +
+      '<span class="fshop-sub">' + items.length + ' lines · 21 meals · pantry subtracted</span></div>';
+    ['Produce', 'Protein', 'Dairy', 'Bakery', 'Pantry', 'Other'].forEach(function (a) {
+      if (!groups[a]) return;
+      html += '<div class="fgroup"><span class="fgroup-name">' + a + '</span>';
+      groups[a].forEach(function (it) {
+        var on = !!state.foodBought[it.name];
+        html += '<button type="button" class="fshop-item' + (on ? ' on' : '') + '" data-fbuy="' + it.name + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<span class="ftick" aria-hidden="true"></span>' +
+          '<span class="fshop-name">' + it.name + '</span>' +
+          '<span class="fshop-uses">' + it.uses + '×</span></button>';
+      });
+      html += '</div>';
+    });
+    html += '<p class="fshop-note">Week food cost £' + t.cost.toFixed(2) + ' · daily average ' + t.avgKcal + ' kcal, ' + t.avgProtein + ' g protein.</p>';
+    html += '<div class="fpantry"><div class="fpantry-head"><span class="sec-label">In your pantry</span><span class="fpantry-sub">' + state.foodPantry.length + ' items</span></div><div class="fpantry-chips">';
+    F.FRIDGE.forEach(function (name) {
+      var on = state.foodPantry.indexOf(name) !== -1;
+      html += '<button type="button" class="fpchip' + (on ? ' on' : '') + '" data-fpantry="' + name + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + name + '</button>';
+    });
+    html += '</div></div>';
+    $('#fpane-shop').innerHTML = html;
+  }
+
+  function syncMiles() {
+    var d = derive();
+    var fresh = MI.ledgerFrom(HISTORY, function (day, i) { return dayTicks(day, i === HISTORY.length - 1, d); });
+    var byDay = MI.mergeLedger(state.miles.byDay, fresh);
+    state.miles.byDay = byDay;
+    state.miles.total = MI.sum(byDay);
+    state.miles.week = MI.rangeTotal(byDay, LAST7.map(function (day) { return day.date; }));
+    save();
+  }
+
+  function renderMiles() {
+    var m = state.miles;
+    var reward = MI.rewardProgress(m.week, MI.REWARD.cost);
+    $('#todayMiles').textContent = m.week;
+    $('#milesWeek').textContent = m.week;
+    $('#milesTotal').textContent = m.total + ' miles total';
+    $('#milesRewardBar').style.width = reward.pct + '%';
+    $('#milesRewardState').textContent = m.claimed ? 'Claimed' : (reward.ready ? 'Ready' : reward.pct + '%');
+    var claim = $('#milesClaim');
+    claim.disabled = m.claimed || !reward.ready;
+    claim.classList.toggle('ready', !m.claimed && reward.ready);
+    claim.textContent = m.claimed ? 'Streak freeze claimed' : (reward.ready ? 'Claim streak freeze' : 'Earn ' + reward.left + ' more miles');
+  }
+
+  function habitWeekInfo(h) {
+    var dates = HB.doneDates(h);
+    var created = h.created || HISTORY[0].date;
+    var sched = H.scheduleOf(h.days, created);
+    var weekStart = H.startOfWeek(TODAY, 1);
+    var ws = H.weeklyStreak(dates, h.days, TODAY, created, 1);
+    var counts = H.weekCounts(dates, TODAY, 1, 1);
+    return { dates: dates, ws: ws, weekStart: weekStart, target: H.targetForWeek(sched, weekStart), weekDone: counts.length ? counts[0].count : 0 };
+  }
+
+  function habitRing(done, target) {
+    var C = 2 * Math.PI * 17;
+    var p = target ? Math.min(1, done / target) : 0;
+    return '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="hr-bg" cx="22" cy="22" r="17"/><circle class="hr-fg" cx="22" cy="22" r="17" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 22 22)"/></svg>';
+  }
+
+  function renderHabits() {
+    var list = state.habits || [];
+    $('#habitCount').textContent = list.length;
+    var doneTodayN = 0, html = '';
+    list.forEach(function (h) {
+      var onToday = !!(h.done && h.done[TODAY]);
+      if (onToday) doneTodayN++;
+      var info = habitWeekInfo(h);
+      var cells = '';
+      for (var i = 0; i < 7; i++) {
+        var iso = H.addDays(info.weekStart, i);
+        var on = !!(h.done && h.done[iso]);
+        cells += '<i class="hb-dot' + (on ? ' on' : '') + (iso === TODAY ? ' today' : '') + (iso > TODAY ? ' future' : '') + '"></i>';
+      }
+      html += '<div class="habit" role="listitem" data-id="' + esc(h.id) + '" data-a="' + esc(h.a || 'sun') + '">' +
+        '<span class="hb-ring">' + habitRing(info.weekDone, info.target) + '<span class="hr-num">' + info.weekDone + '/' + info.target + '</span></span>' +
+        '<div class="hb-body">' +
+          '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
+          '<div class="hb-dots" aria-hidden="true">' + cells + '</div>' +
+          '<div class="hb-meta">now <b>' + info.ws.current + '</b> · best <b>' + info.ws.best + '</b> wk</div>' +
+        '</div>' +
+        '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
+      '</div>';
+    });
+    $('#habitList').innerHTML = html;
+    $('#habitDoneToday').textContent = doneTodayN;
+    $('#habitOf').textContent = 'of ' + list.length;
+    $('#habitMeta').textContent = 'week of ' + CAL.fmtDayLong(H.startOfWeek(TODAY, 1)).split(' ').slice(1).join(' ');
+  }
+
+  function toggleHabit(id) {
+    var h = (state.habits || []).filter(function (x) { return x.id === id; })[0];
+    if (!h) return;
+    h.done = HB.add(h, TODAY);
+    save();
+    renderAll();
+    var btn = $('.habit[data-id="' + id + '"] .hb-tick');
+    if (btn) btn.focus();
+  }
+
+  function renderHabitIcons() {
+    var html = '';
+    HB.ICONS.forEach(function (o) {
+      html += '<button type="button" class="hf-ic" data-icon="' + o.icon + '" data-a="' + o.a + '" aria-pressed="false" aria-label="' + o.icon.replace('i-', '') + '"><svg class="ic"><use href="#' + o.icon + '"/></svg></button>';
+    });
+    $('#habitIcons').innerHTML = html;
+  }
+
+  function syncHabitForm() {
+    $('#habitDays').textContent = hfDays;
+    $$('#habitIcons .hf-ic').forEach(function (b) {
+      var on = b.getAttribute('data-icon') === hfIcon;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('#habitDaysMinus').disabled = hfDays <= 1;
+    $('#habitDaysPlus').disabled = hfDays >= 7;
+  }
+
+  function openHabitForm() {
+    $('#habitForm').hidden = false;
+    $('#habitsAdd').setAttribute('aria-expanded', 'true');
+    $('#habitName').value = '';
+    $('#habitName').removeAttribute('aria-invalid');
+    hfDays = 3;
+    hfIcon = HB.ICONS[0].icon;
+    syncHabitForm();
+    $('#habitName').focus();
+  }
+
+  function closeHabitForm() {
+    $('#habitForm').hidden = true;
+    $('#habitsAdd').setAttribute('aria-expanded', 'false');
+  }
+
+  function renderWord() {
+    var el = $('#studyWord');
+    if (!el) return;
+    if (studyQueue().length) { el.innerHTML = ''; return; }
+    var w = S.wordOfDay(DEMO.study.words, TODAY);
+    if (!w) { el.innerHTML = ''; return; }
+    var pick = (state.word && state.word.date === TODAY) ? state.word.pick : null;
+    var html = '<div class="word-head"><span class="word-kicker">Word of the day</span><span class="word-date">' + fmtDateShort(TODAY) + '</span></div>' +
+      '<div class="word-main"><b class="word-w">' + escapeHtml(w.word) + '</b><span class="word-pos">' + escapeHtml(w.pos) + '</span></div>' +
+      '<p class="word-def">' + escapeHtml(w.def) + '</p>' +
+      '<p class="word-ex">' + escapeHtml(w.cloze) + '</p>';
+    if (!pick) {
+      html += '<div class="word-ask">Fill the blank</div><div class="word-choices">' +
+        w.choices.map(function (c) {
+          return '<button class="word-choice" data-word="' + escapeHtml(c) + '" type="button">' + escapeHtml(c) + '</button>';
+        }).join('') + '</div>';
+    } else {
+      var right = pick === w.answer;
+      html += '<div class="word-res ' + (right ? 'right' : 'wrong') + '">' +
+        (right ? 'Right: <b>' + escapeHtml(w.answer) + '</b>.' : 'Not quite — <b>' + escapeHtml(w.answer) + '</b>.') +
+        '<span class="word-exfull">' + escapeHtml(w.example) + '</span></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderLearn() {
+    var l = todayLesson();
+    if (!l) return;
+    var done = L.isDone(state.learned, TODAY);
+    var st = L.streak(state.learned, TODAY);
+    $('#learnKicker').textContent = 'Learn · ' + L.SECTOR_LABEL[l.sector];
+    $('#learnTitle').textContent = l.title;
+    $('#learnStreak').textContent = st ? (st + '-day streak') : 'First lesson';
+    $('#learnSub').textContent = done ? 'Read today · the next lesson arrives tomorrow' : 'A short lesson a day · tap to read';
+    $('#learnOpenText').textContent = done ? 'Read again' : 'Open lesson';
+    $('#learnCard').classList.toggle('done', done);
+  }
+
+  function openLearn() {
+    var l = todayLesson();
+    if (!l) return;
+    $('#lsKicker').textContent = 'Learn · ' + L.SECTOR_LABEL[l.sector];
+    $('#lsTitle').textContent = l.title;
+    $('#lsBody').textContent = l.body;
+    $('#lsTry').textContent = l.tryThis;
+    $('#lsLinkText').textContent = l.link.label;
+    var done = L.isDone(state.learned, TODAY);
+    $('#lsDone').classList.toggle('done', done);
+    $('#lsDoneText').textContent = done ? 'Done' : 'Mark done';
+    var sh = $('#learnSheet');
+    sh.className = 'sheet open';
+    sh.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeLearn() {
+    var sh = $('#learnSheet');
+    sh.className = 'sheet';
+    sh.setAttribute('aria-hidden', 'true');
+  }
+
+  function flowOpts() { return { strictness: state.flow.strictness, vocabulary: state.flow.vocab || [] }; }
+
+  function flowHud(kicker, text) {
+    var hud = $('#flowHud');
+    if (!hud) return;
+    if (kicker === null) { hud.hidden = true; return; }
+    hud.hidden = false;
+    $('#flowHudKicker').textContent = kicker;
+    $('#flowHudText').textContent = text || '';
+  }
+
+  function flowToast(msg) {
+    flowHud('Flow', msg);
+    clearTimeout(flowToastT);
+    flowToastT = setTimeout(function () { flowHud(null); }, 2400);
+  }
+
+  function addFlowTask(text) {
+    var t = Flow.clean(text, flowOpts());
+    if (!t) return;
+    state.tasks.push({ text: t, done: false });
+    save();
+    renderFlow();
+    flowToast('Task added · ' + t);
+  }
+
+  function insertFlowText(text) {
+    var tgt = flowTarget && document.body.contains(flowTarget) && (flowTarget.tagName === 'INPUT' || flowTarget.tagName === 'TEXTAREA') ? flowTarget : $('#dayNote');
+    var v = tgt.value || '';
+    var start = tgt.selectionStart == null ? v.length : tgt.selectionStart;
+    var end = tgt.selectionEnd == null ? v.length : tgt.selectionEnd;
+    var before = v.slice(0, start), after = v.slice(end);
+    var ins = text;
+    if (before && !/\s$/.test(before) && !/^[.,!?;:]/.test(ins)) ins = ' ' + ins;
+    if (after && !/^\s/.test(after) && !/\s$/.test(ins)) ins = ins + ' ';
+    tgt.value = before + ins + after;
+    var pos = (before + ins).length;
+    try { tgt.setSelectionRange(pos, pos); } catch (e) { /* no caret on this input */ }
+    tgt.dispatchEvent(new Event('input', { bubbles: true }));
+    if (tgt.id !== 'dayNote') tgt.focus();
+    flowToast('Added to ' + (tgt.id === 'dayNote' ? 'Day note' : 'field'));
+  }
+
+  function flowFinish() {
+    var raw = (flowFinal + ' ' + flowInterim).trim();
+    flowFinal = ''; flowInterim = '';
+    if (!raw) { flowHud(null); return; }
+    var cleaned = Flow.clean(raw, flowOpts());
+    var cmd = Flow.parseCommand(cleaned);
+    if (cmd.kind === 'task') { addFlowTask(cmd.text); return; }
+    if (cmd.kind === 'water') {
+      state.waterMl += cmd.ml; save(); renderFlow();
+      flowToast('Water +' + cmd.ml + ' ml · ' + state.waterMl + ' ml today');
+      return;
+    }
+    if (cmd.kind === 'mood') {
+      selectMood(cmd.mood, true);
+      flowToast('Mood ' + cmd.score + '/10 · ' + MOODS[cmd.mood].label);
+      return;
+    }
+    if (!cleaned) { flowHud(null); return; }
+    insertFlowText(cleaned);
+  }
+
+  function flowStart() {
+    if (flowRunning) return;
+    if (!state.flow.enabled) { flowToast('Flow is off · turn it on in Flow setup.'); return; }
+    if (!SR) { flowToast('No mic in this browser · open Dayward in Chrome or Safari, or use the test field.'); return; }
+    flowTarget = document.activeElement;
+    flowFinal = ''; flowInterim = '';
+    try {
+      flowRec = new SR();
+      flowRec.lang = 'en-GB';
+      flowRec.continuous = true;
+      flowRec.interimResults = true;
+      flowRec.onresult = function (ev) {
+        var fin = '', inter = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          var r = ev.results[i];
+          if (r.isFinal) fin += r[0].transcript; else inter += r[0].transcript;
+        }
+        if (fin) flowFinal = (flowFinal + ' ' + fin).trim();
+        flowInterim = inter.trim();
+        flowHud('Listening', Flow.clean(flowFinal + ' ' + flowInterim, flowOpts()) || '…');
+      };
+      flowRec.onerror = function (ev) {
+        var msg = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Microphone blocked · allow it in the address bar.' : ev.error === 'no-speech' ? 'Did not catch anything.' : ('Mic error · ' + ev.error);
+        flowHud('Flow', msg);
+        clearTimeout(flowToastT);
+        flowToastT = setTimeout(function () { flowHud(null); }, 2600);
+      };
+      flowRec.onend = function () {
+        flowRunning = false;
+        var micEl = $('#flowMic'); if (micEl) micEl.classList.remove('listening');
+        if (flowHeld) { try { flowRec.start(); } catch (e) { flowHeld = false; flowFinish(); } }
+        else flowFinish();
+      };
+      flowRec.start();
+      flowRunning = true;
+      $('#flowMic').classList.add('listening');
+      flowHud('Listening', '…');
+    } catch (e) {
+      flowRunning = false;
+      flowToast('Could not start the mic.');
+    }
+  }
+
+  function flowStop() {
+    flowHeld = false;
+    if (flowRec && flowRunning) { try { flowRec.stop(); } catch (e) { /* already stopped */ } }
+  }
+
+  function updateFlowTest() {
+    var el = $('#flowTest'), out = $('#flowOut');
+    if (!el || !out) return;
+    var v = el.value;
+    if (!v.trim()) { out.textContent = 'Type a phrase to see what Flow does to it.'; return; }
+    var cleaned = Flow.clean(v, flowOpts());
+    var cmd = Flow.parseCommand(cleaned);
+    var res = '';
+    if (cmd.kind === 'task') res = 'task · ' + cmd.text;
+    else if (cmd.kind === 'water') res = 'water · +' + cmd.ml + ' ml';
+    else if (cmd.kind === 'mood') res = 'mood · ' + cmd.score + '/10 · ' + MOODS[cmd.mood].label;
+    out.textContent = (res ? res + '\n' : '') + cleaned;
+  }
+
+  function renderFlow() {
+    var note = $('#dayNote');
+    if (note && document.activeElement !== note) note.value = state.dayNote || '';
+    var list = $('#taskList');
+    if (list) {
+      var html = '';
+      state.tasks.forEach(function (t, i) {
+        html += '<li class="flow-task' + (t.done ? ' done' : '') + '"><button class="flow-tick" data-task="' + i + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="Toggle task"><svg class="ic"><use href="#i-check"/></svg></button><span>' + escHtml(t.text) + '</span></li>';
+      });
+      list.innerHTML = html;
+    }
+    var water = $('#flowWater');
+    if (water) water.textContent = 'Water ' + state.waterMl + ' ml';
+    var count = $('#flowTaskCount');
+    if (count) count.textContent = state.tasks.length ? (state.tasks.filter(function (t) { return !t.done; }).length + ' open') : '';
+    var sw = $('#flowOn');
+    if (sw) sw.setAttribute('aria-checked', state.flow.enabled ? 'true' : 'false');
+    $$('[data-flow-strict]').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-flow-strict') === state.flow.strictness); });
+    var vocab = $('#flowVocab');
+    if (vocab && document.activeElement !== vocab) vocab.value = (state.flow.vocab || []).join(', ');
+    var pill = $('#flowMic');
+    if (pill) {
+      var today = document.querySelector('.screen[data-screen="today"]');
+      pill.classList.toggle('on', !!(today && today.classList.contains('active')) && state.flow.enabled);
+    }
+    var fb = $('#flowFallback');
+    if (fb) fb.hidden = !!SR;
+  }
+
+  function partnerStreakDays() {
+    var d = derive();
+    var days = [];
+    var start = Math.max(0, HISTORY.length - 30);
+    for (var i = start; i < HISTORY.length; i++) {
+      days.push(dayTicks(HISTORY[i], i === HISTORY.length - 1, d).some(Boolean));
+    }
+    return Partner.sharedStreak(days);
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function partnerFeedback(msg) {
+    var el = $('#partnerFeedback');
+    if (!el) return;
+    el.textContent = msg || '';
+    clearTimeout(partnerFeedback.t);
+    if (msg) partnerFeedback.t = setTimeout(function () { var x = $('#partnerFeedback'); if (x) x.textContent = ''; }, 2400);
+  }
+
+  function renderPartner() {
+    if (!state.partner.code) state.partner.code = Partner.makeCode((HISTORY[HISTORY.length - 1].date || 'today') + '|dayward');
+    var codeEl = $('#partnerCode');
+    if (codeEl) codeEl.textContent = state.partner.code;
+    var streak = partnerStreakDays();
+    var meta = $('#partnerStreak');
+    if (meta) meta.textContent = 'Shared streak · ' + streak + (streak === 1 ? ' day' : ' days');
+    var linked = !!state.partner.linked;
+    var linkRow = $('#partnerLinkRow'), linkedRow = $('#partnerLinkedRow');
+    if (linkRow) linkRow.hidden = linked;
+    if (linkedRow) linkedRow.hidden = !linked;
+    var pl = $('#partnerLinked');
+    if (pl && linked) pl.textContent = 'Partner · ' + state.partner.linked;
+  }
+
+  function billEsc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderBill() {
+    var teaser = $('#billTeaser');
+    if (teaser) teaser.textContent = state.billSaved > 0 ? B.money(state.billSaved) + ' saved this year' : 'Paste a bill \u2014 flag duplicates and one-off charges';
+    var savedEl = $('#billSaved');
+    if (savedEl) savedEl.textContent = B.money(state.billSaved || 0) + ' saved this year';
+  }
+
+  function renderBillResult() {
+    var host = $('#billResult');
+    var letHost = $('#billLetter');
+    if (!host) return;
+    if (!billResult || !billResult.lines.length) {
+      host.innerHTML = '<p class="bill-empty">Paste an itemised bill above, then press Check the bill.</p>';
+      if (letHost) letHost.innerHTML = '';
+      return;
+    }
+    var r = billResult;
+    var html = '<div class="bill-total">' +
+      '<div class="bill-total-main"><span class="bill-total-k">Ask back</span><span class="bill-total-v">' + B.money(r.total) + '</span></div>' +
+      '<span class="bill-total-s">' + r.flags.length + ' flag' + (r.flags.length === 1 ? '' : 's') + ' on ' + r.lines.length + ' lines \u00b7 ' + B.money(r.billed) + ' billed</span></div>';
+    if (!r.flags.length) {
+      html += '<p class="bill-empty">Nothing looks off on this bill.</p>';
+    } else {
+      html += '<ul class="bill-flags">';
+      r.flags.forEach(function (f) {
+        html += '<li class="bill-flag" data-kind="' + f.kind + '">' +
+          '<span class="bill-flag-k">' + (BILL_KIND[f.kind] || f.kind) + '</span>' +
+          '<span class="bill-flag-t">' + billEsc(f.text) + '</span>' +
+          '<span class="bill-flag-a">' + B.money(f.amount) + '</span></li>';
+      });
+      html += '</ul>';
+    }
+    host.innerHTML = html;
+    if (letHost) {
+      if (r.flags.length) {
+        letHost.innerHTML = '<div class="card bill-letter-card">' +
+          '<div class="card-head"><span class="card-title">Dispute letter</span><span class="card-meta">' + r.flags.length + ' points \u00b7 ' + B.money(r.total) + '</span></div>' +
+          '<pre class="bill-letter" id="billLetterText">' + billEsc(B.letter(r)) + '</pre>' +
+          '<div class="bill-actions">' +
+          '<button class="cta bill-cta" id="billCopy" type="button">Copy letter</button>' +
+          '<button class="text-btn bill-save-btn" id="billSavedBtn" type="button"' + (r.savedFlag ? ' disabled' : '') + '>' + (r.savedFlag ? 'Added to saved this year' : 'Add ' + B.money(r.total) + ' to saved this year') + '</button>' +
+          '</div></div>';
+      } else { letHost.innerHTML = ''; }
+    }
+  }
+
+  function runBillCheck() {
+    var ta = $('#billText');
+    if (!ta) return;
+    billResult = B.audit(ta.value);
+    renderBillResult();
+  }
+
+  function copyBillLetter() {
+    var pre = $('#billLetterText');
+    if (!pre) return;
+    var text = pre.textContent;
+    var btn = $('#billCopy');
+    var flash = function () { if (btn) btn.textContent = 'Copied'; };
+    var fallback = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      } catch (e) { /* copy is best-effort */ }
+      flash();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(flash, fallback);
+    else fallback();
+  }
+
+  function markBillSaved() {
+    if (!billResult || !billResult.flags.length || billResult.savedFlag) return;
+    billResult.savedFlag = true;
+    state.billSaved = Math.round((state.billSaved + billResult.total) * 100) / 100;
+    save();
+    renderBill();
+    renderBillResult();
+  }
+
+  function openBill() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'bill'); });
+    $('#nav').classList.add('hidden');
+    var scr = $('.screen[data-screen="bill"]');
+    if (scr) scr.scrollTop = 0;
+    renderBill();
+    if (!billResult) runBillCheck();
+  }
+
+  function wxArtSvg(cond) {
+    var s = '<svg class="wx-art" viewBox="0 0 132 104" aria-hidden="true">';
+    if (cond === 'sun') {
+      s += '<circle cx="66" cy="52" r="22" fill="#FFD166"/>' +
+        '<g stroke="#FFD166" stroke-width="4" stroke-linecap="round" opacity=".85">' +
+        '<path d="M66 8v10M66 86v10M22 52h10M100 52h10M35 21l7 7M90 77l7 7M97 21l-7 7M42 77l-7 7"/></g>' +
+        '<circle cx="66" cy="52" r="6" fill="#FFE08A"/>';
+    } else {
+      if (cond === 'cloud') s += '<circle cx="94" cy="34" r="13" fill="#FFD166"/>';
+      s += '<path d="M34 72h58a17 17 0 0 0 2.6-33.8 22 22 0 0 0-42.4 2.4A15.5 15.5 0 0 0 34 72Z" fill="#182131" stroke="#2E3D57" stroke-width="1.8"/>';
+      s += '<path d="M43 49.4c2.6-6.4 8.4-10.6 15.2-11" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.8" stroke-linecap="round"/>';
+      if (cond === 'rain') {
+        s += '<g stroke="#6CCBFF" stroke-width="3.6" stroke-linecap="round">' +
+          '<path d="M44 81l-4 12"/><path d="M62 81l-4 12"/><path d="M80 81l-4 12"/>' +
+          '<path d="M53 86l-2 6"/><path d="M71 86l-2 6"/></g>';
+      }
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function wxStripSvg(wx) {
+    var Wd = 322, H = 116;
+    var g = WL.stripGeom(wx.hours, { w: Wd, h: 62, pad: 8 });
+    var base = 78;
+    var s = '<svg class="wx-strip" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Hourly temperature and rain, ' + wx.place + '">';
+    s += '<line x1="0" y1="' + base + '" x2="' + Wd + '" y2="' + base + '" stroke="rgba(255,255,255,.08)" stroke-width="1"/>';
+    g.bars.forEach(function (b) {
+      if (b.rain > 0) {
+        var bh = Math.max(4, Math.round(b.frac * 26));
+        s += '<rect x="' + (b.x - 3.5) + '" y="' + (base - bh) + '" width="7" height="' + bh + '" rx="2.5" fill="rgba(108,203,255,.82)"/>';
+      }
+    });
+    s += '<polyline fill="none" stroke="#FFD166" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="' + g.pts.map(function (p) { return p.x + ',' + p.y; }).join(' ') + '"/>';
+    g.pts.forEach(function (p, i) {
+      if (i % 3 === 0 && i !== wx.nowHour) s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="2.3" fill="#0E131D" stroke="#FFD166" stroke-width="1.7"/>';
+    });
+    var np = g.pts[wx.nowHour];
+    s += '<circle cx="' + np.x + '" cy="' + np.y + '" r="4.4" fill="#FFD166" stroke="#0E131D" stroke-width="2"/>';
+    [0, 6, 12, 18, 23].forEach(function (i) {
+      var anchor = i === 0 ? 'start' : (i === 23 ? 'end' : 'middle');
+      s += '<text x="' + g.pts[i].x + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" class="wx-tick' + (i === 18 ? ' now' : '') + '">' + WL.fmtHour(i).slice(0, 2) + '</text>';
+    });
+    s += '</svg>';
+    return s;
+  }
+
+  function wxDaysHtml(wx) {
+    return wx.days.map(function (d) {
+      return '<div class="wx-day">' +
+        '<span class="wx-day-d">' + d.dow + '</span>' +
+        '<span class="wx-day-i" data-c="' + d.cond + '"><svg class="ic"><use href="#i-w-' + d.cond + '"/></svg></span>' +
+        '<span class="wx-day-t"><b>' + d.hi + '&deg;</b><i>' + d.lo + '&deg;</i></span>' +
+        '</div>';
+    }).join('');
+  }
+
+  function renderWeather() {
+    if (!W || !WL) return;
+    var nowT = W.hours[W.nowHour].t;
+    var line = WL.dayLine(W);
+    var rainH = WL.firstRain(W.hours);
+    var hero = $('#wxHero');
+    if (hero) hero.innerHTML = wxArtSvg(W.cond);
+    var el;
+    el = $('#wxTemp'); if (el) el.textContent = nowT + '°';
+    el = $('#wxCond'); if (el) el.textContent = (W.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : W.cond.charAt(0).toUpperCase() + W.cond.slice(1));
+    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + W.hi + '° · L ' + W.lo + '°';
+    el = $('#wxLineText'); if (el) el.textContent = line;
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
+    el = $('#wxEntryLine'); if (el) el.textContent = line;
+    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
+  }
+
+  function openWeather() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'weather'); });
+    $('#nav').classList.add('hidden');
+    var scr = $('.screen[data-screen="weather"]');
+    if (scr) scr.scrollTop = 0;
+    renderWeather();
+  }
+
+  function setListening(on) {
+    listening = on;
+    var btn = $('#noteMic'), hint = $('#noteHint');
+    if (btn) { btn.classList.toggle('listening', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    if (hint) hint.textContent = on ? 'Listening…' : '';
+  }
+
+  function stopVoice() {
+    if (recog) { try { recog.stop(); } catch (e) {} }
+    setListening(false);
+  }
+
+  function toggleVoice() {
+    if (!SpeechRec) return;
+    if (listening) { stopVoice(); return; }
+    var input = $('#noteInput');
+    var base = input.value.replace(/\s+$/, '');
+    try {
+      recog = new SpeechRec();
+      recog.lang = 'en-GB';
+      recog.interimResults = true;
+      recog.continuous = false;
+      recog.onresult = function (ev) {
+        var said = '';
+        for (var i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript;
+        said = said.replace(/\s+/g, ' ').trim();
+        input.value = ((base ? base + ' ' : '') + said).slice(0, N.MAX_LEN);
+        updateNoteCount();
+      };
+      recog.onerror = function (ev) {
+        setListening(false);
+        var hint = $('#noteHint');
+        if (hint) hint.textContent = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') ? 'Mic blocked — type instead' : 'Didn’t catch that — try again';
+        setTimeout(function () { if (!listening && hint) hint.textContent = ''; }, 2400);
+      };
+      recog.onend = function () { setListening(false); };
+      recog.start();
+      setListening(true);
+    } catch (e) { setListening(false); }
+  }
+
+  function initVoice() {
+    var btn = $('#noteMic');
+    if (!btn) return;
+    if (!SpeechRec) { btn.hidden = true; return; }
+    btn.hidden = false;
+    btn.addEventListener('click', toggleVoice);
+  }
+
+  function renderCourses() {
+    var body = $('#coursesBody');
+    if (!body) return;
+    var tot = C.totals(CANON, state.courses);
+    $('#coursesPct').textContent = String(tot.pct);
+    $('#coursesSource').textContent = CANON.length + ' strands · ' + tot.read + ' of ' + tot.total + ' read';
+    if ($('#coursesLinkTitle')) $('#coursesLinkTitle').textContent = CANON.length + ' strands · ' + tot.total + ' courses';
+    if ($('#coursesLinkCount')) $('#coursesLinkCount').textContent = tot.read + ' / ' + tot.total;
+
+    if (coursesView.courseId) {
+      var found = C.findCourse(CANON, coursesView.courseId);
+      if (!found) { coursesView = { strandId: null, courseId: null, pick: null }; return renderCourses(); }
+      var co = found.course;
+      $('#coursesBackText').textContent = found.strand.name;
+      $('#coursesBig').textContent = co.title;
+      var read = C.isRead(state.courses, co.id);
+      var opts = co.quiz.options.map(function (o, i) {
+        var cls = 'qz-opt';
+        if (coursesView.pick != null) {
+          if (i === co.quiz.answer) cls += ' right';
+          else if (i === coursesView.pick) cls += ' wrong';
+        }
+        return '<button class="' + cls + '" data-opt="' + i + '" type="button">' + escapeHtml(o) + '</button>';
+      }).join('');
+      var fb = '';
+      if (coursesView.pick != null) {
+        fb = coursesView.pick === co.quiz.answer
+          ? '<div class="qz-fb right">Right. ' + escapeHtml(co.quiz.options[co.quiz.answer]) + '</div>'
+          : '<div class="qz-fb wrong">Not quite — the answer is <b>' + escapeHtml(co.quiz.options[co.quiz.answer]) + '</b>.</div>';
+      }
+      body.innerHTML = '<div class="course-body">' + escapeHtml(co.body) + '</div>' +
+        '<div class="quiz"><div class="qz-q">' + escapeHtml(co.quiz.q) + '</div><div class="qz-opts">' + opts + '</div>' + fb + '</div>' +
+        '<div class="course-foot"><button class="ls-done' + (read ? ' done' : '') + '" id="courseDone" type="button"><svg class="ic"><use href="#i-check"/></svg><span>' + (read ? 'Read' : 'Mark as read') + '</span></button></div>';
+      return;
+    }
+
+    if (coursesView.strandId) {
+      var strand = C.findStrand(CANON, coursesView.strandId);
+      if (!strand) { coursesView.strandId = null; return renderCourses(); }
+      $('#coursesBackText').textContent = 'Courses';
+      $('#coursesBig').textContent = strand.name;
+      var pr = C.strandProgress(strand, state.courses);
+      body.innerHTML = '<div class="strand-meta">' + pr.read + ' of ' + pr.total + ' read · ' + escapeHtml(strand.blurb || '') + '</div>' +
+        strand.courses.map(function (c) {
+          var done = C.isRead(state.courses, c.id);
+          return '<button class="course-row' + (done ? ' done' : '') + '" data-course="' + c.id + '" type="button">' +
+            '<span class="cr-check"><svg class="ic"><use href="#i-check"/></svg></span>' +
+            '<span class="cr-body"><span class="cr-title">' + escapeHtml(c.title) + '</span>' +
+            '<span class="cr-sub">1 minute · 1 question</span></span>' +
+            '<svg class="ic cr-go"><use href="#i-right"/></svg></button>';
+        }).join('');
+      return;
+    }
+
+    $('#coursesBackText').textContent = 'Study';
+    $('#coursesBig').textContent = 'Courses';
+    body.innerHTML = CANON.map(function (s) {
+      var p = C.strandProgress(s, state.courses);
+      return '<button class="strand-row" data-strand="' + s.id + '" type="button">' +
+        '<span class="sr-body"><span class="sr-name">' + escapeHtml(s.name) + '</span>' +
+        '<span class="sr-blurb">' + escapeHtml(s.blurb || '') + '</span></span>' +
+        '<span class="sr-prog"><b>' + p.read + ' of ' + p.total + '</b><i><em style="width:' + p.pct + '%"></em></i></span></button>';
+    }).join('');
+  }
+
+  function drawDotMatrixCanvas(c, text, cx, top, o) {
+    var chars = String(text).split('');
+    var cols = chars.length * 6 - 1;
+    var w = cols * (o.cell + o.gapX) - o.gapX;
+    var x0 = cx - w / 2;
+    c.fillStyle = o.color;
+    chars.forEach(function (ch, idx) {
+      var g = GLYPHS[ch];
+      if (!g) return;
+      for (var r = 0; r < 7; r++) {
+        for (var col = 0; col < 5; col++) {
+          if (g[r].charAt(col) === '1') {
+            c.beginPath();
+            c.arc(x0 + (idx * 6 + col) * (o.cell + o.gapX) + o.dot, top + r * (o.cell + o.gapY) + o.dot, o.dot, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+    });
+    return { width: w, height: 7 * (o.cell + o.gapY) - o.gapY };
+  }
+
+  function drawWrappedCard() {
+    var w = wrappedStats();
+    var W = 1080, H = 1920;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    if (!c) return null;
+    var INK = '#D8FF3E', BG = '#123B24', CREAM = '#F3E4C3';
+    var MONO = '"DM Mono", ui-monospace, monospace';
+    var SANS = '"Bricolage Grotesque", system-ui, sans-serif';
+
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    var glow = c.createRadialGradient(W / 2, 260, 0, W / 2, 260, 1000);
+    glow.addColorStop(0, 'rgba(216,255,62,.16)');
+    glow.addColorStop(1, 'rgba(216,255,62,0)');
+    c.fillStyle = glow; c.fillRect(0, 0, W, H);
+
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = INK; c.globalAlpha = 0.72;
+    c.font = '500 30px ' + MONO;
+    c.textAlign = 'left'; c.fillText('DAYWARD', 84, 132);
+    c.textAlign = 'right'; c.fillText('2026 WRAPPED', W - 84, 132);
+    c.globalAlpha = 1;
+
+    drawDotMatrixCanvas(c, '2026', W / 2, 236, { cell: 30, gapX: 12, gapY: 10, dot: 8.6, color: INK });
+
+    c.fillStyle = INK;
+    c.font = '500 30px ' + MONO;
+    c.textAlign = 'left';
+    c.fillText('YOUR STRONGEST THREAD', 84, 648);
+    c.font = '700 156px ' + SANS;
+    c.fillText(w.topName, 76, 800);
+    c.font = '700 86px ' + SANS;
+    c.fillText('showed up most.', 84, 900);
+
+    c.globalAlpha = 0.82;
+    c.font = '400 30px ' + MONO;
+    c.fillText(w.topCount + ' days · ' + w.logged + ' logged · ' + w.checkins + ' check-ins', 84, 962);
+    c.globalAlpha = 1;
+
+    c.fillStyle = 'rgba(216,255,62,.28)';
+    c.fillRect(84, 1016, W - 168, 2);
+
+    c.fillStyle = INK; c.globalAlpha = 0.72;
+    c.font = '500 28px ' + MONO;
+    c.fillText('THE FOUR AREAS · DAYS', 84, 1074);
+    c.globalAlpha = 1;
+
+    var hues = { move: '#FF9560', screen: '#6CCBFF', sleep: '#9A97FF', supps: '#B9E87A' };
+    var names = { move: 'Move', screen: 'Screen', sleep: 'Sleep', supps: 'Supps' };
+    var y = 1114;
+    ['move', 'screen', 'sleep', 'supps'].forEach(function (k) {
+      var n = w.areaCounts[k];
+      c.fillStyle = hues[k];
+      c.beginPath(); c.arc(110, y + 40, 14, 0, Math.PI * 2); c.fill();
+      c.fillStyle = CREAM;
+      c.font = '700 52px ' + SANS;
+      c.textAlign = 'left';
+      c.fillText(names[k], 148, y + 60);
+      c.textAlign = 'right';
+      c.font = '700 62px ' + SANS;
+      c.fillText(String(n), W - 84, y + 58);
+      c.textAlign = 'left';
+      c.fillStyle = 'rgba(243,228,195,.16)';
+      c.fillRect(84, y + 86, W - 168, 8);
+      c.fillStyle = hues[k];
+      c.fillRect(84, y + 86, Math.max(10, Math.round((W - 168) * n / w.days)), 8);
+      y += 138;
+    });
+
+    c.fillStyle = INK; c.globalAlpha = 0.62;
+    c.font = '400 26px ' + MONO;
+    c.fillText('Sample ' + w.days + ' days · Dayward', 84, H - 108);
+    c.textAlign = 'right';
+    c.fillText('one place for your whole day', W - 84, H - 108);
+    c.textAlign = 'left'; c.globalAlpha = 1;
+    return cv;
+  }
+
+  function downloadWrappedCard() {
+    var cv = drawWrappedCard();
+    if (!cv) return;
+    window.__lastWrappedCard = cv;
+    var save = function (url, revoke) {
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'dayward-wrapped-2026.png';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { if (revoke) URL.revokeObjectURL(url); a.remove(); }, 1500);
+    };
+    if (cv.toBlob) {
+      cv.toBlob(function (blob) {
+        if (blob) save(URL.createObjectURL(blob), true);
+        else save(cv.toDataURL('image/png'), false);
+      }, 'image/png');
+    } else {
+      save(cv.toDataURL('image/png'), false);
+    }
+  }
+
+  function askContext() {
+    var d = derive();
+    var wk = RV.stats(LAST7);
+    var lw = RV.stats(HISTORY.slice(-14, -7));
+    var sc = sleepScore();
+    return {
+      mood: {
+        label: d.m.label,
+        weekAvg: Math.round(wk.moodAvg * 10) / 10,
+        delta: Math.round((Math.round(wk.moodAvg * 10) - Math.round(lw.moodAvg * 10))) / 10,
+        readout: d.m.readout
+      },
+      sleep: {
+        avg: Math.round(wk.sleepAvg), nights7: wk.sleep7h, today: TODAY_DATA.sleepMin,
+        score: sc.score, bed: fmtClock(state.sleepPlan.bedtimeMin), wake: fmtClock(state.sleepPlan.wakeMin)
+      },
+      screen: { today: state.screenTodayMin, cap: d.m.capMin, left: d.remaining, avg: Math.round(wk.screenAvg), under: wk.screenOk },
+      move: { sessions: wk.moveDays, volume: wk.volume, todayTitle: d.moveTitle, todayVolume: d.volumeToday, exercises: state.exercises.filter(Boolean).length, done: d.moveDone },
+      supps: {
+        taken: state.supps.filter(Boolean).length, total: state.supps.length,
+        missing: DEMO.supps.filter(function (s, i) { return !state.supps[i]; }).map(function (s) { return s.name; }),
+        fullDays: wk.suppsAll, days: wk.n
+      },
+      week: { sessions: wk.moveDays, fullDays: wk.suppsAll, mood: Math.round(wk.moodAvg * 10) / 10 }
+    };
+  }
+
+  function askAddBubble(who, text) {
+    var log = $('#askLog');
+    var el = document.createElement('div');
+    el.className = 'ask-msg ' + who;
+    el.textContent = text;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function askSend(text) {
+    var q = String(text || '').trim();
+    if (!q) return;
+    askTurns.push(q);
+    askAddBubble('me', q);
+    var res = ASK.answer(q, askContext());
+    askAddBubble('bot', res.text);
+  }
+
+  function renderAskChips() {
+    var box = $('#askChips');
+    box.innerHTML = '';
+    ASK.suggestions.forEach(function (s) {
+      var b = document.createElement('button');
+      b.className = 'ask-chip';
+      b.type = 'button';
+      b.textContent = s.label;
+      b.setAttribute('data-ask', s.q);
+      b.addEventListener('click', function () { askSend(s.q); });
+      box.appendChild(b);
+    });
+  }
+
+  function ttDefault() {
+    var t = (state.tomorrow && state.tomorrow.setOn === TODAY) ? state.tomorrow : null;
+    return {
+      train: (t && TOMORROW_PICKS.indexOf(t.train) >= 0) ? t.train : (state.movePick || 'Push day'),
+      wakeMin: (t && Number.isFinite(t.wakeMin)) ? t.wakeMin : state.sleepPlan.wakeMin,
+      priority: (t && t.priority) ? t.priority : ''
+    };
+  }
+
+  function renderTonight() {
+    var evening = NOW_MIN >= 20 * 60;
+    var btn = $('#openTonight');
+    if (btn) {
+      btn.style.display = evening ? '' : 'none';
+      btn.classList.toggle('pending', evening && !(state.tomorrow && state.tomorrow.setOn === TODAY));
+    }
+    var brief = $('#morningBrief');
+    if (brief) {
+      var show = NOW_MIN < 12 * 60 && state.tomorrow && state.tomorrow.setOn !== TODAY;
+      brief.hidden = !show;
+      if (show) {
+        var t = state.tomorrow;
+        var el = $('#briefText');
+        el.textContent = '';
+        var b = document.createElement('b');
+        b.textContent = t.train;
+        el.appendChild(b);
+        el.appendChild(document.createTextNode(' · wake ' + fmtClock(t.wakeMin) + (t.priority ? ' · ' + t.priority : '')));
+      }
+    }
+  }
+
+  function renderTonightSheet() {
+    var t = ttDraft || (ttDraft = ttDefault());
+    var trainBox = $('#ttTrain');
+    trainBox.innerHTML = '';
+    TOMORROW_PICKS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tt-chip' + (t.train === p ? ' sel' : '');
+      b.setAttribute('aria-pressed', t.train === p ? 'true' : 'false');
+      b.textContent = p;
+      b.addEventListener('click', function () { ttDraft.train = p; renderTonightSheet(); });
+      trainBox.appendChild(b);
+    });
+    var wakeBox = $('#ttWake');
+    wakeBox.innerHTML = '';
+    var wakes = WAKE_PICKS.slice();
+    if (wakes.indexOf(t.wakeMin) < 0) wakes.push(t.wakeMin);
+    wakes.sort(function (a, b) { return a - b; });
+    wakes.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tt-chip' + (t.wakeMin === m ? ' sel' : '');
+      b.setAttribute('aria-pressed', t.wakeMin === m ? 'true' : 'false');
+      b.textContent = fmtClock(m);
+      b.addEventListener('click', function () { ttDraft.wakeMin = m; renderTonightSheet(); });
+      wakeBox.appendChild(b);
+    });
+    var prioBox = $('#ttPrio');
+    prioBox.innerHTML = '';
+    PRIO_PICKS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tt-chip' + (t.priority === p ? ' sel' : '');
+      b.setAttribute('aria-pressed', t.priority === p ? 'true' : 'false');
+      b.textContent = p;
+      b.addEventListener('click', function () { ttDraft.priority = p; renderTonightSheet(); });
+      prioBox.appendChild(b);
+    });
+    $('#ttPriority').value = t.priority;
+  }
+
+  function openTonight() {
+    ttDraft = null;
+    renderTonightSheet();
+    var sheet = $('#tonightSheet');
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeTonight() {
+    var sheet = $('#tonightSheet');
+    if (!sheet) return;
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
+    var save = $('#ttSave');
+    if (save) { save.classList.remove('done'); save.textContent = 'Set tomorrow'; }
+  }
+
+  function saveTonight() {
+    var t = ttDraft || ttDefault();
+    state.tomorrow = { setOn: TODAY, train: t.train, wakeMin: t.wakeMin, priority: String(t.priority || '').trim() };
+    state.movePick = t.train;
+    state.sleepPlan = { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: t.wakeMin };
+    save();
+    var btn = $('#ttSave');
+    if (btn) { btn.classList.add('done'); btn.textContent = 'Set for tomorrow ✓'; }
+    setTimeout(function () { closeTonight(); renderAll(); renderTonight(); }, 420);
+  }
+
 })();

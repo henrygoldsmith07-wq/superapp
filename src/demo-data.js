@@ -31,6 +31,9 @@
 
   function buildHistory() {
     var rnd = mulberry32(20261229);
+    var lightRnd = mulberry32(20260610);
+    var foodRnd = mulberry32(20260317);
+    var studyRnd = mulberry32(20260429);
     var days = [];
     var N = 363; // 1 Jan – 29 Dec 2026
     for (var i = 0; i < N; i++) {
@@ -60,6 +63,10 @@
       mood = Math.round(clamp(mood, 1, 10) * 10) / 10;
 
       var bedtimeMin = 1380 + Math.round(((rnd() - 0.5) * 90) / 5) * 5;
+      var lightMin = Math.round(clamp((weekend ? 20 : 2) + lightRnd() * 44 + 5 * Math.sin(i / 13), 0, 110));
+      bedtimeMin -= Math.round(clamp((lightMin - 22) / 7, -1.5, 4)) * 5;
+      var foodKcal = 1850 + Math.round(((foodRnd() * 650) + (trainedBefore10 ? 180 : 0) + (weekend ? 90 : 0)) / 10) * 10;
+      var studyMin = Math.round(clamp((weekend ? 8 : 14) + studyRnd() * 28 + (trainedBefore10 ? 4 : 0), 0, 70));
       var wakeMin = ((bedtimeMin + sleepMin) % 1440 + 1440) % 1440;
       var wakeups = 1 + Math.floor(rnd() * 3);
 
@@ -74,6 +81,9 @@
         screenMin: screenMin,
         sleepMin: sleepMin,
         bedtimeMin: bedtimeMin,
+        lightMin: lightMin,
+        foodKcal: foodKcal,
+        studyMin: studyMin,
         wakeMin: wakeMin,
         wakeups: wakeups,
         supps: supps,
@@ -89,13 +99,13 @@
 
     // Last 7 days (Wed 23 – Tue 29 Dec) pinned so charts, today's state and Wrapped agree.
     var pinned = {
-      '2026-12-23': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 168, sleepMin: 426, wakeups: 2, supps: [true, true, true, true], mood: 6.8, bedtimeMin: 1395 },
-      '2026-12-24': { trainedBefore10: true, moveDone: true, volumeKg: 6210, screenMin: 138, sleepMin: 440, wakeups: 2, supps: [true, true, true, true], mood: 7.5, bedtimeMin: 1392 },
-      '2026-12-25': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 252, sleepMin: 402, wakeups: 3, supps: [true, true, false, true], mood: 6.4, bedtimeMin: 1400 },
-      '2026-12-26': { trainedBefore10: true, moveDone: true, volumeKg: 5480, screenMin: 174, sleepMin: 438, wakeups: 2, supps: [true, true, true, true], mood: 7.6, bedtimeMin: 1390 },
-      '2026-12-27': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 114, sleepMin: 414, wakeups: 2, supps: [true, true, true, true], mood: 6.9, bedtimeMin: 1405 },
-      '2026-12-28': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 156, sleepMin: 480, wakeups: 1, supps: [true, true, true, true], mood: 7.0, bedtimeMin: 1355 },
-      '2026-12-29': { trainedBefore10: true, moveDone: true, volumeKg: 6830, screenMin: 138, sleepMin: 440, wakeups: 2, supps: [true, true, true, false], mood: 7.4, bedtimeMin: 1392 }
+      '2026-12-23': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 168, sleepMin: 426, wakeups: 2, supps: [true, true, true, true], mood: 6.8, bedtimeMin: 1395, lightMin: 18 , studyMin: 18},
+      '2026-12-24': { trainedBefore10: true, moveDone: true, volumeKg: 6210, screenMin: 138, sleepMin: 440, wakeups: 2, supps: [true, true, true, true], mood: 7.5, bedtimeMin: 1392, lightMin: 36 , studyMin: 27},
+      '2026-12-25': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 252, sleepMin: 402, wakeups: 3, supps: [true, true, false, true], mood: 6.4, bedtimeMin: 1400, lightMin: 6 , studyMin: 14},
+      '2026-12-26': { trainedBefore10: true, moveDone: true, volumeKg: 5480, screenMin: 174, sleepMin: 438, wakeups: 2, supps: [true, true, true, true], mood: 7.6, bedtimeMin: 1390, lightMin: 34 , studyMin: 36},
+      '2026-12-27': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 114, sleepMin: 414, wakeups: 2, supps: [true, true, true, true], mood: 6.9, bedtimeMin: 1405, lightMin: 9 , studyMin: 22},
+      '2026-12-28': { trainedBefore10: false, moveDone: false, volumeKg: 0, screenMin: 156, sleepMin: 480, wakeups: 1, supps: [true, true, true, true], mood: 7.0, bedtimeMin: 1355, lightMin: 26 , studyMin: 31},
+      '2026-12-29': { trainedBefore10: true, moveDone: true, volumeKg: 6830, screenMin: 138, sleepMin: 440, wakeups: 2, supps: [true, true, true, false], mood: 7.4, bedtimeMin: 1392, lightMin: 24 , studyMin: 24}
     };
     days.forEach(function (d) {
       var p = pinned[d.date];
@@ -135,13 +145,331 @@
     { marker: 'Magnesium', value: 0.76, unit: 'mmol/L', range: '0.70–1.00', status: 'normal' }
   ];
 
+  var notes = {
+    '2026-12-28': 'Walked 25 minutes at lunch and the afternoon cleared.',
+    '2026-12-27': 'Screens off at 22:40. Slept straight through.',
+    '2026-12-26': 'Boxing Day roast — no push day, one long walk.',
+    '2026-12-25': 'Christmas Day. Early night for once.',
+    '2026-12-24': 'Missed creatine, still slept eight hours.',
+    '2026-12-23': 'Foggy until the lunchtime walk.',
+    '2026-12-21': 'Longest sleep of the month.',
+    '2026-12-14': 'Bench at 70 felt light.',
+    '2026-11-30': 'Cold morning. Short walk, warm coat.',
+    '2026-11-29': 'One month on: the 07:10 walk is a habit now.',
+    '2026-11-14': 'First frost on the run.',
+    '2026-10-02': 'Swim instead of the gym.',
+    '2026-09-15': 'Started magnesium before bed again.',
+    '2026-08-22': 'Camping — no screens for two days.',
+    '2026-07-05': 'Early walk before the heat.',
+    '2026-06-12': 'Late shift, short sleep.',
+    '2026-06-29': 'Halfway through the year — 26 weeks logged.',
+    '2026-05-20': 'First 5k in months.',
+    '2026-03-11': 'Flu — rest day.'
+  };
+
+  // ---- Study (ported from revise): 3 decks, 26 cards, 18 due today ----
+  var studyCards = [
+    { id: 'bio', name: 'Biology \u00b7 cells', dueNow: 7, cards: [
+      ['What does the mitochondrion release?', 'ATP \u00b7 aerobic respiration, made across the inner membrane'],
+      ['Where does translation happen?', 'On the ribosome'],
+      ['What does the cell membrane control?', 'What enters and leaves the cell'],
+      ['What is osmosis?', 'Water crossing a partially permeable membrane to the more concentrated side'],
+      ['What is a chromosome made of?', 'DNA wrapped around histone proteins'],
+      ['What does the Golgi apparatus do?', 'Modifies, packages and sorts proteins'],
+      ['What is the role of the nucleus?', 'Holds the DNA and controls the cell'],
+      ['What is diffusion?', 'Net movement of particles from high to low concentration'],
+      ['What is mitosis for?', 'Two genetically identical diploid cells'],
+      ['What is ATP?', 'The cell\u2019s energy-carrying molecule']
+    ] },
+    { id: 'maths', name: 'Maths \u00b7 calculus', dueNow: 6, cards: [
+      ['Differentiate sin x', 'cos x'],
+      ['Differentiate cos x', '-sin x'],
+      ['Differentiate e^x', 'e^x'],
+      ['Differentiate ln x', '1 / x'],
+      ['Differentiate x^n', 'n x^(n-1)'],
+      ['Integrate 1 / x', 'ln|x| + C'],
+      ['Chain rule for y = f(g(x))', 'dy/dx = f\u2032(g(x)) \u00b7 g\u2032(x)'],
+      ['What does f\u2033(x) tell you?', 'Concavity: whether the gradient is rising or falling']
+    ] },
+    { id: 'hist', name: 'History \u00b7 Russia 1917-39', dueNow: 5, cards: [
+      ['Who led the Bolsheviks in October 1917?', 'Lenin'],
+      ['What was the Reds\u2019 secret police called?', 'The Cheka'],
+      ['When was the Treaty of Brest-Litovsk signed?', '3 March 1918'],
+      ['What was War Communism?', 'Grain requisitioning and state control of industry, 1918-21'],
+      ['What did the Kronstadt rising show?', 'Sailors turned against Bolshevik rule, March 1921'],
+      ['What replaced War Communism in 1921?', 'The New Economic Policy (NEP)'],
+      ['When did Stalin launch the First Five-Year Plan?', '1928'],
+      ['What was collectivisation?', 'Forced pooling of farms into kolkhozy, 1929-33']
+    ] }
+  ];
+
+  function addIsoDays(iso, n) {
+    var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + n));
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+
+  function buildStudy() {
+    var decks = studyCards.map(function (d) {
+      return {
+        id: d.id, name: d.name,
+        cards: d.cards.map(function (pair, i) {
+          var on = i < d.dueNow;
+          return {
+            id: d.id + '-' + (i + 1), deck: d.id, front: pair[0], back: pair[1],
+            ease: Math.round((2.3 + ((i * 3) % 5) * 0.1) * 100) / 100,
+            interval: on ? 1 + (i % 5) : 6,
+            reps: on ? 1 + (i % 3) : 1,
+            lapses: i % 4 === 0 ? 2 + (i % 3) : 0,
+            due: on ? addIsoDays(TODAY, -(i % 3)) : addIsoDays(TODAY, 1 + ((i - d.dueNow) % 4))
+          };
+        })
+      };
+    });
+    var seed = [
+      ['2026-12-23', 'bio-2', 'good'], ['2026-12-23', 'maths-1', 'good'],
+      ['2026-12-24', 'hist-1', 'again'], ['2026-12-24', 'bio-3', 'good'],
+      ['2026-12-25', 'maths-2', 'easy'], ['2026-12-25', 'hist-2', 'good'],
+      ['2026-12-26', 'bio-4', 'good'], ['2026-12-27', 'maths-3', 'again'],
+      ['2026-12-27', 'hist-3', 'good'], ['2026-12-28', 'bio-5', 'good'],
+      ['2026-12-28', 'maths-4', 'good'], ['2026-12-28', 'hist-4', 'good']
+    ];
+    var reviewLog = seed.map(function (r) {
+      return { cardId: r[1], deckId: r[1].split('-')[0], grade: r[2], at: r[0], sec: 14 };
+    });
+    var words = [
+      { w: 'perspicacious', pos: 'adjective', def: 'Having a ready insight into things; shrewd.', ex: 'A perspicacious reader spots the bias on the first page.' },
+      { w: 'laconic', pos: 'adjective', def: 'Using very few words.', ex: 'His laconic reply ended the discussion.' },
+      { w: 'ephemeral', pos: 'adjective', def: 'Lasting for a very short time.', ex: 'The ephemeral glow of the screen faded at dusk.' },
+      { w: 'ubiquitous', pos: 'adjective', def: 'Present everywhere at once.', ex: 'Phones are ubiquitous in a modern lecture hall.' },
+      { w: 'mitigate', pos: 'verb', def: 'To make less severe or serious.', ex: 'Sleep mitigates the cost of a long study day.' },
+      { w: 'pragmatic', pos: 'adjective', def: 'Dealing with things practically rather than theoretically.', ex: 'She took a pragmatic route: revise the cards she kept failing.' },
+      { w: 'candid', pos: 'adjective', def: 'Truthful and straightforward.', ex: 'He gave a candid account of what went wrong.' },
+      { w: 'tenacious', pos: 'adjective', def: 'Holding firmly; persistent.', ex: 'A tenacious grip on the bar saved the lift.' },
+      { w: 'obsolete', pos: 'adjective', def: 'No longer used or out of date.', ex: 'The floppy disk is obsolete.' },
+      { w: 'lucid', pos: 'adjective', def: 'Clear and easy to understand.', ex: 'Her lucid explanation made the proof obvious.' },
+      { w: 'arbitrate', pos: 'verb', def: 'To settle a dispute as a neutral judge.', ex: 'The teacher agreed to arbitrate the disagreement.' },
+      { w: 'resilient', pos: 'adjective', def: 'Able to recover quickly from difficulty.', ex: 'Sleep makes the memory more resilient.' }
+    ];
+    return { decks: decks, minutes: [18, 27, 14, 36, 22, 31, 24], target: 30, reviewLog: reviewLog, words: words };
+  }
+
+  var templates = [
+    {
+      id: 'training', name: 'Training day', note: 'Lift first, screens late',
+      morning: [
+        { id: 't1', label: 'Daylight walk', area: 'move', min: 10 },
+        { id: 't2', label: 'Creatine + D3', area: 'supps', min: 5 },
+        { id: 't3', label: 'Warm-up drills', area: 'move', min: 10 },
+        { id: 't4', label: 'Phone face down', area: 'screen', min: 5 }
+      ],
+      evening: [
+        { id: 't5', label: 'Stretch', area: 'move', min: 10 },
+        { id: 't6', label: 'Magnesium 300mg', area: 'supps', min: 5 },
+        { id: 't7', label: 'Screens off', area: 'screen', min: 30 },
+        { id: 't8', label: 'Read in bed', area: 'sleep', min: 20 }
+      ]
+    },
+    {
+      id: 'rest', name: 'Rest day', note: 'Slow down, still move',
+      morning: [
+        { id: 'r1', label: 'Slow walk outside', area: 'move', min: 20 },
+        { id: 'r2', label: 'Creatine + D3', area: 'supps', min: 5 },
+        { id: 'r3', label: 'Box breathing', area: 'sleep', min: 5 }
+      ],
+      evening: [
+        { id: 'r4', label: 'Mobility', area: 'move', min: 15 },
+        { id: 'r5', label: 'Magnesium 300mg', area: 'supps', min: 5 },
+        { id: 'r6', label: 'Screens off', area: 'screen', min: 45 },
+        { id: 'r7', label: 'Read in bed', area: 'sleep', min: 20 }
+      ]
+    },
+    {
+      id: 'travel', name: 'Travel day', note: 'Keep it small, keep it on',
+      morning: [
+        { id: 'v1', label: 'Water first', area: 'supps', min: 2 },
+        { id: 'v2', label: 'Walk the terminal', area: 'move', min: 10 },
+        { id: 'v3', label: 'Check the itinerary', area: 'screen', min: 5 }
+      ],
+      evening: [
+        { id: 'v4', label: 'Hotel stretch', area: 'move', min: 8 },
+        { id: 'v5', label: 'Magnesium 300mg', area: 'supps', min: 5 },
+        { id: 'v6', label: 'Screens off', area: 'screen', min: 20 },
+        { id: 'v7', label: 'Lights out', area: 'sleep', min: 10 }
+      ]
+    }
+  ];
+
+  var routines = {
+    morning: [
+      { id: 'm1', label: 'Daylight walk', area: 'move', min: 10, done: false },
+      { id: 'm2', label: 'Creatine + D3', area: 'supps', min: 5, done: false },
+      { id: 'm3', label: 'Phone stays face down', area: 'screen', min: 5, done: false },
+      { id: 'm4', label: 'Box breathing', area: 'sleep', min: 5, done: false }
+    ],
+    evening: [
+      { id: 'e1', label: 'Stretch', area: 'move', min: 10, done: false },
+      { id: 'e2', label: 'Magnesium 300mg', area: 'supps', min: 5, done: false },
+      { id: 'e3', label: 'Screens off', area: 'screen', min: 30, done: false },
+      { id: 'e4', label: 'Read in bed', area: 'sleep', min: 20, done: false }
+    ]
+  };
+
+  var checkins = {
+    "2026-10-06": {
+      "happened": "4h 41m on the phone, 6h 55m asleep, two of four supplements.",
+      "assuming": "That a short night means the day is already lost.",
+      "alternative": "",
+      "next": "Walk at lunch; no lifting; lights out at 22:30.",
+      "prediction": "",
+      "probability": 60,
+      "checkDate": null,
+      "done": true
+    },
+    "2026-10-14": {
+      "happened": "Push day at 07:00. Phone under 3 hours. All four supplements in.",
+      "assuming": "That one good morning is enough to carry the rest of the week.",
+      "alternative": "",
+      "next": "Book Thursday 07:00 now.",
+      "prediction": "Thursday will feel as easy as today.",
+      "probability": 70,
+      "checkDate": "2026-10-17",
+      "done": true
+    },
+    "2026-11-06": {
+      "happened": "Trained before 10:00, 7h 12m asleep, 4 of 4.",
+      "assuming": "That good days need a big fix, not a small one.",
+      "alternative": "",
+      "next": "Keep the 07:00 slot.",
+      "prediction": "",
+      "probability": 60,
+      "checkDate": null,
+      "done": true
+    },
+    "2026-11-29": {
+      "happened": "No session, 3h 29m of screens, 3 of 4 supplements.",
+      "assuming": "That a rest day should feel better than this.",
+      "alternative": "",
+      "next": "Lay the gym clothes out tonight.",
+      "prediction": "",
+      "probability": 60,
+      "checkDate": null,
+      "done": true
+    },
+    "2026-11-30": {
+      "happened": "Trained before 10:00, screen under 2h 10m, 4 of 4.",
+      "assuming": "That the week is made on Monday.",
+      "alternative": "",
+      "next": "Same start tomorrow.",
+      "prediction": "I will train again tomorrow morning.",
+      "probability": 75,
+      "checkDate": "2026-12-03",
+      "done": true
+    },
+    "2026-12-03": {
+      "happened": "Slept 7h 30m and took all four, but did not train.",
+      "assuming": "That feeling flat means something is wrong.",
+      "alternative": "",
+      "next": "Ten minutes outside before the first meeting.",
+      "prediction": "",
+      "probability": 60,
+      "checkDate": null,
+      "done": true
+    },
+    "2026-12-10": {
+      "happened": "4h 12m of screens and 6h 45m sleep.",
+      "assuming": "That late scrolling is the only way to wind down.",
+      "alternative": "",
+      "next": "Phone on the kitchen counter at 22:00.",
+      "prediction": "Screen time will drop by an hour tomorrow.",
+      "probability": 60,
+      "checkDate": "2026-12-13",
+      "done": true
+    },
+    "2026-12-19": {
+      "happened": "5h 13m of screens, 6h 25m sleep, 3 of 4 supplements.",
+      "assuming": "That the weekend will fix the week.",
+      "alternative": "",
+      "next": "Phone away until 09:00.",
+      "prediction": "",
+      "probability": 60,
+      "checkDate": null,
+      "done": true
+    }
+  };
+
+  var studyDeck = [
+    { id: 'sd1', subject: 'Maths', q: 'd/dx of sin x', a: 'cos x' },
+    { id: 'sd2', subject: 'Maths', q: '∫ 1/x dx', a: 'ln|x| + c' },
+    { id: 'sd3', subject: 'Physics', q: 'SI unit of resistance', a: 'Ohm (Ω)' },
+    { id: 'sd4', subject: 'Physics', q: 'Speed of light in vacuum', a: '3.00 × 10⁸ m/s' },
+    { id: 'sd5', subject: 'Chemistry', q: 'Avogadro constant', a: '6.02 × 10²³ /mol' },
+    { id: 'sd6', subject: 'Chemistry', q: 'pH of pure water at 25 °C', a: '7' },
+    { id: 'sd7', subject: 'Biology', q: 'Where glycolysis happens', a: 'Cytoplasm' },
+    { id: 'sd8', subject: 'Biology', q: 'Enzyme that unwinds DNA', a: 'Helicase' },
+    { id: 'sd9', subject: 'History', q: 'Year the Berlin Wall fell', a: '1989' },
+    { id: 'sd10', subject: 'History', q: 'Who painted the Sistine ceiling?', a: 'Michelangelo' },
+    { id: 'sd11', subject: 'English', q: 'What is an iamb?', a: 'Unstressed + stressed syllable' },
+    { id: 'sd12', subject: 'Psychology', q: 'The spacing effect', a: 'Spread study → better recall' }
+  ];
+
+  // Deterministic December sample spend: groceries, eating out, transport, supplements, other.
+  var spend = {
+    budget: 60000,
+    entries: [
+      { date: '2026-12-01', merchant: 'Tesco', category: 'groceries', amount: 2340 },
+      { date: '2026-12-02', merchant: 'TfL', category: 'transport', amount: 280 },
+      { date: '2026-12-03', merchant: 'Pret', category: 'eating', amount: 625 },
+      { date: '2026-12-04', merchant: 'Boots', category: 'supplements', amount: 1299 },
+      { date: '2026-12-05', merchant: 'Sainsbury\'s', category: 'groceries', amount: 1875 },
+      { date: '2026-12-07', merchant: 'TfL', category: 'transport', amount: 560 },
+      { date: '2026-12-08', merchant: 'Deliveroo', category: 'eating', amount: 1890 },
+      { date: '2026-12-09', merchant: 'Tesco', category: 'groceries', amount: 2130 },
+      { date: '2026-12-10', merchant: 'Amazon', category: 'other', amount: 1499 },
+      { date: '2026-12-11', merchant: 'Pret', category: 'eating', amount: 420 },
+      { date: '2026-12-12', merchant: 'Aldi', category: 'groceries', amount: 3160 },
+      { date: '2026-12-13', merchant: 'TfL', category: 'transport', amount: 280 },
+      { date: '2026-12-14', merchant: 'MyProtein', category: 'supplements', amount: 2499 },
+      { date: '2026-12-15', merchant: 'Sainsbury\'s', category: 'groceries', amount: 1745 },
+      { date: '2026-12-16', merchant: 'Nando\'s', category: 'eating', amount: 1650 },
+      { date: '2026-12-17', merchant: 'Uber', category: 'transport', amount: 940 },
+      { date: '2026-12-18', merchant: 'Tesco', category: 'groceries', amount: 2680 },
+      { date: '2026-12-19', merchant: 'Vue Cinema', category: 'other', amount: 1150 },
+      { date: '2026-12-20', merchant: 'Pret', category: 'eating', amount: 575 },
+      { date: '2026-12-21', merchant: 'Waitrose', category: 'groceries', amount: 2210 },
+      { date: '2026-12-22', merchant: 'TfL', category: 'transport', amount: 280 },
+      { date: '2026-12-23', merchant: 'Holland & Barrett', category: 'supplements', amount: 1845 },
+      { date: '2026-12-24', merchant: 'M&S', category: 'groceries', amount: 3465 },
+      { date: '2026-12-27', merchant: 'Deliveroo', category: 'eating', amount: 2140 },
+      { date: '2026-12-28', merchant: 'Tesco', category: 'groceries', amount: 1420 },
+      { date: '2026-12-29', merchant: 'Pret', category: 'eating', amount: 540 }
+    ]
+  };
+
+  var testHistory = [
+    { date: '2026-06-21', bench5rmKg: 77.5, squat5rmKg: 115, run5kSec: 1510 },
+    { date: '2026-09-27', bench5rmKg: 82.5, squat5rmKg: 125, run5kSec: 1428 }
+  ];
+
   return {
     TODAY: TODAY,
+    nowMin: 21 * 60 + 30,
+    testHistory: testHistory,
     SAMPLE_NOTE: 'Sample data · deterministic prototype dataset',
     history: history,
+    checkins: checkins,
     exercises: exercises,
     supps: supps,
     blood: blood,
-    sleepPlan: { bedtimeMin: 1380, wakeMin: 390 } // 23:00 → 06:30
+    studyDeck: studyDeck,
+    sleepPlan: { bedtimeMin: 1380, wakeMin: 390 }, // 23:00 → 06:30
+    LIGHT_BEFORE10_MIN: 20,
+    LIGHT_SCALE_MAX: 60,
+    notes: notes,
+    spend: spend,
+    notePins: { '2026-12-25': true, '2026-05-20': true },
+    water: [1250, 1750, 2000, 1500, 1250, 2000, 750],
+    routines: routines,
+    templates: templates,
+    study: buildStudy()
   };
 });

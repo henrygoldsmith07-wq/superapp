@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Dayward</title>
+  <defs>
+    <linearGradient id="route" gradientUnits="userSpaceOnUse" x1="16" y1="3" x2="16" y2="29">
+      <stop stop-color="#FF9560"/>
+      <stop offset=".5" stop-color="#6CCBFF"/>
+      <stop offset="1" stop-color="#9A97FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#0B0E14"/>
+  <path d="M16 4.8v22.4" stroke="url(#route)" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="16" cy="7.5" r="3.2" fill="#FF9560"/>
+  <circle cx="16" cy="16" r="3.2" fill="#6CCBFF"/>
+  <circle cx="16" cy="24.5" r="3.2" fill="#9A97FF"/>
+</svg>

@@ -54,3 +54,9 @@ Licences: each open-source folder keeps its own LICENSE. GPL/AGPL code is vendor
 | sleep | [vmiklos/plees-tracker](https://github.com/vmiklos/plees-tracker) | 245 | cf5cb0cf2808 | MIT | 2.14 | Plees Tracker is a simple sleep tracker for your Android phone. |
 | mood | [NimaKhajehpour/MyMood](https://github.com/NimaKhajehpour/MyMood) | 45 | 688cb5fbc896 | MIT | 1.82 | a simple and minimalistic app to track your moods |
 | mood | [CikeSeven/jotsy](https://github.com/CikeSeven/jotsy) | 298 | e3bb31aa30e0 | GPL-3.0 | 75.2 | An open-source, offline-first journaling app built with Flutter. Focus on your thoughts wi |
+
+## Resource links (external, not vendored)
+
+| Name | URL | Attribution | Copied in |
+|---|---|---|---|
+| Ideoglyph — big ideas drawn in one visual language | https://ideoglyph.io | Ideoglyph (ideoglyph.io), free, one new concept every day | 2026-12-30 — 26 fields, 316 concepts from https://ideoglyph.io/concepts/<field>.json → src/data/ideoglyph.js; Learning Canon strand → src/data/canon-ideoglyph.js |

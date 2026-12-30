@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Dayward</title>
+  <defs>
+    <linearGradient id="route" gradientUnits="userSpaceOnUse" x1="512" y1="244" x2="512" y2="780">
+      <stop stop-color="#FF9560"/>
+      <stop offset=".5" stop-color="#6CCBFF"/>
+      <stop offset="1" stop-color="#9A97FF"/>
+    </linearGradient>
+    <radialGradient id="haze" cx=".5" cy=".46" r=".62">
+      <stop stop-color="#151F30"/>
+      <stop offset="1" stop-color="#0B0E14"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#haze)"/>
+  <path d="M512 244v536" stroke="url(#route)" stroke-width="66" stroke-linecap="round"/>
+  <circle cx="512" cy="307" r="74" fill="#FF9560"/>
+  <circle cx="512" cy="512" r="74" fill="#6CCBFF"/>
+  <circle cx="512" cy="717" r="74" fill="#9A97FF"/>
+</svg>

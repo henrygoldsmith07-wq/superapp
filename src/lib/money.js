@@ -1,0 +1,111 @@
+/*
+ * Money — spending for the month: total, category split, top merchants, budget, quick add.
+ * Deterministic sample entries live in demo-data.js (DEMO.spend). Amounts are pence.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.DaywardMoney = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var CATEGORIES = [
+    { key: 'groceries', label: 'Groceries', rgb: '185,232,122' },
+    { key: 'eating', label: 'Eating out', rgb: '255,149,96' },
+    { key: 'transport', label: 'Transport', rgb: '108,203,255' },
+    { key: 'supplements', label: 'Supplements', rgb: '154,151,255' },
+    { key: 'other', label: 'Other', rgb: '255,209,102' }
+  ];
+
+  function catByKey(key) {
+    for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].key === key) return CATEGORIES[i];
+    return CATEGORIES[CATEGORIES.length - 1];
+  }
+
+  function fmtGBP(pence) {
+    var s = (Math.round(pence) / 100).toFixed(2);
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return '£' + parts.join('.');
+  }
+
+  function parseAmount(str) {
+    var m = String(str == null ? '' : str).trim().match(/^(\d+)(?:[.,](\d{1,2}))?$/);
+    if (!m) return null;
+    var whole = parseInt(m[1], 10);
+    var frac = m[2] ? parseInt((m[2] + '0').slice(0, 2), 10) : 0;
+    var p = whole * 100 + frac;
+    if (p <= 0 || p > 100000) return null;
+    return p;
+  }
+
+  function inMonth(entries, month) {
+    return (entries || []).filter(function (e) {
+      return e && Number.isFinite(e.amount) && (!month || String(e.date || '').indexOf(month) === 0);
+    });
+  }
+
+  function total(entries, month) {
+    return inMonth(entries, month).reduce(function (s, e) { return s + e.amount; }, 0);
+  }
+
+  function byCategory(entries, month) {
+    var list = inMonth(entries, month);
+    var sums = {};
+    list.forEach(function (e) { sums[e.category] = (sums[e.category] || 0) + e.amount; });
+    var all = list.reduce(function (s, e) { return s + e.amount; }, 0) || 1;
+    return CATEGORIES.map(function (c) {
+      var amt = sums[c.key] || 0;
+      return { key: c.key, label: c.label, rgb: c.rgb, amount: amt, pct: Math.round(amt / all * 100) };
+    });
+  }
+
+  function topMerchants(entries, n, month) {
+    var list = inMonth(entries, month);
+    var map = {};
+    list.forEach(function (e) {
+      var name = String(e.merchant || 'Other').trim() || 'Other';
+      if (!map[name]) map[name] = { merchant: name, amount: 0, count: 0 };
+      map[name].amount += e.amount;
+      map[name].count += 1;
+    });
+    var arr = Object.keys(map).map(function (k) { return map[k]; });
+    arr.sort(function (a, b) { return b.amount - a.amount || (a.merchant < b.merchant ? -1 : 1); });
+    return arr.slice(0, n || 3);
+  }
+
+  function daysLeft(iso) {
+    var p = String(iso).split('-');
+    var last = new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate();
+    return Math.max(0, last - (+p[2]));
+  }
+
+  function summary(entries, budget, month, today) {
+    var list = inMonth(entries, month);
+    var spent = list.reduce(function (s, e) { return s + e.amount; }, 0);
+    var left = budget - spent;
+    var dleft = today ? daysLeft(today) : 0;
+    return {
+      total: spent,
+      budget: budget,
+      left: left,
+      pct: budget ? Math.round(spent / budget * 100) : 0,
+      count: list.length,
+      daysLeft: dleft,
+      perDay: dleft > 0 && left > 0 ? Math.round(left / (dleft + 1)) : Math.max(0, left),
+      categories: byCategory(entries, month),
+      merchants: topMerchants(entries, 3, month)
+    };
+  }
+
+  function addEntry(entries, entry) {
+    var next = (entries || []).slice();
+    next.push(entry);
+    return next;
+  }
+
+  return {
+    CATEGORIES: CATEGORIES, catByKey: catByKey, fmtGBP: fmtGBP, parseAmount: parseAmount,
+    inMonth: inMonth, total: total, byCategory: byCategory, topMerchants: topMerchants,
+    daysLeft: daysLeft, summary: summary, addEntry: addEntry
+  };
+});

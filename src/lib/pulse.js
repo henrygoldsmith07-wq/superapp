@@ -71,7 +71,7 @@
       if (g === 'a') { aVals.push(v); aDays.push(day.date); }
       else if (g === 'b') { bVals.push(v); bDays.push(day.date); }
     });
-    var minPerGroup = spec.minPerGroup == null ? 8 : spec.minPerGroup;
+    var minPerGroup = spec.minPerGroup == null ? 10 : spec.minPerGroup;
     if (aVals.length < minPerGroup || bVals.length < minPerGroup) return null;
 
     var meanA = mean(aVals), meanB = mean(bVals);
@@ -88,6 +88,8 @@
       replicationStatus: 'new',
       title: spec.title,
       statement: statement,
+      aLabel: spec.aLabel,
+      bLabel: spec.bLabel,
       metricIds: [spec.metricId],
       sources: ['dayward'],
       sampleSize: sampleSize,
@@ -129,9 +131,89 @@
     return finding;
   }
 
+  function median(values) {
+    var sorted = values.slice().sort(function (a, b) { return a - b; });
+    if (!sorted.length) return 0;
+    var mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function pooledSd(aVals, bVals) {
+    var ma = mean(aVals), mb = mean(bVals), sa = 0, sb = 0, i;
+    for (i = 0; i < aVals.length; i++) sa += (aVals[i] - ma) * (aVals[i] - ma);
+    for (i = 0; i < bVals.length; i++) sb += (bVals[i] - mb) * (bVals[i] - mb);
+    var dof = aVals.length + bVals.length - 2;
+    if (dof <= 0) return 0;
+    return Math.sqrt((sa + sb) / dof);
+  }
+
+  /* Standardised mean difference (Cohen's d, absolute) so pairs on different units can be ranked. */
+  function cohensD(aVals, bVals) {
+    if (!aVals.length || !bVals.length) return 0;
+    var sd = pooledSd(aVals, bVals);
+    if (!sd) return 0;
+    return Math.abs(mean(aVals) - mean(bVals)) / sd;
+  }
+
+  /*
+   * Test every pair of metrics: pair (i, j) splits days on metrics[i].split(day)
+   * and compares metrics[j].value across the two groups via compareGroups().
+   * Pairs where either group has fewer than minPerGroup days (default 10) are dropped.
+   * Ranked by standardised effect size (Cohen's d) x sample size; topN defaults to all.
+   * metric: { id, name, value(day), split(day), aLabel, bLabel, unit, decimals, format, scaleMax, rgb }
+   */
+  function compareMetrics(spec) {
+    var metrics = spec.metrics || [];
+    var minPerGroup = spec.minPerGroup == null ? 10 : spec.minPerGroup;
+    var out = [];
+    for (var i = 0; i < metrics.length; i++) {
+      for (var j = i + 1; j < metrics.length; j++) {
+        (function (splitter, outcome) {
+          var aVals = [], bVals = [];
+          (spec.days || []).forEach(function (day) {
+            var v = outcome.value(day);
+            if (!Number.isFinite(v)) return;
+            if (splitter.split(day)) aVals.push(v); else bVals.push(v);
+          });
+          if (aVals.length < minPerGroup || bVals.length < minPerGroup) return;
+          var f = compareGroups({
+            id: 'pair-' + splitter.id + '-' + outcome.id,
+            title: splitter.aLabel + ' -> ' + outcome.name,
+            metricId: outcome.id,
+            unit: outcome.unit || '',
+            decimals: outcome.decimals,
+            value: outcome.value,
+            group: function (d) { return splitter.split(d) ? 'a' : 'b'; },
+            aLabel: splitter.aLabel,
+            bLabel: splitter.bLabel,
+            days: spec.days,
+            minPerGroup: minPerGroup,
+            createdAt: spec.createdAt,
+            format: outcome.format
+          });
+          if (!f) return;
+          var d = round(cohensD(aVals, bVals), 2);
+          f.effectSize = d;
+          f.score = round(d * f.sampleSize, 1);
+          f.splitterId = splitter.id;
+          f.outcomeId = outcome.id;
+          f.outcomeName = outcome.name;
+          f.outcomeRgb = outcome.rgb || '';
+          f.scaleMax = outcome.scaleMax || 0;
+          out.push(f);
+        })(metrics[i], metrics[j]);
+      }
+    }
+    out.sort(function (x, y) { return y.score - x.score || (x.id < y.id ? -1 : 1); });
+    return spec.topN == null ? out : out.slice(0, spec.topN);
+  }
+
   return {
     validateFinding: validateFinding,
     compareGroups: compareGroups,
+    compareMetrics: compareMetrics,
+    cohensD: cohensD,
+    median: median,
     mean: mean,
     round: round,
     formatMinutes: formatMinutes
