@@ -460,7 +460,7 @@ test('themes: every token pairing passes WCAG AA (dusk, dawn, forest, paper)', a
 test('icon sprite, favicon and app icon family are complete', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const ids = [...html.matchAll(/<symbol id="i-([a-z-]+)"/g)].map(m => m[1]);
-  assert.equal(ids.length, 34);
+  assert.equal(ids.length, 40);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ['profile', 'bell', 'timer', 'food', 'book', 'note', 'cook', 'study', 'calendar', 'search', 'coach', 'cal', 'share', 'settings', 'money']) assert.ok(ids.includes(id), 'missing i-' + id);
   assert.match(html, /<link rel="icon" href="\.\/favicon\.ico" sizes="any">/);
