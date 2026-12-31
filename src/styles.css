@@ -5042,6 +5042,9 @@ html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,#9456
 .hb-dot.future{opacity:.4}
 .hb-meta{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
 .hb-meta b{color:var(--text);font-weight:500}
+.hb-heat{display:flex;gap:2px;margin-top:5px}
+.hb-heat i{width:6px;height:6px;border-radius:2px;background:var(--w-2)}
+.hb-heat i.on{background:rgb(var(--ac,255,209,102))}
 .hb-tick{width:32px;height:32px;border-radius:50%;border:1px solid var(--line-strong);background:rgba(255,255,255,.03);display:grid;place-items:center;cursor:pointer;flex:none;color:#0E1218;transition:background .24s var(--spring),border-color .24s,transform .12s}
 .hb-tick .ic{width:15px;height:15px;stroke-width:2.6;opacity:0}
 .hb-tick[aria-pressed="true"]{background:rgb(var(--crgb));border-color:rgb(var(--crgb))}

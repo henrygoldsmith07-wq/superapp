@@ -33,6 +33,7 @@
   var BRIEF_NAMES = { move: 'training', suppsAM: 'morning stack', screen: 'screen log', suppsPM: 'magnesium', sleep: 'wind-down' };
   var CO = window.DaywardCoach;
   var HB = window.DaywardHabits;
+  var LOOP = window.DaywardLoop;
   var L = window.DaywardLearn;
   var LIB = window.DaywardLibrary;
   var REC = window.DaywardRecords;
@@ -8431,6 +8432,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var onToday = !!(h.done && h.done[TODAY]);
       if (onToday) doneTodayN++;
       var info = habitWeekInfo(h);
+      var marks = h.done ? Object.keys(h.done).filter(function (k) { return h.done[k]; }).sort() : [];
+      var lfreq = LOOP ? LOOP.frequency('weekly', Math.max(1, Math.min(7, h.days || 7))) : null;
+      var lscore = lfreq ? Math.round(LOOP.score(lfreq, marks, TODAY) * 100) : 0;
+      var lbest = lfreq ? LOOP.bestStreak(lfreq, marks) : 0;
+      var lheat = '';
+      if (LOOP) {
+        for (var hi = 29; hi >= 0; hi--) {
+          var hIso = H.addDays(TODAY, -hi);
+          lheat += '<i class="' + ((h.done && h.done[hIso]) ? 'on' : '') + '"></i>';
+        }
+      }
       var cells = '';
       for (var i = 0; i < 7; i++) {
         var iso = H.addDays(info.weekStart, i);
@@ -8442,7 +8454,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<div class="hb-body">' +
           '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
           '<div class="hb-dots" aria-hidden="true">' + cells + '</div>' +
-          '<div class="hb-meta">now <b>' + info.ws.current + '</b> · best <b>' + info.ws.best + '</b> wk</div>' +
+          '<div class="hb-meta">score <b>' + lscore + '</b> · best <b>' + lbest + '</b> d · now <b>' + info.ws.current + '</b> wk</div>' +
+          '<div class="hb-heat" aria-hidden="true">' + lheat + '</div>' +
         '</div>' +
         '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
       '</div>';
