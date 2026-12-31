@@ -108,7 +108,7 @@
 
   function parseHealthCsv(text, today) {
     today = parseDate(today) || '2026-12-29';
-    if (typeof text !== 'string') return fail('type', 'That is not a CSV file. Drop an Apple Health or Google Fit CSV export.');
+    if (typeof text !== 'string') return fail('type', 'That is not a CSV file. Drop an Apple Health, Google Fit or Fitbit CSV export.');
     text = text.replace(/^\uFEFF/, '');
     if (!text.trim()) return fail('empty', 'This file is empty. Export an Apple Health or Google Fit CSV and drop it here.');
     var delim = detectDelim(text);
@@ -125,7 +125,7 @@
     var headers = rows[headerIdx].map(function (h) { return String(h).trim(); });
     var low = headers.map(function (h) { return h.toLowerCase(); });
 
-    var dateIdx = findCol(low, [/^date$/, /^day$/, /^start(date)?$/, /date/, /^timestamp$/, /^time$/]);
+    var dateIdx = findCol(low, [/^date$/, /^day$/, /^start(date)?$/, /^start ?time$/, /^sleep ?start/, /date/, /^timestamp$/, /^time$/]);
     var endIdx = findCol(low, [/^end(date)?$/, /end date/, /^end$/]);
     var typeIdx = findCol(low, [/^type$/, /^metric$/, /^category$/, /^record$/, /^data ?type$/]);
     var valueIdx = findCol(low, [/^value$/, /^amount$/, /^count$/, /^total$/]);
@@ -137,7 +137,7 @@
     var hasMetricCols = sleepIdx >= 0 || stepsIdx >= 0 || screenIdx >= 0;
     var hasEventStyle = typeIdx >= 0 && (valueIdx >= 0 || endIdx >= 0);
     if (dateIdx < 0) return fail('nodate', 'No date column found. Dayward needs a date for every row, like 2026-12-29.');
-    if (!hasMetricCols && !hasEventStyle) return fail('nometrics', 'No sleep, steps or screen columns found. Use an Apple Health or Google Fit export with a date plus sleep, steps or screen time.');
+    if (!hasMetricCols && !hasEventStyle) return fail('nometrics', 'No sleep, steps or screen columns found. Use an Apple Health, Google Fit or Fitbit export with a date plus sleep, steps or screen time.');
 
     var endMs = Date.parse(today + 'T00:00:00Z');
     var fromIso = new Date(endMs - (MAX_DAYS - 1) * 86400000).toISOString().slice(0, 10);

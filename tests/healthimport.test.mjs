@@ -238,3 +238,25 @@ test('Google Fit JSON: rejects files that are not a Fit export', () => {
   const bad = H.parseGoogleFitJson('not json at all', TODAY);
   assert.equal(bad.ok, false);
 });
+
+test('Fitbit sleep CSV with a Start Time column imports asleep minutes per night', () => {
+  const csv = [
+    'Start Time,End Time,Minutes Asleep,Minutes Awake,Number of Awakenings,Time in Bed,Minutes REM Sleep,Minutes Light Sleep,Minutes Deep Sleep',
+    '2026-12-26 23:14,2026-12-27 07:02,432,40,2,472,88,220,124',
+    '2026-12-27 23:40,2026-12-28 06:55,402,35,1,437,81,205,116',
+    '2026-12-28 23:05,2026-12-29 06:48,430,38,3,468,90,214,126',
+  ].join(String.fromCharCode(13, 10));
+  const r = H.parseHealthCsv(csv, '2026-12-29');
+  assert.equal(r.ok, true, r.error && r.error.message);
+  assert.equal(r.summary.days, 3);
+  assert.equal(r.summary.sleepAvgMin, 421);
+  assert.equal(r.days.find((d) => d.date === '2026-12-26').sleepMin, 432);
+  assert.equal(r.days.find((d) => d.date === '2026-12-28').sleepMin, 430);
+});
+
+test('Fitbit activity CSV (Date, Steps) still imports steps', () => {
+  const csv = ['Date,Calories Burned,Steps,Distance,Minutes Sedentary,Minutes Lightly Active', '2026-12-27,2410,9120,6.4,540,210', '2026-12-28,2555,10440,7.3,500,230'].join(String.fromCharCode(10));
+  const r = H.parseHealthCsv(csv, '2026-12-29');
+  assert.equal(r.ok, true, r.error && r.error.message);
+  assert.equal(r.summary.stepsAvg, 9780);
+});
