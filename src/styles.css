@@ -4364,9 +4364,8 @@ html[data-theme="paper"] .ob-cta{background:#8F5710;color:#FFF6E3}
 
 /* the builder sheet (full-bleed, same family as onboarding) */
 .rb-sheet{
-  position:absolute;inset:0;z-index:calc(var(--z-hud) + 30);display:none;flex-direction:column;
   position:absolute;inset:0;z-index:var(--z-sheet);display:none;flex-direction:column;
-  background:radial-gradient(120% 80% at 50% 0%,#101826 0%,#0B0E14 55%,#080B10 100%);
+  background:radial-gradient(120% 80% at 50% 0%,var(--onboard-1) 0%,var(--onboard-2) 55%,var(--onboard-3) 100%);
   position:absolute;inset:0;z-index:var(--z-sheet);display:none;flex-direction:column;
   background:radial-gradient(120% 80% at 50% 0%,var(--onboard-1) 0%,var(--onboard-2) 55%,var(--onboard-3) 100%);
 }
@@ -4786,9 +4785,8 @@ html[data-theme="paper"] .ob-cta{background:#8F5710;color:#FFF6E3}
 
 /* check-in overlay: emotion-tracker quick reflection shape, one question per screen */
 .checkin{
-  position:absolute;inset:0;z-index:calc(var(--z-hud) + 30);display:none;flex-direction:column;
   position:absolute;inset:0;z-index:var(--z-modal);display:none;flex-direction:column;
-  background:radial-gradient(120% 80% at 50% 0%,#101826 0%,#0B0E14 55%,#080B10 100%);
+  background:radial-gradient(120% 80% at 50% 0%,var(--onboard-1) 0%,var(--onboard-2) 55%,var(--onboard-3) 100%);
   position:absolute;inset:0;z-index:var(--z-modal);display:none;flex-direction:column;
   background:radial-gradient(120% 80% at 50% 0%,var(--onboard-1) 0%,var(--onboard-2) 55%,var(--onboard-3) 100%);
 }
