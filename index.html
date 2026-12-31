@@ -925,6 +925,23 @@
 
         <div class="review" id="studyReview"></div>
 
+        <div class="card series-card" id="seriesCard" aria-labelledby="seriesTitle">
+          <div class="series-top">
+            <div class="series-id">
+              <span class="series-kicker">Series of the day</span>
+              <h3 class="series-title" id="seriesTitle">Russia, 1917</h3>
+              <span class="series-sub" id="seriesSub">History · 5 items</span>
+            </div>
+            <div class="series-score">
+              <span class="series-count"><b id="seriesDone">0</b><span id="seriesTotal">/5</span></span>
+              <span class="series-rail" id="seriesRail" role="img" aria-label="0 of 5 done"></span>
+            </div>
+          </div>
+          <p class="series-lead" id="seriesLead">Five questions on the turning points from February to the NEP.</p>
+          <div class="series-body" id="seriesBody" aria-live="polite"></div>
+          <button class="series-cta" id="seriesCta" type="button">Start series</button>
+        </div>
+
         <div class="card">
           <div class="card-head"><span class="card-title">Study minutes</span><span class="card-meta" id="studyMinMeta">Last 7 days · target 30m</span></div>
           <div class="bars" id="studyBars" aria-label="Study minutes over the last 7 days"></div>
@@ -1493,6 +1510,7 @@
 <script src="./src/lib/review.js"></script>
 <script src="./src/lib/food.js"></script>
 <script src="./src/lib/study.js"></script>
+<script src="./src/lib/series.js"></script>
 <script src="./src/lib/session.js"></script>
 <script src="./src/lib/calendar.js"></script>
 <script src="./src/lib/routine.js"></script>

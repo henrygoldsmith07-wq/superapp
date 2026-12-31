@@ -12,6 +12,7 @@
   var M = window.DaywardMoodlog;
   var F = window.DaywardFood;
   var S = window.DaywardStudy;
+  var SRS = window.DaywardSeries;
   var CAL = window.DaywardCalendar;
   var R = window.DaywardRoutine;
   var DEMO = window.DaywardDemo;
@@ -136,6 +137,7 @@
       decks: cloneDecks(DEMO.study.decks),
       reviewLog: DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); }),
       studyDone: false,
+      series: SRS.clean(null, TODAY),
       theme: null,
       sessions: [],
       routines: R.normalise(null, DEMO.routines),
@@ -286,8 +288,9 @@
         showNotice("Saved data couldn't be read — starting fresh.", 'storage', false);
         return base;
       }
+
       if (Number.isFinite(saved.version) && saved.version > B.SCHEMA) {
-        showNotice('Saved data is a newer version — starting fresh.', 'storage', false);
+        showNotice('Saved data is a newer version — starting fresh.', 'storage', false);
         return base;
       }
       var next = B.read(raw, base, TODAY).state;
@@ -307,6 +310,7 @@
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
       if (Array.isArray(saved.reviewLog)) next.reviewLog = saved.reviewLog;
       if (typeof saved.studyDone === 'boolean') next.studyDone = saved.studyDone;
+      if (saved.series) next.series = SRS.clean(saved.series, TODAY);
       if (saved.theme === 'dusk' || saved.theme === 'dawn' || saved.theme === 'forest') next.theme = saved.theme;
       if (Array.isArray(saved.sessions)) {
         next.sessions = saved.sessions.filter(function (x) {
@@ -2692,6 +2696,7 @@ var due = S.dueQueue(state.decks, TODAY);
     $('#deckMeta').textContent = due.length + ' due · ' + all.length + ' cards';
     var nd2 = S.nextDue(state.decks, TODAY);
     $('#studyInsight').innerHTML = 'SM-2 · again −0.20 ease, easy +0.15' + (nd2 ? ' · next due ' + fmtDateShort(nd2) : '');
+    renderSeries();
   }
 
 function studyExtra() {
@@ -2720,6 +2725,100 @@ function studyExtra() {
     restState.revealed = false;
     save();
     renderAll();
+  }
+
+  /* ---------- Study: series of the day (one curated 5-item set, rotates daily) ---------- */
+  var seriesState = { active: false, revealed: false };
+
+  function renderSeries() {
+    var card = $('#seriesCard');
+    if (!card) return;
+    var srs = SRS.forDay(TODAY);
+    var prog = SRS.progress(state.series, TODAY);
+    var next = SRS.nextIndex(state.series, TODAY);
+    var active = seriesState.active && next !== -1;
+    $('#seriesTitle').textContent = srs.title;
+    $('#seriesSub').textContent = srs.subject + ' · ' + srs.items.length + ' items';
+    $('#seriesDone').textContent = String(prog.done);
+    $('#seriesTotal').textContent = '/' + prog.total;
+    $('#seriesLead').textContent = srs.lead;
+    var entry = SRS.clean(state.series, TODAY);
+    var rail = $('#seriesRail');
+    rail.setAttribute('aria-label', prog.done + ' of ' + prog.total + ' done');
+    var rh = '';
+    for (var i = 0; i < prog.total; i++) {
+      var isDone = entry.done.indexOf(i) !== -1;
+      rh += '<i class="sr-node' + (isDone ? ' is-done' : '') + (active && i === next ? ' is-now' : '') + '">' +
+        (isDone ? '<svg class="ic"><use href="#i-check"/></svg>' : '') + '</i>';
+    }
+    rail.innerHTML = rh;
+    var body = $('#seriesBody');
+    var cta = $('#seriesCta');
+    if (active) {
+      var item = srs.items[next];
+      var html = '<div class="series-step"><span class="series-step-k">Item ' + (next + 1) + ' of ' + prog.total + '</span>' +
+        '<p class="series-q">' + escapeHtml(item.q) + '</p>';
+      if (!seriesState.revealed) {
+        html += '<button class="series-reveal" id="seriesReveal" type="button">Show answer</button>';
+      } else {
+        html += '<div class="series-a"><span class="series-a-label">Answer</span><p>' + escapeHtml(item.a) + '</p></div>' +
+          '<button class="series-next" id="seriesNext" type="button">' + (prog.done + 1 >= prog.total ? 'Finish series' : 'Got it · next item') + '</button>';
+      }
+      html += '</div>';
+      body.innerHTML = html;
+      cta.hidden = true;
+    } else if (prog.complete) {
+      body.innerHTML = '<div class="series-done"><b class="series-done-n">Series done</b><span class="series-done-s">Study is marked done for today.</span></div>';
+      cta.hidden = false;
+      cta.textContent = 'Replay series';
+    } else {
+      body.innerHTML = '<p class="series-nextline"><span>Up next</span>' + escapeHtml(srs.items[next].q) + '</p>';
+      cta.hidden = false;
+      cta.textContent = prog.done ? ('Continue · item ' + (next + 1)) : 'Start series';
+    }
+  }
+
+  function seriesStart(focus) {
+    if (SRS.nextIndex(state.series, TODAY) < 0) return;
+    seriesState.active = true;
+    seriesState.revealed = false;
+    renderSeries();
+    if (focus) { var rv = $('#seriesReveal'); if (rv) rv.focus(); }
+  }
+
+  function seriesCtaPress() {
+    var prog = SRS.progress(state.series, TODAY);
+    if (prog.complete) {
+      state.series = SRS.replay(TODAY);
+      save();
+      seriesStart(true);
+      return;
+    }
+    seriesStart(true);
+  }
+
+  function seriesNextPress() {
+    if (!seriesState.active) return;
+    var next = SRS.nextIndex(state.series, TODAY);
+    if (next < 0) return;
+    state.series = SRS.markDone(state.series, next, TODAY);
+    var prog = SRS.progress(state.series, TODAY);
+    seriesState.revealed = false;
+    if (prog.complete) {
+      seriesState.active = false;
+      state.studyDone = true;
+      save('series of the day');
+      seriesCueComplete();
+      renderAll();
+      var cta = $('#seriesCta');
+      if (cta) cta.focus();
+    } else {
+      save('series item ' + (next + 1));
+      seriesCueStep();
+      renderStudy();
+      var rv = $('#seriesReveal');
+      if (rv) rv.focus();
+    }
   }
 
   /* ---------- year log calendar (date maths ported from solstice-calendar) ---------- */
@@ -3308,6 +3407,31 @@ function studyExtra() {
     });
   }
 
+  function seriesCueStep() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    playTick(ctx, ctx.currentTime, 1568);
+  }
+
+  function seriesCueComplete() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    [392, 523.25, 659.25].forEach(function (hz, i) {
+      var when = t + i * 0.1;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(hz, when);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(0.085, when + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 1.1);
+      o.connect(g); g.connect(audio.master);
+      o.start(when); o.stop(when + 1.15);
+    });
+  }
+
   function applySound() {
     renderMute();
     if (!audio) { if (soundOn()) ensureAudio(); return; }
@@ -3592,6 +3716,17 @@ $('#studyReview').addEventListener('click', function (ev) {
     if (ev.target.closest('#studyReveal')) { studyState.revealed = true; renderStudy(); return; }
     var g = ev.target.closest('.rv-grade');
     if (g) gradeStudyCard(g.getAttribute('data-grade'));
+  });
+  $('#seriesCard').addEventListener('click', function (ev) {
+    if (ev.target.closest('#seriesCta')) { seriesCtaPress(); return; }
+    if (ev.target.closest('#seriesReveal')) {
+      seriesState.revealed = true;
+      renderSeries();
+      var nx = $('#seriesNext');
+      if (nx) nx.focus();
+      return;
+    }
+    if (ev.target.closest('#seriesNext')) seriesNextPress();
   });
   $('#restCta').addEventListener('click', function () { if (restState.running) endRest(); else startRest(); });
   $('#restCard').addEventListener('click', function (ev) {

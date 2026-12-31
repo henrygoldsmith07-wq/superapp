@@ -14,6 +14,7 @@ const X = require('../src/lib/excuse.js');
 const M = require('../src/lib/moodlog.js');
 const F = require('../src/lib/food.js');
 const S = require('../src/lib/study.js');
+const SER = require('../src/lib/series.js');
 const FDATA = require('../src/food-data.js');
 const PR = require('../src/lib/protein.js');
 const W = require('../src/lib/whatif.js');
@@ -2492,4 +2493,44 @@ test('lineage: every row names a source, how, when and the decision it informs',
 test('lineage: exercise volume counts both hands and only ticked exercises', () => {
   assert.equal(LN.exerciseVolume([{ sets: 4, reps: 8, weightKg: 70, on: true }, { sets: 3, reps: 10, weightKg: 24, perHand: true, on: true }, { sets: 3, reps: 10, weightKg: 75, on: false }]), 4 * 8 * 70 + 3 * 10 * 24 * 2);
   assert.equal(LN.exerciseVolume([]), 0);
+});
+
+test('series: one curated series a day, 29 Dec lands on Russia 1917', () => {
+  const s = SER.forDay(DEMO.TODAY);
+  assert.equal(s.title, 'Russia, 1917');
+  assert.equal(s.subject, 'History');
+  assert.equal(s.items.length, 5);
+  assert.ok(s.items.every((it) => it.q.length > 10 && it.a.length > 10));
+  assert.equal(SER.forDay(DEMO.TODAY).id, s.id);
+  assert.notEqual(SER.forDay('2026-12-30').id, s.id);
+  assert.equal(SER.forDay('2027-12-29').id, s.id);
+  const ids = new Set();
+  for (let d = 1; d <= 10; d++) ids.add(SER.forDay('2026-01-' + String(d).padStart(2, '0')).id);
+  assert.equal(ids.size, 10);
+  assert.equal(SER.all.length, SER.count);
+});
+
+test('series: progress is per day, cleaned and persisted in state shape', () => {
+  let e = SER.clean(null, DEMO.TODAY);
+  assert.deepEqual(e, { date: DEMO.TODAY, done: [] });
+  e = SER.markDone(e, 0, DEMO.TODAY);
+  e = SER.markDone(e, 2, DEMO.TODAY);
+  e = SER.markDone(e, 2, DEMO.TODAY);
+  assert.deepEqual(e.done, [0, 2]);
+  const p = SER.progress(e, DEMO.TODAY);
+  assert.equal(p.done, 2); assert.equal(p.total, 5); assert.equal(p.pct, 40); assert.equal(p.complete, false);
+  assert.equal(SER.nextIndex(e, DEMO.TODAY), 1);
+  assert.deepEqual(SER.clean(e, '2026-12-30'), { date: '2026-12-30', done: [] });
+  assert.deepEqual(SER.clean({ date: DEMO.TODAY, done: [-1, 9, '1', 3, 3] }, DEMO.TODAY).done, [3]);
+});
+
+test('series: finishing all five marks it complete and a replay clears it', () => {
+  let e = { date: DEMO.TODAY, done: [] };
+  for (let i = 0; i < 5; i++) {
+    assert.equal(SER.nextIndex(e, DEMO.TODAY), i);
+    e = SER.markDone(e, SER.nextIndex(e, DEMO.TODAY), DEMO.TODAY);
+  }
+  assert.equal(SER.progress(e, DEMO.TODAY).complete, true);
+  assert.equal(SER.nextIndex(e, DEMO.TODAY), -1);
+  assert.deepEqual(SER.replay(DEMO.TODAY), { date: DEMO.TODAY, done: [] });
 });
