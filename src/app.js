@@ -1638,6 +1638,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       ? (done + rp.done) + ' o ' + (5 + rp.total) + " wedi'u gwneud"
       : (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
     renderNoteAffordance();
+    renderTodayHealth();
 
     var mini = $('#weaveMini');
     mini.innerHTML = '';
@@ -7728,6 +7729,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       (s.screenAvgMin != null ? ' · ' + fmtMin(s.screenAvgMin) + ' screen avg' : '');
   }
   function renderHealth() {
+    renderTodayHealth();
     var sum = $('#healthSummary'), days = $('#healthDays');
     if (!sum || !days) return;
     var h = state.health;
@@ -7739,6 +7741,37 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<div class="hday"><span>' + r.date.slice(5).replace('-', '/') + '</span><span>' + fmtMin(r.sleepMin) + '</span><span>' + fmtKg(r.steps) + '</span><span>' + fmtMin(r.screenMin) + '</span></div>';
     });
     days.innerHTML = html;
+  }
+  function renderTodayHealth() {
+    var box = $('#todayHealth'), bars = $('#todayHealthBars'), meta = $('#todayHealthMeta');
+    if (!box || !bars) return;
+    var h = state.health;
+    if (!h || !Array.isArray(h.rows) || !h.rows.length) { box.hidden = true; bars.innerHTML = ''; if (meta) meta.textContent = ''; return; }
+    var cy = currentLang() === 'cy';
+    var rows = h.rows.slice(-7);
+    var maxSleep = 0, maxSteps = 0;
+    rows.forEach(function (r) {
+      if (r.sleepMin > maxSleep) maxSleep = r.sleepMin;
+      if (r.steps > maxSteps) maxSteps = r.steps;
+    });
+    var html = '';
+    rows.forEach(function (r) {
+      var dow = new Date(r.date + 'T12:00:00Z').getUTCDay();
+      var sh = maxSleep && r.sleepMin > 0 ? Math.round(Math.max(6, r.sleepMin / maxSleep * 100)) : 0;
+      var ph = maxSteps && r.steps > 0 ? Math.round(Math.max(6, r.steps / maxSteps * 100)) : 0;
+      var label = r.date + (cy ? ' · ' : ' · ') + fmtMin(r.sleepMin) + (cy ? ' cwsg · ' : ' sleep · ') + fmtKg(r.steps) + (cy ? ' cam' : ' steps');
+      html += '<div class="hs-col" title="' + label + '"><span class="hs-pair">'
+        + '<i class="hs-bar sleep" style="height:' + sh + '%"></i>'
+        + '<i class="hs-bar steps" style="height:' + ph + '%"></i>'
+        + '</span><span class="hs-day">' + DOW[dow] + '</span></div>';
+    });
+    bars.innerHTML = html;
+    var summary = h.summary || {};
+    var bits = [];
+    if (summary.sleepAvgMin != null) bits.push((cy ? 'cyf. cwsg ' : 'sleep avg ') + fmtMin(summary.sleepAvgMin));
+    if (summary.stepsAvg != null) bits.push(fmtKg(summary.stepsAvg) + (cy ? ' cam cyf.' : ' steps avg'));
+    if (meta) meta.textContent = bits.join(' · ');
+    box.hidden = false;
   }
   function handleHealthFile(file) {
     var errEl = $('#healthError'), okEl = $('#healthStatus');

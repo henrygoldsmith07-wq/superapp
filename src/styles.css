@@ -5804,6 +5804,18 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .hday.hd{color:var(--dim);text-transform:uppercase;letter-spacing:.1em;font-size:8px}
 .hday span{text-align:right}
 .hday span:first-child{text-align:left}
+.hstrip{margin-top:10px;padding:10px 12px 9px;border-radius:var(--r-card);border:1px solid var(--line);background:var(--surface)}
+.hstrip[hidden]{display:none}
+.hstrip-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hs-k{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.hs-meta{font-family:var(--mono);font-size:9px;letter-spacing:.02em;color:var(--muted);text-align:right}
+.hstrip-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:2px}
+.hs-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.hs-pair{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:34px;width:100%}
+.hs-bar{display:block;width:5px;border-radius:3px}
+.hs-bar.sleep{background:var(--sleep);opacity:.92}
+.hs-bar.steps{background:var(--move);opacity:.72}
+.hs-day{font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--dim)}
 
 
 html.ios-install .topbar .date{display:none}

@@ -36,3 +36,13 @@ test('the Habits screen ids it renders resolve in index.html', () => {
   assert.deepEqual(missing, [], 'habit ids missing: ' + missing.join(', '));
   for (const id of ids) assert.ok(app.includes("'" + '#' + id + "'"), 'app.js never uses #' + id);
 });
+
+
+test('the Today imported-health strip ids resolve in index.html and are rendered in app.js', () => {
+  const ids = ['todayHealth', 'todayHealthMeta', 'todayHealthBars'];
+  const present = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
+  const missing = ids.filter(id => !present.has(id));
+  assert.deepEqual(missing, [], 'today health ids missing: ' + missing.join(', '));
+  for (const id of ids) assert.ok(app.includes('#' + id), 'app.js never uses #' + id);
+  assert.ok(app.includes('renderTodayHealth()'), 'Today never renders the imported health strip');
+});
