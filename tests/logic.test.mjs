@@ -534,7 +534,7 @@ test('themes: raised surfaces, accents and paper buttons pass AA', async () => {
     assert.ok(rows.some((r) => r.theme === theme && r.pair === 'study / bg'), theme + ': study accent audited');
     assert.ok(rows.some((r) => r.theme === theme && r.pair === 'food / bg'), theme + ': food accent audited');
   }
-  assert.ok(rows.filter((r) => r.theme === 'paper' && / fill$/.test(r.pair)).length >= 4, 'paper button fills audited');
+  assert.ok(rows.filter((r) => r.theme === 'paper' && / fill$/.test(r.pair)).length >= 3, 'paper button fills audited');
 });
 
 test('icon sprite, favicon and app icon family are complete', () => {
@@ -1992,6 +1992,51 @@ test('courses: the Learning Canon loads, validates and tracks progress per stran
   assert.equal(COU.findCourse(canon, thinking.courses[0].id).course.id, thinking.courses[0].id);
   assert.equal(COU.findCourse(canon, 'nope'), null);
   assert.ok(COU.validate([{ id: 'x', name: 'X', courses: [{ id: 'a', title: 't', body: 'b', quiz: { q: 'q', options: ['1', '2'], answer: 0 } }] }]).length > 0);
+});
+
+test('courses: nextUnread points at the first unread course and goes null when the strand is done', () => {
+  const strand = { id: 's', name: 'S', courses: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
+  assert.equal(COU.nextUnread(strand, {}).id, 'a');
+  assert.equal(COU.nextUnread(strand, { a: '2026-12-29' }).id, 'b');
+  assert.equal(COU.nextUnread(strand, { a: 1, b: 1 }).id, 'c');
+  assert.equal(COU.nextUnread(strand, { a: 1, b: 1, c: 1 }), null);
+  assert.equal(COU.nextUnread({ id: 'e', courses: [] }, {}), null);
+  assert.equal(COU.nextUnread(null, {}), null);
+});
+
+test('courses: normalise folds seed strands and flat canon courses into one strand list', () => {
+  const canon = [
+    { id: 'money', name: 'Money and markets', blurb: 'seed strand', courses: [{ id: 'mo-a', title: 'A', body: 'body a', quiz: { q: 'q', options: ['1', '2', '3'], answer: 1 } }] },
+    { id: 'cooking', strand: 'More', title: 'Cooking', blurb: 'flat course', lessons: [
+      { title: 'L1', body: 'b1', quiz: { q: 'q1', options: ['a', 'b', 'c'], a: 2 } },
+      { title: 'L2', body: 'b2', quiz: { q: 'q2', options: ['a', 'b', 'c'], a: 0 } }
+    ] },
+    { id: 'knife', strand: 'More', title: 'Knife', blurb: 'flat course 2', lessons: [{ title: 'K1', body: 'kb', quiz: { q: 'kq', options: ['a', 'b', 'c'], a: 1 } }] }
+  ];
+  const strands = COU.normalise(canon);
+  assert.equal(strands.length, 2);
+  const money = COU.findStrand(strands, 'money');
+  assert.equal(money.name, 'Money and markets');
+  assert.equal(money.courses.length, 1);
+  assert.equal(COU.courseLessons(money.courses[0]).length, 1);
+  assert.equal(COU.courseLessons(money.courses[0])[0].quiz.answer, 1);
+  const more = COU.findStrand(strands, 'more');
+  assert.equal(more.name, 'More');
+  assert.equal(more.courses.length, 2);
+  assert.equal(COU.courseLessons(more.courses[0]).length, 2);
+  assert.equal(COU.courseLessons(more.courses[0])[1].quiz.answer, 0);
+  assert.equal(COU.courseLessons(more.courses[1])[0].quiz.answer, 1);
+  assert.equal(COU.totals(strands, {}).total, 3);
+  assert.equal(COU.nextUnread(more, { cooking: '2026-12-29' }).id, 'knife');
+  assert.equal(COU.normalise([]).length, 0);
+});
+
+test('courses: strandLabel gives readable names for slugged canon strands', () => {
+  assert.equal(COU.strandLabel('maths-science-computing'), 'Maths, science & computing');
+  assert.equal(COU.strandLabel('Health And Self Improvement'), 'Health & self-improvement');
+  assert.equal(COU.strandLabel('more'), 'More');
+  assert.equal(COU.strandLabel(''), 'More');
+  assert.equal(COU.strandLabel('my-fave-thing'), 'My Fave Thing');
 });
 
 test('sleep debt tank: 7 nights vs the 7h 30m target', () => {

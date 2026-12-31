@@ -944,6 +944,15 @@
 
         <div class="review" id="studyReview"></div>
 
+        <button class="learn-card" id="learnCard" type="button">
+          <span class="lc-top"><span class="lc-kicker" id="learnKicker">Learn</span><span class="lc-streak" id="learnStreak">First lesson</span></span>
+          <span class="lc-title" id="learnTitle"></span>
+          <span class="lc-sub" id="learnSub"></span>
+          <span class="lc-open"><span id="learnOpenText">Open lesson</span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></span>
+        </button>
+
+        <div class="word-card" id="studyWord" hidden></div>
+
         <div class="card">
           <div class="card-head"><span class="card-title">Study minutes</span><span class="card-meta" id="studyMinMeta">Last 7 days · target 30m</span></div>
           <div class="bars" id="studyBars" aria-label="Study minutes over the last 7 days"></div>
@@ -954,10 +963,38 @@
           <div class="list" id="deckList"></div>
         </div>
 
+        <button class="courses-link" id="coursesLink" type="button">
+          <span class="cl-body">
+            <span class="cl-kicker">Courses</span>
+            <span class="cl-title" id="coursesLinkTitle">The Learning Canon</span>
+            <span class="cl-prog" id="coursesLinkCount">0 / 0 read</span>
+          </span>
+          <svg class="ic cl-go" aria-hidden="true"><use href="#i-right"/></svg>
+        </button>
+
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot" style="background:var(--study);box-shadow:0 0 8px rgba(var(--study-rgb),.6)"></span>
           <span class="insight-text" id="studyInsight">SM-2 · easy raises ease, again drops it 0.20</span>
         </div>
+      </section>
+
+      <!-- ================= COURSES ================= -->
+      <section class="screen" data-screen="courses" aria-label="Courses" style="--ac:255,143,168;--acrgb:255,143,168">
+        <header class="area-top">
+          <button class="back-btn" id="coursesBack" type="button"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg><span id="coursesBackText">Study</span></button>
+          <span class="area-kicker">Learning canon</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title">
+            <h2 id="coursesBig">Courses</h2>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label" id="coursesAnchorLabel">Read</div>
+            <div class="anchor-num"><span class="big" id="coursesPct">0</span><span class="unit" id="coursesUnit">%</span></div>
+            <div class="anchor-sub" id="coursesSource"></div>
+          </div>
+        </div>
+        <div class="card" id="coursesCard"><div id="coursesBody"></div></div>
       </section>
 
       <!-- ================= WEEK / INSIGHTS ================= -->
@@ -1492,6 +1529,27 @@
       <button class="tab" data-tab="habits"><span class="tab-ic"><svg class="ic"><use href="#i-spark"/></svg></span><span class="tab-label" data-i18n="nav.habits">Habits</span></button>
       <button class="tab" data-tab="money"><span class="tab-ic"><svg class="ic"><use href="#i-money"/></svg></span><span class="tab-label" data-i18n="nav.money">Money</span></button>
     </nav>
+
+    <!-- learn: one lesson a day, in a bottom sheet -->
+    <div class="sheet" id="learnSheet" aria-hidden="true">
+      <div class="sheet-scrim" id="learnScrim"></div>
+      <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="lsTitle">
+        <div class="ls-top">
+          <span class="ls-kicker" id="lsKicker">Learn</span>
+          <button class="ls-close" id="lsClose" type="button" aria-label="Close lesson"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="ls-title" id="lsTitle"></h3>
+        <p class="ls-body" id="lsBody"></p>
+        <div class="ls-try">
+          <span class="ls-try-k">Try this</span>
+          <p id="lsTry"></p>
+        </div>
+        <div class="ls-actions">
+          <button class="ls-link" id="lsLink" type="button"><span id="lsLinkText"></span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+          <button class="ls-done" id="lsDone" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span id="lsDoneText">Mark done</span></button>
+        </div>
+      </div>
+    </div>
 
     <!-- day note editor: one line for today -->
     <div class="note-sheet" id="noteSheet" aria-hidden="true">
