@@ -26,6 +26,8 @@ const L = require('../src/lib/learn.js');
 const DEMO = require('../src/demo-data.js');
 const ID = require('../src/data/ideoglyph.js');
 const CANON = require('../src/data/canon-ideoglyph.js');
+const K = require('../src/lib/keys.js');
+const GV = require('../src/lib/goalvideo.js');
 
 test('arise: Epley 1RM and rep parsing (ported)', () => {
   assert.equal(A.parseReps('8-10'), 8);
@@ -382,6 +384,29 @@ test('pulse: Week shows a sample-size caveat and the full ranked pair list on de
   assert.equal((app.match(/id: '(train|screen|supps|light|food|study|sleep|mood)'/g) || []).length, 8);
 });
 
+test('pulse: sleep length vs mood insight is the compareMetrics sleep -> mood pair', () => {
+  const all = P.compareMetrics({ days: DEMO.history, metrics: PULSE_METRICS, createdAt: DEMO.TODAY });
+  const sm = all.find(f => f.id === 'pair-sleep-mood');
+  assert.ok(sm);
+  assert.equal(sm.splitterId, 'sleep');
+  assert.equal(sm.outcomeId, 'mood');
+  assert.equal(sm.aLabel, '7h 30m+ sleep');
+  assert.equal(sm.bLabel, 'Under 7h 30m');
+  assert.equal(sm.effect.nA, DEMO.history.filter(d => d.sleepMin >= 450).length);
+  assert.equal(sm.effect.nB, DEMO.history.filter(d => d.sleepMin < 450).length);
+  assert.equal(sm.effect.aMean, 6.3);
+  assert.equal(sm.effect.bMean, 6.2);
+  assert.equal(sm.effect.value, 0.1);
+  assert.equal(sm.sampleSize, 363);
+  assert.deepEqual(P.validateFinding(sm), []);
+
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(app, /f\.splitterId === 'sleep' && f\.outcomeId === 'mood'/);
+  assert.match(app, /\$\('#sleepMoodInsight'\)\.innerHTML = fSleepMood\.aLabel/);
+  assert.match(html, /id="sleepMoodInsight"/);
+});
+
 test('food: three meals a day, daily totals and four things to order', () => {
   const p = F.planFor(DEMO.TODAY, 0);
   assert.equal(F.RECIPES.length, 13);
@@ -449,6 +474,47 @@ test('study: the demo decks have 18 cards due and a grade moves one out of the q
   assert.deepEqual(S.weekMinutes(DEMO.study.minutes, [log, log, log, log, log], DEMO.TODAY), [18, 27, 14, 36, 22, 31, 25]);
   assert.equal(S.retention(DEMO.study.reviewLog).pct, 83);
   assert.equal(S.nextDue(res.decks, DEMO.TODAY), '2026-12-30');
+});
+
+test('study: 30 added cards span six new subjects and every card carries valid SM-2 state', () => {
+  const cards = S.allCards(DEMO.study.decks);
+  assert.equal(DEMO.study.decks.length, 9);
+  assert.equal(cards.length, 56);
+
+  const addedDecks = ['phys', 'chem', 'geo', 'cs', 'psych', 'eng'];
+  addedDecks.forEach(id => {
+    const deck = DEMO.study.decks.find(d => d.id === id);
+    assert.ok(deck, 'missing deck ' + id);
+    assert.equal(deck.cards.length, 5);
+  });
+  const baseIds = new Set(['bio', 'maths', 'hist']);
+  const added = cards.filter(c => !baseIds.has(c.deck));
+  assert.equal(added.length, 30);
+
+  assert.equal(new Set(cards.map(c => c.id)).size, cards.length);
+  assert.equal(new Set(DEMO.study.decks.map(d => d.id)).size, DEMO.study.decks.length);
+  assert.equal(new Set(cards.map(c => c.front)).size, cards.length);
+
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  cards.forEach(c => {
+    assert.ok(c.front.length > 0 && c.back.length > 0, c.id + ' has an empty side');
+    assert.equal(c.deck, c.deckId);
+    assert.ok(Number.isFinite(c.ease) && c.ease >= S.MIN_EASE, c.id + ' ease');
+    assert.ok(Number.isInteger(c.interval) && c.interval >= 0, c.id + ' interval');
+    assert.ok(Number.isInteger(c.reps) && c.reps >= 0, c.id + ' reps');
+    assert.ok(Number.isInteger(c.lapses) && c.lapses >= 0, c.id + ' lapses');
+    assert.match(c.due, iso, c.id + ' due');
+    assert.equal(S.addDays(c.due, 0), c.due, c.id + ' due parses as a date');
+  });
+
+  added.forEach(c => {
+    assert.ok(c.due > DEMO.TODAY, c.id + ' should be scheduled ahead');
+    assert.ok(c.interval > 0 && c.reps > 0, c.id + ' should have SM-2 history');
+    const next = S.schedule(c, 'again', DEMO.TODAY);
+    assert.equal(next.interval, 1);
+    assert.equal(next.due, '2026-12-30');
+  });
+  assert.equal(S.dueCount(DEMO.study.decks, DEMO.TODAY), 18);
 });
 
 test('themes: every token pairing passes WCAG AA (dusk, dawn, forest, paper)', async () => {
@@ -1491,6 +1557,119 @@ test('money: month summary, category split and top merchants', () => {
   assert.equal(MO.summary(added, DEMO.spend.budget, '2026-12', DEMO.TODAY).total, 39997);
 });
 
+
+test('pricedrop: drop maths on pence amounts', () => {
+  const d = PD.drop(2499, 1999);
+  assert.equal(d.kind, 'drop');
+  assert.equal(d.delta, 500);
+  assert.equal(d.drop, 500);
+  assert.equal(d.pct, 20);
+  assert.equal(PD.drop(1000, 1000).kind, 'same');
+  assert.equal(PD.drop(1000, 1000).drop, 0);
+  const up = PD.drop(1299, 1499);
+  assert.equal(up.kind, 'rise');
+  assert.equal(up.drop, 0);
+  assert.equal(up.delta, -200);
+  assert.equal(up.pct, 0);
+  assert.equal(PD.drop(0, 100).kind, 'invalid');
+  assert.equal(PD.drop(1000, NaN).kind, 'invalid');
+  assert.equal(PD.drop(-5, 100).kind, 'invalid');
+  assert.equal(PD.fmtGBP(800), '£8.00');
+});
+
+test('pricedrop: 28-day claim window boundaries', () => {
+  const w = PD.windowOpen('2026-12-01', '2026-12-29', 28);
+  assert.equal(w.elapsed, 28);
+  assert.equal(w.left, 0);
+  assert.equal(w.open, true);
+  assert.equal(w.expired, false);
+  const over = PD.windowOpen('2026-12-01', '2026-12-30', 28);
+  assert.equal(over.elapsed, 29);
+  assert.equal(over.open, false);
+  assert.equal(over.expired, true);
+  const same = PD.windowOpen('2026-12-29', '2026-12-29');
+  assert.equal(same.elapsed, 0);
+  assert.equal(same.left, 28);
+  assert.equal(same.open, true);
+  assert.equal(same.days, 28);
+  const future = PD.windowOpen('2027-01-02', '2026-12-29');
+  assert.equal(future.open, false);
+  assert.equal(future.expired, false);
+  const bad = PD.windowOpen('nope', '2026-12-29');
+  assert.equal(bad.elapsed, null);
+  assert.equal(bad.open, false);
+  const w14 = PD.windowOpen('2026-12-01', '2026-12-29', 14);
+  assert.equal(w14.expired, true);
+});
+
+test('pricedrop: check and summary on the sample tracked purchases', () => {
+  const list = PD.normalise(DEMO.pricedrops);
+  assert.equal(list.length, 4);
+  const sum = PD.summary(list, DEMO.TODAY);
+  assert.equal(sum.tracked, 4);
+  assert.equal(sum.claims, 2);
+  assert.equal(sum.back, 800);
+  assert.equal(sum.open, 3);
+  assert.equal(sum.soonest.id, 'pd2');
+  const one = PD.check(list[0], DEMO.TODAY);
+  assert.equal(one.claimable, true);
+  assert.equal(one.drop, 500);
+  assert.equal(one.left, 13);
+  const up = PD.check(list[2], DEMO.TODAY);
+  assert.equal(up.claimable, false);
+  assert.equal(up.open, true);
+  assert.equal(up.kind, 'rise');
+  const old = PD.check(list[3], DEMO.TODAY);
+  assert.equal(old.claimable, false);
+  assert.equal(old.expired, true);
+  assert.equal(old.drop, 2000);
+  const shorter = PD.check({ id: 'x', merchant: 'Currys', item: 'Kettle', paid: 3000, now: 2400, date: '2026-12-15', window: 14 }, DEMO.TODAY);
+  assert.equal(shorter.claimable, true);
+  assert.equal(PD.check({ id: 'x', merchant: 'Currys', item: 'Kettle', paid: 3000, now: 2400, date: '2026-12-10', window: 14 }, DEMO.TODAY).claimable, false);
+});
+
+test('pricedrop: claim text names the item, both prices and the window', () => {
+  const list = PD.normalise(DEMO.pricedrops);
+  assert.equal(PD.claimText(list[0], DEMO.TODAY),
+    'Hi MyProtein, I paid £24.99 for Whey protein 1 kg on 14 Dec. It is now £19.99 — £5.00 (20%) less, 15 days later. Please refund the £5.00 difference under your price promise (13 of 28 days left).');
+  assert.equal(PD.claimText(list[2], DEMO.TODAY), '');
+  assert.equal(PD.claimText(list[3], DEMO.TODAY), '');
+  const fresh = { id: 'x', merchant: 'Currys', item: 'Kettle', paid: 3000, now: 2400, date: '2026-12-29' };
+  assert.match(PD.claimText(fresh, DEMO.TODAY), /£6\.00 \(20%\) less, today\./);
+  assert.match(PD.claimText(fresh, DEMO.TODAY), /28 of 28 days left/);
+  const last = { id: 'y', merchant: 'Argos', item: 'Lamp', paid: 2000, now: 1500, date: '2026-12-01' };
+  assert.match(PD.claimText(last, DEMO.TODAY), /the last day of the 28-day window/);
+});
+
+test('pricedrop: normalise, add, setNow and remove keep the list clean', () => {
+  const rows = PD.normalise([
+    { id: 'a', merchant: '  Very   Long   Shop  ', item: 'x'.repeat(80), paid: 1200, now: 0, date: '2026-12-20' },
+    { merchant: 'Boots', item: 'Tabs', paid: -5, date: '2026-12-01' },
+    { merchant: 'Argos', item: 'Lamp', paid: 1200, now: 800, date: 'bad-date' },
+    null
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].merchant, 'Very Long Shop');
+  assert.equal(rows[0].now, 1200);
+  assert.ok(rows[0].item.length <= 40);
+  const added = PD.addEntry(rows, { merchant: 'Argos', item: 'Lamp', paid: 1299, now: 999 }, '2026-12-29');
+  assert.equal(added.length, 2);
+  assert.equal(added[1].date, '2026-12-29');
+  assert.notEqual(added[1].id, added[0].id);
+  const dropped = PD.setNow(added, added[1].id, 799);
+  assert.equal(dropped[1].now, 799);
+  assert.equal(PD.setNow(added, added[1].id, -2)[1].now, 999);
+  assert.equal(PD.removeEntry(added, added[0].id).length, 1);
+});
+
+test('pricedrop: Money screen carries the refund card and loads the module', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<script src="\.\/src\/lib\/pricedrop\.js"><\/script>/);
+  for (const id of ['pdMeta', 'pdBig', 'pdLbl', 'pdList', 'pdMerchant', 'pdItem', 'pdPaid', 'pdNow', 'pdAdd']) {
+    assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
+  }
+});
+
 test('bill: parses code, qty, description and amount', () => {
   const lines = BI.parseBill('44950 Appendectomy 2 $6,248.00\n80053 Metabolic panel 1 $85.00').lines;
   assert.equal(lines.length, 2);
@@ -1539,6 +1718,7 @@ test('bill: empty text gives no flags and zero total', () => {
 
 const FL = require('../src/lib/flow.js');
 const MO = require('../src/lib/money.js');
+const PD = require('../src/lib/pricedrop.js');
 const BI = require('../src/lib/bill.js');
 const WX = require('../src/weather-data.js');
 const WL = require('../src/lib/weather.js');
@@ -2041,4 +2221,221 @@ test('ideoglyph: Learning Canon strand has a course per field with 3-option quiz
       assert.equal(concept.oneLine, l.body);
     }
   }
+});
+
+const AC = require('../src/lib/achievements.js');
+
+test('achievements: 24 milestones, three ascending tiers, unique ids', () => {
+  assert.equal(AC.ACHIEVEMENTS.length, 24);
+  assert.equal(new Set(AC.ACHIEVEMENTS.map((a) => a.id)).size, 24);
+  for (const a of AC.ACHIEVEMENTS) {
+    assert.ok(a.title && a.blurb && a.unit && a.icon, a.id + ' copy');
+    assert.ok(AC.AREA_ORDER.includes(a.area), a.id + ' area');
+    assert.equal(a.tiers.length, 3, a.id + ' tiers');
+    assert.ok(a.tiers[0] < a.tiers[1] && a.tiers[1] < a.tiers[2], a.id + ' ascending');
+    assert.equal(typeof a.value, 'function');
+  }
+});
+
+test('achievements: tier and progress maths', () => {
+  const ach = { tiers: [10, 50, 100] };
+  assert.equal(AC.tierFor(0, ach.tiers), 0);
+  assert.equal(AC.tierFor(9.9, ach.tiers), 0);
+  assert.equal(AC.tierFor(10, ach.tiers), 1);
+  assert.equal(AC.tierFor(49, ach.tiers), 1);
+  assert.equal(AC.tierFor(50, ach.tiers), 2);
+  assert.equal(AC.tierFor(100, ach.tiers), 3);
+  assert.equal(AC.tierFor(500, ach.tiers), 3);
+  const locked = AC.progress(ach, 4);
+  assert.equal(locked.tier, 0);
+  assert.equal(locked.key, 'locked');
+  assert.equal(locked.next, 10);
+  assert.ok(Math.abs(locked.pct - 0.4) < 1e-9);
+  const bronze = AC.progress(ach, 30);
+  assert.equal(bronze.key, 'bronze');
+  assert.equal(bronze.next, 50);
+  assert.ok(Math.abs(bronze.pct - (30 - 10) / (50 - 10)) < 1e-9);
+  const gold = AC.progress(ach, 120);
+  assert.equal(gold.key, 'gold');
+  assert.equal(gold.next, null);
+  assert.equal(gold.pct, 1);
+  assert.equal(AC.progress(ach, -5).pct, 0);
+});
+
+test('achievements: empty data starts at zero and the sample year earns a mixed wall', () => {
+  const empty = AC.evaluate({});
+  assert.equal(empty.length, 24);
+  assert.ok(empty.every((r) => r.value === 0 && r.tier === 0 && r.line.includes(' / ')));
+  assert.equal(AC.summary(empty).earned, 0);
+  assert.equal(AC.summary(empty).pct, 0);
+
+  const state = {
+    medals: [], runs: [], notes: DEMO.notes, checkins: DEMO.checkins,
+    habits: HB.seed(DEMO.history), water: DEMO.water, reviewLog: DEMO.study.reviewLog
+  };
+  const res = AC.evaluate({ history: DEMO.history, state: state });
+  assert.equal(res.length, 24);
+  assert.ok(res.every((r) => Number.isFinite(r.value) && r.tier >= 0 && r.tier <= 3 && r.pct >= 0 && r.pct <= 1));
+  const by = Object.fromEntries(res.map((r) => [r.id, r]));
+  assert.equal(by['training-days'].value, 245);
+  assert.equal(by['training-days'].tier, 3);
+  assert.equal(by['volume-lifted'].value, 1374410);
+  assert.equal(by['volume-lifted'].key, 'silver');
+  assert.equal(by['perfect-days'].tier, 3);
+  assert.equal(by['eight-hour-nights'].value, 1);
+  assert.equal(by['eight-hour-nights'].key, 'bronze');
+  assert.equal(by['morning-light'].value, 270);
+  assert.equal(by['personal-bests'].tier, 0);
+  assert.equal(by['outdoor-runs'].tier, 0);
+  assert.equal(by['study-time'].value, 171);
+  assert.equal(by['day-notes'].value, 19);
+  assert.equal(by['check-ins'].value, 8);
+  assert.equal(by['habit-checkoffs'].value, 1300);
+  assert.equal(by['hydration'].value, 4);
+  const sum = AC.summary(res);
+  assert.equal(sum.total, 24);
+  assert.equal(sum.earned + sum.locked, 24);
+  assert.equal(sum.bronze + sum.silver + sum.gold, sum.earned);
+  assert.ok(sum.gold >= 1 && sum.silver >= 1 && sum.bronze >= 1 && sum.locked >= 1);
+  const groups = AC.group(res);
+  assert.equal(groups.reduce((n, g) => n + g.items.length, 0), 24);
+  assert.deepEqual(groups.map((g) => g.area), ['move', 'sleep', 'screen', 'supps', 'study', 'life']);
+});
+
+
+test('goal video: model normalises progress, targets and dates', () => {
+  const m = GV.buildModel({ title: 'Run 100 km', current: 62, target: 100, unit: 'km', streak: 9, date: '2026-12-31' });
+  assert.equal(m.percent, 62);
+  assert.equal(m.progress, 0.62);
+  assert.equal(m.remaining, 38);
+  assert.equal(m.completed, false);
+  assert.equal(m.dateLabel, '31 DEC 2026');
+  assert.equal(m.palette.accent, GV.THEMES.paper.accent);
+  assert.ok(m.seed > 0);
+
+  const fromFraction = GV.buildModel({ title: 'Books', target: 4, progress: 0.5, unit: 'books' });
+  assert.equal(fromFraction.current, 2);
+  assert.equal(fromFraction.percent, 50);
+
+  const done = GV.buildModel({ title: 'Books', current: 5, target: 4, unit: 'books' });
+  assert.equal(done.percent, 100);
+  assert.equal(done.remaining, 0);
+  assert.equal(done.completed, true);
+});
+
+test('goal video: timeline is deterministic, 1080x1920 at 30fps for 6s', () => {
+  const m = GV.buildModel({ title: 'Write 10,000 words', current: 6200, target: 10000, unit: 'words' });
+  const a = GV.buildTimeline(m);
+  const b = GV.buildTimeline(m);
+  assert.deepEqual(a, b);
+  assert.equal(a.width, 1080);
+  assert.equal(a.height, 1920);
+  assert.equal(a.fps, 30);
+  assert.equal(a.durationMs, 6000);
+  assert.equal(a.frameCount, 180);
+  assert.equal(a.frames.length, 180);
+  assert.equal(a.frames[0].timeMs, 0);
+  assert.ok(Math.abs(a.frames[179].timeMs - 6000) < 1e-6);
+  assert.ok(a.posterTime >= 5400 && a.posterTime <= 6000);
+});
+
+test('goal video: stateAt is deterministic and settles on the goal', () => {
+  const m = GV.buildModel({ title: 'Run 100 km', current: 62, target: 100, unit: 'km', streak: 9 });
+  const timeline = GV.buildTimeline(m);
+  const first = GV.stateAt(m, timeline, 0);
+  assert.deepEqual(first, GV.stateAt(m, timeline, 0));
+  assert.equal(first.number, 0);
+  assert.equal(first.route, 0);
+  assert.equal(first.stamp, 0);
+
+  const mid = GV.stateAt(m, timeline, 2400);
+  assert.ok(mid.number > 0 && mid.number < m.current);
+  assert.ok(mid.route > 0 && mid.route < m.progress);
+  assert.ok(mid.percent > 0 && mid.percent < m.percent);
+
+  const end = GV.stateAt(m, timeline, timeline.durationMs);
+  assert.ok(Math.abs(end.number - m.current) < 1e-6);
+  assert.ok(Math.abs(end.route - m.progress) < 1e-6);
+  assert.ok(Math.abs(end.percent - m.percent) < 1e-6);
+  assert.ok(end.title > 0.999 && end.header > 0.999);
+  assert.ok(end.stats.every((v) => v > 0.999));
+  assert.ok(end.stamp > 0.999);
+  assert.ok(Math.abs(end.stampScale - 1) < 0.02 || end.stampScale === 1);
+
+  const poster = GV.stateAt(m, timeline, GV.posterTime(timeline));
+  assert.ok(poster.number > m.current * 0.99);
+  assert.ok(poster.stamp > 0.999);
+  assert.deepEqual(GV.stateAtFrame(m, timeline, 0), GV.stateAt(m, timeline, 0));
+  assert.deepEqual(GV.stateAtFrame(m, timeline, 179), GV.stateAt(m, timeline, 6000));
+});
+
+test('goal video: reduced-motion timeline is one static final frame', () => {
+  const m = GV.buildModel({ title: 'Save £500', current: 300, target: 500, unit: '£' });
+  const timeline = GV.buildTimeline(m, { reducedMotion: true });
+  assert.equal(timeline.reducedMotion, true);
+  assert.equal(timeline.frameCount, 1);
+  assert.equal(timeline.durationMs, 0);
+  assert.equal(timeline.frames.length, 1);
+  assert.equal(timeline.posterTime, 0);
+  const s = GV.stateAt(m, timeline, 0);
+  assert.equal(s.header, 1);
+  assert.equal(s.title, 1);
+  assert.equal(s.number, m.current);
+  assert.equal(s.route, m.progress);
+  assert.equal(s.percent, m.percent);
+  assert.equal(s.stamp, 1);
+  assert.ok(s.stats.every((v) => v === 1));
+});
+
+test('goal video: recorder mime selection and number formatting', () => {
+  const webm = { isTypeSupported: (t) => t === 'video/webm;codecs=vp8' };
+  const mp4 = { isTypeSupported: (t) => t === 'video/mp4' };
+  assert.equal(GV.pickMimeType(webm), 'video/webm;codecs=vp8');
+  assert.equal(GV.pickMimeType(mp4), 'video/mp4');
+  assert.equal(GV.pickMimeType({ isTypeSupported: () => false }), '');
+  assert.equal(GV.pickMimeType(null), '');
+  assert.equal(GV.formatNumber(1234.5), '1,234.5');
+});
+
+test('keys: number keys switch tabs, w week, / palette, ? cheatsheet', () => {
+  const ctx = { typing: false, modal: false };
+  assert.deepEqual(K.TABS, ['today', 'move', 'screen', 'sleep', 'supps', 'study', 'money']);
+  assert.deepEqual(K.plan({ key: '1' }, ctx), { type: 'tab', tab: 'today' });
+  assert.deepEqual(K.plan({ key: '3' }, ctx), { type: 'tab', tab: 'screen' });
+  assert.deepEqual(K.plan({ key: '7' }, ctx), { type: 'tab', tab: 'money' });
+  assert.equal(K.plan({ key: '8' }, ctx), null);
+  assert.equal(K.plan({ key: '9' }, ctx), null);
+  assert.equal(K.plan({ key: '0' }, ctx), null);
+  assert.deepEqual(K.plan({ key: 'w' }, ctx), { type: 'week' });
+  assert.deepEqual(K.plan({ key: 'W' }, ctx), { type: 'week' });
+  assert.deepEqual(K.plan({ key: '/' }, ctx), { type: 'palette' });
+  assert.deepEqual(K.plan({ key: '?' }, ctx), { type: 'cheatsheet' });
+  assert.equal(K.plan({ key: 'q' }, ctx), null);
+  assert.equal(K.plan({ key: 'Enter' }, ctx), null);
+});
+
+test('keys: shortcuts are ignored while typing, in dialogs, and with modifiers', () => {
+  assert.equal(K.plan({ key: '1' }, { typing: true, modal: false }), null);
+  assert.equal(K.plan({ key: '/' }, { typing: true, modal: false }), null);
+  assert.equal(K.plan({ key: '?' }, { typing: true, modal: false }), null);
+  assert.equal(K.plan({ key: 'w' }, { typing: true, modal: false }), null);
+  assert.equal(K.plan({ key: '2' }, { typing: false, modal: true }), null);
+  assert.equal(K.plan({ key: 'w' }, { typing: false, modal: true }), null);
+  assert.equal(K.plan({ key: 'w', ctrlKey: true }, { typing: false, modal: false }), null);
+  assert.equal(K.plan({ key: '1', metaKey: true }, { typing: false, modal: false }), null);
+  assert.equal(K.plan({ key: '/', altKey: true }, { typing: false, modal: false }), null);
+  assert.equal(K.plan(null, { typing: false, modal: false }), null);
+  assert.equal(K.plan({}, { typing: false, modal: false }), null);
+});
+
+test('keys: palette searches commands and the cheatsheet lists every binding', () => {
+  assert.equal(K.match('').length, K.COMMANDS.length);
+  assert.equal(K.COMMANDS.filter(c => c.action.type === 'tab').length, 7);
+  assert.ok(K.match('sleep').some(c => c.id === 'sleep' && c.action.tab === 'sleep'));
+  assert.equal(K.match('week')[0].action.type, 'week');
+  assert.equal(K.match('settings')[0].action.type, 'settings');
+  assert.equal(K.match('nothing-here').length, 0);
+  assert.ok(K.match('Keyboard shortcuts').some(c => c.action.type === 'cheatsheet'));
+  assert.ok(K.SHORTCUTS.length >= 5);
+  assert.ok(K.SHORTCUTS.every(s => Array.isArray(s.keys) && s.keys.length && s.label));
 });

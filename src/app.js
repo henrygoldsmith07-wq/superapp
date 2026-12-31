@@ -7,6 +7,7 @@
   var P = window.DaywardPulse;
   var E = window.DaywardEnergy;
   var FM = window.DaywardMoney;
+  var PD = window.DaywardPriceDrop;
   var X = window.DaywardExcuse;
   var M = window.DaywardMoodlog;
   var F = window.DaywardFood;
@@ -39,6 +40,7 @@
   var ST = window.DaywardStationTemp;
   var W = window.DaywardWater;
   var SND = window.DaywardSound;
+  var AC = window.DaywardAchievements;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -54,6 +56,12 @@
   var AREA_NAMES = ['Move', 'Screen', 'Sleep', 'Supps'];
   var BY_DATE = {};
   HISTORY.forEach(function (d) { BY_DATE[d.date] = d; });
+  function emptyState(copy, label, act) {
+    return '<div class="empty-state" role="status">' +
+      '<p class="empty-copy">' + copy + '</p>' +
+      '<button type="button" class="empty-act" data-empty-act="' + act + '">' + label + '</button>' +
+    '</div>';
+  }
 
   var MOODS = {
     wired: {
@@ -123,6 +131,7 @@
       notes: N.normalise(DEMO.notes),
       checkins: {},
       spend: DEMO.spend.entries.map(function (e) { return { date: e.date, merchant: e.merchant, category: e.category, amount: e.amount }; }),
+      pricedrops: PD.normalise(DEMO.pricedrops),
       decks: cloneDecks(DEMO.study.decks),
       reviewLog: DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); }),
       studyDone: false,
@@ -285,6 +294,7 @@
       if (typeof saved.reviewOpen === 'boolean') next.reviewOpen = saved.reviewOpen;
       if (saved.checkins && typeof saved.checkins === 'object' && !Array.isArray(saved.checkins)) next.checkins = cleanCheckins(saved.checkins);
       if (Array.isArray(saved.spend)) next.spend = cleanSpend(saved.spend);
+      if (Array.isArray(saved.pricedrops)) next.pricedrops = PD.normalise(saved.pricedrops);
       if (Array.isArray(saved.excuses)) {
         next.excuses = saved.excuses
           .filter(function (e) { return e && typeof e.date === 'string' && typeof e.text === 'string'; })
@@ -497,6 +507,8 @@
   var METRIC_PAIRS = DAY_METRICS.length * (DAY_METRICS.length - 1) / 2;
   var topFindings = P.compareMetrics({ days: HISTORY, metrics: DAY_METRICS, minPerGroup: 10, createdAt: TODAY, topN: 3 });
   var allFindings = P.compareMetrics({ days: HISTORY, metrics: DAY_METRICS, minPerGroup: 10, createdAt: TODAY });
+  var fSleepMood = null;
+  allFindings.forEach(function (f) { if (f.splitterId === 'sleep' && f.outcomeId === 'mood') fSleepMood = f; });
   var allPairsOpen = false;
 
   document.addEventListener('click', function (ev) {
@@ -1771,6 +1783,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (fMag) {
       $('#sleepInsight').innerHTML = 'Magnesium days: <b>' + P.formatMinutes(fMag.effect.aMean) + '</b> vs <b>' + P.formatMinutes(fMag.effect.bMean) + '</b> · ' + fMag.sampleSize + ' days';
     }
+    if (fSleepMood) {
+      $('#sleepMoodInsight').innerHTML = fSleepMood.aLabel + ': mood <b>' + fSleepMood.effect.aMean + '</b> vs <b>' + fSleepMood.effect.bMean + '</b> · ' + fSleepMood.sampleSize + ' days';
+    }
 
     // morning light
     var lightMin = TODAY_DATA.lightMin;
@@ -1983,7 +1998,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     copyLabel();
     renderOnThisDay();
     if (!matches.length) {
-      listEl.innerHTML = '<li class="note-empty">' + (total && q ? ('No note matches \u201c' + esc(q) + '\u201d.') : 'No day notes yet. Add one from Today.') + '</li>';
+      listEl.innerHTML = '<li class="note-empty">' + (total && q
+        ? emptyState('No note matches \u201c' + esc(q) + '\u201d.', 'Clear search', 'note-clear')
+        : emptyState('No notes yet \u2014 one line about today is enough.', 'Write today\u2019s note', 'note-add')) + '</li>';
       return;
     }
     listEl.innerHTML = matches.map(noteRow).join('');
@@ -2911,18 +2928,19 @@ function studyExtra() {
     renderAiKey();
   }
 
-  var DIRTY = { today: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true };
+  var DIRTY = { today: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'move') renderMove();
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') renderSleep();
     else if (name === 'supps') renderSupps();
-    else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); }
+    else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); }
     else if (name === 'study') renderStudy();
     else if (name === 'money') renderMoney();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
+    else if (name === 'medals') renderMedals();
     else if (name === 'settings') renderSettings();
     DIRTY[name] = false;
   }
@@ -3427,6 +3445,40 @@ function studyExtra() {
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && $('#noteSheet').classList.contains('open')) closeNoteSheet();
   });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-empty-act]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-empty-act');
+    if (act === 'habit-add') { openHabitForm(); }
+    else if (act === 'note-add') { openNoteSheet(); }
+    else if (act === 'note-clear') {
+      noteQuery = '';
+      var ns = $('#noteSearch');
+      if (ns) { ns.value = ''; ns.focus(); }
+      if ($('#noteClear')) $('#noteClear').hidden = true;
+      renderNotes();
+    }
+    else if (act === 'recipe-clear') {
+      state.foodQuery = ''; state.foodSlot = 'all'; state.foodCanMake = false;
+      var fq = $('#foodSearch'); if (fq) fq.value = '';
+      save();
+      if ($('#foodList')) renderFoodRecipes();
+    }
+    else if (act === 'medal-move') { closeMedalScreen(); setTab('move'); }
+    else if (act === 'courses-back') { coursesView = { strandId: null, courseId: null, pick: null }; renderCourses(); }
+    else if (act === 'courses-study') { setTab('study'); }
+    else if (act === 'bill-sample') {
+      var ta = $('#billText');
+      var BILL = window.DaywardBill;
+      if (ta && BILL) { ta.value = BILL.SAMPLE_BILL; runBillCheck(); }
+    }
+    else if (act === 'bill-again') {
+      var ta2 = $('#billText');
+      billResult = null;
+      if (ta2) { ta2.value = ''; ta2.focus(); }
+      renderBillResult();
+    }
+  });
   $('#noteSearch').addEventListener('input', function () {
     noteQuery = $('#noteSearch').value;
     $('#noteClear').hidden = !noteQuery;
@@ -3636,6 +3688,65 @@ document.addEventListener('keydown', function (ev) {
     moon.addEventListener('pointerup', end);
     moon.addEventListener('pointercancel', end);
   })();
+
+  /* ================= Medals wall: achievements ================= */
+  function achievementCtx() {
+    return { history: HISTORY, state: state, today: TODAY };
+  }
+  function achievementResults() {
+    return AC.evaluate(achievementCtx());
+  }
+  function achDisc(r) {
+    return '<span class="aw-disc" data-medal="' + (r.tier ? r.key : 'locked') + '" aria-hidden="true"><svg class="ic"><use href="#' + r.icon + '"/></svg></span>';
+  }
+  function renderMedals() {
+    var wall = $('#achWall');
+    if (!wall) return;
+    var results = achievementResults();
+    var sum = AC.summary(results);
+    $('#achEarned').textContent = sum.earned;
+    $('#achTotal').textContent = sum.total;
+    $('#medalsSource').textContent = sum.total + ' milestones · ' + sum.pct + '% earned';
+    $('#achTierline').innerHTML =
+      '<span class="aw-t aw-t-gold"><i></i>' + sum.gold + ' gold</span>' +
+      '<span class="aw-t aw-t-silver"><i></i>' + sum.silver + ' silver</span>' +
+      '<span class="aw-t aw-t-bronze"><i></i>' + sum.bronze + ' bronze</span>';
+    wall.innerHTML = AC.group(results).map(function (g) {
+      var got = g.items.filter(function (r) { return r.tier > 0; }).length;
+      var tiles = g.items.map(function (r) {
+        return '<article class="aw-tile ' + (r.tier ? 'is-' + r.key : 'is-locked') + '" data-ach="' + r.id + '">' +
+          achDisc(r) +
+          '<span class="aw-copy">' +
+            '<span class="aw-name">' + r.title + '</span>' +
+            '<span class="aw-line">' + r.line + '</span>' +
+            '<span class="aw-pips" aria-hidden="true"><i class="' + (r.tier >= 1 ? 'on' : '') + '"></i><i class="' + (r.tier >= 2 ? 'on' : '') + '"></i><i class="' + (r.tier >= 3 ? 'on' : '') + '"></i></span>' +
+          '</span>' +
+          '<span class="aw-bar" aria-hidden="true"><i style="width:' + Math.round(r.pct * 100) + '%"></i></span>' +
+        '</article>';
+      }).join('');
+      return '<section class="aw-group" aria-label="' + g.label + ' achievements">' +
+        '<div class="aw-head"><span class="aw-head-label">' + g.label + '</span><span class="aw-head-meta">' + got + ' / ' + g.items.length + '</span></div>' +
+        '<div class="aw-grid">' + tiles + '</div></section>';
+    }).join('');
+  }
+  function renderMedalsTeaser() {
+    var el = $('#medalsTeaser');
+    if (!el) return;
+    var sum = AC.summary(achievementResults());
+    el.textContent = sum.earned + ' of ' + sum.total + ' earned · ' + sum.gold + ' gold';
+  }
+  function openMedals() {
+    $('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'medals'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderMedals();
+    var scr = $('.screen[data-screen="medals"]');
+    if (scr) scr.scrollTop = 0;
+  }
+  var openMedalsBtn = $('#openMedals');
+  if (openMedalsBtn) openMedalsBtn.addEventListener('click', openMedals);
+  var closeMedalsBtn = $('#closeMedals');
+  if (closeMedalsBtn) closeMedalsBtn.addEventListener('click', openWeek);
 
 $('#openCalendar').addEventListener('click', openCalendar);
 $('#closeCalendar').addEventListener('click', openWeek);
@@ -4275,7 +4386,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     } else {
       html += '<div class="ms-empty">' + ghostMedalSvg() +
         '<h2 class="ms-name">No medals yet.</h2>' +
-        '<p class="ms-val">Beat your best session volume or e1RM, or log an outdoor run.</p>' +
+        '<p class="ms-val">Beat a best lift or log a run to win your first.</p>' +
+        '<button class="empty-act" type="button" data-empty-act="medal-move">Go to Move</button>' +
         '</div>';
       html += medalRunHtml();
     }
@@ -4943,7 +5055,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     } else {
       html += '<div class="ms-empty">' + ghostMedalSvg() +
         '<h2 class="ms-name">No medals yet.</h2>' +
-        '<p class="ms-val">Beat your best session volume or e1RM, or log an outdoor run.</p>' +
+        '<p class="ms-val">Beat a best lift or log a run to win your first.</p>' +
+        '<button class="empty-act" type="button" data-empty-act="medal-move">Go to Move</button>' +
         '</div>';
       html += medalRunHtml();
     }
@@ -5677,7 +5790,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     } else {
       html += '<div class="ms-empty">' + ghostMedalSvg() +
         '<h2 class="ms-name">No medals yet.</h2>' +
-        '<p class="ms-val">Beat your best session volume or e1RM, or log an outdoor run.</p>' +
+        '<p class="ms-val">Beat a best lift or log a run to win your first.</p>' +
+        '<button class="empty-act" type="button" data-empty-act="medal-move">Go to Move</button>' +
         '</div>';
       html += medalRunHtml();
     }
@@ -6408,6 +6522,51 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
   }
 
+  function pdRowHtml(c) {
+    var cls = 'open', tag, sub = esc(c.merchant) + ' \u00b7 ' + PD.dayLabel(c.date);
+    if (c.claimable) {
+      cls = 'claim';
+      tag = 'Claim ' + PD.fmtGBP(c.drop) + ' \u00b7 ' + (c.left === 0 ? 'last day' : c.left + 'd left');
+      sub += ' \u00b7 ' + c.pct + '% below what you paid';
+    } else if (c.expired) {
+      cls = 'expired';
+      tag = 'Window closed';
+      var ago = c.elapsed - c.days;
+      sub += ' \u00b7 closed ' + ago + (ago === 1 ? ' day' : ' days') + ' ago';
+    } else if (c.kind === 'rise') {
+      tag = 'Now ' + PD.fmtGBP(-c.delta) + ' more';
+      sub += ' \u00b7 ' + (c.left === 0 ? 'last day' : c.left + 'd left');
+    } else {
+      tag = 'No drop yet';
+      sub += ' \u00b7 ' + (c.left === 0 ? 'last day' : c.left + 'd left');
+    }
+    return '<div class="pd-row is-' + cls + '" data-id="' + esc(c.id) + '">' +
+      '<div class="pd-top"><span class="pd-name">' + esc(c.item) + '</span><span class="pd-tag">' + tag + '</span></div>' +
+      '<span class="pd-meta">' + sub + '</span>' +
+      '<div class="pd-line"><span class="pd-paid">Paid ' + PD.fmtGBP(c.paid) + '</span>' +
+      '<label class="pd-now-wrap"><span>Now \u00a3</span><input class="pd-now" data-id="' + esc(c.id) + '" inputmode="decimal" autocomplete="off" value="' + (c.now / 100).toFixed(2) + '" aria-label="Current price of ' + esc(c.item) + '"></label>' +
+      (c.claimable ? '<button class="pd-copy" type="button" data-id="' + esc(c.id) + '">Copy claim</button>' : '') +
+      '</div></div>';
+  }
+
+  function renderPriceDrop() {
+    if (!$('#pdList')) return;
+    var sum = PD.summary(state.pricedrops, TODAY);
+    $('#pdMeta').textContent = sum.claims
+      ? sum.claims + ' to claim \u00b7 ' + PD.fmtGBP(sum.back)
+      : sum.tracked + ' tracked';
+    $('#pdBig').textContent = PD.fmtGBP(sum.back);
+    $('#pdLbl').textContent = sum.claims
+      ? 'back from ' + (sum.claims === 1 ? '1 drop' : sum.claims + ' drops') + ' inside the ' + PD.WINDOW_DAYS + '-day window'
+      : (sum.tracked ? 'no claimable drops \u00b7 ' + sum.open + ' still inside the ' + PD.WINDOW_DAYS + '-day window' : 'track a purchase to see what a price drop is worth');
+    var rows = sum.rows.slice().sort(function (a, b) {
+      return (b.claimable ? 1 : 0) - (a.claimable ? 1 : 0) || (a.expired ? 1 : 0) - (b.expired ? 1 : 0) || a.left - b.left;
+    });
+    $('#pdList').innerHTML = rows.length
+      ? rows.map(pdRowHtml).join('')
+      : '<div class="pd-empty">Add what you paid and the price it sells for now. We work out the drop, whether it is inside the ' + PD.WINDOW_DAYS + '-day window, and the message to send.</div>';
+  }
+
   function renderMoney() {
     if (!$('#moneyBig')) return;
     var month = TODAY.slice(0, 7);
@@ -6444,6 +6603,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="m-amt">' + FM.fmtGBP(m.amount) + '</span></div>';
     }).join('');
 
+    renderPriceDrop();
     renderCatChips();
   }
 
@@ -6479,6 +6639,65 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       amt.addEventListener('input', function () { var b = document.getElementById('spendAdd'); if (b) b.disabled = FM.parseAmount(this.value) == null; });
       amt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') addSpend(); });
     }
+  })();
+
+  (function initPriceDrop() {
+    var list = document.getElementById('pdList');
+    if (list) {
+      list.addEventListener('click', function (ev) {
+        var b = ev.target.closest('.pd-copy');
+        if (!b) return;
+        var id = b.getAttribute('data-id');
+        var row = (state.pricedrops || []).filter(function (p) { return p.id === id; })[0];
+        var text = row ? PD.claimText(row, TODAY) : '';
+        if (!text) return;
+        copyText(text).then(function (ok) {
+          b.textContent = ok ? 'Copied' : 'Copy failed';
+          b.classList.add('done');
+          setTimeout(function () { if (b.isConnected) { b.textContent = 'Copy claim'; b.classList.remove('done'); } }, 1800);
+        });
+      });
+      list.addEventListener('change', function (ev) {
+        var inp = ev.target.closest('.pd-now');
+        if (!inp) return;
+        var pence = FM.parseAmount(inp.value);
+        if (pence == null) { inp.classList.add('bad'); return; }
+        state.pricedrops = PD.setNow(state.pricedrops, inp.getAttribute('data-id'), pence);
+        save();
+        renderMoney();
+      });
+    }
+    var add = document.getElementById('pdAdd');
+    if (!add) return;
+    var paid = document.getElementById('pdPaid');
+    var nowEl = document.getElementById('pdNow');
+    var mer = document.getElementById('pdMerchant');
+    var item = document.getElementById('pdItem');
+    function syncAdd() {
+      add.disabled = FM.parseAmount(paid.value) == null || (nowEl.value.trim() !== '' && FM.parseAmount(nowEl.value) == null);
+    }
+    paid.addEventListener('input', syncAdd);
+    nowEl.addEventListener('input', syncAdd);
+    add.addEventListener('click', function () {
+      var p = FM.parseAmount(paid.value);
+      if (p == null) return;
+      var n = nowEl.value.trim() === '' ? p : FM.parseAmount(nowEl.value);
+      if (n == null) return;
+      state.pricedrops = PD.addEntry(state.pricedrops, {
+        merchant: (mer.value || '').trim() || 'Shop',
+        item: (item.value || '').trim() || 'Purchase',
+        paid: p,
+        now: n,
+        date: TODAY
+      }, TODAY);
+      save();
+      paid.value = ''; nowEl.value = ''; mer.value = ''; item.value = '';
+      add.disabled = true;
+      renderMoney();
+    });
+    [paid, nowEl].forEach(function (el) {
+      el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') add.click(); });
+    });
   })();
 
 
@@ -6666,7 +6885,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="frec-meta">' + r.time + ' min · ' + r.kcal + ' kcal · ' + r.protein + ' g P · £' + r.cost.toFixed(2) + '</span>' +
       '</button>';
     });
-    if (!list.length) html = '<p class="fempty">No recipes match — clear the filter.</p>';
+    if (!list.length) html = emptyState('No recipes match these filters.', 'Clear filters', 'recipe-clear');
     $('#foodList').innerHTML = html;
   }
 
@@ -6781,6 +7000,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
       '</div>';
     });
+    if (!list.length) html = emptyState('No habits yet \u2014 add one to start a streak.', 'Add a habit', 'habit-add');
     $('#habitList').innerHTML = html;
     $('#habitDoneToday').textContent = doneTodayN;
     $('#habitOf').textContent = 'of ' + list.length;
@@ -7114,7 +7334,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var letHost = $('#billLetter');
     if (!host) return;
     if (!billResult || !billResult.lines.length) {
-      host.innerHTML = '<p class="bill-empty">Paste an itemised bill above, then press Check the bill.</p>';
+      host.innerHTML = emptyState('No bill to check yet \u2014 paste one above, or try a sample.', 'Try a sample bill', 'bill-sample');
       if (letHost) letHost.innerHTML = '';
       return;
     }
@@ -7123,7 +7343,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       '<div class="bill-total-main"><span class="bill-total-k">Ask back</span><span class="bill-total-v">' + B.money(r.total) + '</span></div>' +
       '<span class="bill-total-s">' + r.flags.length + ' flag' + (r.flags.length === 1 ? '' : 's') + ' on ' + r.lines.length + ' lines \u00b7 ' + B.money(r.billed) + ' billed</span></div>';
     if (!r.flags.length) {
-      html += '<p class="bill-empty">Nothing looks off on this bill.</p>';
+      html += emptyState('Nothing looks off on this bill.', 'Check another bill', 'bill-again');
     } else {
       html += '<ul class="bill-flags">';
       r.flags.forEach(function (f) {
@@ -7367,6 +7587,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       $('#coursesBackText').textContent = 'Courses';
       $('#coursesBig').textContent = strand.name;
       var pr = C.strandProgress(strand, state.courses);
+      if (!strand.courses.length) { body.innerHTML = emptyState('No courses in this strand yet.', 'Back to strands', 'courses-back'); return; }
       body.innerHTML = '<div class="strand-meta">' + pr.read + ' of ' + pr.total + ' read · ' + escapeHtml(strand.blurb || '') + '</div>' +
         strand.courses.map(function (c) {
           var done = C.isRead(state.courses, c.id);
@@ -7381,6 +7602,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
     $('#coursesBackText').textContent = 'Study';
     $('#coursesBig').textContent = 'Courses';
+    if (!CANON.length) {
+      body.innerHTML = emptyState('No courses yet \u2014 new strands land here as they are added.', 'Back to Study', 'courses-study');
+      return;
+    }
     body.innerHTML = CANON.map(function (s) {
       var p = C.strandProgress(s, state.courses);
       return '<button class="strand-row" data-strand="' + s.id + '" type="button">' +
@@ -7673,4 +7898,155 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     setTimeout(function () { closeTonight(); renderAll(); renderTonight(); }, 420);
   }
 
+
+  /* ---------- keyboard: tabs, week, palette, cheatsheet ---------- */
+  var KEYS = window.DaywardKeys;
+  var paletteMatches = [];
+  var paletteIndex = 0;
+  var paletteReturnFocus = null;
+  var cheatReturnFocus = null;
+
+  function isTypingEl(el) {
+    if (!el) return false;
+    var tag = (el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+  }
+
+  function dialogOpen() {
+    var ds = document.querySelectorAll('[role="dialog"]');
+    for (var i = 0; i < ds.length; i++) {
+      var el = ds[i];
+      if (el.classList.contains('open')) return true;
+      var p = el.parentElement;
+      while (p && p !== document.body) {
+        if (p.classList && p.classList.contains('open')) return true;
+        p = p.parentElement;
+      }
+    }
+    return false;
+  }
+
+  function renderPalette() {
+    var list = $('#paletteList');
+    if (!list) return;
+    var q = $('#paletteInput') ? $('#paletteInput').value : '';
+    paletteMatches = KEYS.match(q);
+    if (paletteIndex >= paletteMatches.length) paletteIndex = 0;
+    var html = '';
+    var group = '';
+    paletteMatches.forEach(function (c, i) {
+      if (c.group !== group) { group = c.group; html += '<div class="pl-group">' + escapeHtml(group) + '</div>'; }
+      html += '<button type="button" class="pl-item' + (i === paletteIndex ? ' sel' : '') + '" role="option" aria-selected="' + (i === paletteIndex ? 'true' : 'false') + '" data-cmd="' + i + '">' +
+        '<span class="pl-name">' + escapeHtml(c.label) + '</span>' +
+        (c.hint ? '<span class="pl-hint">' + escapeHtml(c.hint) + '</span>' : '') + '</button>';
+    });
+    list.innerHTML = html;
+    var empty = $('#paletteEmpty');
+    if (empty) empty.hidden = paletteMatches.length > 0;
+  }
+
+  function openPalette() {
+    var el = $('#palette');
+    if (!el) return;
+    paletteReturnFocus = document.activeElement;
+    paletteIndex = 0;
+    var inp = $('#paletteInput');
+    if (inp) inp.value = '';
+    renderPalette();
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    if (inp) inp.focus();
+  }
+
+  function closePalette(refocus) {
+    var el = $('#palette');
+    if (!el || !el.classList.contains('open')) return;
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    if (refocus !== false && paletteReturnFocus && paletteReturnFocus.focus) paletteReturnFocus.focus();
+    paletteReturnFocus = null;
+  }
+
+  function runCommand(cmd) {
+    if (!cmd || !cmd.action) return;
+    var a = cmd.action;
+    closePalette(false);
+    if (a.type === 'tab') setTab(a.tab);
+    else if (a.type === 'week') openWeek();
+    else if (a.type === 'yearlog') openYearlog();
+    else if (a.type === 'calendar') openCalendar();
+    else if (a.type === 'settings') openSettings();
+    else if (a.type === 'ask') openAsk();
+    else if (a.type === 'cheatsheet') openCheatsheet();
+  }
+
+  function renderCheatsheet() {
+    var box = $('#cheatList');
+    if (!box || !KEYS) return;
+    box.innerHTML = KEYS.SHORTCUTS.map(function (s) {
+      var keys = s.keys.map(function (k) { return '<kbd>' + escapeHtml(k) + '</kbd>'; }).join('');
+      return '<div class="ch-row"><span class="ch-keys">' + keys + '</span><span class="ch-label">' + escapeHtml(s.label) + '</span></div>';
+    }).join('');
+  }
+
+  function openCheatsheet() {
+    var el = $('#cheatsheet');
+    if (!el) return;
+    cheatReturnFocus = document.activeElement;
+    renderCheatsheet();
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    var close = $('#cheatsheetClose');
+    if (close) close.focus();
+  }
+
+  function closeCheatsheet() {
+    var el = $('#cheatsheet');
+    if (!el || !el.classList.contains('open')) return;
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    if (cheatReturnFocus && cheatReturnFocus.focus) cheatReturnFocus.focus();
+    cheatReturnFocus = null;
+  }
+
+  if (KEYS) {
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        if ($('#palette') && $('#palette').classList.contains('open')) { ev.preventDefault(); closePalette(); return; }
+        if ($('#cheatsheet') && $('#cheatsheet').classList.contains('open')) { ev.preventDefault(); closeCheatsheet(); return; }
+      }
+      var act = KEYS.plan(ev, { typing: isTypingEl(document.activeElement), modal: dialogOpen() });
+      if (!act) return;
+      if (act.type === 'tab') { ev.preventDefault(); setTab(act.tab); }
+      else if (act.type === 'week') {
+        ev.preventDefault();
+        var wk = $('.screen[data-screen="week"]');
+        if (wk && wk.classList.contains('active')) closeWeek(); else openWeek();
+      }
+      else if (act.type === 'palette') { ev.preventDefault(); openPalette(); }
+      else if (act.type === 'cheatsheet') { ev.preventDefault(); openCheatsheet(); }
+    });
+
+    if ($('#palette')) {
+      $('#paletteScrim').addEventListener('click', function () { closePalette(); });
+      $('#paletteClose').addEventListener('click', function () { closePalette(); });
+      $('#paletteInput').addEventListener('input', function () { paletteIndex = 0; renderPalette(); });
+      $('#paletteInput').addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown') { ev.preventDefault(); paletteIndex = Math.min(paletteIndex + 1, Math.max(paletteMatches.length - 1, 0)); renderPalette(); }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); paletteIndex = Math.max(paletteIndex - 1, 0); renderPalette(); }
+        else if (ev.key === 'Enter') { ev.preventDefault(); if (paletteMatches[paletteIndex]) runCommand(paletteMatches[paletteIndex]); }
+      });
+      $('#paletteList').addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-cmd]');
+        if (!b) return;
+        var i = +b.getAttribute('data-cmd');
+        runCommand(paletteMatches[i]);
+      });
+    }
+
+    if ($('#cheatsheet')) {
+      $('#cheatsheetScrim').addEventListener('click', function () { closeCheatsheet(); });
+      $('#cheatsheetClose').addEventListener('click', function () { closeCheatsheet(); });
+    }
+  }
 })();

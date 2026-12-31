@@ -1,5 +1,5 @@
 /* Dayward service worker — precaches the app shell and serves it cache-first, so a reload works offline. */
-const VERSION = 'dayward-shell-v6';
+const VERSION = 'dayward-shell-v8';
 const SHELL = [
   './',
   './index.html',
@@ -10,8 +10,10 @@ const SHELL = [
   './src/lib/sound.js',
   './src/lib/miles.js',
   './src/lib/ask.js',
+  './src/lib/keys.js',
   './src/lib/weather.js',
   './src/lib/money.js',
+  './src/lib/pricedrop.js',
   './src/weather-data.js',
   './src/app.js',
   './src/install.js',
@@ -50,7 +52,8 @@ const SHELL = [
   './icon-192.png',
   './icon-512.png',
   './site.webmanifest',
-  './src/lib/medal.js'
+  './src/lib/medal.js',
+  './src/lib/achievements.js',
   './src/food-data.js',
   './src/data/canon-careers.js',
   './src/data/canon-extra-23.js',

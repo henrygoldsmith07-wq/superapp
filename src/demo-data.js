@@ -167,7 +167,7 @@
     '2026-03-11': 'Flu — rest day.'
   };
 
-  // ---- Study (ported from revise): 3 decks, 26 cards, 18 due today ----
+  // ---- Study (ported from revise): 9 decks, 56 cards, 18 due today ----
   var studyCards = [
     { id: 'bio', name: 'Biology \u00b7 cells', dueNow: 7, cards: [
       ['What does the mitochondrion release?', 'ATP \u00b7 aerobic respiration, made across the inner membrane'],
@@ -200,6 +200,48 @@
       ['What replaced War Communism in 1921?', 'The New Economic Policy (NEP)'],
       ['When did Stalin launch the First Five-Year Plan?', '1928'],
       ['What was collectivisation?', 'Forced pooling of farms into kolkhozy, 1929-33']
+    ] },
+    { id: 'phys', name: 'Physics \u00b7 forces & energy', dueNow: 0, cards: [
+      ['SI unit of force', 'Newton (N)'],
+      ['What is Newton\u2019s second law?', 'F = ma'],
+      ['Speed of light in vacuum', '3.00 \u00d7 10\u2078 m/s'],
+      ['What is kinetic energy?', '\u00bd m v\u00b2'],
+      ['What is the SI unit of resistance?', 'Ohm (\u03a9)']
+    ] },
+    { id: 'chem', name: 'Chemistry \u00b7 bonding & moles', dueNow: 0, cards: [
+      ['What is the pH of pure water at 25 \u00b0C?', '7'],
+      ['What is the Avogadro constant?', '6.02 \u00d7 10\u00b2\u00b3 mol\u207b\u00b9'],
+      ['Which bond shares a pair of electrons?', 'A covalent bond'],
+      ['What is the relative charge of an electron?', '\u22121'],
+      ['What is the molar mass of H\u2082O?', '18 g/mol']
+    ] },
+    { id: 'geo', name: 'Geography \u00b7 rivers & coasts', dueNow: 0, cards: [
+      ['What is a drainage basin?', 'The land drained by a river and its tributaries'],
+      ['What is a meander?', 'A bend in a river\u2019s course'],
+      ['What is longshore drift?', 'Sediment moved along a coast by waves'],
+      ['What is an oxbow lake?', 'A crescent lake left where a meander was cut off'],
+      ['What is hydraulic action?', 'Water forcing air into cracks to break rock']
+    ] },
+    { id: 'cs', name: 'Computer Science \u00b7 algorithms', dueNow: 0, cards: [
+      ['What is the time complexity of binary search?', 'O(log n)'],
+      ['Which data structure is first-in, first-out?', 'A queue'],
+      ['What does Big-O notation describe?', 'How runtime grows with input size'],
+      ['What is an algorithm?', 'A finite sequence of steps that solves a problem'],
+      ['What is a Boolean?', 'A value that is either true or false']
+    ] },
+    { id: 'psych', name: 'Psychology \u00b7 memory', dueNow: 0, cards: [
+      ['What is the spacing effect?', 'Spreading study over time gives better recall'],
+      ['What is the testing effect?', 'Retrieving information strengthens memory more than re-reading'],
+      ['What is chunking?', 'Grouping items into meaningful units in working memory'],
+      ['Who proposed the multi-store model of memory?', 'Atkinson and Shiffrin'],
+      ['What is proactive interference?', 'Older memories interfering with newer ones']
+    ] },
+    { id: 'eng', name: 'English \u00b7 language & poetry', dueNow: 0, cards: [
+      ['What is an iamb?', 'An unstressed syllable followed by a stressed one'],
+      ['What is a metaphor?', 'A direct comparison: saying one thing is another'],
+      ['What is dramatic irony?', 'The audience knows something the characters do not'],
+      ['What is sibilance?', 'Repetition of hissing s or sh sounds'],
+      ['What is a caesura?', 'A pause within a line of poetry']
     ] }
   ];
 
@@ -445,6 +487,14 @@
     ]
   };
 
+  // Sample price-drop checks on 29 Dec: two still claimable, one up in price, one out of its window.
+  var pricedrops = [
+    { id: 'pd1', merchant: 'MyProtein', item: 'Whey protein 1 kg', paid: 2499, now: 1999, date: '2026-12-14' },
+    { id: 'pd2', merchant: 'Amazon', item: 'USB-C hub', paid: 1499, now: 1199, date: '2026-12-10' },
+    { id: 'pd3', merchant: 'Boots', item: 'Electrolyte tabs', paid: 1299, now: 1499, date: '2026-12-04' },
+    { id: 'pd4', merchant: 'Argos', item: 'Air fryer', paid: 8900, now: 6900, date: '2026-11-20' }
+  ];
+
   var testHistory = [
     { date: '2026-06-21', bench5rmKg: 77.5, squat5rmKg: 115, run5kSec: 1510 },
     { date: '2026-09-27', bench5rmKg: 82.5, squat5rmKg: 125, run5kSec: 1428 }
@@ -466,6 +516,7 @@
     LIGHT_SCALE_MAX: 60,
     notes: notes,
     spend: spend,
+    pricedrops: pricedrops,
     notePins: { '2026-12-25': true, '2026-05-20': true },
     water: [1250, 1750, 2000, 1500, 1250, 2000, 750],
     routines: routines,
