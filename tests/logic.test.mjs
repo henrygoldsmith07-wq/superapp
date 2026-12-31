@@ -12,6 +12,7 @@ const P = require('../src/lib/pulse.js');
 const MM = require('../src/lib/miles.js');
 const X = require('../src/lib/excuse.js');
 const M = require('../src/lib/moodlog.js');
+const AN = require('../src/lib/annual.js');
 const F = require('../src/lib/food.js');
 const S = require('../src/lib/study.js');
 const FDATA = require('../src/food-data.js');
@@ -29,6 +30,9 @@ const CANON = require('../src/data/canon-ideoglyph.js');
 const K = require('../src/lib/keys.js');
 const GV = require('../src/lib/goalvideo.js');
 const CH = require('../src/lib/challenge.js');
+const SCMP = require('../src/lib/sleepcompare.js');
+const SQ = require('../src/lib/screenquit.js');
+const DWT = require('../src/lib/deepwork.js');
 
 test('arise: Epley 1RM and rep parsing (ported)', () => {
   assert.equal(A.parseReps('8-10'), 8);
@@ -3256,4 +3260,207 @@ test('pending: 150 ms grace, 250 ms hold, placeholder copy', () => {
   assert.equal((html.match(/skel-bar/g) || []).length, 3);
   assert.match(html, /aria-hidden="true"/);
   assert.equal((PEND.bars(9).match(/skel-bar/g) || []).length, 6);
+});
+
+test('annual: overview matches the 2026 year log and Wrapped', () => {
+  const o = AN.overview(DEMO.history, DEMO.TODAY);
+  assert.equal(o.year, 2026);
+  assert.equal(o.months.length, 12);
+  assert.deepEqual(o.months.map(m => m.label), ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  assert.equal(o.summary.tracked, 363);
+  assert.equal(o.summary.logged, 318);
+  assert.equal(o.summary.pctLogged, 88);
+  assert.equal(o.summary.perfect, 17);
+  assert.equal(o.summary.checkins, 628);
+  assert.equal(o.summary.longestRun, 30);
+  assert.deepEqual(o.summary.areas, { move: 245, screen: 164, sleep: 114, supps: 105 });
+  assert.equal(o.months.reduce((s, m) => s + m.logged, 0), 318);
+  assert.equal(o.months.reduce((s, m) => s + m.checkins, 0), 628);
+  assert.equal(o.months[11].tracked, 29);
+  assert.equal(o.months[11].daysInMonth, 31);
+  assert.ok(o.months.every(m => m.avgMood === null || (m.avgMood >= 0 && m.avgMood <= 10)));
+  assert.equal(o.summary.bestMonth, '2026-07');
+});
+
+test('annual: an empty year still has twelve safe empty months', () => {
+  const o = AN.overview([], '2026-12-29');
+  assert.equal(o.months.length, 12);
+  assert.ok(o.months.every(m => m.tracked === 0 && m.logged === 0 && m.avgMood === null && m.avgSleepMin === null && m.avgScreenMin === null));
+  assert.equal(o.summary.tracked, 0);
+  assert.equal(o.summary.logged, 0);
+  assert.equal(o.summary.pctLogged, 0);
+  assert.equal(o.summary.longestRun, 0);
+  assert.equal(o.summary.bestMonth, null);
+  assert.equal(o.summary.avgMood, null);
+});
+
+test('annual: per-month averages, area counts and live ticks', () => {
+  const days = [
+    { date: '2026-02-01', mood: 6, sleepMin: 420, screenMin: 180, moveDone: true, screenOk: true, sleepOk: false, suppsAll: false, volumeKg: 5000, studyMin: 20 },
+    { date: '2026-02-02', mood: 8, sleepMin: 480, screenMin: 120, moveDone: false, screenOk: true, sleepOk: true, suppsAll: true, volumeKg: 0, studyMin: 30, ticks: [1, 0, 1, 0] },
+    { date: '2026-02-04', mood: 7, sleepMin: 450, screenMin: 200, moveDone: false, screenOk: false, sleepOk: true, suppsAll: false }
+  ];
+  const o = AN.overview(days, '2026-02-04');
+  const feb = o.months[1];
+  assert.equal(feb.tracked, 3);
+  assert.equal(feb.logged, 3);
+  assert.equal(feb.checkins, 5);
+  assert.equal(feb.move, 2);
+  assert.equal(feb.screen, 1);
+  assert.equal(feb.sleep, 2);
+  assert.equal(feb.supps, 0);
+  assert.ok(Math.abs(feb.avgMood - 7) < 1e-9);
+  assert.equal(feb.avgSleepMin, 450);
+  assert.ok(Math.abs(feb.avgScreenMin - 500 / 3) < 1e-9);
+  assert.equal(feb.volumeKg, 5000);
+  assert.equal(feb.studyMin, 50);
+  assert.equal(o.summary.longestRun, 2);
+  assert.equal(o.summary.bestMonth, '2026-02');
+  assert.equal(o.months[0].tracked, 0);
+});
+
+test('sleep compare: averages, bed/wake shifts and consistency across months', () => {
+  const days = [
+    { date: '2026-11-01', sleepMin: 420, bedtimeMin: 1410, wakeMin: 390 },
+    { date: '2026-11-02', sleepMin: 420, bedtimeMin: 1410, wakeMin: 390 },
+    { date: '2026-12-01', sleepMin: 450, bedtimeMin: 1380, wakeMin: 390 },
+    { date: '2026-12-02', sleepMin: 450, bedtimeMin: 1380, wakeMin: 390 }
+  ];
+  const c = SCMP.compare(days, '2026-12-29');
+  assert.equal(c.state, 'ready');
+  assert.equal(c.month.label, 'December');
+  assert.equal(c.month.short, 'Dec');
+  assert.equal(c.last.short, 'Nov');
+  assert.equal(c.thisMonth.nights, 2);
+  assert.equal(c.thisMonth.avgSleepMin, 450);
+  assert.equal(c.lastMonth.avgSleepMin, 420);
+  assert.equal(c.delta.sleepMin, 30);
+  assert.equal(c.delta.bedtimeMin, -30);
+  assert.equal(c.delta.wakeMin, 0);
+  assert.equal(c.thisMonth.bedSdMin, 0);
+});
+
+test('sleep compare: consistency is bedtime spread and crossing midnight is circular', () => {
+  assert.equal(SCMP.circularMean([1430, 10]), 0);
+  assert.equal(SCMP.circularDiff(10, 1430), 20);
+  const days = [
+    { date: '2026-11-01', sleepMin: 430, bedtimeMin: 1400, wakeMin: 370 },
+    { date: '2026-11-02', sleepMin: 430, bedtimeMin: 1420, wakeMin: 390 },
+    { date: '2026-12-01', sleepMin: 450, bedtimeMin: 1420, wakeMin: 390 },
+    { date: '2026-12-02', sleepMin: 450, bedtimeMin: 1430, wakeMin: 400 }
+  ];
+  const c = SCMP.compare(days, '2026-12-29');
+  assert.equal(c.lastMonth.bedtimeMin, 1410);
+  assert.equal(c.lastMonth.bedSdMin, 10);
+  assert.equal(c.thisMonth.bedtimeMin, 1425);
+  assert.equal(c.thisMonth.bedSdMin, 5);
+  assert.equal(c.delta.bedSdMin, -5);
+  assert.equal(SCMP.change('spread', c.delta.bedSdMin).text, '5m steadier');
+  assert.equal(SCMP.change('spread', 4).text, '4m more varied');
+});
+
+test('sleep compare: empty months, missing last month and change labels', () => {
+  assert.equal(SCMP.compare([], '2026-12-29').state, 'no-data');
+  const only = SCMP.compare([{ date: '2026-12-01', sleepMin: 450, bedtimeMin: 1380, wakeMin: 390 }], '2026-12-29');
+  assert.equal(only.state, 'no-last-month');
+  assert.equal(only.lastMonth, null);
+  assert.equal(only.delta, null);
+  assert.equal(only.month.short, 'Dec');
+  assert.equal(only.last.short, 'Nov');
+  const nov = SCMP.compare([{ date: '2026-11-01', sleepMin: 450, bedtimeMin: 1380, wakeMin: 390 }], '2026-12-29');
+  assert.equal(nov.state, 'no-data');
+  assert.equal(nov.lastMonth.nights, 1);
+  assert.deepEqual(SCMP.change('sleep', 12), { dir: 'up', arrow: '▲', text: '12m more' });
+  assert.deepEqual(SCMP.change('sleep', -7), { dir: 'down', arrow: '▼', text: '7m less' });
+  assert.deepEqual(SCMP.change('bedtime', -11), { dir: 'earlier', arrow: '←', text: '11m earlier' });
+  assert.deepEqual(SCMP.change('wake', 4), { dir: 'later', arrow: '→', text: '4m later' });
+  assert.equal(SCMP.change('spread', 0).dir, 'flat');
+  assert.equal(SCMP.previousMonthKey('2026-01'), '2025-12');
+});
+
+test('screen quit: clean streak, slip reset, best run and time reclaimed', () => {
+  const q = SQ.start('2026-12-24', 120, 163);
+  let live = SQ.logDay(q, '2026-12-24', 'clean');
+  live = SQ.logDay(live, '2026-12-25', 'slip');
+  live = SQ.logDay(live, '2026-12-26', 'clean');
+  live = SQ.logDay(live, '2026-12-27', 'clean');
+  assert.equal(SQ.currentStreak(live, '2026-12-27'), 2);
+  live = SQ.logDay(live, '2026-12-28', 'clean');
+  assert.equal(SQ.currentStreak(live, '2026-12-29'), 3);
+  assert.equal(SQ.bestStreak(live), 3);
+  assert.equal(SQ.cleanDays(live), 4);
+  assert.equal(SQ.slipDays(live), 1);
+  const slipped = SQ.logDay(live, '2026-12-29', 'slip');
+  assert.equal(SQ.currentStreak(slipped, '2026-12-29'), 0);
+  assert.equal(SQ.bestStreak(slipped), 3);
+  assert.equal(SQ.currentStreak(slipped, '2026-12-30'), 0);
+  const actual = { '2026-12-24': 138, '2026-12-26': 190, '2026-12-27': 114, '2026-12-28': 156 };
+  assert.equal(SQ.reclaimed(live, actual), 25 + 0 + 49 + 7);
+  assert.equal(SQ.reclaimed(q, actual), 0);
+  assert.equal(SQ.clearDay(slipped, '2026-12-29').log['2026-12-29'], undefined);
+  assert.equal(SQ.currentStreak(SQ.clearDay(slipped, '2026-12-29'), '2026-12-29'), 3);
+  assert.equal(SQ.normalize(null).startedOn, null);
+  assert.equal(SQ.normalize({ targetMin: 5 }).targetMin, 15);
+  assert.equal(SQ.clampTarget(1000), 720);
+  assert.equal(SQ.normalize({ log: { '2026-01-01': 'nope', x: 'clean' } }).log['2026-01-01'], undefined);
+  const chain = SQ.last7(live, '2026-12-29');
+  assert.equal(chain.length, 7);
+  assert.equal(chain[0].date, '2026-12-23');
+  assert.equal(chain[5].status, 'clean');
+  assert.equal(chain[6].status, 'none');
+  assert.equal(SQ.currentStreak(SQ.start('2026-12-29', 120, 100), '2026-12-29'), 0);
+});
+
+test('deep work: presets, elapsed progress and pause/resume use wall-clock time', () => {
+  const t0 = 1767050000000;
+  let t = DWT.blank();
+  assert.equal(t.presetMin, 25);
+  assert.equal(DWT.formatLeft(DWT.totalMs(t)), '25:00');
+  t = DWT.setPreset(t, 45);
+  assert.equal(t.presetMin, 45);
+  assert.equal(DWT.setPreset(t, 7).presetMin, 25);
+  t = DWT.start(t, t0);
+  assert.equal(t.status, 'running');
+  assert.equal(DWT.elapsedMs(t, t0 + 60000), 60000);
+  assert.equal(DWT.remainingMs(t, t0 + 60000), 44 * 60000);
+  assert.ok(Math.abs(DWT.progress(t, t0 + 60000) - 1 / 45) < 1e-9);
+  assert.equal(DWT.formatLeft(DWT.remainingMs(t, t0 + 60000)), '44:00');
+  t = DWT.pause(t, t0 + 60000);
+  assert.equal(t.status, 'paused');
+  assert.equal(t.elapsedMs, 60000);
+  assert.equal(DWT.elapsedMs(t, t0 + 900000), 60000);
+  t = DWT.start(t, t0 + 900000);
+  assert.equal(t.status, 'running');
+  assert.equal(DWT.elapsedMs(t, t0 + 930000), 90000);
+  t = DWT.reset(t);
+  assert.deepEqual(t, DWT.blank(45));
+});
+
+test('deep work: finishing logs one session per block and today sums by date', () => {
+  const t0 = 1767050000000;
+  let t = DWT.setPreset(DWT.blank(), 90);
+  t = DWT.start(t, t0);
+  assert.equal(DWT.tick(t, t0 + 90 * 60000 - 1).status, 'running');
+  t = DWT.tick(t, t0 + 90 * 60000);
+  assert.equal(t.status, 'done');
+  assert.equal(DWT.elapsedMs(t, t0 + 99999999), 90 * 60000);
+  assert.equal(DWT.progress(t, t0 + 99999999), 1);
+  assert.equal(DWT.remainingMs(t, t0 + 99999999), 0);
+  assert.equal(DWT.formatLeft(0), '00:00');
+  assert.equal(DWT.formatClock(65000), '01:05');
+  let sessions = DWT.logSession([], t, '2026-12-29');
+  assert.equal(sessions.length, 1);
+  assert.equal(sessions[0].min, 90);
+  assert.equal(sessions[0].date, '2026-12-29');
+  sessions = DWT.logSession(sessions, t, '2026-12-29');
+  assert.equal(sessions.length, 1);
+  assert.deepEqual(DWT.summary(sessions, '2026-12-29'), { count: 1, minutes: 90 });
+  assert.deepEqual(DWT.summary(sessions, '2026-12-30'), { count: 0, minutes: 0 });
+  const next = DWT.start(t, t0 + 10000000);
+  assert.equal(next.status, 'running');
+  assert.equal(next.elapsedMs, 0);
+  assert.equal(next.endedAt, 0);
+  assert.equal(DWT.normalise({ presetMin: 45, status: 'paused', elapsedMs: 99999999 }).elapsedMs, 45 * 60000);
+  assert.equal(DWT.normalise(null).status, 'idle');
+  assert.equal(DWT.normalise({ status: 'running', presetMin: 60 }).status, 'paused');
 });

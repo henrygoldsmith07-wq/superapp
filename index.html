@@ -643,6 +643,34 @@
           </div>
         </div>
 
+        <div class="card deepwork" id="deepWork" aria-label="Deep work timer">
+          <div class="card-head">
+            <span class="card-title">Deep work</span>
+            <span class="card-meta" id="dwMeta">No sessions yet</span>
+          </div>
+          <div class="dw-body">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="52"/>
+                <circle class="ring-arc" id="dwRing" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div class="ring-mid"><b id="dwClock">25:00</b><span id="dwUnit">focus</span></div>
+            </div>
+            <div class="dw-side">
+              <div class="dw-presets" id="dwPresets" role="group" aria-label="Focus length">
+                <button class="dw-preset" type="button" data-min="25" aria-pressed="true" aria-label="25 minute focus">25m</button>
+                <button class="dw-preset" type="button" data-min="45" aria-pressed="false" aria-label="45 minute focus">45m</button>
+                <button class="dw-preset" type="button" data-min="60" aria-pressed="false" aria-label="60 minute focus">60m</button>
+                <button class="dw-preset" type="button" data-min="90" aria-pressed="false" aria-label="90 minute focus">90m</button>
+              </div>
+              <p class="dw-line" id="dwLine"><b>25 minutes</b> on one task. Phone face down.</p>
+            </div>
+          </div>
+          <div class="dw-actions">
+            <button class="dw-start" id="dwStart" type="button" aria-pressed="false">Start 25m focus</button>
+            <button class="dw-reset" id="dwReset" type="button" disabled>Reset</button>
+          </div>
+        </div>
         <div class="card obj obj-apps">
           <div class="card-head"><span class="card-title">By app</span><span class="card-meta">Today · sample</span></div>
           <div class="apps-obj">
@@ -667,6 +695,15 @@
           <span class="insight-text" id="screenInsight">4h+ screen days → <b>41m less sleep</b> · 363 days</span>
         </div>
         <div id="screenMore"></div>
+
+        <button class="card quit-teaser" id="openQuit" type="button">
+          <span class="qt-ic"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <span class="qt-body">
+            <span class="qt-title">Quit screen time</span>
+            <span class="qt-sub" id="quitTeaserSub">3 days clean · 1h 21m reclaimed</span>
+          </span>
+          <svg class="ic qt-arrow" aria-hidden="true"><use href="#i-right"/></svg>
+        </button>
       </section>
 
       <!-- ================= SLEEP ================= -->
@@ -701,6 +738,14 @@
           <button class="tip-toggle" id="sleepTipToggle" aria-expanded="false" aria-controls="sleepTipList">All 10 tips</button>
           <ul class="tip-list" id="sleepTipList" hidden></ul>
           <div class="why-line" id="why-score" hidden></div>
+        </div>
+
+        <div class="card cmp-card">
+          <div class="card-head">
+            <span class="card-title">Compare with last month</span>
+            <span class="card-meta" id="cmpMeta">Sample · Dec vs Nov</span>
+          </div>
+          <div id="cmpBody"></div>
         </div>
 
         <div class="card light-card">
@@ -1004,6 +1049,11 @@
           <span class="wx-entry-body"><span class="wx-entry-k">Habits</span><span class="wx-entry-t">Weekly habits</span><span class="wx-entry-s">Tick, add templates, keep a run</span></span>
           <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
         </button>
+        <button class="year-card ar-entry" id="openAnnual" aria-label="Open the 2026 annual overview">
+          <span class="yc-top"><span class="sec-label">Year in numbers</span><span class="yc-go">12 months <svg class="ic"><use href="#i-right"/></svg></span></span>
+          <span class="ar-entry-nums" id="annualEntryNums" aria-hidden="true"></span>
+          <span class="yc-foot" id="annualEntrySub">318 days logged · 628 check-ins</span>
+        </button>
 
         <div id="weekFindings"></div>
 
@@ -1131,6 +1181,28 @@
           <span class="insight-text">The five bands split the 0–10 mood score into the same feels as Today. Sample year log · 363 days.</span>
         </div>
       </section>
+      <!-- ================= ANNUAL OVERVIEW ================= -->
+      <section class="screen annual" data-screen="annual" aria-label="2026 annual overview" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeAnnual"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker">Annual overview · 2026</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>2026 in numbers</h2><span class="area-source" id="annualRange">1 Jan – 29 Dec</span></div>
+        </div>
+        <div class="anchor">
+          <div class="anchor-label">Days logged this year</div>
+          <div class="anchor-num"><span class="big" id="annualBig">318</span><span class="unit" id="annualUnit">of 363 days</span></div>
+          <div class="anchor-sub" id="annualSub">88% of days · 628 check-ins · 17 perfect</div>
+        </div>
+        <div class="ar-months" id="annualMonths" role="group" aria-label="Months of 2026"></div>
+        <section class="ar-detail card" id="annualDetail" aria-live="polite" aria-label="Month detail"></section>
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot"></span>
+          <span class="insight-text">Tap a month for its detail. One denominator per month: the days tracked in the sample year log.</span>
+        </div>
+      </section>
+
       <!-- ================= YEAR LOG / CALENDAR ================= -->
       <section class="screen cal" data-screen="calendar" aria-label="2026 year log calendar" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
@@ -1448,6 +1520,81 @@
     </div>
 
 
+
+    <!-- ================= SCREEN QUIT ================= -->
+      <section class="screen quit" data-screen="quit" aria-label="Screen quit" style="--ac:108,203,255;--acrgb:108,203,255">
+        <header class="area-top">
+          <button class="back-btn" id="closeQuit" type="button"><svg class="ic"><use href="#i-left"/></svg>Screen</button>
+          <span class="area-kicker">Screen quit</span>
+        </header>
+
+        <div id="quitSetup" style="display:none">
+          <div class="area-head">
+            <div class="area-title"><h2>Cut screen time</h2></div>
+          </div>
+          <p class="quit-setup-sub">Pick a daily cap. Dayward counts the clean days and the minutes you win back.</p>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Daily cap</span><span class="card-meta" id="quitAvgMeta">7-day average 2h 43m</span></div>
+            <div class="quit-cap">
+              <button class="step-btn" id="quitCapMinus" type="button" aria-label="−15m — lower the daily cap">−15m</button>
+              <span class="quit-cap-num" id="quitCapNum">2h</span>
+              <button class="step-btn" id="quitCapPlus" type="button" aria-label="+15m — raise the daily cap">+15m</button>
+            </div>
+          </div>
+          <button class="quit-start" id="quitStart" type="button">Start day 1</button>
+        </div>
+
+        <div id="quitLive" style="display:none">
+          <div class="area-head">
+            <div class="area-title">
+              <h2><span id="quitStreak">3</span></h2>
+              <span class="area-source" id="quitUnit">days clean<br>since Thu 24 Dec</span>
+            </div>
+            <div class="anchor">
+              <div class="anchor-label">Days clean in a row</div>
+              <div class="anchor-sub" id="quitBest">Best 3 · 4 clean days</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title">Today · Tue 29 Dec</span><span class="card-meta" id="quitTodayMeta">2h 18m · 18m over</span></div>
+            <div class="quit-choose" id="quitChoose">
+              <button class="quit-choice clean" id="quitClean" type="button">
+                <span class="qc-ic"><svg class="ic"><use href="#i-check"/></svg></span>
+                <span class="qc-body"><span class="qc-title">Clean day</span><span class="qc-sub">Stayed under 2h</span></span>
+              </button>
+              <button class="quit-choice slip" id="quitSlip" type="button">
+                <span class="qc-ic"><svg class="ic"><use href="#i-close"/></svg></span>
+                <span class="qc-body"><span class="qc-title">I slipped</span><span class="qc-sub">Resets the streak</span></span>
+              </button>
+            </div>
+            <div class="quit-log" id="quitLog" style="display:none"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title">Time reclaimed</span><span class="card-meta" id="quitBaseMeta">vs 2h 43m average</span></div>
+            <div class="quit-reclaimed" id="quitReclaimed">1h 21m</div>
+            <div class="anchor-sub" id="quitReclaimedSub">4 clean days under your old average.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title">Last 7 days</span><span class="card-meta">A slip resets the streak</span></div>
+            <div class="qchain" id="quitChain"></div>
+          </div>
+
+          <div class="toggle-row">
+            <span class="tr-ic"><svg class="ic"><use href="#i-timer"/></svg></span>
+            <span class="tr-body"><span class="tr-title">Daily cap</span><span class="tr-sub" id="quitGoalSub">Under 2h a day</span></span>
+            <span class="quit-cap-btns">
+              <button class="step-btn" id="quitMinus" type="button" aria-label="−15m — lower the daily cap">−15m</button>
+              <button class="step-btn" id="quitPlus" type="button" aria-label="+15m — raise the daily cap">+15m</button>
+            </span>
+          </div>
+
+          <button class="quit-end" id="quitEnd" type="button">End this quit</button>
+        </div>
+      </section>
+
     <!-- bottom nav -->
     <nav class="nav" id="nav" aria-label="Main">
       <button class="tab active" data-tab="today" aria-current="page"><span class="tab-ic"><svg class="ic"><use href="#i-today"/></svg></span><span class="tab-label" data-i18n="nav.today">Today</span></button>
@@ -1686,6 +1833,10 @@
 <script defer src="./src/lib/whatif.js"></script>
 <script defer src="./src/lib/keys.js"></script>
 <script defer src="./src/lib/pending.js"></script>
+<script defer src="./src/lib/annual.js"></script>
+<script defer src="./src/lib/deepwork.js"></script>
+<script defer src="./src/lib/sleepcompare.js"></script>
+<script defer src="./src/lib/screenquit.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/install.js"></script>
 <script src="./src/offline.js"></script>

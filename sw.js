@@ -8,6 +8,9 @@ const SHELL = [
   './src/lib/water.js',
   './src/lib/i18n.js',
   './src/lib/flow.js',
+  './src/lib/deepwork.js',
+  './src/lib/annual.js',
+  './src/lib/screenquit.js',
   './src/lib/sound.js',
   './src/lib/miles.js',
   './src/lib/ask.js',
@@ -91,6 +94,7 @@ const SHELL = [
   './src/lib/protein.js',
   './src/lib/review-image.js',
   './src/lib/sleepdebt.js',
+  './src/lib/sleepcompare.js',
   './src/lib/station-temp.js',
   './src/lib/whatif.js',
 ];

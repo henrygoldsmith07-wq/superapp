@@ -18,6 +18,7 @@
  var I18n = window.DaywardI18n;
   var N = window.DaywardNotes;
   var CH = window.DaywardChallenge;
+  var AN = window.DaywardAnnual;
  var RV = window.DaywardReview;
   var B = window.DaywardBackup;
   var T = window.DaywardTheme;
@@ -44,6 +45,9 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
+  var SCMP = window.DaywardSleepCompare;
+  var Q = window.DaywardScreenQuit;
+  var DW = window.DaywardDeepWork;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -121,7 +125,10 @@
       exercises: DEMO.exercises.map(function () { return true; }),
       screenLogged: false,
       screenTodayMin: TODAY_DATA.screenMin,
+      deepWork: DW.blank(),
+      deepWorkSessions: [],
       curfew: true,
+      screenQuit: { startedOn: '2026-12-24', targetMin: 120, baselineMin: 163, log: { '2026-12-24': 'clean', '2026-12-25': 'slip', '2026-12-26': 'clean', '2026-12-27': 'clean', '2026-12-28': 'clean' } },
       light: false,
       reviewOpen: false,
       reviewIndex: 0,
@@ -330,6 +337,13 @@
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
+      next.screenQuit = Q.normalize(saved.screenQuit);
+      if (saved.deepWork) next.deepWork = DW.normalise(saved.deepWork);
+      if (Array.isArray(saved.deepWorkSessions)) {
+        next.deepWorkSessions = saved.deepWorkSessions.filter(function (s) {
+          return s && typeof s.id === 'string' && typeof s.date === 'string' && Number.isFinite(s.min) && s.min > 0;
+        }).slice(-120);
+      }
       return next;
     } catch (e) { return base; }
   }
@@ -1875,6 +1889,78 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     renderLibrary();
   }
 
+  /* ---------- Deep work: preset focus timer on Screen ---------- */
+  var dwTick = null;
+  var DW_RING_C = 2 * Math.PI * 52;
+
+  function deepWorkSync(now) {
+    var t = DW.tick(state.deepWork, now);
+    state.deepWork = t;
+    if (t.status === 'done') {
+      var list = DW.logSession(state.deepWorkSessions, t, TODAY);
+      if (list.length !== state.deepWorkSessions.length) {
+        state.deepWorkSessions = list;
+        save('deep work ' + t.presetMin + 'm');
+      }
+    }
+    return t;
+  }
+
+  function dwEnds(d) {
+    var h = d.getHours(), m = d.getMinutes();
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+
+  function renderDeepWork() {
+    var el = $('#deepWork');
+    if (!el) return;
+    var now = Date.now();
+    var t = deepWorkSync(now);
+    var left = DW.remainingMs(t, now);
+    var running = t.status === 'running';
+    var done = t.status === 'done';
+    var paused = t.status === 'paused';
+    el.classList.toggle('running', running);
+    el.classList.toggle('paused', paused);
+    el.classList.toggle('done', done);
+    var ring = $('#dwRing');
+    if (ring) {
+      ring.style.strokeDasharray = DW_RING_C.toFixed(1);
+      ring.style.strokeDashoffset = String((DW_RING_C * (1 - DW.progress(t, now))).toFixed(2));
+    }
+    $('#dwClock').textContent = DW.formatLeft(left);
+    $('#dwUnit').textContent = done ? 'done' : (paused ? 'paused' : 'focus');
+    var today = DW.summary(state.deepWorkSessions, TODAY);
+    $('#dwMeta').textContent = today.count
+      ? ('Today · ' + today.count + ' session' + (today.count === 1 ? '' : 's') + ' · ' + today.minutes + 'm')
+      : 'No sessions yet';
+    var start = $('#dwStart');
+    start.textContent = done ? ('Start another ' + t.presetMin + 'm')
+      : running ? 'Pause'
+      : paused ? 'Resume focus'
+      : ('Start ' + t.presetMin + 'm focus');
+    start.setAttribute('aria-pressed', running ? 'true' : 'false');
+    var line = $('#dwLine');
+    if (done) {
+      line.innerHTML = '<b>Session complete</b> — ' + t.presetMin + ' min logged for today.';
+    } else if (running) {
+      var elapsed = DW.elapsedMs(t, now);
+      line.innerHTML = '<b>' + Math.round(DW.progress(t, now) * 100) + '%</b> elapsed · ' + DW.formatClock(elapsed) + ' in · ends ' + dwEnds(new Date(now + left));
+    } else if (paused) {
+      line.innerHTML = '<b>Paused</b> · ' + DW.formatClock(DW.elapsedMs(t, now)) + ' elapsed · ' + DW.formatLeft(left) + ' left';
+    } else {
+      line.innerHTML = '<b>' + t.presetMin + ' minutes</b> on one task. Phone face down.';
+    }
+    $$('#dwPresets .dw-preset').forEach(function (b) {
+      b.setAttribute('aria-pressed', Number(b.getAttribute('data-min')) === t.presetMin ? 'true' : 'false');
+      b.disabled = running;
+    });
+    var reset = $('#dwReset');
+    if (reset) reset.disabled = (t.status === 'idle' && !t.elapsedMs);
+    if (running && !dwTick) dwTick = setInterval(renderDeepWork, 250);
+    if (!running && dwTick) { clearInterval(dwTick); dwTick = null; }
+  }
+
   function renderScreenTime() {
     var d = derive(), m = d.m;
     $('#screenBig').textContent = fmtMin(state.screenTodayMin);
@@ -1927,6 +2013,141 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         return '<div class="insight-line insight-more"><span class="insight-dot" style="background:var(--screen);box-shadow:0 0 8px rgba(var(--screen-rgb),.6)"></span><span class="insight-text">' + window.DaywardScreenInsights.line(f) + '</span></div>';
       }).join('');
     }
+    renderQuitTeaser();
+    renderDeepWork();
+  }
+
+  /* ---------- Screen quit: a streak tool for cutting screen time ---------- */
+  var quitConfirmSlip = false;
+  var quitConfirmEnd = false;
+
+  function fmtQuitCap(mins) {
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return h ? (m ? h + 'h ' + m + 'm' : h + 'h') : m + 'm';
+  }
+
+  function quitAverage() {
+    var sum = 0;
+    LAST7.forEach(function (d) { sum += d.screenMin; });
+    return Math.round(sum / LAST7.length);
+  }
+
+  function quitActuals() {
+    var map = {};
+    HISTORY.forEach(function (d) { map[d.date] = d.screenMin; });
+    map[TODAY] = state.screenTodayMin;
+    return map;
+  }
+
+  function quitDayLabel(iso) {
+    var d = new Date(iso + 'T12:00:00Z');
+    return DAY_NAMES[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
+  }
+
+  function renderQuitTeaser() {
+    var el = $('#quitTeaserSub');
+    if (!el) return;
+    var q = Q.normalize(state.screenQuit);
+    if (!q.startedOn) { el.textContent = 'Set a quit goal'; return; }
+    var streak = Q.currentStreak(q, TODAY);
+    var saved = Q.reclaimed(q, quitActuals());
+    var parts = [streak ? streak + (streak === 1 ? ' day clean' : ' days clean') : 'Streak reset'];
+    if (saved > 0) parts.push(fmtMin(saved) + ' reclaimed');
+    el.textContent = parts.join(' · ');
+  }
+
+  function renderQuit() {
+    var q = Q.normalize(state.screenQuit);
+    var setup = $('#quitSetup'), live = $('#quitLive');
+    if (!setup || !live) return;
+    var started = !!q.startedOn;
+    setup.style.display = started ? 'none' : '';
+    live.style.display = started ? '' : 'none';
+
+    if (!started) {
+      $('#quitCapNum').textContent = fmtQuitCap(q.targetMin);
+      $('#quitAvgMeta').textContent = '7-day average ' + fmtMin(quitAverage());
+      return;
+    }
+
+    var actuals = quitActuals();
+    var streak = Q.currentStreak(q, TODAY);
+    var best = Q.bestStreak(q);
+    var clean = Q.cleanDays(q);
+    var saved = Q.reclaimed(q, actuals);
+    var todayMin = state.screenTodayMin;
+    var todayLog = q.log[TODAY] || null;
+
+    $('#quitStreak').textContent = String(streak);
+    $('#quitUnit').innerHTML = (streak === 1 ? 'day clean' : 'days clean') + '<br>since ' + quitDayLabel(q.startedOn);
+    $('#quitBest').textContent = 'Best ' + best + ' · ' + clean + (clean === 1 ? ' clean day' : ' clean days');
+
+    var diff = Math.round(todayMin - q.targetMin);
+    $('#quitTodayMeta').textContent = fmtMin(todayMin) + ' · ' + (diff > 0 ? diff + 'm over' : (diff === 0 ? 'on the cap' : Math.abs(diff) + 'm under'));
+
+    var choose = $('#quitChoose'), log = $('#quitLog');
+    if (todayLog) {
+      choose.style.display = 'none';
+      log.style.display = '';
+      if (todayLog === 'clean') {
+        log.innerHTML = '<span class="ql-ic clean"><svg class="ic"><use href="#i-check"/></svg></span>' +
+          '<span class="ql-body"><span class="ql-title">Clean today</span><span class="ql-sub">' + (streak === 1 ? 'Day 1.' : 'Day ' + streak + '.') + '</span></span>' +
+          '<button class="ql-change" id="quitChange" type="button">Change</button>';
+      } else {
+        log.innerHTML = '<span class="ql-ic slip"><svg class="ic"><use href="#i-close"/></svg></span>' +
+          '<span class="ql-body"><span class="ql-title">Slipped today</span><span class="ql-sub">Streak back to zero. Day 1 starts again.</span></span>' +
+          '<button class="ql-change" id="quitChange" type="button">Change</button>';
+      }
+    } else {
+      choose.style.display = '';
+      log.style.display = 'none';
+    }
+
+    var slipBtn = $('#quitSlip');
+    slipBtn.classList.toggle('confirm', quitConfirmSlip);
+    slipBtn.querySelector('.qc-title').textContent = quitConfirmSlip ? 'Tap again' : 'I slipped';
+    slipBtn.querySelector('.qc-sub').textContent = quitConfirmSlip ? 'Logs a slip, resets' : 'Resets the streak';
+
+    $('#quitReclaimed').textContent = fmtMin(saved);
+    $('#quitBaseMeta').textContent = 'vs ' + fmtMin(q.baselineMin) + ' average';
+    $('#quitReclaimedSub').textContent = saved > 0
+      ? (clean === 1 ? 'One clean day under your old average.' : clean + ' clean days under your old average.')
+      : 'Mark a clean day to start banking minutes.';
+
+    var days = Q.last7(q, TODAY);
+    var chain = '';
+    days.forEach(function (d, i) {
+      var dow = DOW[new Date(d.date + 'T12:00:00Z').getUTCDay()];
+      var sym = d.status === 'clean' ? '✓' : (d.status === 'slip' ? '×' : '');
+      chain += '<div class="qday ' + d.status + (i === 6 ? ' today' : '') + '"><span class="qdot" aria-hidden="true">' + sym + '</span><span class="qlabel">' + dow + '</span></div>';
+    });
+    $('#quitChain').innerHTML = chain;
+    $('#quitChain').setAttribute('aria-label', 'Last 7 days: ' + days.map(function (d) { return d.status; }).join(', '));
+
+    $('#quitGoalSub').textContent = 'Under ' + fmtQuitCap(q.targetMin) + ' a day';
+    $('#quitClean').querySelector('.qc-sub').textContent = 'Stayed under ' + fmtQuitCap(q.targetMin);
+
+    var endBtn = $('#quitEnd');
+    endBtn.textContent = quitConfirmEnd ? 'Tap again to end this quit' : 'End this quit';
+    endBtn.classList.toggle('confirm', quitConfirmEnd);
+  }
+
+  function openQuit() {
+    quitConfirmSlip = false;
+    quitConfirmEnd = false;
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'quit'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderQuit();
+    var scr = $('.screen[data-screen="quit"]');
+    if (scr) scr.scrollTop = 0;
+    if (window.requestAnimationFrame) window.requestAnimationFrame(function () {
+      var s2 = $('.screen[data-screen="quit"]');
+      if (s2) s2.scrollTop = 0;
+    });
+    window.scrollTo(0, 0);
+    if (document.documentElement) document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
   }
 
   function renderDial() {
@@ -1964,6 +2185,51 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (s) s.innerHTML = 'Last coffee <b>' + cut + '</b> · half-life ~5.5 h before ' + fmtClock(bed) + ' lights-out';
   }
 
+  function renderSleepCompare() {
+    var host = $('#cmpBody'), meta = $('#cmpMeta');
+    if (!host) return;
+    var c;
+    try { c = SCMP.compare(HISTORY, TODAY); } catch (err) { c = null; }
+    if (!c) {
+      meta.textContent = 'Sample';
+      host.innerHTML = '<p class="cmp-empty">Couldn’t compare last month right now.</p>';
+      return;
+    }
+    if (c.state === 'no-data') {
+      meta.textContent = 'Sample · ' + c.month.short;
+      host.innerHTML = '<p class="cmp-empty">No sleep logged in ' + c.month.label + ' yet. A few nights will start the comparison.</p>';
+      return;
+    }
+    var t = c.thisMonth;
+    var clockOr = function (v) { return v == null ? '—' : fmtClock(v); };
+    meta.textContent = 'Sample · ' + c.month.short + ' vs ' + c.last.short;
+    var hero = '<div class="cmp-hero"><div class="cmp-hero-main"><span class="cmp-big">' + fmtMin(t.avgSleepMin) +
+      '</span><span class="cmp-hero-label">Avg sleep · ' + t.nights + (t.nights === 1 ? ' night' : ' nights') + '</span></div>';
+    if (c.state === 'no-last-month') {
+      host.innerHTML = hero + '</div><p class="cmp-empty">No sleep logged in ' + c.last.label + ', so there is nothing to compare against yet.</p>';
+      return;
+    }
+    var l = c.lastMonth, d = c.delta;
+    var chip = function (kind, delta, lead) {
+      var ch = SCMP.change(kind, delta);
+      return '<span class="cmp-chip' + (lead ? ' cmp-chip-lead' : '') + (ch.dir === 'flat' ? ' is-flat' : '') +
+        '"><span class="cmp-arrow" aria-hidden="true">' + ch.arrow + '</span>' + ch.text + '</span>';
+    };
+    hero += '<div class="cmp-hero-side">' + chip('sleep', d.sleepMin, true) +
+      '<span class="cmp-hero-vs">' + c.last.short + ' ' + fmtMin(l.avgSleepMin) + '</span></div></div>';
+    var rows = [
+      ['Bedtime', clockOr(l.bedtimeMin), clockOr(t.bedtimeMin), 'bedtime', d.bedtimeMin],
+      ['Wake', clockOr(l.wakeMin), clockOr(t.wakeMin), 'wake', d.wakeMin],
+      ['Bedtime spread', '±' + l.bedSdMin + 'm', '±' + t.bedSdMin + 'm', 'spread', d.bedSdMin]
+    ];
+    var table = '<table class="cmp-table" aria-label="Sleep this month compared with last month"><thead><tr><td></td><th scope="col">' + c.last.short + '</th><th scope="col">' + c.month.short + '</th><th scope="col">Change</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      table += '<tr><th scope="row">' + r[0] + '</th><td class="cmp-prev">' + r[1] + '</td><td class="cmp-now">' + r[2] + '</td><td class="cmp-change">' + chip(r[3], r[4]) + '</td></tr>';
+    });
+    table += '</tbody></table>';
+    host.innerHTML = hero + table;
+  }
+
   function renderSleep() {
     var d = derive(), m = d.m;
     var avg7 = Math.round(LAST7.reduce(function (s, day) { return s + day.sleepMin; }, 0) / LAST7.length);
@@ -1971,6 +2237,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#sleepSource').textContent = '7-day avg ' + fmtMin(avg7);
     $('#sleepSub').textContent = fmtClock(TODAY_DATA.bedtimeMin) + ' → ' + fmtClock(TODAY_DATA.wakeMin);
     $('#sleepWakeups').textContent = TODAY_DATA.wakeups + ' wake-ups';
+    renderSleepCompare();
 
     var nArc = $('#nightArc');
     if (nArc) {
@@ -3257,7 +3524,8 @@ function studyExtra() {
     renderLangToggle();
   }
 
-  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };  function renderScreen(name) {
+  var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, annual: true, quit: true };
+  function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
@@ -3275,6 +3543,7 @@ function studyExtra() {
     else if (name === 'challenge') renderChallenge();
     else if (name === 'habits') { renderHabits(); renderHabitIcons(); renderHabitTemplates(); }
     else if (name === 'weather') renderWeather();
+    else if (name === 'quit') renderQuit();
     DIRTY[name] = false;
   }
   function renderAll() {
@@ -4051,6 +4320,24 @@ document.addEventListener('keydown', function (ev) {
   $('#curfewSwitch').addEventListener('click', function () {
     state.curfew = !state.curfew;
     save('curfew'); renderAll();
+  });
+  $('#dwStart').addEventListener('click', function () {
+    var running = state.deepWork.status === 'running';
+    state.deepWork = running ? DW.pause(state.deepWork, Date.now()) : DW.start(state.deepWork, Date.now());
+    save(running ? 'deep work paused' : 'deep work started');
+    renderDeepWork();
+  });
+  $('#dwReset').addEventListener('click', function () {
+    state.deepWork = DW.reset(state.deepWork);
+    save('deep work reset');
+    renderDeepWork();
+  });
+  $('#dwPresets').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.dw-preset');
+    if (!b || b.disabled) return;
+    state.deepWork = DW.setPreset(state.deepWork, parseInt(b.getAttribute('data-min'), 10));
+    save('deep work ' + state.deepWork.presetMin + 'm');
+    renderDeepWork();
   });
   $('#windList').addEventListener('click', function (ev) {
     var row = ev.target.closest('.list-row');
@@ -9337,4 +9624,198 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (ev.target.closest('#chgChange')) { challengeChange(); return; }
     });
   }
+  /* ---------- Annual overview: 12 months in numbers ---------- */
+  var annualMonth = Number(TODAY.slice(5, 7)) - 1;
+  var annualData = null;
+
+  function annualDays() {
+    var d = derive();
+    return HISTORY.map(function (day, i) {
+      return {
+        date: day.date, mood: day.mood, sleepMin: day.sleepMin, screenMin: day.screenMin,
+        volumeKg: day.volumeKg, studyMin: day.studyMin,
+        ticks: dayTicks(day, i === HISTORY.length - 1, d)
+      };
+    });
+  }
+
+  function renderAnnualEntry() {
+    var el = $('#annualEntryNums');
+    if (!el || !AN) return;
+    var o = AN.overview(annualDays(), TODAY);
+    var max = 1;
+    o.months.forEach(function (m) { if (m.logged > max) max = m.logged; });
+    el.innerHTML = o.months.map(function (m) {
+      var h = m.logged ? Math.max(12, Math.round(m.logged / max * 100)) : 4;
+      return '<i style="height:' + h + '%"></i>';
+    }).join('');
+    var sub = $('#annualEntrySub');
+    if (sub) sub.textContent = o.summary.logged + ' days logged · ' + o.summary.checkins + ' check-ins';
+  }
+
+  function renderAnnualGrid(o) {
+    var grid = $('#annualMonths');
+    if (!grid) return;
+    grid.innerHTML = o.months.map(function (m, i) {
+      var on = i === annualMonth;
+      var pct = m.tracked ? Math.round(m.logged / m.tracked * 100) : 0;
+      var segs = AREAS.map(function (k) {
+        var frac = m.tracked ? m[k] / m.tracked : 0;
+        var alpha = m[k] ? (0.35 + 0.65 * frac).toFixed(2) : '0.12';
+        return '<i style="background:rgba(var(--' + k + '-rgb),' + alpha + ')"></i>';
+      }).join('');
+      var label = m.name + ': ' + (m.tracked ? m.logged + ' of ' + m.tracked + ' days logged' : 'no days tracked') + '. Show month detail.';
+      return '<button type="button" class="ar-month' + (on ? ' on' : '') + (m.tracked ? '' : ' empty') + '" data-month="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-controls="annualDetail" aria-label="' + label + '">' +
+        '<span class="ar-m-top"><span class="ar-m-name">' + m.label + '</span><span class="ar-m-pct">' + (m.tracked ? pct + '%' : '—') + '</span></span>' +
+        '<span class="ar-m-num">' + (m.tracked ? m.logged : '–') + (m.tracked ? '<span class="ar-m-unit">/' + m.tracked + '</span>' : '') + '</span>' +
+        '<span class="ar-m-segs" aria-hidden="true">' + segs + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderAnnualDetail(o) {
+    var el = $('#annualDetail');
+    if (!el) return;
+    var m = o.months[annualMonth];
+    if (!m) return;
+    if (!m.tracked) {
+      el.innerHTML = '<div class="ar-d-head"><div><span class="ar-d-kicker">Month detail</span><h3>' + m.name + '</h3></div><span class="ar-d-meta">0 days tracked</span></div>' +
+        '<p class="ar-empty">Nothing logged in ' + m.name + ' ' + o.year + ' yet. Log a day on Today and its numbers will appear here.</p>';
+      return;
+    }
+    var prev = annualMonth > 0 ? o.months[annualMonth - 1] : null;
+    var delta = 'First month of the year';
+    if (prev && prev.tracked) {
+      var diff = m.logged - prev.logged;
+      delta = diff === 0 ? 'Same as ' + prev.label : ((diff > 0 ? '+' : '−') + Math.abs(diff) + ' days vs ' + prev.label);
+    }
+    var mood = m.avgMood == null ? '—' : m.avgMood.toFixed(1);
+    var sleep = m.avgSleepMin == null ? '—' : fmtMin(m.avgSleepMin);
+    var screen = m.avgScreenMin == null ? '—' : fmtMin(m.avgScreenMin);
+    var areas = AREAS.map(function (k, i) {
+      var pct = m.tracked ? Math.round(m[k] / m.tracked * 100) : 0;
+      return '<div class="ar-area">' +
+        '<span class="ar-a-name"><i style="background:var(--' + k + ')"></i>' + AREA_NAMES[i] + '</span>' +
+        '<span class="ar-a-track" aria-hidden="true"><i style="width:' + pct + '%;background:var(--' + k + ')"></i></span>' +
+        '<span class="ar-a-val">' + m[k] + '<small>/' + m.tracked + '</small></span>' +
+      '</div>';
+    }).join('');
+    el.innerHTML = '<div class="ar-d-head"><div><span class="ar-d-kicker">Month detail</span><h3>' + m.name + ' ' + o.year + '</h3></div><span class="ar-d-meta">' + m.tracked + ' tracked days</span></div>' +
+      '<div class="ar-d-hero"><span class="ar-d-big">' + m.logged + '</span><span class="ar-d-hero-r"><span class="ar-d-unit">of ' + m.tracked + ' days logged</span><span class="ar-d-delta">' + delta + ' · ' + m.checkins + ' check-ins</span></span></div>' +
+      '<div class="ar-stats">' +
+        '<div class="ar-stat"><span class="ar-s-label">Mood avg</span><span class="ar-s-val">' + mood + (m.avgMood == null ? '' : '<small>/10</small>') + '</span></div>' +
+        '<div class="ar-stat"><span class="ar-s-label">Sleep avg</span><span class="ar-s-val">' + sleep + '</span></div>' +
+        '<div class="ar-stat"><span class="ar-s-label">Trained</span><span class="ar-s-val">' + m.move + '<small> days</small></span></div>' +
+        '<div class="ar-stat"><span class="ar-s-label">Screen avg</span><span class="ar-s-val">' + screen + '</span></div>' +
+      '</div>' +
+      '<div class="ar-areas">' + areas + '</div>';
+  }
+
+  function renderAnnual() {
+    if (!AN) return;
+    var o = AN.overview(annualDays(), TODAY);
+    annualData = o;
+    var s = o.summary;
+    if (!$('#annualMonths')) return;
+    if (HISTORY.length) {
+      var first = HISTORY[0].date.split('-');
+      var last = HISTORY[HISTORY.length - 1].date.split('-');
+      $('#annualRange').textContent = (+first[2]) + ' ' + MONTHS[+first[1] - 1] + ' – ' + (+last[2]) + ' ' + MONTHS[+last[1] - 1];
+    }
+    $('#annualBig').textContent = s.logged;
+    $('#annualUnit').textContent = s.tracked ? 'of ' + s.tracked + ' days' : 'days tracked';
+    $('#annualSub').textContent = s.tracked ? (s.pctLogged + '% of days · ' + s.checkins + ' check-ins · ' + s.perfect + ' perfect') : 'No days tracked yet — log a day on Today and it appears here.';
+    renderAnnualGrid(o);
+    renderAnnualDetail(o);
+  }
+
+  function openAnnual() {
+    annualMonth = Number(TODAY.slice(5, 7)) - 1;
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'annual'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderAnnual();
+    var scr = $('.screen[data-screen="annual"]');
+    if (scr) scr.scrollTop = 0;
+    var close = $('#closeAnnual');
+    if (close) close.focus();
+  }
+
+  function bindAnnual() {
+    var open = $('#openAnnual');
+    if (open) open.addEventListener('click', openAnnual);
+    var close = $('#closeAnnual');
+    if (close) close.addEventListener('click', openWeek);
+    var grid = $('#annualMonths');
+    if (grid) grid.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-month]');
+      if (!btn) return;
+      annualMonth = Number(btn.getAttribute('data-month'));
+      $$('.ar-month', grid).forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      if (annualData) renderAnnualDetail(annualData);
+    });
+    renderAnnualEntry();
+  }
+  bindAnnual();
+
+  /* ---------- Screen quit wiring ---------- */
+  function quitTargetStep(delta) {
+    var q = Q.normalize(state.screenQuit);
+    q.targetMin = Q.clampTarget(q.targetMin + delta);
+    state.screenQuit = q;
+    save('screen quit cap');
+    renderQuit();
+    renderQuitTeaser();
+  }
+
+  function quitMark(status) {
+    state.screenQuit = Q.logDay(Q.normalize(state.screenQuit), TODAY, status);
+    quitConfirmSlip = false;
+    save('screen quit ' + status);
+    renderQuit();
+    renderQuitTeaser();
+  }
+
+  if ($('#openQuit')) {
+    $('#openQuit').addEventListener('click', openQuit);
+    $('#closeQuit').addEventListener('click', function () { setTab('screen'); });
+    $('#quitCapMinus').addEventListener('click', function () { quitTargetStep(-15); });
+    $('#quitCapPlus').addEventListener('click', function () { quitTargetStep(15); });
+    $('#quitMinus').addEventListener('click', function () { quitTargetStep(-15); });
+    $('#quitPlus').addEventListener('click', function () { quitTargetStep(15); });
+    $('#quitStart').addEventListener('click', function () {
+      var q = Q.normalize(state.screenQuit);
+      state.screenQuit = Q.start(TODAY, q.targetMin, quitAverage());
+      save('screen quit started');
+      renderQuit();
+      renderQuitTeaser();
+    });
+    $('#quitClean').addEventListener('click', function () { quitConfirmSlip = false; quitMark('clean'); });
+    $('#quitSlip').addEventListener('click', function () {
+      if (!quitConfirmSlip) { quitConfirmSlip = true; renderQuit(); return; }
+      quitMark('slip');
+    });
+    $('#quitLog').addEventListener('click', function (ev) {
+      if (!ev.target.closest('#quitChange')) return;
+      state.screenQuit = Q.clearDay(Q.normalize(state.screenQuit), TODAY);
+      save('screen quit cleared');
+      renderQuit();
+      renderQuitTeaser();
+    });
+    $('#quitEnd').addEventListener('click', function () {
+      if (!quitConfirmEnd) { quitConfirmEnd = true; renderQuit(); return; }
+      var q = Q.normalize(state.screenQuit);
+      state.screenQuit = { startedOn: null, targetMin: q.targetMin, baselineMin: 0, log: {} };
+      quitConfirmEnd = false;
+      quitConfirmSlip = false;
+      save('screen quit ended');
+      renderQuit();
+      renderQuitTeaser();
+    });
+  }
+
 })();
