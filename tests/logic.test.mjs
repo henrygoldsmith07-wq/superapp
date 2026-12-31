@@ -4737,3 +4737,35 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
+
+/* ================= imported days drive screens ================= */
+test('sources-parse: imported workouts and health rows are derived from real days only', () => {
+  assert.equal(SP.hasData({}), false);
+  assert.equal(SP.hasData(null), false);
+  assert.equal(SP.hasData({ '2026-12-29': { steps: 1, sleepMin: 0, workouts: 0 } }), true);
+  const days = {
+    '2026-12-27': { steps: 5000, sleepMin: 420, workouts: 0 },
+    '2026-12-28': { steps: 6200, sleepMin: 450, workouts: 1 },
+    '2026-12-29': { steps: 6000, sleepMin: 0, workouts: 2 }
+  };
+  assert.deepEqual(SP.workoutDays(days), ['2026-12-28', '2026-12-29']);
+  assert.deepEqual(SP.workoutDays({}), []);
+  const rows = SP.healthRows(days);
+  assert.deepEqual(rows.map(r => r.date), ['2026-12-27', '2026-12-28', '2026-12-29']);
+  assert.deepEqual(rows[1], { date: '2026-12-28', sleepMin: 450, steps: 6200, screenMin: 0 });
+  const sum = SP.healthSummary(days);
+  assert.equal(sum.days, 3);
+  assert.equal(sum.sleepAvgMin, 435);
+  assert.equal(sum.stepsAvg, 5733);
+  assert.equal(SP.healthSummary({}).stepsAvg, null);
+  assert.equal(SP.healthSummary({}).sleepAvgMin, null);
+});
+
+test('screens: Move and Health stay empty until imported days exist (guard)', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="moveImported"[^>]*hidden/, 'the Move import block ships hidden');
+  assert.match(app, /function renderMoveImported\(\) \{[\s\S]*?if \(!list\.length\) \{ box\.hidden = true; return; \}/, 'Move block hides when no workout days exist');
+  assert.match(app, /function sourceHealth\(\) \{\s*if \(!SRCP \|\| !SRCP\.hasData \|\| !SRCP\.hasData\(state\.sourceDays\)\) return null;/, 'Health never fabricates source rows');
+  assert.match(app, /if \(!h \|\| !Array\.isArray\(h\.rows\) \|\| !h\.rows\.length\) h = sourceHealth\(\);/, 'Health falls back to imported days');
+});

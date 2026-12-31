@@ -7348,3 +7348,13 @@ html[data-theme="paper"] .mstack{opacity:1}
 /* ---------- Money: spend-by-month chart (Chart.js, MIT) ---------- */
 .chart-wrap{position:relative;height:190px;margin-top:4px}
 .chart-wrap canvas{display:block;width:100%!important;height:100%!important}
+
+/* ---------- Move: workouts from imported sources ---------- */
+.src-move[hidden]{display:none}
+.src-move-num{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+.src-move-num .big{font-size:34px;font-weight:700;letter-spacing:-.04em;line-height:.95;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.src-move-num .unit{font-size:12px;color:var(--muted)}
+.src-move-sub{margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--t-body)}
+.src-move-days{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.src-mday{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;border:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--muted)}
+.src-mday-n{color:var(--t-title);font-weight:600}

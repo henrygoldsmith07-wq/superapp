@@ -4246,7 +4246,7 @@ function studyExtra() {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') { renderSleep(); renderRecovery(); }
     else if (name === 'supps') renderSupps();
@@ -8661,11 +8661,33 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       (s.stepsAvg != null ? ' · ' + fmtKg(s.stepsAvg) + ' steps avg' : '') +
       (s.screenAvgMin != null ? ' · ' + fmtMin(s.screenAvgMin) + ' screen avg' : '');
   }
+  /* ---------- Move: workouts that came in from a Connected source ---------- */
+  function renderMoveImported() {
+    var box = $('#moveImported');
+    if (!box) return;
+    var days = state.sourceDays || {};
+    var list = (SRCP && SRCP.workoutDays) ? SRCP.workoutDays(days) : [];
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var num = $('#moveImportedNum'), sub = $('#moveImportedSub'), meta = $('#moveImportedMeta'), strip = $('#moveImportedDays');
+    if (num) num.textContent = String(list.length);
+    if (meta) meta.textContent = list[list.length - 1].slice(5).replace('-', '/') + ' last';
+    if (sub) sub.textContent = list.length === 1 ? 'One session imported from your health export.' : 'Sessions imported from your health export.';
+    if (strip) strip.innerHTML = list.slice(-7).map(function (d) {
+      return '<span class="src-mday"><span class="src-mday-d">' + d.slice(5).replace('-', '/') + '</span><span class="src-mday-n">' + (days[d].workouts || 1) + '</span></span>';
+    }).join('');
+  }
+  function sourceHealth() {
+    if (!SRCP || !SRCP.hasData || !SRCP.hasData(state.sourceDays)) return null;
+    return { source: 'Connections import', rows: SRCP.healthRows(state.sourceDays), summary: SRCP.healthSummary(state.sourceDays) };
+  }
+
   function renderHealth() {
     renderTodayHealth();
     var sum = $('#healthSummary'), days = $('#healthDays');
     if (!sum || !days) return;
     var h = state.health;
+    if (!h || !Array.isArray(h.rows) || !h.rows.length) h = sourceHealth();
     if (!h || !Array.isArray(h.rows) || !h.rows.length) { sum.hidden = true; days.innerHTML = ''; return; }
     sum.hidden = false;
     sum.innerHTML = fmtHealthSummary(h.summary);
@@ -8679,6 +8701,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var box = $('#todayHealth'), bars = $('#todayHealthBars'), meta = $('#todayHealthMeta');
     if (!box || !bars) return;
     var h = state.health;
+    if (!h || !Array.isArray(h.rows) || !h.rows.length) h = sourceHealth();
     if (!h || !Array.isArray(h.rows) || !h.rows.length) { box.hidden = true; bars.innerHTML = ''; if (meta) meta.textContent = ''; return; }
     var cy = currentLang() === 'cy';
     var rows = h.rows.slice(-7);
