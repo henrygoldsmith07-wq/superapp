@@ -177,6 +177,7 @@
       streakDeclines: [],
       habits: [],
       health: null,
+      recLog: {},
       word: { date: '', pick: null },
       learned: {},
       flow: { enabled: true, strictness: 'full', vocab: [] },
@@ -367,6 +368,18 @@
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
+      if (saved.recLog && typeof saved.recLog === 'object' && !Array.isArray(saved.recLog)) {
+        var rl = {};
+        Object.keys(saved.recLog).forEach(function (k) {
+          var e = saved.recLog[k];
+          if (!e || typeof e !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+          var o = {};
+          if (Number.isFinite(e.hrvMs) && e.hrvMs >= 5 && e.hrvMs <= 300) o.hrvMs = Math.round(e.hrvMs);
+          if (Number.isFinite(e.restingHr) && e.restingHr >= 25 && e.restingHr <= 220) o.restingHr = Math.round(e.restingHr);
+          if (o.hrvMs || o.restingHr) rl[k] = o;
+        });
+        next.recLog = rl;
+      }
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
       return next;
     } catch (e) { return base; }
@@ -1628,6 +1641,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       ? (done + rp.done) + ' o ' + (5 + rp.total) + " wedi'u gwneud"
       : (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
     renderNoteAffordance();
+    renderTodayHealth();
 
     var mini = $('#weaveMini');
     mini.innerHTML = '';
@@ -1778,6 +1792,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     ov.classList.remove('open');
     ov.setAttribute('aria-hidden', 'true');
   }
+
+  var quietBtnEl = $('#quietBtn'); if (quietBtnEl) quietBtnEl.addEventListener('click', openQuiet);
+  var quietExitEl = $('#quietExit'); if (quietExitEl) quietExitEl.addEventListener('click', closeQuiet);
+  var quietBackEl = $('#quietBack'); if (quietBackEl) quietBackEl.addEventListener('click', closeQuiet);
+
 
   /* ---------- hydration: the water glass ---------- */
   function renderWater() {
@@ -3389,6 +3408,45 @@ function studyExtra() {
     el.className = 'set-status' + (tone ? ' ' + tone : '');
   }
 
+  function renderDeviceCard() {
+    var grid = $('#devGrid');
+    if (!grid || !window.DaywardDevices) return;
+    var D = window.DaywardDevices;
+    var h = D.fromHealth(state.health);
+    var connected = null;
+    var conns = state.connections || {};
+    Object.keys(conns).forEach(function (id) {
+      if (!connected && conns[id] && (conns[id].status === 'connected' || conns[id].status === 'imported')) connected = id;
+    });
+    var src = connected && SRC ? SRC.byId(connected) : null;
+    var meta = $('#devMeta'), lead = $('#devLead');
+    if (meta) {
+      if (src) meta.textContent = src.name + ' · connected';
+      else if (h) meta.textContent = h.source + ' · ' + h.days + ' day' + (h.days === 1 ? '' : 's');
+      else meta.textContent = 'No device yet';
+    }
+    if (lead) {
+      lead.textContent = h
+        ? 'From your last import (' + h.from + ' to ' + h.to + '). Steps and sleep come from the file; heart rate, SpO2 and battery show when the file or a device carries them.'
+        : 'A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.';
+    }
+    var cells = [
+      { k: 'Steps', v: h && h.stepsAvg != null ? fmtKg(h.stepsAvg) : null, s: h && h.stepsAvg != null ? 'avg a day' : 'no reading yet' },
+      { k: 'Heart rate', v: h && h.hrAvg != null ? h.hrAvg + ' bpm' : null, s: h && h.hrAvg != null ? 'avg' : 'needs a device' },
+      { k: 'Sleep', v: h && h.sleepAvgMin != null ? fmtMin(h.sleepAvgMin) : null, s: h && h.sleepAvgMin != null ? 'avg a night' : 'no reading yet' },
+      { k: 'SpO2', v: h && h.spo2Avg != null ? h.spo2Avg + '%' : null, s: h && h.spo2Avg != null ? 'avg' : 'needs a device' },
+      { k: 'Battery', v: h && h.battery != null ? D.batteryText(h.battery) : null, s: h && h.battery != null ? 'last sync' : 'needs a device' }
+    ];
+    grid.innerHTML = cells.map(function (c) {
+      var on = c.v != null;
+      return '<div class="dev-cell' + (on ? ' on' : '') + '" role="listitem" data-k="' + c.k.toLowerCase().replace(/\s+/g, '-') + '">' +
+        '<span class="dev-k">' + c.k + '</span>' +
+        '<span class="dev-v">' + (on ? c.v : '—') + '</span>' +
+        '<span class="dev-s">' + c.s + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
   function renderSettings() {
     var d = derive();
     var rows = [
@@ -3408,6 +3466,7 @@ function studyExtra() {
     renderAiKey();
     renderLangToggle();
     renderSources();
+    renderDeviceCard();
   }
 
   /* ---------- Connections: honest health/screen sources (see docs/SOURCES.md) ---------- */
@@ -7758,6 +7817,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       (s.screenAvgMin != null ? ' · ' + fmtMin(s.screenAvgMin) + ' screen avg' : '');
   }
   function renderHealth() {
+    renderTodayHealth();
     var sum = $('#healthSummary'), days = $('#healthDays');
     if (!sum || !days) return;
     var h = state.health;
@@ -7769,6 +7829,37 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<div class="hday"><span>' + r.date.slice(5).replace('-', '/') + '</span><span>' + fmtMin(r.sleepMin) + '</span><span>' + fmtKg(r.steps) + '</span><span>' + fmtMin(r.screenMin) + '</span></div>';
     });
     days.innerHTML = html;
+  }
+  function renderTodayHealth() {
+    var box = $('#todayHealth'), bars = $('#todayHealthBars'), meta = $('#todayHealthMeta');
+    if (!box || !bars) return;
+    var h = state.health;
+    if (!h || !Array.isArray(h.rows) || !h.rows.length) { box.hidden = true; bars.innerHTML = ''; if (meta) meta.textContent = ''; return; }
+    var cy = currentLang() === 'cy';
+    var rows = h.rows.slice(-7);
+    var maxSleep = 0, maxSteps = 0;
+    rows.forEach(function (r) {
+      if (r.sleepMin > maxSleep) maxSleep = r.sleepMin;
+      if (r.steps > maxSteps) maxSteps = r.steps;
+    });
+    var html = '';
+    rows.forEach(function (r) {
+      var dow = new Date(r.date + 'T12:00:00Z').getUTCDay();
+      var sh = maxSleep && r.sleepMin > 0 ? Math.round(Math.max(6, r.sleepMin / maxSleep * 100)) : 0;
+      var ph = maxSteps && r.steps > 0 ? Math.round(Math.max(6, r.steps / maxSteps * 100)) : 0;
+      var label = r.date + (cy ? ' · ' : ' · ') + fmtMin(r.sleepMin) + (cy ? ' cwsg · ' : ' sleep · ') + fmtKg(r.steps) + (cy ? ' cam' : ' steps');
+      html += '<div class="hs-col" title="' + label + '"><span class="hs-pair">'
+        + '<i class="hs-bar sleep" style="height:' + sh + '%"></i>'
+        + '<i class="hs-bar steps" style="height:' + ph + '%"></i>'
+        + '</span><span class="hs-day">' + DOW[dow] + '</span></div>';
+    });
+    bars.innerHTML = html;
+    var summary = h.summary || {};
+    var bits = [];
+    if (summary.sleepAvgMin != null) bits.push((cy ? 'cyf. cwsg ' : 'sleep avg ') + fmtMin(summary.sleepAvgMin));
+    if (summary.stepsAvg != null) bits.push(fmtKg(summary.stepsAvg) + (cy ? ' cam cyf.' : ' steps avg'));
+    if (meta) meta.textContent = bits.join(' · ');
+    box.hidden = false;
   }
   function handleHealthFile(file) {
     var errEl = $('#healthError'), okEl = $('#healthStatus');
@@ -7794,6 +7885,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       };
       save('health import');
       renderHealth();
+      renderDeviceCard();
       if (okEl) okEl.textContent = 'Imported ' + res.summary.days + ' days from ' + (file.name || 'CSV') + (res.warnings.length ? ' · ' + res.warnings[0] : '');
     };
     reader.onerror = function () { if (errEl) errEl.textContent = 'Could not read that file. Try exporting it again as CSV.'; };
@@ -8200,33 +8292,81 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     sessions: [{ minutes: 45, avgHr: 135 }]
   };
 
+  function recLogDates() {
+    var log = state.recLog || {};
+    return Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
+  }
+  function recToday() {
+    var log = state.recLog || {};
+    return log[TODAY] || null;
+  }
+  function recBaseline(key) {
+    var RC = window.DaywardRecovery;
+    var log = state.recLog || {};
+    var vals = recLogDates().filter(function (d) { return d !== TODAY && Number.isFinite(log[d][key]); }).slice(-7).map(function (d) { return log[d][key]; });
+    if (vals.length < 3) return null;
+    return RC.baseline(vals, 7);
+  }
+  function recStrainToday() {
+    var RC = window.DaywardRecovery;
+    if (!RC) return null;
+    return RC.strain(REC_SAMPLE.sessions.map(function (s) {
+      return { minutes: s.minutes, avgHr: s.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 };
+    }));
+  }
+  var REC_LABEL = 'computed from your inputs';
   function renderRecovery() {
     var RC = window.DaywardRecovery;
     var big = $('#recBig');
     if (!RC || !big) return;
-    var rec = RC.recovery({
-      hrvMs: REC_SAMPLE.hrvMs,
-      hrvBase: RC.baseline(REC_SAMPLE.hrv, 7),
-      restingHr: REC_SAMPLE.restingHr,
-      restingHrBase: RC.baseline(REC_SAMPLE.rhr, 7),
+    var r = recToday();
+    if (r && r.hrvMs) $('#recHrv').value = r.hrvMs;
+    if (r && r.restingHr) $('#recRhr').value = r.restingHr;
+    var rec = r ? RC.recovery({
+      hrvMs: r.hrvMs || null,
+      hrvBase: recBaseline('hrvMs'),
+      restingHr: r.restingHr || null,
+      restingHrBase: recBaseline('restingHr'),
       sleepScore: sleepScore().score
-    });
-    if (!rec) {
+    }) : null;
+    if (!rec || !rec.score) {
       big.textContent = '\u2014';
       $('#recBand').textContent = '';
       $('#recParts').innerHTML = '';
-      $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
+      $('#recBasis').textContent = 'No HRV or resting HR logged today \u00b7 enter them below to score recovery \u00b7 ' + REC_LABEL;
       $('#devLine').textContent = RC.deviceLine(null).text;
-      return;
+    } else {
+      big.textContent = String(rec.score);
+      $('#recBand').textContent = rec.band;
+      $('#recParts').innerHTML = rec.parts.map(function (p) {
+        return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
+      }).join('');
+      $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_LABEL;
+      $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
     }
-    big.textContent = String(rec.score);
-    $('#recBand').textContent = rec.band;
-    $('#recParts').innerHTML = rec.parts.map(function (p) {
-      return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
-    }).join('');
-    $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session logged';
-    $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
+    var loadEl = $('#recLoadLine');
+    if (loadEl) {
+      var st = recStrainToday();
+      loadEl.textContent = st && st.strain != null
+        ? 'Load so far \u00b7 strain ' + st.strain.toFixed(1) + ' of 21 \u00b7 ' + REC_LABEL
+        : '';
+    }
   }
+  function saveRecInputs() {
+    var stEl = $('#recLogStatus');
+    var h = parseInt($('#recHrv').value, 10), r = parseInt($('#recRhr').value, 10);
+    var okH = Number.isFinite(h) && h >= 5 && h <= 300;
+    var okR = Number.isFinite(r) && r >= 25 && r <= 220;
+    if (!okH && !okR) { if (stEl) stEl.textContent = 'Enter HRV in ms or resting HR in bpm \u2014 one is enough.'; return; }
+    if (!state.recLog || typeof state.recLog !== 'object') state.recLog = {};
+    var cur = state.recLog[TODAY] || {};
+    state.recLog[TODAY] = { hrvMs: okH ? h : (cur.hrvMs || null), restingHr: okR ? r : (cur.restingHr || null) };
+    save('recovery inputs');
+    if (stEl) stEl.textContent = 'Saved today\u2019s inputs \u00b7 stays on this device';
+    renderRecovery();
+  }
+  var recSaveEl = $('#recSave');
+  if (recSaveEl) recSaveEl.addEventListener('click', saveRecInputs);
 
   function renderStrain() {
     var RC = window.DaywardRecovery;

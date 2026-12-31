@@ -246,6 +246,7 @@
               </svg>
               <span class="install-label" id="installLabel">Install</span>
             </button>
+            <button class="quiet-btn" id="quietBtn" type="button" aria-label="Open quiet hour"><svg class="ic"><use href="#i-sleep"/></svg><span>Quiet</span></button>
             <span class="date" id="topStatus" aria-live="polite">Tue 29 Dec</span>
             <button class="icon-btn tonight" id="openTonight" type="button" aria-label="Plan tomorrow tonight" style="display:none"><span class="tonight-dot" aria-hidden="true"></span><svg class="ic"><use href="#i-sun"/></svg></button>
             <button class="icon-btn" id="askBtn" aria-label="Ask Dayward"><svg class="ic"><use href="#i-spark"/></svg></button>
@@ -288,6 +289,13 @@
           <div class="en-sub" id="energySub">Sleep 7h 20m · Strain 2.7× · Screen 77% · Supps 3/4</div>
         </div>
 
+        <div class="hstrip" id="todayHealth" hidden>
+          <div class="hstrip-top">
+            <span class="hs-k">Imported health</span>
+            <span class="hs-meta" id="todayHealthMeta"></span>
+          </div>
+          <div class="hstrip-bars" id="todayHealthBars"></div>
+        </div>
         <button class="evening" id="eveningPrompt" aria-label="Open the evening check-in">
           <span class="ev-ic" id="eveningIc"><svg class="ic"><use href="#i-bolt"/></svg></span>
           <span class="ev-body">
@@ -728,10 +736,23 @@
         </div>
 
         <div class="card" id="recoveryCard">
-          <div class="card-head"><span class="card-title">Recovery</span><span class="card-meta">Computed from your inputs</span></div>
+          <div class="card-head"><span class="card-title">Recovery</span><span class="card-meta">computed from your inputs</span></div>
           <div class="rec-top"><b class="rec-big" id="recBig">—</b><span class="rec-unit">%</span><span class="rec-band" id="recBand"></span></div>
           <div class="score-rows" id="recParts"></div>
           <p class="rec-note" id="recBasis"></p>
+                    <div class="rec-log" id="recLog">
+            <div class="rec-log-row">
+              <label class="rec-log-lbl" for="recHrv">HRV today <span>ms</span></label>
+              <input class="rec-log-in" id="recHrv" type="number" inputmode="numeric" min="5" max="300" step="1" placeholder="e.g. 62" aria-label="HRV today in milliseconds">
+            </div>
+            <div class="rec-log-row">
+              <label class="rec-log-lbl" for="recRhr">Resting HR <span>bpm</span></label>
+              <input class="rec-log-in" id="recRhr" type="number" inputmode="numeric" min="25" max="220" step="1" placeholder="e.g. 52" aria-label="Resting heart rate today in beats per minute">
+            </div>
+            <button class="rec-log-save" id="recSave" type="button">Save today's inputs</button>
+            <p class="rec-log-note" id="recLogStatus" aria-live="polite"></p>
+          </div>
+          <p class="rec-note rec-load" id="recLoadLine"></p>
           <p class="rec-note rec-dev" id="devLine"></p>
         </div>
 
@@ -1370,6 +1391,12 @@
           <div class="src-preview" id="sourcePreview" hidden></div>
           <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
           <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="card bk-card dev-card">
+          <div class="card-head"><span class="card-title">Device status</span><span class="card-meta" id="devMeta">No device yet</span></div>
+          <p class="dev-lead" id="devLead">A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.</p>
+          <div class="dev-grid" id="devGrid" role="list"></div>
         </div>
 
         <div class="card partner-card" aria-label="Accountability partner">
@@ -2015,8 +2042,10 @@
 <script defer src="./src/lib/ask.js"></script>
 <script defer src="./src/lib/sources.js"></script>
 <script defer src="./src/lib/sources-parse.js"></script>
+<script defer src="./src/lib/devices.js"></script>
 <script defer src="./src/weather-data.js"></script>
 <script defer src="./src/lib/weather.js"></script>
+<script defer src="./src/lib/weather-live.js"></script>
 <script defer src="./src/lib/money.js"></script>
 <script src="./src/lib/pricedrop.js"></script>
 <script defer src="./src/food-data.js"></script>

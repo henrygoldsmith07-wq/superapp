@@ -36,6 +36,7 @@ const SHELL = [
   './src/lib/challenge.js',
   './src/lib/sources.js',
   './src/lib/sources-parse.js',
+  './src/lib/devices.js',
   './src/lib/sleep-tips.js',
   './src/lib/screen-insights.js',
   './src/data/journal-prompts.js',
@@ -98,6 +99,7 @@ const SHELL = [
   './src/lib/whatif.js',
   './src/lib/reading.js',
   './src/reading-ui.js',
+  './src/lib/weather-live.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -5804,6 +5804,18 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .hday.hd{color:var(--dim);text-transform:uppercase;letter-spacing:.1em;font-size:8px}
 .hday span{text-align:right}
 .hday span:first-child{text-align:left}
+.hstrip{margin-top:10px;padding:10px 12px 9px;border-radius:var(--r-card);border:1px solid var(--line);background:var(--surface)}
+.hstrip[hidden]{display:none}
+.hstrip-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hs-k{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.hs-meta{font-family:var(--mono);font-size:9px;letter-spacing:.02em;color:var(--muted);text-align:right}
+.hstrip-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:2px}
+.hs-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.hs-pair{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:34px;width:100%}
+.hs-bar{display:block;width:5px;border-radius:3px}
+.hs-bar.sleep{background:var(--sleep);opacity:.92}
+.hs-bar.steps{background:var(--move);opacity:.72}
+.hs-day{font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--dim)}
 
 
 html.ios-install .topbar .date{display:none}
@@ -6464,3 +6476,24 @@ input,textarea,select{font-size:max(16px,1em) !important}
 .src-preview[hidden]{display:none}
 .src-pv-line{margin:0;font-size:13px;font-weight:600;color:var(--t-title);line-height:1.35}
 .src-pv-sub{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
+/* ---------- recovery inputs: two honest fields, saved on this device ---------- */
+.rec-log{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rec-log-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rec-log-lbl{font-size:13px;color:var(--t-body)}
+.rec-log-lbl span{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rec-log-in{width:104px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--mono);font-size:13px;text-align:right}
+.rec-log-in:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.rec-log-save{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--sun);color:#10161F;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer}
+.rec-log-save:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.rec-log-note{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.rec-log-note:empty{display:none}
+.rec-load{margin-top:8px}
+/* === Device status (Settings): the five things a band can deliver === */
+.dev-lead{margin:0 0 12px;font-size:12.5px;line-height:1.45;color:var(--t-body)}
+.dev-grid{display:flex;flex-direction:column;gap:8px}
+.dev-cell{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card-top)}
+.dev-k{flex:1;font-size:12.5px;font-weight:600;letter-spacing:-.01em;color:var(--t-title)}
+.dev-v{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim);text-align:right}
+.dev-cell.on .dev-v{color:var(--text)}
+.dev-s{flex:none;width:96px;text-align:right;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+html[data-theme="paper"] .dev-cell{background:var(--card-top)}
