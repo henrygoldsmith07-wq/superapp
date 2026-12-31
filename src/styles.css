@@ -7287,6 +7287,7 @@ html[data-theme="paper"] .dev-cell{background:var(--card-top)}
 
 /* medal overlay sits above the nav and is pinned to the viewport so screen scroll cannot crop it */
 .medal-screen{position:fixed;inset:0;z-index:var(--z-modal)}
+.medal-screen{position:fixed;inset:0;z-index:80}
 
 /* r5 light-theme (paper) legibility for the re-enabled screens */
 html[data-theme="paper"] .wx-cond{color:var(--text)}
