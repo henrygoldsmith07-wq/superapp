@@ -252,6 +252,7 @@
               </svg>
               <span class="install-label" id="installLabel">Install</span>
             </button>
+            <button class="quiet-btn" id="quietBtn" type="button" aria-label="Open quiet hour"><svg class="ic"><use href="#i-sleep"/></svg><span>Quiet</span></button>
             <span class="date" id="topStatus" aria-live="polite">Tue 29 Dec</span>
             <button class="icon-btn" id="askBtn" aria-label="Ask Dayward"><svg class="ic"><use href="#i-spark"/></svg></button>
             <button class="icon-btn" id="openSettingsTop" aria-label="Settings and backup" data-i18n-aria="settings.aria"><svg class="ic"><use href="#i-settings"/></svg></button>
@@ -1697,6 +1698,25 @@
       </div>
     </div>
 
+
+      <div class="quiet" id="quiet" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Quiet hour">
+        <div class="q-stage">
+          <div class="q-ring" aria-hidden="true">
+            <svg viewBox="0 0 220 220">
+              <circle class="q-halo" cx="110" cy="110" r="104"/>
+              <circle class="q-track" cx="110" cy="110" r="86"/>
+              <circle class="q-breath" cx="110" cy="110" r="62"/>
+              <circle class="q-core" cx="110" cy="110" r="4"/>
+            </svg>
+          </div>
+          <p class="q-line" id="qLine">Just breathe. Nothing to fix.</p>
+        </div>
+        <button class="q-exit" id="quietExit" type="button">Leave quiet hour</button>
+        <div class="q-done" id="quietDone" hidden>
+          <p class="q-done-text">Ten quiet minutes.</p>
+          <button class="q-back" id="quietBack" type="button">Back to Today</button>
+        </div>
+      </div>
   </div>
 </div>
 <div class="caption">Dayward · super-app concept · tap a mood, check a station, switch tabs</div>
