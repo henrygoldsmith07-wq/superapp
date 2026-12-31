@@ -3913,3 +3913,81 @@ test('connections: the card keeps Dayward design rules — no gradients, 44px ta
   assert.match(app, /renderSources\(\);/, 'renderSettings calls renderSources');
   assert.match(app, /if \(SRC\) next\.connections = SRC\.normalise\(saved\.connections\);/, 'stored connections are normalised on load');
 });
+
+const WXL = require('../src/lib/weather-live.js');
+
+test('weather-live: Open-Meteo URL is keyless and asks for hourly + daily + current fields', () => {
+  const u = WXL.buildUrl(51.5074, -0.1278);
+  assert.ok(u.startsWith('https://api.open-meteo.com/v1/forecast?'));
+  assert.match(u, /latitude=51\.5/);
+  assert.match(u, /longitude=-0\.1/);
+  assert.match(u, /hourly=[^&]*temperature_2m/);
+  assert.match(u, /hourly=[^&]*precipitation_probability/);
+  assert.match(u, /hourly=[^&]*weathercode/);
+  assert.match(u, /daily=[^&]*temperature_2m_max/);
+  assert.match(u, /timezone=auto/);
+  assert.match(u, /forecast_days=7/);
+  assert.ok(!/apikey|api_key|token/.test(u), 'no key in the URL');
+  assert.match(WXL.buildUrl(0, 0, { days: 99 }), /forecast_days=16/);
+});
+
+test('weather-live: WMO codes map to plain text and Dayward conditions', () => {
+  assert.equal(WXL.wmoText(0), 'Clear');
+  assert.equal(WXL.wmoText(3), 'Overcast');
+  assert.equal(WXL.wmoText(45), 'Fog');
+  assert.equal(WXL.wmoText(61), 'Rain');
+  assert.equal(WXL.wmoText(75), 'Snow');
+  assert.equal(WXL.wmoText(95), 'Thunderstorm');
+  assert.equal(WXL.wmoCond(0), 'sun');
+  assert.equal(WXL.wmoCond(2), 'cloud');
+  assert.equal(WXL.wmoCond(63), 'rain');
+  assert.equal(WXL.wmoCond(73), 'snow');
+  assert.equal(WXL.wmoCond(95), 'storm');
+});
+
+test('weather-live: forecast JSON becomes the Dayward weather shape', () => {
+  const times = [];
+  for (let h = 0; h < 48; h++) times.push('2027-01-0' + (h < 24 ? '5' : '6') + 'T' + String(h % 24).padStart(2, '0') + ':00');
+  const t = times.map((_, i) => 4 + (i % 24) / 4);
+  const json = {
+    hourly: {
+      time: times,
+      temperature_2m: t,
+      apparent_temperature: t.map(v => v - 2),
+      precipitation_probability: times.map((_, i) => (i % 24) * 5),
+      weathercode: times.map((_, i) => (i % 24) >= 18 ? 61 : 3),
+      wind_speed_10m: times.map(() => 12),
+      uv_index: times.map(() => 1.4)
+    },
+    daily: {
+      time: ['2027-01-05', '2027-01-06'],
+      weathercode: [3, 61],
+      temperature_2m_max: [9.2, 10.4],
+      temperature_2m_min: [2.6, 4.1],
+      sunrise: ['2027-01-05T08:05', '2027-01-06T08:04'],
+      sunset: ['2027-01-05T16:02', '2027-01-06T16:03'],
+      uv_index_max: [1, 0.6]
+    },
+    current: { temperature_2m: 6.4, apparent_temperature: 4.1, weathercode: 3, wind_speed_10m: 14.6, uv_index: 0.8 }
+  };
+  const wx = WXL.fromOpenMeteo(json, { place: 'London' });
+  assert.equal(wx.source, 'live');
+  assert.equal(WXL.isLive(wx), true);
+  assert.equal(wx.place, 'London');
+  assert.equal(wx.hours.length, 24);
+  assert.equal(wx.hours[0].h, 0);
+  assert.equal(wx.hours[20].cond, 'rain');
+  assert.equal(wx.now, 6);
+  assert.equal(wx.feels, 4);
+  assert.equal(wx.wind, 15);
+  assert.equal(wx.hi, 10);
+  assert.equal(wx.lo, 4);
+  assert.equal(wx.sunrise, '08:05');
+  assert.equal(wx.days.length, 2);
+  assert.equal(wx.days[0].dow, 'Tue');
+  assert.equal(wx.days[1].dow, 'Wed');
+  assert.equal(wx.days[1].cond, 'rain');
+  assert.equal(wx.days[1].hi, 10);
+  assert.equal(wx.attribution, 'Weather data by Open-Meteo.com');
+  assert.throws(() => WXL.fromOpenMeteo({}), /not an Open-Meteo forecast/);
+});
