@@ -46,7 +46,7 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
-  var PD = window.DaywardPodcasts;
+  var POD = window.DaywardPodcasts;
   var SV = window.DaywardSaved;
 
   var STORE_KEY = 'dayward.v1';
@@ -185,7 +185,7 @@
       tomorrow: null,
       mediaLog: [],
       aiKey: '',
-      podcasts: PD.seed()
+      podcasts: POD.seed()
     };
   }
 
@@ -341,7 +341,7 @@
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
       if (Array.isArray(saved.mediaLog)) next.mediaLog = MED.normalise(saved.mediaLog);
-      if (Array.isArray(saved.podcasts)) next.podcasts = PD.normalise(saved.podcasts);
+      if (Array.isArray(saved.podcasts)) next.podcasts = POD.normalise(saved.podcasts);
       return next;
     } catch (e) { return base; }
   }
@@ -1056,26 +1056,26 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function renderPodcasts() {
     var list = state.podcasts || [];
-    var waiting = PD.total(list);
+    var waiting = POD.total(list);
     $('#podBig').textContent = waiting;
     $('#podBigLbl').textContent = waiting === 0
       ? (list.length ? 'all caught up' : 'nothing queued')
       : (waiting === 1 ? 'episode waiting' : 'episodes waiting');
     $('#podTotal').textContent = list.length
-      ? list.length + (list.length === 1 ? ' show' : ' shows') + ' · ' + PD.countLabel(waiting).toLowerCase()
+      ? list.length + (list.length === 1 ? ' show' : ' shows') + ' · ' + POD.countLabel(waiting).toLowerCase()
       : 'No shows yet';
 
     var html = '';
     list.forEach(function (p) {
-      var n = PD.unplayed(p);
-      var lat = PD.latest(p);
-      var next = PD.nextEpisode(p);
+      var n = POD.unplayed(p);
+      var lat = POD.latest(p);
+      var next = POD.nextEpisode(p);
       var open = !!podOpen[p.id];
       var latestLine = lat
-        ? 'Latest · ' + escapeHtml(lat.title) + (lat.min ? ' · ' + PD.fmtMin(lat.min) : '')
+        ? 'Latest · ' + escapeHtml(lat.title) + (lat.min ? ' · ' + POD.fmtMin(lat.min) : '')
         : 'No episodes logged from this feed yet';
       var eps = (p.episodes || []).map(function (e) {
-        var meta = e.min ? PD.fmtMin(e.min) : 'Episode';
+        var meta = e.min ? POD.fmtMin(e.min) : 'Episode';
         if (e.played) {
           return '<span class="pc-ep played">' +
             '<span class="pc-ep-dot" aria-hidden="true"></span>' +
@@ -4005,20 +4005,20 @@ document.addEventListener('keydown', function (ev) {
     }
     var listen = ev.target.closest('[data-pod-listen]');
     if (listen) {
-      var res = PD.markListened(state.podcasts, listen.getAttribute('data-pod-listen'));
+      var res = POD.markListened(state.podcasts, listen.getAttribute('data-pod-listen'));
       if (res.episode) { state.podcasts = res.list; save('podcast listened'); renderPodcasts(); }
       return;
     }
     var ep = ev.target.closest('[data-pod-ep]');
     if (ep) {
-      var res2 = PD.markListened(state.podcasts, ep.getAttribute('data-pod'), ep.getAttribute('data-pod-ep'));
+      var res2 = POD.markListened(state.podcasts, ep.getAttribute('data-pod'), ep.getAttribute('data-pod-ep'));
       if (res2.episode) { state.podcasts = res2.list; save('podcast listened'); renderPodcasts(); }
       return;
     }
     var rm = ev.target.closest('[data-pod-remove]');
     if (rm) {
       var rid = rm.getAttribute('data-pod-remove');
-      state.podcasts = PD.remove(state.podcasts, rid);
+      state.podcasts = POD.remove(state.podcasts, rid);
       delete podOpen[rid];
       save('podcast removed');
       renderPodcasts();
@@ -4034,7 +4034,7 @@ document.addEventListener('keydown', function (ev) {
     var nameEl = $('#podName');
     var name = nameEl.value.trim();
     if (!name) { nameEl.focus(); return; }
-    state.podcasts = PD.add(state.podcasts, { name: name, host: $('#podHost').value, episodeTitle: $('#podEpisode').value });
+    state.podcasts = POD.add(state.podcasts, { name: name, host: $('#podHost').value, episodeTitle: $('#podEpisode').value });
     save('podcast added');
     nameEl.value = '';
     $('#podHost').value = '';
@@ -7726,7 +7726,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function readRowHtml(b) {
     var p = BK.pct(b);
-    var who = b.author ? esc(b.author) + ' · ' : '';
+    var who = b.author ? b.author + ' · ' : '';
     var sub;
     if (b.status === 'finished') sub = who + 'Finished' + (b.finished ? ' ' + BK.fmtDate(b.finished) : '');
     else if (b.status === 'want') sub = who + b.total + ' pages · not started';
