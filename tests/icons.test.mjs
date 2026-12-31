@@ -29,3 +29,12 @@ test('every icon reference resolves to a sprite symbol', () => {
   assert.deepEqual(missing, [], 'missing symbols: ' + missing.join(', '));
   for (const id of ['i-w-sun', 'i-w-cloud', 'i-w-rain']) assert.ok(ids.has(id), 'weather symbol ' + id);
 });
+
+test('icon sprite is the Lucide subset (ISC) with 40 symbols', () => {
+  const symbols = [...html.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(symbols.length, 40);
+  assert.equal(new Set(symbols).size, 40);
+  assert.ok(html.includes('Lucide (ISC licence)'), 'sprite carries its attribution comment');
+  assert.ok(/i-sleep[^]*?M20\.985 12\.486/.test(html), 'i-sleep is the Lucide moon path');
+  assert.ok(/i-check[^]*?<path d="M20 6 9 17l-5-5"/.test(html), 'i-check is the Lucide check path');
+});

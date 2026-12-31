@@ -196,3 +196,67 @@ test('Apple Health export.xml: rejects files that are not an export', () => {
   assert.equal(res.ok, false);
   assert.match(res.error, /Apple Health/);
 });
+
+test('Google Fit JSON: daily rows map steps, sleep and screen', () => {
+  const rows = JSON.stringify([
+    { date: '2026-12-28', steps: 8100, sleepMin: 445, screenMin: 90 },
+    { date: '2026-12-27', steps: 7000 },
+    { date: '2026-01-01', steps: 9999 }
+  ]);
+  const res = H.parseGoogleFitJson(rows, TODAY);
+  assert.ok(res.ok, res.error);
+  assert.equal(res.days.length, 2, 'old rows are ignored');
+  assert.equal(res.summary.stepsAvg, 7550);
+  assert.equal(res.summary.sleepAvgMin, 445);
+  assert.equal(res.summary.screenAvgMin, 90);
+});
+
+test('Google Fit JSON: aggregate buckets read step totals and sleep segments', () => {
+  const day = Date.parse('2026-12-28T00:00:00Z');
+  const sleepStart = Date.parse('2026-12-28T00:00:00Z') * 1e6;
+  const sleepEnd = sleepStart + 450 * 60 * 1e9;
+  const bucket = JSON.stringify({
+    bucket: [{
+      startTimeMillis: String(day),
+      dataset: [
+        { dataSourceId: 'derived:com.google.step_count.delta:com.google.android.gms:aggregated', point: [{ value: [{ intVal: 4200 }] }, { value: [{ intVal: 1500 }] }] },
+        { dataSourceId: 'derived:com.google.sleep.segment:com.google.android.gms:sleep', point: [{ startTimeNanos: String(sleepStart), endTimeNanos: String(sleepEnd), value: [{ intVal: 2 }] }] }
+      ]
+    }]
+  });
+  const res = H.parseGoogleFitJson(bucket, TODAY);
+  assert.ok(res.ok, res.error);
+  assert.equal(res.days[0].date, '2026-12-28');
+  assert.equal(res.days[0].steps, 5700);
+  assert.equal(res.days[0].sleepMin, 450);
+});
+
+test('Google Fit JSON: rejects files that are not a Fit export', () => {
+  const res = H.parseGoogleFitJson('{"hello":"world"}', TODAY);
+  assert.equal(res.ok, false);
+  assert.match(res.error, /Google Fit|bucket/i);
+  const bad = H.parseGoogleFitJson('not json at all', TODAY);
+  assert.equal(bad.ok, false);
+});
+
+test('Fitbit sleep CSV with a Start Time column imports asleep minutes per night', () => {
+  const csv = [
+    'Start Time,End Time,Minutes Asleep,Minutes Awake,Number of Awakenings,Time in Bed,Minutes REM Sleep,Minutes Light Sleep,Minutes Deep Sleep',
+    '2026-12-26 23:14,2026-12-27 07:02,432,40,2,472,88,220,124',
+    '2026-12-27 23:40,2026-12-28 06:55,402,35,1,437,81,205,116',
+    '2026-12-28 23:05,2026-12-29 06:48,430,38,3,468,90,214,126',
+  ].join(String.fromCharCode(13, 10));
+  const r = H.parseHealthCsv(csv, '2026-12-29');
+  assert.equal(r.ok, true, r.error && r.error.message);
+  assert.equal(r.summary.days, 3);
+  assert.equal(r.summary.sleepAvgMin, 421);
+  assert.equal(r.days.find((d) => d.date === '2026-12-26').sleepMin, 432);
+  assert.equal(r.days.find((d) => d.date === '2026-12-28').sleepMin, 430);
+});
+
+test('Fitbit activity CSV (Date, Steps) still imports steps', () => {
+  const csv = ['Date,Calories Burned,Steps,Distance,Minutes Sedentary,Minutes Lightly Active', '2026-12-27,2410,9120,6.4,540,210', '2026-12-28,2555,10440,7.3,500,230'].join(String.fromCharCode(10));
+  const r = H.parseHealthCsv(csv, '2026-12-29');
+  assert.equal(r.ok, true, r.error && r.error.message);
+  assert.equal(r.summary.stepsAvg, 9780);
+});

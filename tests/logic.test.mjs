@@ -3766,3 +3766,48 @@ test('ask sheet: 44px targets, focus rings, and no gradient on the send button',
   const askRules = css.split('\n').filter((l) => /\.ask-/.test(l)).join('\n');
   assert.ok(!/gradient/.test(askRules), 'no ask rule uses a gradient');
 });
+
+test('recovery: HRV, resting HR and sleep make a 0-100 score, and nothing else', () => {
+  const R = require('../src/lib/recovery.js');
+  const rec = R.recovery({ hrvMs: 62, hrvBase: 58, restingHr: 52, restingHrBase: 54, sleepScore: 81 });
+  assert.equal(rec.score, 77);
+  assert.equal(rec.band, 'Good');
+  assert.equal(rec.parts.length, 3);
+  assert.equal(rec.basis, 'HRV + Resting HR + Sleep');
+  assert.equal(R.recovery({}), null);
+  assert.equal(R.recovery({ sleepScore: 80 }).score, 80);
+  assert.ok(Math.abs(R.baseline([58, 60, 55, 59, 61, 57, 62], 7) - 412 / 7) < 1e-9);
+  assert.equal(R.baseline([], 7), null);
+  assert.equal(R.hrvPart(58, 58), 50);
+  assert.equal(R.rhrPart(54, 54), 100);
+  assert.equal(R.rhrPart(60, 54), 52);
+});
+
+test('strain: TRIMP gives a 0-21 day load', () => {
+  const R = require('../src/lib/recovery.js');
+  assert.equal(R.trimp(0, 130, 55, 190), 0);
+  const st = R.strain([{ minutes: 45, avgHr: 135, restHr: 55, maxHr: 190 }]);
+  assert.equal(st.load, 53);
+  assert.equal(st.strain, 9.8);
+  assert.equal(st.band, 'Light');
+  assert.deepEqual(R.strain([]), { load: 0, strain: 0, band: 'Rest' });
+  assert.equal(R.strainBand(20), 'All out');
+});
+
+test('sleep breakdown: duration, efficiency and stages', () => {
+  const R = require('../src/lib/recovery.js');
+  const b = R.sleepBreakdown({ asleepMin: 440, inBedMin: 475, deepMin: 88, remMin: 100 });
+  assert.equal(b.duration, 83);
+  assert.equal(b.efficiency, 93);
+  assert.equal(b.stages, 89);
+  assert.equal(b.parts.length, 3);
+  assert.equal(R.sleepBreakdown({}), null);
+  assert.equal(R.sleepBreakdown({ asleepMin: 440 }).efficiency, null);
+});
+
+test('device status line never invents a connection', () => {
+  const R = require('../src/lib/recovery.js');
+  assert.deepEqual(R.deviceLine(null), { state: 'none', text: 'No device connected' });
+  assert.equal(R.deviceLine({ name: 'Strap', connected: false }).state, 'off');
+  assert.equal(R.deviceLine({ name: 'Helio strap', connected: true, battery: 78 }).text, 'Helio strap · connected · 78%');
+});
