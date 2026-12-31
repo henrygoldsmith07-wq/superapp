@@ -6371,3 +6371,12 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic{position:relative}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+/* ===== recovery / strain (ideas ported from OpenStrap/edge) ===== */
+.rec-top{display:flex;align-items:baseline;gap:6px;margin:2px 0 4px}
+.rec-big{font-size:44px;font-weight:700;letter-spacing:-.04em;line-height:1;color:rgb(var(--ac));font-variant-numeric:tabular-nums}
+.rec-unit{font-size:13px;color:var(--muted)}
+.rec-band{margin-left:auto;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rec-note{margin:8px 0 0;font-size:11px;line-height:1.4;color:var(--muted)}
+.rec-note.rec-dev{color:var(--muted)}
+

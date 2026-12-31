@@ -3383,9 +3383,9 @@ function studyExtra() {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); }
     else if (name === 'screen') renderScreenTime();
-    else if (name === 'sleep') renderSleep();
+    else if (name === 'sleep') { renderSleep(); renderRecovery(); }
     else if (name === 'supps') renderSupps();
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); renderWhatIf(); }
     else if (name === 'study') renderStudy();
@@ -7898,6 +7898,48 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function fmtHoursLabel(mins) {
     var h = mins / 60;
     return (h === Math.round(h) ? String(h) : h.toFixed(1)) + 'h';
+  }
+
+  var REC_SAMPLE = {
+    hrv: [58, 60, 55, 59, 61, 57, 62],
+    rhr: [54, 53, 55, 52, 53, 54, 52],
+    hrvMs: 62,
+    restingHr: 52,
+    device: { name: 'Helio strap', connected: true, battery: 78 },
+    sessions: [{ minutes: 45, avgHr: 135 }]
+  };
+
+  function renderRecovery() {
+    var RC = window.DaywardRecovery;
+    var big = $('#recBig');
+    if (!RC || !big) return;
+    var rec = RC.recovery({
+      hrvMs: REC_SAMPLE.hrvMs,
+      hrvBase: RC.baseline(REC_SAMPLE.hrv, 7),
+      restingHr: REC_SAMPLE.restingHr,
+      restingHrBase: RC.baseline(REC_SAMPLE.rhr, 7),
+      sleepScore: sleepScore().score
+    });
+    if (!rec) return;
+    big.textContent = String(rec.score);
+    $('#recBand').textContent = rec.band;
+    $('#recParts').innerHTML = rec.parts.map(function (p) {
+      return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
+    }).join('');
+    $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session logged';
+    $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
+  }
+
+  function renderStrain() {
+    var RC = window.DaywardRecovery;
+    var big = $('#strainBig');
+    if (!RC || !big) return;
+    var st = RC.strain(REC_SAMPLE.sessions.map(function (s) {
+      return { minutes: s.minutes, avgHr: s.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 };
+    }));
+    big.textContent = st.strain.toFixed(1);
+    $('#strainBand').textContent = st.band;
+    $('#strainBasis').textContent = 'TRIMP ' + st.load + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session \u00b7 computed from your inputs';
   }
 
   function renderWhatIf() {

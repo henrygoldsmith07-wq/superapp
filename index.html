@@ -525,6 +525,12 @@
         <button class="cta done" id="moveCta"><svg class="ic"><use href="#i-check"/></svg><span id="moveCtaText">Session logged · 35 min</span></button>
         <button class="medal-strip" id="medalStrip" hidden></button>
 
+        <div class="card" id="strainCard">
+          <div class="card-head"><span class="card-title">Strain</span><span class="card-meta">0–21 · computed from your inputs</span></div>
+          <div class="rec-top"><b class="rec-big" id="strainBig">—</b><span class="rec-unit">/ 21</span><span class="rec-band" id="strainBand"></span></div>
+          <p class="rec-note" id="strainBasis"></p>
+        </div>
+
         <div class="card">
           <div class="card-head"><span class="card-title">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
           <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
@@ -725,6 +731,14 @@
           <button class="tip-toggle" id="sleepTipToggle" aria-expanded="false" aria-controls="sleepTipList">All 10 tips</button>
           <ul class="tip-list" id="sleepTipList" hidden></ul>
           <div class="why-line" id="why-score" hidden></div>
+        </div>
+
+        <div class="card" id="recoveryCard">
+          <div class="card-head"><span class="card-title">Recovery</span><span class="card-meta">Computed from your inputs</span></div>
+          <div class="rec-top"><b class="rec-big" id="recBig">—</b><span class="rec-unit">%</span><span class="rec-band" id="recBand"></span></div>
+          <div class="score-rows" id="recParts"></div>
+          <p class="rec-note" id="recBasis"></p>
+          <p class="rec-note rec-dev" id="devLine"></p>
         </div>
 
         <div class="card light-card">
@@ -1923,6 +1937,7 @@
 <script defer src="./src/lib/pulse.js"></script>
 <script defer src="./src/lib/excuse.js"></script>
 <script defer src="./src/lib/notes.js"></script>
+<script defer src="./src/lib/recovery.js"></script>
 <script defer src="./src/lib/challenge.js"></script>
 <script defer src="./src/lib/sleep-tips.js"></script>
 <script defer src="./src/lib/screen-insights.js"></script>
