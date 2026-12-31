@@ -74,3 +74,14 @@ test('ledger: net worth series walks the ledger day by day', () => {
   const s = LG.netWorthSeries(L, '2026-12-01', '2026-12-04');
   assert.deepEqual(s.map((x) => x.netWorth), [1200, 1100, 1150, 1150]);
 });
+
+test('ledger: forecast projects asset balance through upcoming bills', () => {
+  const L = demo();
+  LG.addBill(L, { name: 'Rent', amount: 500, schedule: 'monthly', next: '2026-12-28' });
+  LG.addBill(L, { name: 'Coffee', amount: 4, schedule: 'weekly', next: '2026-12-29' });
+  const f = LG.forecast(L, '2026-12-27', 4);
+  assert.equal(f[0].balance, 1200);
+  assert.equal(f.find((x) => x.date === '2026-12-28').balance, 700);
+  assert.equal(f.find((x) => x.date === '2026-12-29').balance, 696);
+  assert.equal(f[f.length - 1].date, '2026-12-31');
+});
