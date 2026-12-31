@@ -8922,14 +8922,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
     $('#budgetFill').style.width = s.barPct + '%';
     $('#budgetFill').classList.toggle('over', s.over);
-    if ($('#budgetRow')) $('#budgetRow').classList.toggle('over', s.over);
     $('#budgetLeft').textContent = FM.fmtGBP(Math.abs(s.left));
     $('#budgetLeftLbl').textContent = s.over ? 'over budget' : 'left to spend';
     $('#budgetUsed').textContent = s.pct + (s.over ? '% of budget' : '% used');
-    if ($('#budgetScaleMin')) $('#budgetScaleMin').textContent = '£0';
-    if ($('#budgetScaleMax')) $('#budgetScaleMax').textContent = FM.fmtGBP(s.scaleMax).replace(/\.00$/, '');
-    var mark = $('#budgetMark');
-    if (mark) { mark.classList.toggle('on', s.over); mark.style.left = s.markPct + '%'; }
 
     var maxM = s.merchants.length ? s.merchants[0].amount : 1;
     $('#moneyMerchants').innerHTML = s.merchants.length ? s.merchants.map(function (m, i) {
