@@ -3,6 +3,7 @@
 Docs last verified against 7fa0c6f on 2026-12-30.
 
 Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **58** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
+Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **53** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
 
 ## Library modules
 
@@ -21,6 +22,7 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | Caffeine | `src/lib/caffeine.js` | Half-life model (5.5 h): last coffee 9 h 30 m before lights-out | `cutoffMin`, `fractionAtBed`, `fractionAt`, `label`, `HALF_LIFE_MIN`, `CUTOFF_LEAD_MIN` | — | #104 |
 | Calendar | `src/lib/calendar.js` | Ported Solstice date maths and the month grid (Monday week start) | `fromYMD`, `addDays`, `diffDays`, `dowOf`, `addMonths`, `startOfWeek`, `monthMatrix`, `monthName`, `fmtDayLong` | — | #32, #33, #44 |
 | Challenge | `src/lib/challenge.js` | 30-day challenge: one pick, one check a day, 30 concrete daily goals, pause/resume shifts the window | `DAYS`, `LIST`, `byId`, `start`, `restart`, `normalise`, `isPaused`, `openPause`, `cells`, `progress`, `goalFor`, `canCheck`, `checkIn`, `pause`, `resume` | `challenge` | `tests/logic.test.mjs` |
+| Sources (Connections) | `src/lib/sources.js` | Honest capability matrix for Apple Health, Google Health Connect, Android Screen Time, Fitbit and Garmin: what each can read, which permission and plugin it needs, when it falls back to file import | `LIST`, `LABELS`, `ACCEPT`, `byId`, `capability`, `label`, `afterRequest`, `stamp`, `detectImport`, `normalise`, `connectedCount` | `connections` | `tests/logic.test.mjs` |
 | Coach | `src/lib/coach.js` | One pure sentence + tone per domain (move, food, study, sleep, screen, money, mood, weather, hydration, energy) | `moveCoach`, `foodCoach`, `studyCoach`, `sleepCoach`, `screenCoach`, `moneyCoach`, `moodCoach`, `weatherCoach`, `hydraCoach`, `energyScore`, `topicFor`, `route` | — | #57, #58 |
 | Courses | `src/lib/courses.js` | Reads the Learning Canon and tracks which courses are read per strand | `isRead`, `markRead`, `strandProgress`, `totals`, `findStrand`, `findCourse`, `validate` | `courses` | #92 |
 | Energy bank | `src/lib/energy.js` | One 0–100 score from sleep, strain, screen and supps | `parts`, `bank`, `WEIGHTS`, `TARGET_SLEEP_MIN` | — | #60 |
