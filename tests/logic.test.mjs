@@ -3754,3 +3754,15 @@ test('fonts: every @font-face is display-safe and the fallback faces carry metri
   assert.match(css, /--font\s*:\s*'Bricolage Grotesque'\s*,\s*'Bricolage Fallback'/, 'display stack names its fallback');
   assert.match(css, /--mono\s*:\s*'DM Mono'\s*,\s*'DM Mono Fallback'/, 'mono stack names its fallback');
 });
+
+test('style: the sleep tips list uses its own stip-* classes (no collision with the station tip-text)', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(/\.stip-item\{/.test(css), 'stip-item rule exists');
+  assert.ok(/\.stip-text\{/.test(css), 'stip-text rule exists');
+  assert.ok(/id="sleepTipList"/.test(html), 'tips list mounted');
+  assert.ok(!/class="tip-item"/.test(app), 'app no longer reuses the shared tip-item class');
+  assert.ok(/class="stip-text"/.test(app), 'app renders stip-text');
+  assert.ok(/\.tip-text\{margin:14px/.test(css), 'station tip-text rule is untouched');
+});

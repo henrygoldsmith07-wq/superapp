@@ -6176,15 +6176,15 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .srep-card.srep-done{box-shadow:inset 0 1px 0 var(--w-2),inset 0 0 0 1px rgba(var(--ac),.28)}
 .srep-done .srep-kicker{color:var(--supps)}
 /* ===== D4: sleep tips, screen insights, journal prompts ===== */
-.tip-line{margin:10px 2px 0;font-size:11.5px;line-height:1.45;color:var(--text)}
+.stip-line{margin:10px 2px 0;font-size:11.5px;line-height:1.45;color:var(--text)}
 .tip-line b{color:rgb(var(--acrgb));font-weight:600}
-.tip-toggle{appearance:none;border:0;background:none;padding:0;margin:4px 2px 0;min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
-.tip-toggle:hover{color:var(--text)}
-.tip-toggle:focus-visible{outline:2px solid rgb(var(--acrgb));outline-offset:3px;border-radius:4px}
-.tip-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.tip-list[hidden]{display:none}
-.tip-item{display:grid;grid-template-columns:72px 1fr;gap:8px;font-size:11.5px;line-height:1.4;color:var(--text)}
-.tip-part{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--acrgb));padding-top:2px}
+.stip-toggle{appearance:none;border:0;background:none;padding:0;margin:4px 2px 0;min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.stip-toggle:hover{color:var(--text)}
+.stip-toggle:focus-visible{outline:2px solid rgb(var(--acrgb));outline-offset:3px;border-radius:4px}
+.stip-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.stip-list[hidden]{display:none}
+.stip-item{display:grid;grid-template-columns:72px 1fr;gap:8px;font-size:11.5px;line-height:1.4;color:var(--text)}
+.stip-part{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--acrgb));padding-top:2px}
 .insight-line.insight-more{margin-top:0;border-top:0;padding-top:8px;padding-bottom:0}
 .ns-prompts{margin-top:12px}
 .ns-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -6371,3 +6371,5 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic{position:relative}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+.stip-text{color:var(--text)}

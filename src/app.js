@@ -641,7 +641,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (tip) el.innerHTML = '<b>' + esc(tip.partLabel) + ' ' + Math.round(sc.raw[tip.part]) + ' / 100</b> · ' + esc(tip.tip);
     if (list && !list.getAttribute('data-done')) {
       list.innerHTML = T.TIPS.map(function (t) {
-        return '<li class="tip-item"><span class="tip-part">' + esc(T.label(t.part)) + '</span><span class="tip-text">' + esc(t.tip) + '</span></li>';
+        return '<li class="stip-item"><span class="stip-part">' + esc(T.label(t.part)) + '</span><span class="stip-text">' + esc(t.tip) + '</span></li>';
       }).join('');
       list.setAttribute('data-done', '1');
     }
