@@ -7406,6 +7406,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       };
       save('health import');
       renderHealth();
+      renderDeviceCard();
       if (okEl) okEl.textContent = 'Imported ' + res.summary.days + ' days from ' + (file.name || 'CSV') + (res.warnings.length ? ' · ' + res.warnings[0] : '');
     };
     reader.onerror = function () { if (errEl) errEl.textContent = 'Could not read that file. Try exporting it again as CSV.'; };

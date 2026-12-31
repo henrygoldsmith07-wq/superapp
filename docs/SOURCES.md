@@ -68,7 +68,7 @@ Two routes carry the data into Dayward:
 2. **Gadgetbridge export (file)** - Gadgetbridge's Data management -> Export data writes a local
    SQLite database (Gadgetbridge or Gadgetbridge_YYYYMMDD) to its export directory, plus
    per-activity GPX files for workouts. Dayward does not read SQLite; per-day steps, sleep and
-   screen time come from the CSV Health import (same columns). The Device status card shows only
+   screen time come from the CSV Health import (same columns); that importer also reads optional Heart rate, SpO2 and Battery columns when a file carries them. The Device status card shows only
    what a real source delivered: steps and sleep from an imported CSV; heart rate, SpO2 and
    battery only when a device or export actually carries them.
 
