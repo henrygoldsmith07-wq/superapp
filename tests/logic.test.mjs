@@ -4737,3 +4737,246 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
+
+/* ---------- kitchen: pantry, receipts, waste, targets ---------- */
+const KD = require('../src/lib/kitchen.js');
+
+test('kitchen: pantry add merges the same item and tracks use-by', () => {
+  let list = KD.addPantry([], { name: 'Milk', qty: 1, expiresOn: '2027-01-02' }, '2026-12-31');
+  list = KD.addPantry(list, { name: 'milk', qty: 2 }, '2026-12-31');
+  assert.equal(list.length, 1);
+  assert.equal(list[0].qty, 3);
+  assert.equal(list[0].expiresOn, '2027-01-02');
+  assert.equal(KD.freshState(list[0], '2026-12-31'), 'soon');
+  assert.equal(KD.freshState({ expiresOn: '2026-12-30' }, '2026-12-31'), 'expired');
+  assert.deepEqual(KD.expiring(list, '2026-12-31', 3).map(x => x.name), ['Milk']);
+  assert.deepEqual(KD.expired(list, '2027-01-03').map(x => x.name), ['Milk']);
+  assert.equal(KD.removePantry(list, list[0].id).length, 0);
+  assert.equal(KD.usePantry(list, list[0].id, 2)[0].qty, 1);
+  assert.equal(KD.usePantry(list, list[0].id, 3).length, 0);
+});
+
+test('kitchen: the shopping list is the plan minus what the pantry already holds', () => {
+  const out = KD.shoppingFromPlan([
+    { name: 'Milk', qty: 2 }, { name: 'Eggs', qty: 1 }, { name: 'Bread', qty: 1 }
+  ], [{ name: 'Milk', qty: 1 }, { name: 'Bread', qty: 2 }]);
+  assert.deepEqual(out.lines.map(l => l.name), ['Milk', 'Eggs']);
+  assert.equal(out.lines[0].qty, 1);
+  assert.equal(out.covered, 1);
+});
+
+test('kitchen: receipts parse lines, totals and the week spend against a budget', () => {
+  const r = KD.parseReceipt('Tesco Express\n2 x Milk 2.30\nBread £1.20\nBananas 0.90\nTOTAL 4.40');
+  assert.equal(r.merchant, 'Tesco Express');
+  assert.equal(r.items.length, 3);
+  assert.equal(r.items[0].name, 'Milk');
+  assert.equal(r.items[0].qty, 2);
+  assert.equal(r.total, 4.4);
+  const receipts = KD.normaliseReceipts([{ date: '2026-12-31', merchant: 'Tesco', items: r.items }]);
+  assert.equal(KD.weekSpend(receipts, '2026-12-28'), 4.4);
+  assert.equal(KD.weekSpend(receipts, '2026-12-21'), 0);
+  const bs = KD.budgetState(4.4, 40);
+  assert.equal(bs.left, 35.6);
+  assert.equal(bs.over, false);
+  assert.equal(KD.budgetState(50, 40).over, true);
+});
+
+test('kitchen: waste tracking names the item thrown away most', () => {
+  let w = [];
+  w = KD.addWaste(w, { name: 'Milk', value: 1.2 }, '2026-12-30');
+  w = KD.addWaste(w, { name: 'Milk', value: 1.2 }, '2026-12-31');
+  w = KD.addWaste(w, { name: 'Bread', value: 0.8 }, '2026-12-31');
+  const s = KD.wasteSummary(w);
+  assert.equal(s.count, 3);
+  assert.equal(s.top[0].name, 'Milk');
+  assert.equal(s.top[0].count, 2);
+  assert.match(KD.wasteLine(s), /throw away Milk most/);
+  assert.equal(KD.wasteLine(KD.wasteSummary([])), '');
+});
+
+test('kitchen: targets come from real logs and start empty', () => {
+  const t = KD.normaliseTargets({ budget: 55, kcal: 2400, protein: 150 });
+  assert.deepEqual(t, { budget: 55, kcal: 2400, protein: 150 });
+  const p = KD.progress([{ date: '2026-12-31', kcal: 800, protein: 60 }, { date: '2026-12-30', kcal: 2000, protein: 100 }], t, '2026-12-31');
+  assert.equal(p.kcal, 800);
+  assert.equal(p.count, 1);
+  assert.equal(p.kcalPct, 33);
+  assert.equal(KD.progress([], t, '2026-12-31').kcal, 0);
+});
+
+/* ---------- nutrition: local table, barcode, portions, supplements, weight ---------- */
+const NU = require('../src/lib/nutrition.js');
+
+test('nutrition: the local table has 40+ foods with macros and a serving', () => {
+  assert.ok(NU.FOODS.length >= 40);
+  assert.ok(NU.FOODS.every(f => f.id && f.name && f.kcal >= 0 && f.p >= 0 && f.c >= 0 && f.f >= 0 && f.serving > 0));
+  assert.equal(new Set(NU.FOODS.map(f => f.id)).size, NU.FOODS.length);
+  assert.equal(NU.search('chicken')[0].id, 'chicken-breast');
+  assert.ok(NU.search('').length > 0);
+});
+
+test('nutrition: EAN-13 check digit and offline barcode lookup', () => {
+  assert.equal(NU.validEan('5010477348654'), true);
+  assert.equal(NU.validEan('5010477348657'), false);
+  assert.equal(NU.validEan('123'), false);
+  assert.equal(NU.lookupBarcode('5010477348654').id, 'milk-semi');
+  assert.equal(NU.lookupBarcode('4006381333931'), null);
+  assert.equal(NU.lookupBarcode('5010477348657'), null);
+});
+
+test('nutrition: portions in g, oz and serving, and the day total vs targets', () => {
+  const breast = NU.byId('chicken-breast');
+  assert.equal(NU.portion(breast, 100, 'g').kcal, 165);
+  assert.equal(NU.portion(breast, 1, 'serving').kcal, 248);
+  assert.equal(Math.round(NU.gramsOf(breast, 1, 'oz')), 28);
+  const log = NU.addLog(NU.addLog([], 'oats', 50, 'g', '2026-12-31'), 'egg', 1, 'serving', '2026-12-31');
+  const t = NU.totals(log, '2026-12-31');
+  assert.equal(t.count, 2);
+  assert.ok(t.kcal > 250 && t.kcal < 300);
+  const vs = NU.vsTargets(t, { kcal: 2000, protein: 120 });
+  assert.equal(vs.kcalPct, Math.round((t.kcal / 2000) * 100));
+  assert.deepEqual(NU.totals(log, '2026-12-30'), { kcal: 0, p: 0, c: 0, f: 0, count: 0 });
+});
+
+test('nutrition: supplement streak and body-weight trend', () => {
+  let log = NU.addSupplement([], { name: 'Creatine', dose: '5 g' }, '2026-12-31');
+  log = NU.addSupplement(log, { name: 'Creatine', dose: '5 g' }, '2026-12-30');
+  log = NU.addSupplement(log, { name: 'Creatine', dose: '5 g' }, '2026-12-28');
+  assert.equal(NU.suppStreak(log, 'Creatine', '2026-12-31'), 2);
+  assert.equal(NU.suppStreak(log, 'Vitamin D', '2026-12-31'), 0);
+  let w = NU.addWeight([], 80, '2026-12-01');
+  w = NU.addWeight(w, 79.2, '2026-12-31');
+  const tr = NU.weightTrend(w);
+  assert.equal(tr.latest, 79.2);
+  assert.equal(tr.change30, -0.8);
+  assert.deepEqual(NU.weightTrend([]), { latest: null, avg7: null, change7: null, change30: null });
+});
+
+/* ---------- storage: IndexedDB helper, recovery notice ---------- */
+const DB = require('../src/lib/dbstore.js');
+
+test('storage: the store round-trips JSON and flags unreadable saved data', async () => {
+  const s = DB.create({});
+  await s.save('{"schema":3,"x":1}');
+  assert.equal(await s.load(), '{"schema":3,"x":1}');
+  assert.equal(DB.recoveryNotice('{"schema":3}'), '');
+  assert.match(DB.recoveryNotice('{broken'), /could not be read/);
+  assert.equal(DB.recoveryNotice(''), '');
+});
+
+/* ---------- Open Food Facts: barcode lookup, search, product card ---------- */
+const OFF = require('../src/lib/off.js');
+
+test('off: product URL carries the barcode and the fields, search URL is encoded', () => {
+  assert.equal(OFF.productUrl('5010477348654').indexOf('https://world.openfoodfacts.org/api/v2/product/5010477348654.json?fields='), 0);
+  assert.match(OFF.searchUrl('peanut butter'), /search_terms=peanut%20butter&json=1/);
+  assert.equal(OFF.productUrl('50-10-47'), OFF.productUrl('501047'));
+});
+
+test('off: a product response becomes a Dayward product card', () => {
+  const p = OFF.normaliseProduct({
+    code: '501', product_name: 'Peanut Butter', brands: 'Whole Earth, Some Co', image_front_small_url: 'https://x/y.jpg',
+    nutriments: { 'energy-kcal_100g': 588, proteins_100g: 25.5, carbohydrates_100g: 20, fat_100g: 50, sugars_100g: 4.1, salt_100g: 0.5 },
+    nutriscore_grade: 'd', nova_group: 3, ingredients_text: 'Peanuts, salt', allergens: 'en:peanuts', serving_size: '15 g', serving_quantity: 15
+  });
+  assert.equal(p.name, 'Peanut Butter');
+  assert.equal(p.brand, 'Whole Earth');
+  assert.equal(p.kcal100, 588);
+  assert.equal(p.protein100, 25.5);
+  assert.equal(p.nutriscore, 'd');
+  assert.equal(p.nova, 3);
+  assert.equal(p.allergens, 'peanuts');
+  assert.equal(p.servingG, 15);
+  assert.equal(OFF.nutriscoreLabel(p.nutriscore), 'Nutri-Score D');
+  assert.equal(OFF.novaLabel(p.nova), 'NOVA 3');
+  const e = OFF.energyFor(p, 15);
+  assert.equal(e.grams, 15);
+  assert.equal(e.kcal, 88);
+  assert.equal(OFF.energyFor(p).kcal, 88);
+  assert.equal(OFF.normaliseProduct({}), null);
+});
+
+test('off: lookup and search use the injected fetch, cache hits and failures fall back cleanly', async () => {
+  const cache = {};
+  const good = () => Promise.resolve({ json: () => Promise.resolve({ status: 1, product: { product_name: 'Oats', nutriments: { 'energy-kcal_100g': 389 } } }) });
+  const one = await OFF.product('5010477348654', good, cache);
+  assert.equal(one.ok, true);
+  assert.equal(one.product.name, 'Oats');
+  assert.equal(one.cached, false);
+  const cached = await OFF.product('5010477348654', () => Promise.reject(new Error('offline')), cache);
+  assert.equal(cached.ok, true);
+  assert.equal(cached.cached, true);
+  const missing = await OFF.product('4006381333931', () => Promise.resolve({ json: () => Promise.resolve({ status: 0 }) }), {});
+  assert.equal(missing.ok, false);
+  assert.match(missing.error, /Not found/);
+  const down = await OFF.product('4006381333931', () => Promise.reject(new Error('net')), {});
+  assert.equal(down.ok, false);
+  const found = await OFF.search('oats', () => Promise.resolve({ json: () => Promise.resolve({ products: [{ product_name: 'Oats', code: '1' }, {}] }) }));
+  assert.equal(found.ok, true);
+  assert.equal(found.products.length, 1);
+  const none = await OFF.search('zzzz', () => Promise.resolve({ json: () => Promise.resolve({ products: [] }) }));
+  assert.equal(none.ok, false);
+  assert.match(none.error, /No products found/);
+});
+
+/* ---------- meal plan helpers: ingredient lines, sections, tags, calendar ---------- */
+const MPrep = require('../src/lib/mealplan.js');
+
+test('mealplan: ingredient lines split into quantity, unit and food', () => {
+  assert.deepEqual(MPrep.parseIngredient('2 cups plain flour'), { qty: 2, unit: 'cup', food: 'plain flour', note: '' });
+  assert.deepEqual(MPrep.parseIngredient('1/2 tsp salt'), { qty: 0.5, unit: 'tsp', food: 'salt', note: '' });
+  assert.deepEqual(MPrep.parseIngredient('200 g chicken breast (diced)'), { qty: 200, unit: 'g', food: 'chicken breast', note: 'diced' });
+  assert.deepEqual(MPrep.parseIngredient('3 eggs'), { qty: 3, unit: '', food: 'eggs', note: '' });
+  assert.equal(MPrep.parseIngredient('   '), null);
+  const merged = MPrep.parseIngredients(['2 cups flour', '1 cup flour', '2 eggs']);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].qty, 3);
+});
+
+test('mealplan: steps group into named sections and recipes carry derived tags', () => {
+  const secs = MPrep.toSections(['Prep: chop the onions', 'Fry gently', 'Sauce: add tomatoes and simmer']);
+  assert.equal(secs.length, 2);
+  assert.equal(secs[1].title, 'Sauce');
+  assert.equal(secs[0].steps.length, 2);
+  assert.deepEqual(MPrep.tagsOf({ cuisine: 'Italian', slot: 'dinner', time: 12, health: 90, kcal: 300, prep: 5, cost: 1 }), ['italian', 'dinner', 'quick', 'light', 'budget']);
+});
+
+test('mealplan: week calendar is Monday-first and the shopping list merges lines', () => {
+  const cal = MPrep.weekCalendar([{ date: '2026-12-31', meals: [{ label: 'Dinner', name: 'Ragu', kcal: 590, minutes: 60 }], totals: { kcal: 1500 } }]);
+  assert.equal(cal[0].weekday, 'Thu');
+  assert.equal(cal[0].index, 3);
+  const list = MPrep.shoppingList(['2 cups flour', '1 cup flour', '200 g chicken']);
+  assert.deepEqual(list.map(x => x.food), ['chicken', 'flour']);
+  assert.equal(list[1].qty, 3);
+});
+
+/* ---------- entity model: one shape for every metric ---------- */
+const ENT = require('../src/lib/entities.js');
+
+test('entities: a metric becomes an entity with unit, freshness and availability', () => {
+  const e = ENT.entity({ id: 'food.kcal', domain: 'food', name: 'Calories', unit: 'kcal', value: 1850, lastUpdated: '2026-12-31' });
+  assert.equal(e.id, 'food.kcal');
+  assert.equal(e.value, 1850);
+  assert.equal(e.available, true);
+  assert.equal(e.state, 'ok');
+  assert.equal(ENT.format(e), '1850 kcal');
+  const missing = ENT.entity({ id: 'sleep.score', unit: 'pts', value: null });
+  assert.equal(missing.available, false);
+  assert.equal(missing.state, 'unavailable');
+  assert.equal(ENT.format(missing), '—');
+  const zero = ENT.entity({ id: 'money.spent', unit: '£', value: 0 });
+  assert.equal(zero.state, 'zero');
+  assert.equal(ENT.format(zero), '0 £');
+});
+
+test('entities: map, domain filter and summary', () => {
+  const list = ENT.fromMap({
+    'food.kcal': { domain: 'food', name: 'Calories', unit: 'kcal', value: 1850 },
+    'food.protein': { domain: 'food', name: 'Protein', unit: 'g', value: 120 },
+    'sleep.score': { domain: 'sleep', name: 'Sleep', unit: 'pts', value: null }
+  });
+  assert.equal(list.length, 3);
+  assert.equal(ENT.byDomain(list, 'food').length, 2);
+  assert.equal(ENT.unavailable(list).length, 1);
+  assert.deepEqual(ENT.summary(list), { total: 3, available: 2, unavailable: 1 });
+});
