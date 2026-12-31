@@ -6147,7 +6147,6 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .chg-btn:active{transform:scale(.97)}
 .chg-btn.armed{border-color:var(--warn);color:var(--warn)}
 
-<<<<<<< HEAD
 /* ---------- streak repair (Supps) ---------- */
 .srep-card[hidden]{display:none}
 .srep-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -6246,7 +6245,7 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 @keyframes jd-card-up{from{opacity:0;transform:translateY(12px) rotate(-8deg)}to{opacity:1;transform:none}}
 .rv-judges-cap{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 @media (prefers-reduced-motion: reduce){.jd,.jd-card{animation:none}}
-=======
+
 
 /* ===== ROUND 5: Courses + Learn polish ===== */
 .learn-card,.courses-link,.course-body,.quiz,.word-card{background:var(--card-top);box-shadow:inset 0 1px 0 var(--w-2)}
@@ -6303,4 +6302,3 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 .course-body,.quiz{background:var(--w-1);border:1px solid var(--line)}
 .course-foot .ls-done.next{background:var(--study);color:#221019;box-shadow:none}
 .cl-title{color:var(--t-title)}
->>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)

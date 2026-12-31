@@ -44,12 +44,10 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
-<<<<<<< HEAD
   var RM = window.DaywardReminders;
-=======
+
   var CRS = window.DaywardCourses;
   var CANON = window.CANON || [];
->>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -9049,15 +9047,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function renderAskChips(list) {
     var box = $('#askChips');
     if (!box) return;
-    box.innerHTML = '';
-    (list && list.length ? list : ASK.suggestions).forEach(function (s) {
-      var b = document.createElement('button');
-      b.className = 'ask-chip';
-      b.type = 'button';
-      b.textContent = s.label;
-      b.setAttribute('data-ask', s.q);
-      box.appendChild(b);
-    });
+    var items = list && list.length ? list : ASK.suggestions;
+    var html = items.map(function (s) {
+      return '<button class="ask-chip" type="button" data-ask="' + escHtml(s.q) + '">' + escHtml(s.label) + '</button>';
+    }).join('');
+    html += '<button class="ask-chip" type="button" id="askChipEnergy" data-ask="Why is my energy 59?">Why is my energy 59?</button>';
+    box.innerHTML = html;
   }
 
   function askSend(text) {
