@@ -178,7 +178,7 @@
   /* Same date + variant (+ fridge filter) always gives the same three meals.
      With fridge on, each slot takes the recipe with the fewest missing items.
      fridge may be boolean (use FRIDGE) or an array of pantry items. */
-  function planFor(dateISO, variant, fridge) {
+  function planFor(dateISO, variant, fridge, picks) {
     var v = Math.max(0, Math.min(VARIANTS - 1, Math.round(Number(variant) || 0)));
     var useFridge = !!fridge;
     var pantry = Array.isArray(fridge) ? fridge : FRIDGE;
@@ -194,6 +194,8 @@
       } else {
         pick = options[Math.floor(rnd() * options.length)];
       }
+      var picked = picks && picks[slot.key] ? RECIPES.filter(function (r) { return r.id === picks[slot.key] && r.slot === slot.key; })[0] : null;
+      if (picked) pick = picked;
       return mealOf(pick, slot, pantry);
     });
     var list = useFridge ? missingList(meals) : shoppingList(meals);
@@ -290,6 +292,65 @@
     });
   }
 
+  function ingredientNames() {
+    var seen = {}, out = [];
+    RECIPES.forEach(function (r) {
+      r.ingredients.forEach(function (n) {
+        var k = norm(n);
+        if (seen[k]) return;
+        seen[k] = true;
+        out.push(n);
+      });
+    });
+    return out;
+  }
+
+  var AISLE_ORDER = ['Produce', 'Protein', 'Dairy', 'Bakery', 'Pantry', 'Other'];
+
+  /* Every ingredient in the library, once, grouped by the same aisles as the shopping list. */
+  function ingredientGroups() {
+    var map = {};
+    ingredientNames().forEach(function (n) {
+      var a = aisleOf(n);
+      (map[a] = map[a] || []).push(n);
+    });
+    return AISLE_ORDER.filter(function (a) { return map[a]; }).map(function (a) { return { aisle: a, items: map[a] }; });
+  }
+
+  function inPantry(pantry, name) {
+    var set = listSet(pantry);
+    return !!set[norm(name)];
+  }
+
+  /* Recipes you can cook now (0 missing) or nearly (1 missing): fewest missing first, then the healthiest. */
+  function recipesFromPantry(pantry) {
+    var set = listSet(pantry);
+    return RECIPES.map(function (r) {
+      var missing = r.ingredients.filter(function (n) { return !set[norm(n)]; });
+      return {
+        id: r.id, name: r.name, slot: r.slot, health: r.health, time: r.time,
+        kcal: r.kcal, protein: r.protein, cost: r.cost,
+        have: r.ingredients.length - missing.length, total: r.ingredients.length, missing: missing
+      };
+    }).filter(function (r) { return r.missing.length <= 1; })
+      .sort(function (a, b) { return a.missing.length - b.missing.length || b.health - a.health || a.name.localeCompare(b.name); });
+  }
+
+  /* Quick-add keeps one recipe per slot per day: { 'YYYY-MM-DD': { dinner: 'recipe-id' } }. */
+  function quickAdd(quick, dateISO, recipeId) {
+    var r = RECIPES.filter(function (x) { return x.id === recipeId; })[0];
+    var next = {};
+    Object.keys(quick || {}).forEach(function (d) { next[d] = Object.assign({}, quick[d]); });
+    if (!r) return next;
+    var day = next[dateISO] || (next[dateISO] = {});
+    day[r.slot] = r.id;
+    return next;
+  }
+
+  function quickPicks(quick, dateISO) {
+    return (quick && quick[dateISO]) || {};
+  }
+
   /* A seeded "already eaten" tally so the most-cooked strip is never empty:
      the last 14 days of the day plan, counted. */
   function sampleCooked(dateISO) {
@@ -319,11 +380,213 @@
     return next;
   }
 
+  /* ---------- weekly grocery budget ---------- */
+  var GROCERY_WEEK = DAILY.budget * 100;
+
+  function parsePence(str) {
+    var m = String(str == null ? '' : str).trim().replace(/^£/, '').match(/^(\d+)(?:[.,](\d{1,2}))?$/);
+    if (!m) return null;
+    var whole = parseInt(m[1], 10);
+    var frac = m[2] ? parseInt((m[2] + '0').slice(0, 2), 10) : 0;
+    var p = whole * 100 + frac;
+    if (p <= 0 || p > 100000) return null;
+    return p;
+  }
+
+  function weekStartOf(dateISO) {
+    var d = new Date(String(dateISO) + 'T12:00:00Z');
+    if (isNaN(d.getTime())) return '';
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function groceryBudget(spends, budget, weekStartISO) {
+    var b = Number(budget);
+    if (!isFinite(b) || b < 0) b = 0;
+    var start = /^\d{4}-\d{2}-\d{2}$/.test(String(weekStartISO || '')) ? String(weekStartISO) : '';
+    var byDay = [], index = {};
+    for (var i = 0; i < 7; i++) {
+      var iso = start ? isoShift(start, i) : '';
+      if (iso) index[iso] = byDay.length;
+      byDay.push({ date: iso, amount: 0, pct: 0 });
+    }
+    var spent = 0;
+    (spends || []).forEach(function (s) {
+      if (!s || !isFinite(s.amount) || s.amount <= 0) return;
+      var k = index[String(s.date || '')];
+      if (k == null) return;
+      byDay[k].amount += s.amount;
+      spent += s.amount;
+    });
+    byDay.forEach(function (r) { r.pct = b ? Math.round((r.amount / b) * 1000) / 10 : 0; });
+    return { spent: spent, budget: b, left: b - spent, over: spent > b, pct: b ? Math.round((spent / b) * 100) : 0, byDay: byDay };
+  }
+
+  function addGrocerySpend(spends, entry) {
+    var list = (spends || []).slice();
+    var amount = Math.round(Number(entry && entry.amount) || 0);
+    var date = String((entry && entry.date) || '');
+    if (!(amount > 0) || amount > 100000 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return list;
+    var n = 0;
+    list.forEach(function (s) { var m = /^g(\d+)$/.exec(String((s && s.id) || '')); if (m) n = Math.max(n, +m[1]); });
+    list.push({ id: 'g' + (n + 1), date: date, amount: amount, note: String((entry && entry.note) || '').trim().slice(0, 40) });
+    return list;
+  }
+
+  function removeGrocerySpend(spends, id) {
+    return (spends || []).filter(function (s) { return s && s.id !== id; });
+  }
+
+
+  var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  /* UK season table. Months are 1-12 and list when an item is British-grown
+     and at its best. imported = shipped in year-round; allYear = grown here
+     all year (glasshouse mushrooms). rank only orders the library strip. */
+  var SEASON = {
+    leeks:        { label: 'leeks', months: [1, 2, 3, 9, 10, 11, 12], rank: 1 },
+    carrots:      { label: 'carrots', months: [1, 2, 6, 7, 8, 9, 10, 11, 12], rank: 2 },
+    cabbage:      { label: 'cabbage', months: [1, 2, 3, 4, 9, 10, 11, 12], rank: 3 },
+    strawberries: { label: 'strawberries', months: [6, 7, 8], rank: 3 },
+    parsnips:     { label: 'parsnips', months: [1, 2, 10, 11, 12], rank: 4 },
+    newPotatoes:  { label: 'new potatoes', months: [5, 6, 7, 8, 9], rank: 4 },
+    sprouts:      { label: 'Brussels sprouts', months: [1, 2, 10, 11, 12], rank: 5 },
+    berries:      { label: 'berries', months: [6, 7, 8, 9], rank: 5 },
+    apples:       { label: 'apples', months: [1, 2, 9, 10, 11, 12], rank: 6 },
+    peppers:      { label: 'peppers', months: [6, 7, 8, 9, 10], rank: 6 },
+    tomatoes:     { label: 'tomatoes', months: [6, 7, 8, 9, 10], rank: 7 },
+    celery:       { label: 'celery', months: [1, 2, 8, 9, 10, 11, 12], rank: 7 },
+    onion:        { label: 'onions', months: [1, 2, 3, 7, 8, 9, 10, 11, 12], rank: 8 },
+    potatoes:     { label: 'potatoes', months: [1, 2, 3, 7, 8, 9, 10, 11, 12], rank: 9 },
+    broccoli:     { label: 'broccoli', months: [1, 2, 3, 6, 7, 8, 9, 10], rank: 10 },
+    mushrooms:    { label: 'mushrooms', months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], allYear: true, rank: 10 },
+    garlic:       { label: 'garlic', months: [7, 8, 9, 10, 11, 12], rank: 11 },
+    cucumber:     { label: 'cucumber', months: [6, 7, 8, 9], rank: 12 },
+    pears:        { label: 'pears', months: [1, 2, 9, 10, 11, 12], rank: 13 },
+    kale:         { label: 'kale', months: [1, 2, 3, 9, 10, 11, 12], rank: 14 },
+    cauliflower:  { label: 'cauliflower', months: [1, 2, 3, 4, 12], rank: 14 },
+    spinach:      { label: 'spinach', months: [4, 5, 6, 7, 8, 9, 10], rank: 15 },
+    lettuce:      { label: 'lettuce', months: [5, 6, 7, 8, 9], rank: 16 },
+    courgettes:   { label: 'courgettes', months: [6, 7, 8, 9], rank: 16 },
+    peas:         { label: 'peas', months: [6, 7, 8], rank: 17 },
+    runnerBeans:  { label: 'runner beans', months: [7, 8, 9], rank: 18 },
+    rhubarb:      { label: 'rhubarb', months: [4, 5, 6], rank: 18 },
+    beetroot:     { label: 'beetroot', months: [6, 7, 8, 9, 10], rank: 19 },
+    stirfryVeg:   { label: 'stir-fry veg', months: [6, 7, 8, 9, 10], rank: 20 },
+    rocket:       { label: 'rocket', months: [4, 5, 6, 7, 8, 9, 10], rank: 21 },
+    sweetcorn:    { label: 'sweetcorn', months: [8, 9, 10], rank: 22 },
+    greenBeans:   { label: 'green beans', months: [7, 8, 9], rank: 23 },
+    herbs:        { label: 'fresh herbs', months: [4, 5, 6, 7, 8, 9, 10], rank: 24 },
+    avocado:      { label: 'avocados', months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], imported: true },
+    lemon:        { label: 'lemons', months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], imported: true },
+    lime:         { label: 'limes', months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], imported: true },
+    ginger:       { label: 'ginger', months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], imported: true },
+    bananas:      { label: 'bananas', months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], imported: true }
+  };
+
+  var SEASON_MOOD = {
+    12: 'Roots and brassicas at their best', 1: 'Roots and brassicas at their best', 2: 'Roots and brassicas at their best',
+    3: 'Spring greens and the first salads', 4: 'Spring greens and the first salads', 5: 'Spring greens and the first salads',
+    6: 'Summer berries, tomatoes and salads', 7: 'Summer berries, tomatoes and salads', 8: 'Summer berries, tomatoes and salads',
+    9: 'Harvest roots and orchard fruit', 10: 'Harvest roots and orchard fruit', 11: 'Harvest roots and orchard fruit'
+  };
+
+  var FRESH_RULES = [
+    [/new potatoes?/i, 'newPotatoes'],
+    [/\bpotatoes?\b/i, 'potatoes'],
+    [/lemons?/i, 'lemon'],
+    [/limes?/i, 'lime'],
+    [/onions?/i, 'onion'],
+    [/garlic/i, 'garlic'],
+    [/peppers?/i, 'peppers'],
+    [/spinach/i, 'spinach'],
+    [/ginger/i, 'ginger'],
+    [/broccoli/i, 'broccoli'],
+    [/cucumber/i, 'cucumber'],
+    [/tomatoes|tomato|passata/i, 'tomatoes'],
+    [/carrots?/i, 'carrots'],
+    [/celery/i, 'celery'],
+    [/mushrooms?/i, 'mushrooms'],
+    [/bananas?/i, 'bananas'],
+    [/berries/i, 'berries'],
+    [/stir-fry veg/i, 'stirfryVeg']
+  ];
+
+  var RECIPE_BY_ID = {};
+  RECIPES.forEach(function (r) { RECIPE_BY_ID[r.id] = r; });
+
+  function produceKey(name) {
+    for (var i = 0; i < FRESH_RULES.length; i++) {
+      if (FRESH_RULES[i][0].test(String(name))) return FRESH_RULES[i][1];
+    }
+    return null;
+  }
+
+  function monthOf(dateISO) {
+    var m = parseInt(String(dateISO || '').slice(5, 7), 10);
+    if (m >= 1 && m <= 12) return m;
+    return new Date().getUTCMonth() + 1;
+  }
+
+  /* Fresh produce named in a recipe, deduped, in recipe order. */
+  function freshItems(recipeOrId) {
+    var recipe = typeof recipeOrId === 'string' ? RECIPE_BY_ID[recipeOrId] : recipeOrId;
+    if (!recipe) return [];
+    var seen = {}, out = [];
+    recipe.ingredients.forEach(function (name) {
+      var key = produceKey(name);
+      if (!key || seen[key] || !SEASON[key]) return;
+      seen[key] = true;
+      out.push({ key: key, label: SEASON[key].label, ingredient: name });
+    });
+    return out;
+  }
+
+  /* What is in season, out of season or imported for one recipe in a month. */
+  function seasonNote(recipeId, dateISO) {
+    var month = monthOf(dateISO);
+    var inSeason = [], outOfSeason = [], imported = [];
+    freshItems(recipeId).forEach(function (it) {
+      var s = SEASON[it.key];
+      if (s.imported) imported.push(it.label);
+      else if (s.months.indexOf(month) !== -1) inSeason.push(it.label);
+      else outOfSeason.push(it.label);
+    });
+    var parts = [];
+    if (inSeason.length) parts.push('In season now: ' + inSeason.join(', '));
+    if (outOfSeason.length) parts.push((inSeason.length ? 'out: ' : 'Out of season: ') + outOfSeason.join(', '));
+    if (imported.length) parts.push(((inSeason.length || outOfSeason.length) ? 'imported: ' : 'Imported: ') + imported.join(', '));
+    var note = parts.length ? parts.join(' · ') : 'Store-cupboard recipe — nothing fresh to track';
+    return { month: month, inSeason: inSeason, outOfSeason: outOfSeason, imported: imported, note: note };
+  }
+
+  /* Top British produce in season for a month, for the library header strip. */
+  function seasonStrip(dateISO, n) {
+    var month = monthOf(dateISO);
+    var produce = Object.keys(SEASON).filter(function (k) {
+      var s = SEASON[k];
+      return !s.imported && s.months.indexOf(month) !== -1;
+    }).map(function (k) { return SEASON[k]; })
+      .sort(function (a, b) { return (a.rank || 99) - (b.rank || 99) || a.label.localeCompare(b.label); })
+      .slice(0, n || 6)
+      .map(function (s) { return s.label; });
+    return { month: month, name: MONTH_NAMES[month - 1], mood: SEASON_MOOD[month], produce: produce };
+  }
+
+  function seasonLine(dateISO) {
+    var st = seasonStrip(dateISO, 6);
+    return st.mood + ' — in season in ' + st.name + ': ' + st.produce.join(', ');
+  }
+
+
   return {
     SLOTS: SLOTS, RECIPES: RECIPES, FRIDGE: FRIDGE, PANTRY: PANTRY, VARIANTS: VARIANTS, ORDER_COUNT: ORDER_COUNT, DAILY: DAILY,
     planFor: planFor, totals: totals, shoppingList: shoppingList, orderFour: orderFour, missingFor: missingFor,
     sampleCooked: sampleCooked, topCooked: topCooked, bumpCooked: bumpCooked,
     isoShift: isoShift, planWeek: planWeek, weekTotals: weekTotals, weekShopping: weekShopping, aisleOf: aisleOf,
-    scaleQty: scaleQty, scaledIngredients: scaledIngredients, costFor: costFor, filterRecipes: filterRecipes, recipeMeal: recipeMeal
+    GROCERY_WEEK: GROCERY_WEEK, parsePence: parsePence, weekStartOf: weekStartOf, groceryBudget: groceryBudget, addGrocerySpend: addGrocerySpend, removeGrocerySpend: removeGrocerySpend,
+    scaleQty: scaleQty, scaledIngredients: scaledIngredients, costFor: costFor, filterRecipes: filterRecipes, recipeMeal: recipeMeal,
+    SEASON: SEASON, produceKey: produceKey, freshItems: freshItems, seasonNote: seasonNote, seasonStrip: seasonStrip, seasonLine: seasonLine,
+    ingredientNames: ingredientNames, ingredientGroups: ingredientGroups, inPantry: inPantry, recipesFromPantry: recipesFromPantry, quickAdd: quickAdd, quickPicks: quickPicks
   };
 });

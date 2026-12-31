@@ -70,7 +70,7 @@ src/food-data.js      meals, recipes and pantry seed for Food
 src/weather-data.js   24 h temps + rain, 5-day forecast, UV (seeded sample)
 src/install.js        service worker registration + install chip
 src/offline.js        offline outbox queue (dayward.outbox.v1 → dayward.synced.v1)
-src/lib/*.js          79 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          81 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
@@ -78,6 +78,7 @@ src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          59 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
 src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
 src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
 src/lib/*.js          67 pure UMD modules, one per feature (see docs/MODULES.md)

@@ -3975,3 +3975,14 @@ test('sources-parse: parseFile dispatches on the file, merge keeps the best numb
   assert.equal(n['2026-12-29'].steps, 120);
   assert.equal(n['2026-12-29'].sleepMin, 0);
 });
+
+test('palette: Reminders is a command and opens the schedule screen', () => {
+  const K = require('../src/lib/keys.js');
+  const hits = K.match('reminders');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].id, 'reminders');
+  assert.deepEqual(hits[0].action, { type: 'reminders' });
+  assert.equal(hits[0].group, 'Screens');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /a\.type === 'reminders'\)\s*openReminders\(\)/, 'the palette action opens the reminders screen');
+});

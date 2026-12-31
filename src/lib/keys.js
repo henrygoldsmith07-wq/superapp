@@ -26,6 +26,7 @@
     { id: 'week', label: 'Week — last 7 days', hint: 'W', group: 'Screens', action: { type: 'week' } },
     { id: 'yearlog', label: 'Year log', group: 'Screens', action: { type: 'yearlog' } },
     { id: 'calendar', label: 'Calendar', group: 'Screens', action: { type: 'calendar' } },
+    { id: 'reminders', label: 'Reminders — today\u2019s schedule', group: 'Screens', action: { type: 'reminders' } },
     { id: 'settings', label: 'Settings and backup', group: 'Screens', action: { type: 'settings' } },
     { id: 'ask', label: 'Ask Dayward', group: 'Actions', action: { type: 'ask' } },
     { id: 'shortcuts', label: 'Keyboard shortcuts', hint: '?', group: 'Actions', action: { type: 'cheatsheet' } }

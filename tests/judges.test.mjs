@@ -54,3 +54,21 @@ test('the Sunday review renders the judges, with a reduced-motion-safe reveal', 
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.jd,\s*\.jd-card\s*\{\s*animation:\s*none/);
   assert.ok(sw.includes('./src/lib/judges.js'), 'judges.js is precached');
 });
+
+test('D10 screens keep the unslop guards: flat fills, 44px targets, empty state, reduced motion', () => {
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const css = readFileSync(join(root, 'src/styles.css'), 'utf8');
+  const start = css.indexOf('.rem-hero');
+  const end = css.indexOf('.rv-judges');
+  const rem = css.slice(start, end);
+  const jd = css.slice(end, end + 1200);
+  assert.ok(rem.length > 500, 'reminder styles exist');
+  assert.ok(!/gradient/i.test(rem), 'reminder screen has no gradients');
+  assert.ok(!/gradient/i.test(jd), 'judges block has no gradients');
+  assert.match(rem, /\.rem-body\{[^}]*min-height:44px/, 'reminder rows are 44px targets');
+  assert.match(rem, /\.rem-open\{[^}]*min-height:44px[^}]*min-width:44px/, 'Schedule entry button is a 44px target');
+  assert.match(rem, /@media \(prefers-reduced-motion: reduce\)\{\.rem-row/, 'reminder motion respects reduced motion');
+  assert.match(html, /id="remEmpty"[^>]*hidden/, 'reminder empty state is in the DOM');
+  assert.match(html, /id="remSetup"/, 'empty state carries one action');
+  assert.match(html, /id="remList"/, 'reminder list is mounted');
+});

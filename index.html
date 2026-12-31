@@ -483,6 +483,23 @@
             <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
           </button>
           <ul class="fc-list" id="foodOrderList" hidden></ul>
+          <button type="button" class="fc-scan" id="foodScan" aria-haspopup="dialog" aria-controls="bcSheet">
+            <span class="fc-scan-lbl">Scan or type a barcode</span>
+            <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
+          <div class="fq" id="foodQuick" aria-label="Cook from what you have">
+            <div class="fq-head">
+              <span class="sec-label">Cook what you have</span>
+              <span class="fq-count" id="fqCount"></span>
+            </div>
+            <div class="fq-list" id="fqList"></div>
+            <button type="button" class="fq-toggle" id="fqToggle" aria-expanded="false" aria-controls="fqChips">
+              <span class="fq-toggle-lbl">Ingredients on hand</span>
+              <span class="fq-toggle-n" id="fqHand"></span>
+              <svg class="ic fq-chev" aria-hidden="true"><use href="#i-right"/></svg>
+            </button>
+            <div class="fq-chips-wrap" id="fqChips" hidden></div>
+          </div>
           <p class="fc-credit">Recipes from food-shopping-os</p>
         </section>
 
@@ -929,6 +946,7 @@
             <span class="area-kicker">Food</span>
           </div>
           <span class="area-kicker" id="foodWeekMeta">2,050 kcal avg</span>
+          <span class="area-kicker" id="foodGroceryMeta">£40.00 a week</span>
         </header>
 
         <div class="area-head">
@@ -937,8 +955,10 @@
             <span class="area-source">meals a day<br><span>Breakfast, lunch, dinner</span></span>
           </div>
           <div class="anchor">
-            <div class="anchor-label">Plan</div>
-            <div class="anchor-sub" style="margin-top:8px"><b id="foodHeadBudget">7.40</b> � <span>a day</span></div>
+            <div class="anchor-label">Grocery budget</div>
+            <div class="anchor-num"><span class="big" id="foodBig">£40.00</span><span class="unit" id="foodBigUnit">left this week</span></div>
+            <div class="anchor-sub" id="foodGrocerySub"><b>£0.00</b> spent of £40.00</div>
+            <div class="anchor-sub" style="margin-top:4px">plan <b id="foodHeadBudget">7.40</b> a day</div>
           </div>
         </div>
 
@@ -960,6 +980,7 @@
           <div class="fchips">
             <button type="button" class="fchip fchip-wide" id="foodOnlyMake" aria-pressed="false">Only what I can make</button>
           </div>
+          <p class="fseason" id="foodSeason"></p>
           <div class="flist" id="foodList"></div>
         </div>
         <div class="fpane" id="fpane-shop" hidden></div>
@@ -1858,6 +1879,27 @@
       </div>
     </div>
 
+    <!-- barcode lookup: typed entry, offline sample table -->
+    <div class="bc" id="bcSheet" aria-hidden="true">
+      <button type="button" class="cook-backdrop" id="bcBackdrop" aria-label="Close barcode lookup" tabindex="-1"></button>
+      <section class="cook-sheet bc-sheet" role="dialog" aria-modal="true" aria-labelledby="bcTitle">
+        <span class="cook-grip" aria-hidden="true"></span>
+        <div class="cook-head">
+          <span class="cook-kicker">Barcode lookup · offline</span>
+          <button type="button" class="cook-close" id="bcClose" aria-label="Close barcode lookup"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="cook-name" id="bcTitle">Scan or type a barcode</h3>
+        <form class="bc-form" id="bcForm" autocomplete="off">
+          <input class="bc-input" id="bcInput" type="text" inputmode="numeric" maxlength="17" placeholder="3017620422003" aria-label="Barcode digits" spellcheck="false" enterkeyhint="done">
+          <button class="bc-go" id="bcGo" type="submit">Check</button>
+        </form>
+        <p class="bc-hint">EAN-13, EAN-8 or UPC-A · the check digit is verified on this device</p>
+        <div class="bc-result" id="bcResult" aria-live="polite"></div>
+        <div class="bc-recent" id="bcRecent" hidden></div>
+        <p class="bc-note">No lookup service is connected: Dayward works offline and nothing is sent.</p>
+      </section>
+    </div>
+
     <!-- cook sheet: opens from a meal row -->
     <div class="cook" id="cook" aria-hidden="true">
       <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
@@ -1869,6 +1911,7 @@
         </div>
         <h3 class="cook-name" id="cookName">Recipe</h3>
         <p class="cook-meta" id="cookMeta">—</p>
+        <p class="cook-season" id="cookSeason"></p>
         <div class="cook-scroll">
           <div class="cook-timer">
             <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
@@ -2224,6 +2267,8 @@
 <script defer src="./src/lib/moodlog.js"></script>
 <script defer src="./src/lib/review.js"></script>
 <script defer src="./src/lib/food.js"></script>
+<script defer src="./src/lib/barcode.js"></script>
+<script defer src="./src/lib/foodloop.js"></script>
 <script defer src="./src/lib/study.js"></script>
 <script defer src="./src/lib/fsrs.js"></script>
 <script defer src="./src/lib/session.js"></script>

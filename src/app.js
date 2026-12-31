@@ -171,6 +171,7 @@
       routineTemplate: null,
       autoTime: false,
       foodFridge: false,
+      barcodeRecent: [],
       sessionDraft: null,
       medals: [],
       runs: [],
@@ -181,6 +182,9 @@
       foodCanMake: false,
       foodBought: {},
       foodPantry: [],
+      foodPantry: (F.FRIDGE || []).slice(),
+      foodGrocery: { budget: F.GROCERY_WEEK, spends: [] },
+      foodQuick: {},
       rests: [],
       sound: true,
       dayTemp: false,
@@ -378,6 +382,33 @@
       if (typeof saved.autoTime === 'boolean') next.autoTime = saved.autoTime;
       if (saved.lang === 'en' || saved.lang === 'cy') next.lang = saved.lang;
       if (typeof saved.foodFridge === 'boolean') next.foodFridge = saved.foodFridge;
+      if (saved.foodGrocery && typeof saved.foodGrocery === 'object') {
+        var gb = Math.round(Number(saved.foodGrocery.budget));
+        next.foodGrocery = {
+          budget: isFinite(gb) && gb >= 0 && gb <= 100000 ? gb : F.GROCERY_WEEK,
+          spends: (Array.isArray(saved.foodGrocery.spends) ? saved.foodGrocery.spends : []).filter(function (s) {
+            return s && isFinite(s.amount) && s.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(s.date || ''));
+          }).map(function (s) {
+            return { id: String(s.id || ''), date: String(s.date), amount: Math.round(s.amount), note: String(s.note || '').slice(0, 40) };
+          })
+        };
+      }
+      if (Array.isArray(saved.barcodeRecent)) next.barcodeRecent = saved.barcodeRecent.filter(function (c) { return typeof c === 'string'; }).slice(0, 5);
+      if (Array.isArray(saved.foodPantry)) next.foodPantry = saved.foodPantry.filter(function (n) { return typeof n === 'string' && n; }).slice(0, 80);
+      if (saved.foodQuick && typeof saved.foodQuick === 'object' && !Array.isArray(saved.foodQuick)) {
+        var fq = {};
+        Object.keys(saved.foodQuick).forEach(function (d) {
+          var day = saved.foodQuick[d];
+          if (!day || typeof day !== 'object') return;
+          var clean = {};
+          F.SLOTS.forEach(function (s) {
+            var id = day[s.key];
+            if (typeof id === 'string' && F.RECIPES.some(function (r) { return r.id === id && r.slot === s.key; })) clean[s.key] = id;
+          });
+          if (Object.keys(clean).length) fq[d] = clean;
+        });
+        next.foodQuick = fq;
+      }
       if (saved.sessionDraft && Array.isArray(saved.sessionDraft.logged) && saved.sessionDraft.logged.length === DEMO.exercises.length) next.sessionDraft = saved.sessionDraft;
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
@@ -1050,7 +1081,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   }
 
   function renderFood() {
-    var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge);
+    var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge, F.quickPicks(state.foodQuick, TODAY));
     $('#foodKcal').textContent = plan.totals.kcal.toLocaleString('en-GB');
     $('#foodProtein').textContent = plan.totals.protein + ' g';
     var rows = '';
@@ -1092,7 +1123,57 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     ob.setAttribute('aria-label', plan.order.length ? plan.order.length + ' things to order: ' + plan.order.join(', ') : 'Nothing to order');
     ob.disabled = plan.order.length === 0;
     renderEaten();
+    renderFoodQuick();
   }
+
+  var fqOpen = false;
+
+  function renderFoodQuick() {
+    var list = F.recipesFromPantry(state.foodPantry);
+    var ready = 0;
+    list.forEach(function (r) { if (!r.missing.length) ready++; });
+    $('#fqCount').textContent = ready ? ready + ' ready now' : (list.length ? list.length + ' within one' : '');
+    var picks = F.quickPicks(state.foodQuick, TODAY);
+    var html = '';
+    list.slice(0, 4).forEach(function (r) {
+      var queued = picks[r.slot] === r.id;
+      var miss = r.missing.length ? '1 missing · ' + esc(r.missing[0]) : '0 missing';
+      html += '<div class="fq-row' + (r.missing.length ? ' near' : '') + '">' +
+        '<span class="fq-name">' + esc(r.name) + '</span>' +
+        '<span class="fq-meta">' + miss + ' · ' + r.time + ' min</span>' +
+        '<button type="button" class="fq-add' + (queued ? ' on' : '') + '" data-fquick="' + esc(r.id) + '" aria-pressed="' + (queued ? 'true' : 'false') + '">' + (queued ? 'Queued' : 'Cook') + '</button>' +
+      '</div>';
+    });
+    if (!list.length) html = '<p class="fq-empty">Tick what you have and this list fills in.</p>';
+    $('#fqList').innerHTML = html;
+    var chips = '';
+    F.ingredientGroups().forEach(function (g) {
+      chips += '<div class="fq-grp"><span class="fq-gname">' + esc(g.aisle) + '</span><div class="fq-chips">';
+      g.items.forEach(function (name) {
+        var on = F.inPantry(state.foodPantry, name);
+        chips += '<button type="button" class="fq-chip' + (on ? ' on' : '') + '" data-fchip="' + esc(name) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(name) + '</button>';
+      });
+      chips += '</div></div>';
+    });
+    $('#fqChips').innerHTML = chips;
+    $('#fqChips').hidden = !fqOpen;
+    var tb = $('#fqToggle');
+    tb.classList.toggle('open', fqOpen);
+    tb.setAttribute('aria-expanded', fqOpen ? 'true' : 'false');
+    $('#fqHand').textContent = state.foodPantry.length + (state.foodPantry.length === 1 ? ' item' : ' items');
+  }
+
+  function quickAddToDay(id) {
+    var recipe = F.RECIPES.filter(function (r) { return r.id === id; })[0];
+    if (!recipe) return;
+    state.foodQuick = F.quickAdd(state.foodQuick, TODAY, id);
+    save();
+    renderFood();
+    var idx = 0;
+    F.SLOTS.forEach(function (s, i) { if (s.key === recipe.slot) idx = i; });
+    openCook(idx);
+  }
+
 
   var COOK_C = 2 * Math.PI * 52;
   var cook = { idx: 0, total: 0, left: 0, running: false, step: 0, timer: null, plan: null, servings: 0 };
@@ -1103,8 +1184,82 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     return h > 0 ? h + ':' + mm + ':' + ss : m + ':' + ss;
   }
 
+  /* ---------- Barcode lookup sheet: typed entry, offline samples ---------- */
+  var BC = window.DaywardBarcode;
+
+  function barcodeRecent() {
+    return Array.isArray(state.barcodeRecent) ? state.barcodeRecent : [];
+  }
+
+  function renderBarcodeResult() {
+    var box = $('#bcResult');
+    var raw = $('#bcInput').value;
+    if (!raw.trim()) {
+      box.innerHTML = '<p class="bc-msg">Type the digits under the bars, then Check. Nothing leaves this device.</p>';
+      return;
+    }
+    var v = BC.validate(raw);
+    if (!v.ok) {
+      box.innerHTML = '<p class="bc-msg bad">' + v.message + '</p>';
+      return;
+    }
+    var html = '<div class="bc-code"><span class="bc-format">' + v.format + '</span><span class="bc-digits">' + BC.format(v.code) + '</span><span class="bc-tick" aria-hidden="true">✓</span></div>';
+    var p = BC.lookupSample(v.code);
+    if (p) {
+      html += '<div class="bc-card"><span class="bc-tag">' + p.label + ' · offline table</span><strong class="bc-name">' + p.name + '</strong><span class="bc-macros"><b>' + p.kcal + '</b> kcal · <b>' + p.protein + '</b> g protein <em>' + p.unit + '</em></span></div>';
+    } else {
+      html += '<p class="bc-msg">Valid ' + v.format + ', but not one of the five offline samples.</p>';
+    }
+    html += '<p class="bc-what">A live lookup would send <b>' + v.code + '</b> to Open Food Facts and fill this card from the public product record.</p>';
+    html += '<button type="button" class="bc-live" disabled aria-disabled="true">Live lookup · not connected</button>';
+    box.innerHTML = html;
+  }
+
+  function barcodeInput() {
+    var code = BC.normalize($('#bcInput').value);
+    if (code.length === 8 || code.length === 12 || code.length === 13) { renderBarcodeResult(); return; }
+    $('#bcResult').innerHTML = '<p class="bc-msg">Type the digits under the bars, then Check. Nothing leaves this device.</p>';
+  }
+
+  function renderBarcodeRecent() {
+    var list = barcodeRecent();
+    var el = $('#bcRecent');
+    el.hidden = list.length === 0;
+    el.innerHTML = list.length
+      ? '<span class="bc-recent-lbl">Recent</span>' + list.map(function (c) {
+          return '<button type="button" class="bc-chip" data-bc-recent="' + c + '">' + BC.format(c) + '</button>';
+        }).join('')
+      : '';
+  }
+
+  function openBarcode() {
+    var sh = $('#bcSheet');
+    renderBarcodeRecent();
+    renderBarcodeResult();
+    sh.classList.add('open');
+    sh.setAttribute('aria-hidden', 'false');
+    $('#bcInput').focus();
+  }
+
+  function closeBarcode() {
+    var sh = $('#bcSheet');
+    sh.classList.remove('open');
+    sh.setAttribute('aria-hidden', 'true');
+  }
+
+  function barcodeSubmit(e) {
+    if (e) e.preventDefault();
+    var v = BC.validate($('#bcInput').value);
+    if (v.ok) $('#bcInput').value = v.code;
+    renderBarcodeResult();
+    if (!v.ok) return;
+    state.barcodeRecent = BC.recent(barcodeRecent(), v.code);
+    save('barcode');
+    renderBarcodeRecent();
+  }
+
   function openCook(i) {
-    var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge);
+    var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge, F.quickPicks(state.foodQuick, TODAY));
     var m = plan.meals[i];
     if (!m) return;
     if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
@@ -1118,6 +1273,17 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#cookKicker').textContent = m.label + ' · ' + m.clock;
     $('#cookName').textContent = m.name;
     $('#cookMeta').textContent = m.kcal + ' kcal · ' + m.protein + ' g protein · ' + m.minutes + ' min';
+    var cs = $('#cookSeason');
+    if (!cs) {
+      var meta = $('#cookMeta');
+      if (meta && meta.parentNode) {
+        cs = document.createElement('p');
+        cs.id = 'cookSeason';
+        cs.className = 'cook-season';
+        meta.parentNode.insertBefore(cs, meta.nextSibling);
+      }
+    }
+    if (cs) cs.textContent = F.seasonNote(m.id, TODAY).note;
     renderCook();
     var ck = $('#cook');
     ck.classList.add('open');
@@ -1591,6 +1757,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (location.hash === '#reminders') openReminders();
   });
 
+  var remTick = null;
+  function stopReminderTick() {
+    if (remTick) { clearInterval(remTick); remTick = null; }
+  }
   function openReminders() {
     renderReminders();
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'reminders'); });
@@ -1600,9 +1770,15 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (scr) scr.scrollTop = 0;
     var back = $('#closeReminders');
     if (back) back.focus();
+    stopReminderTick();
+    remTick = setInterval(function () {
+      var active = $('.screen.active');
+      if (active && active.getAttribute('data-screen') === 'reminders') renderReminders();
+      else stopReminderTick();
+    }, 30000);
   }
 
-  function closeReminders() { setTab('today'); }
+  function closeReminders() { stopReminderTick(); setTab('today'); }
 
 
   function renderToday() {
@@ -3901,6 +4077,7 @@ function studyExtra() {
     else if (name === 'study') renderStudy();
     else if (name === 'courses') renderCourses();
     else if (name === 'money') renderMoney();
+    else if (name === 'food') renderFoodScreen();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
     else if (name === 'medals') renderMedals();
@@ -4631,8 +4808,94 @@ document.addEventListener('keydown', function (ev) {
     save();
     renderFood();
   });
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target;
+    if (!form || form.id !== 'foodGroceryForm') return;
+    ev.preventDefault();
+    var amount = F.parsePence($('#foodGroceryAmount').value);
+    if (amount == null) { $('#foodGroceryAmount').focus(); return; }
+    state.foodGrocery.spends = F.addGrocerySpend(state.foodGrocery.spends, {
+      date: $('#foodGroceryDate').value || TODAY,
+      amount: amount,
+      note: $('#foodGroceryNote').value
+    });
+    save();
+    renderFoodScreen();
+  });
+  document.addEventListener('click', function (ev) {
+    var del = ev.target.closest ? ev.target.closest('[data-gdel]') : null;
+    if (!del) return;
+    state.foodGrocery.spends = F.removeGrocerySpend(state.foodGrocery.spends, del.getAttribute('data-gdel'));
+    save();
+    renderFoodScreen();
+  });
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el || el.id !== 'foodGroceryBudget') return;
+    var p = F.parsePence(el.value);
+    if (p == null) { el.value = String(state.foodGrocery.budget / 100); return; }
+    state.foodGrocery.budget = p;
+    save();
+    renderFoodScreen();
+  });
+
+
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target;
+    if (!form) return;
+    var k = kitchenState();
+    if (form.id === 'kitchenReceiptForm') {
+      ev.preventDefault();
+      var tp = F.parsePence($('#kitchenReceiptTotal').value);
+      if (tp == null) { $('#kitchenReceiptTotal').focus(); return; }
+      k.receipts = FL.addReceipt(k.receipts, { total: tp, store: $('#kitchenReceiptStore').value, date: $('#kitchenReceiptDate').value || TODAY });
+      save(); renderKitchenLoop(); return;
+    }
+    if (form.id === 'kitchenWasteForm') {
+      ev.preventDefault();
+      var wn = $('#kitchenWasteName').value.trim();
+      if (!wn) { $('#kitchenWasteName').focus(); return; }
+      k.waste = FL.addWaste(k.waste, { name: wn, date: TODAY, cost: F.parsePence($('#kitchenWasteCost').value) || 0 });
+      save(); renderKitchenLoop(); return;
+    }
+    if (form.id === 'kitchenPantryForm') {
+      ev.preventDefault();
+      var pn = $('#kitchenPantryName').value.trim();
+      if (!pn) { $('#kitchenPantryName').focus(); return; }
+      k.pantry = FL.addPantryItem(k.pantry, { name: pn, qty: 1, expires: $('#kitchenPantryExpires').value || '' });
+      save(); renderKitchenLoop(); return;
+    }
+  });
+
+  $('#foodQuick').addEventListener('click', function (ev) {
+    var chip = ev.target.closest('[data-fchip]');
+    if (chip) {
+      var name = chip.getAttribute('data-fchip');
+      var key = name.trim().toLowerCase();
+      var at = -1;
+      state.foodPantry.forEach(function (n, i) { if (String(n).trim().toLowerCase() === key) at = i; });
+      if (at === -1) state.foodPantry.push(name); else state.foodPantry.splice(at, 1);
+      save();
+      renderFood();
+      return;
+    }
+    if (ev.target.closest('#fqToggle')) { fqOpen = !fqOpen; renderFoodQuick(); return; }
+    var add = ev.target.closest('[data-fquick]');
+    if (add) quickAddToDay(add.getAttribute('data-fquick'));
+  });
   $('#cookClose').addEventListener('click', closeCook);
   $('#cookBackdrop').addEventListener('click', closeCook);
+  $('#foodScan').addEventListener('click', openBarcode);
+  $('#bcClose').addEventListener('click', closeBarcode);
+  $('#bcBackdrop').addEventListener('click', closeBarcode);
+  $('#bcForm').addEventListener('submit', barcodeSubmit);
+  $('#bcInput').addEventListener('input', barcodeInput);
+  $('#bcRecent').addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-bc-recent]') : null;
+    if (!b) return;
+    $('#bcInput').value = b.getAttribute('data-bc-recent');
+    barcodeSubmit();
+  });
   $('#cookToggle').addEventListener('click', toggleCookTimer);
   $('#cookNext').addEventListener('click', nextCookStep);
   $('#cookMinus').addEventListener('click', function () { stepCookServings(-1); });
@@ -8314,6 +8577,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   applyTheme();
   applyLang();
+  renderAll();
+  var hashTab = String(location.hash || '').replace(/^#/, '');
+  if (hashTab && $('.screen[data-screen="' + hashTab + '"]')) setTab(hashTab);
   var eveningBtn = $('#eveningPrompt');
   if (eveningBtn) eveningBtn.addEventListener('click', openCi);
   var sleepTipToggle = $('#sleepTipToggle');
@@ -8998,6 +9264,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#cookKicker').textContent = m.label + ' · ' + m.clock;
     $('#cookName').textContent = m.name;
     $('#cookMeta').textContent = m.kcal + ' kcal · ' + m.protein + ' g protein · ' + m.minutes + ' min';
+    var cs = $('#cookSeason');
+    if (!cs) {
+      var meta = $('#cookMeta');
+      if (meta && meta.parentNode) {
+        cs = document.createElement('p');
+        cs.id = 'cookSeason';
+        cs.className = 'cook-season';
+        meta.parentNode.insertBefore(cs, meta.nextSibling);
+      }
+    }
+    if (cs) cs.textContent = F.seasonNote(m.id, TODAY).note;
     renderCook();
     var ck = $('#cook');
     ck.classList.add('open');
@@ -9005,7 +9282,113 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#cookClose').focus();
   }
 
+  var FOOD_PANE = 'week';
+  var foodWeekCache = null;
+
+  function foodGroceryCard(t) {
+    var g = state.foodGrocery || { budget: F.GROCERY_WEEK, spends: [] };
+    var ws = F.weekStartOf(TODAY);
+    var b = F.groceryBudget(g.spends, g.budget, ws);
+    var M = window.DaywardMoney;
+    var fmt = M && M.fmtGBP ? M.fmtGBP : function (p) { return '£' + (Math.round(p) / 100).toFixed(2); };
+    var planned = Math.round(t.cost * 100);
+    var big = $('#foodBig');
+    if (big) big.textContent = fmt(Math.abs(b.left));
+    var unit = $('#foodBigUnit');
+    if (unit) unit.textContent = b.over ? 'over budget' : 'left this week';
+    var sub = $('#foodGrocerySub');
+    if (sub) sub.innerHTML = '<b>' + fmt(b.spent) + '</b> spent of ' + fmt(b.budget) + ' · plan ' + fmt(planned);
+    var meta = $('#foodGroceryMeta');
+    if (meta) meta.textContent = fmt(b.budget) + ' a week';
+    var pct = b.budget ? Math.min(100, Math.round((b.spent / b.budget) * 100)) : 0;
+    var diff = b.budget - planned;
+    var planLine = diff >= 0
+      ? 'The plan costs ' + fmt(planned) + ', leaving ' + fmt(diff) + ' of the budget.'
+      : 'The plan costs ' + fmt(planned) + ', ' + fmt(-diff) + ' over the budget.';
+    var weekEnd = F.isoShift(ws, 6);
+    var list = (g.spends || []).filter(function (s) { return s && s.date >= ws && s.date <= weekEnd; })
+      .sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : 0; });
+    var html = '<div class="card fg-card">' +
+      '<div class="card-head"><span class="card-title">Grocery budget</span>' +
+      '<label class="fg-budget"><span>£</span><input id="foodGroceryBudget" type="number" inputmode="decimal" min="1" max="1000" step="1" aria-label="Weekly grocery budget in pounds" value="' + (b.budget / 100) + '"><span>a week</span></label></div>' +
+      '<div class="fg-bar' + (b.over ? ' over' : '') + '" role="img" aria-label="' + fmt(b.spent) + ' spent of ' + fmt(b.budget) + '"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="cap-scale"><span>£0</span><span>' + (b.over ? 'over by ' + fmt(-b.left) : fmt(b.left) + ' left') + '</span><span>' + fmt(b.budget) + '</span></div>' +
+      '<p class="fg-plan">' + planLine + '</p>' +
+      '<form class="fg-form" id="foodGroceryForm" novalidate>' +
+        '<input class="fg-in" id="foodGroceryAmount" type="text" inputmode="decimal" placeholder="£0.00" aria-label="Amount in pounds" autocomplete="off">' +
+        '<input class="fg-in" id="foodGroceryNote" type="text" maxlength="40" placeholder="Shop or note" aria-label="Shop or note" autocomplete="off">' +
+        '<input class="fg-in fg-date" id="foodGroceryDate" type="date" value="' + TODAY + '" aria-label="Date">' +
+        '<button type="submit" class="fg-add">Add spend</button>' +
+      '</form>';
+    if (list.length) {
+      html += '<ul class="fg-list" id="foodGroceryList">';
+      list.forEach(function (s) {
+        var d = new Date(s.date + 'T12:00:00Z');
+        html += '<li><span class="fg-day">' + DAY_NAMES[d.getUTCDay()] + ' ' + d.getUTCDate() + '</span>' +
+          '<span class="fg-note">' + esc(s.note || 'Groceries') + '</span>' +
+          '<span class="fg-sum">' + fmt(s.amount) + '</span>' +
+          '<button type="button" class="fg-del" data-gdel="' + esc(s.id) + '" aria-label="Remove spend">×</button></li>';
+      });
+      html += '</ul>';
+    } else {
+      html += '<p class="fg-empty">No groceries logged this week yet.</p>';
+    }
+    return html + '</div>';
+  }
+
+  var FL = window.DaywardFoodLoop;
+
+  function kitchenState() {
+    if (!state.foodLoop || typeof state.foodLoop !== 'object') state.foodLoop = { targets: FL.cleanTargets(), pantry: [], receipts: [], cookLog: [], waste: [] };
+    var k = state.foodLoop;
+    if (!Array.isArray(k.pantry)) k.pantry = [];
+    if (!Array.isArray(k.receipts)) k.receipts = [];
+    if (!Array.isArray(k.cookLog)) k.cookLog = [];
+    if (!Array.isArray(k.waste)) k.waste = [];
+    k.targets = FL.cleanTargets(k.targets);
+    return k;
+  }
+
+  function renderKitchenLoop() {
+    var pane = $('#fpane-shop');
+    if (!pane || !FL) return;
+    var old = $('#kitchenLoop'); if (old) old.parentNode.removeChild(old);
+    var k = kitchenState();
+    var ws = FL.weekStartOf(TODAY);
+    var spend = FL.spendThisWeek(k.receipts, ws);
+    var b = FL.budgetStatus(spend, k.targets.budget);
+    var soon = FL.expiringSoon(k.pantry, TODAY, 3);
+    var w = FL.wasteThisWeek(k.waste, ws);
+    var hint = FL.wasteHint(k.waste);
+    var days = F.planWeek(TODAY, state.foodVariant + state.foodWeekShift, state.foodFridge ? state.foodPantry : false);
+    var meals = [];
+    days.forEach(function (d) { d.meals.forEach(function (m) { meals.push(m); }); });
+    var shop = FL.shoppingFromPlan(meals, k.pantry);
+    var html = '<div class="card kitchen-loop" id="kitchenLoop">' +
+      '<div class="card-head"><span class="card-title">Kitchen loop</span><span class="card-meta">' + (b.over ? '£' + ((b.spent - b.budget) / 100).toFixed(2) + ' over' : '£' + (b.left / 100).toFixed(2) + ' left') + '</span></div>' +
+      '<div class="fg-bar' + (b.over ? ' over' : '') + '"><i style="width:' + b.pct + '%"></i></div>' +
+      '<p class="fg-plan">£' + (spend / 100).toFixed(2) + ' spent of £' + (b.budget / 100).toFixed(2) + ' · ' + shop.count + ' to buy · ' + w.count + ' wasted</p>';
+    if (soon.length) html += '<p class="fg-plan">Use soon: ' + soon.map(function (x) { return esc(x.name); }).join(', ') + '</p>';
+    if (hint) html += '<p class="fg-plan">You throw away ' + esc(hint.name) + ' most (' + hint.count + '×).</p>';
+    html += '<form class="fg-form" id="kitchenReceiptForm" novalidate>' +
+      '<input class="fg-in" id="kitchenReceiptTotal" type="text" inputmode="decimal" placeholder="£0.00" aria-label="Receipt total in pounds">' +
+      '<input class="fg-in" id="kitchenReceiptStore" type="text" maxlength="40" placeholder="Shop" aria-label="Shop name">' +
+      '<input class="fg-in fg-date" id="kitchenReceiptDate" type="date" value="' + TODAY + '" aria-label="Receipt date">' +
+      '<button type="submit" class="fg-add">Log a shop</button></form>' +
+      '<form class="fg-form" id="kitchenWasteForm" novalidate>' +
+      '<input class="fg-in" id="kitchenWasteName" type="text" maxlength="40" placeholder="Item" aria-label="Wasted item">' +
+      '<input class="fg-in" id="kitchenWasteCost" type="text" inputmode="decimal" placeholder="£ cost" aria-label="Wasted item cost">' +
+      '<button type="submit" class="fg-add">Log waste</button></form>' +
+      '<form class="fg-form" id="kitchenPantryForm" novalidate>' +
+      '<input class="fg-in" id="kitchenPantryName" type="text" maxlength="40" placeholder="In the pantry" aria-label="Pantry item">' +
+      '<input class="fg-in fg-date" id="kitchenPantryExpires" type="date" aria-label="Use by">' +
+      '<button type="submit" class="fg-add">Add to pantry</button></form>' +
+      '</div>';
+    pane.insertAdjacentHTML('afterend', html);
+  }
+
   function renderFoodScreen() {
+    FOOD_PANE = FOOD_PANE || 'week';
     renderFoodWeek();
     renderFoodRecipes();
     renderFoodShop();
@@ -9026,8 +9409,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var t = F.weekTotals(days);
     $('#foodWeekMeta').textContent = t.avgKcal + ' kcal avg';
     var headNum = $('#foodHeadNum'); if (headNum) headNum.textContent = String(days[0].meals.length);
-    var headBudget = $('#foodHeadBudget'); if (headBudget) headBudget.textContent = '\u00a3' + t.avgCost.toFixed(2);
-    var html = '<div class="fstat">' +
+    var headBudget = $('#foodHeadBudget'); if (headBudget) headBudget.textContent = '£' + t.avgCost.toFixed(2);
+    var html = foodGroceryCard(t) + '<div class="fstat">' +
       '<div class="fstat-cell"><b>' + t.avgKcal + '</b><span>kcal a day</span></div>' +
       '<div class="fstat-cell"><b>' + t.avgProtein + 'g</b><span>protein a day</span></div>' +
       '<div class="fstat-cell"><b>£' + t.avgCost.toFixed(2) + '</b><span>a day · £' + F.DAILY.budget + ' budget</span></div>' +
@@ -9053,9 +9436,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var list = F.filterRecipes({ q: state.foodQuery, slot: state.foodSlot, canMake: state.foodCanMake, pantry: state.foodPantry });
     var html = '';
     list.forEach(function (r) {
+      var sn = F.seasonNote(r.id, TODAY);
       html += '<button type="button" class="frec" data-frecipe="' + r.id + '">' +
         '<span class="frec-name">' + r.name + '</span>' +
         '<span class="frec-meta">' + r.time + ' min · ' + r.kcal + ' kcal · ' + r.protein + ' g P · £' + r.cost.toFixed(2) + '</span>' +
+        '<span class="frec-season">' + sn.note + '</span>' +
       '</button>';
     });
     if (!list.length) html = emptyState('No recipes match these filters.', 'Clear filters', 'recipe-clear');
@@ -9072,6 +9457,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     cm.classList.toggle('on', state.foodCanMake);
     cm.setAttribute('aria-pressed', state.foodCanMake ? 'true' : 'false');
     renderFoodList();
+    var strip = $('#foodSeason');
+    if (!strip) {
+      var listEl = $('#foodList');
+      if (listEl && listEl.parentNode) {
+        strip = document.createElement('p');
+        strip.id = 'foodSeason';
+        strip.className = 'fseason';
+        listEl.parentNode.insertBefore(strip, listEl);
+      }
+    }
+    if (strip) strip.textContent = F.seasonLine(TODAY);
   }
 
   function renderFoodShop() {
@@ -10645,6 +11041,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     else if (a.type === 'week') openWeek();
     else if (a.type === 'yearlog') openYearlog();
     else if (a.type === 'calendar') openCalendar();
+    else if (a.type === 'reminders') openReminders();
     else if (a.type === 'settings') openSettings();
     else if (a.type === 'ask') openAsk();
     else if (a.type === 'cheatsheet') openCheatsheet();

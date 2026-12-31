@@ -101,6 +101,7 @@
         "Meal plan 2",
         "Meal plan 3",
         "Why this number? Calories today",
+        "Cook from what you have",
         "Open bill check",
         "Day note",
         "Tasks",
@@ -232,6 +233,9 @@
         "Clean-up level",
         "My plan",
         "Close coach tip",
+        "Close barcode lookup",
+        "Close barcode lookup",
+        "Barcode digits",
         "Close cook timer",
         "Close cook timer",
         "Portions",
@@ -389,6 +393,11 @@
       "tag": "h2",
       "id": null,
       "text": "Today"
+    },
+    {
+      "tag": "h3",
+      "id": "bcTitle",
+      "text": "Scan or type a barcode"
     },
     {
       "tag": "h3",
