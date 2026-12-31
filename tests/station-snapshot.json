@@ -133,6 +133,7 @@
         "Streak repair",
         "Study",
         "Study minutes over the last 7 days",
+        "Courses",
         "Last 7 days insights",
         "Automatic theme",
         "Theme",
@@ -157,6 +158,8 @@
         "Language / Iaith",
         "Backup JSON",
         "Your AI key (optional)",
+        "Reminders",
+        "Today's reminders",
         "Money",
         "Spending by category",
         "Shop",
@@ -175,12 +178,16 @@
         "Close coach tip",
         "Close cook timer",
         "Close cook timer",
+        "Portions",
+        "One fewer portion",
+        "One more portion",
         "Close Ask Dayward",
         "Close Ask Dayward",
         "Suggested questions",
         "Ask me anything",
         "Send question",
         "Main",
+        "Close lesson",
         "Close note",
         "Prompt category",
         "Move session",
@@ -243,6 +250,11 @@
     },
     {
       "tag": "h2",
+      "id": "coursesBig",
+      "text": "Courses"
+    },
+    {
+      "tag": "h2",
       "id": null,
       "text": "Last 7 days"
     },
@@ -268,6 +280,11 @@
     },
     {
       "tag": "h2",
+      "id": null,
+      "text": "Reminders"
+    },
+    {
+      "tag": "h2",
       "id": "moneyBig",
       "text": "£394.97"
     },
@@ -280,6 +297,11 @@
       "tag": "h3",
       "id": "cookName",
       "text": "Recipe"
+    },
+    {
+      "tag": "h3",
+      "id": "lsTitle",
+      "text": ""
     },
     {
       "tag": "h3",

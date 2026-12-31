@@ -945,9 +945,7 @@ button:focus:not(:focus-visible){outline:none}
 @keyframes wSlide{from{opacity:0;transform:translateX(44px) scale(.97)}to{opacity:1;transform:none}}
 
 /* reduced motion */
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
-}
+
 
 /* ============ v1 modules: routing, sleep plan, evidence, wrapped ============ */
 .readout{
@@ -4787,7 +4785,7 @@ html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,#9456
 .money-hero .anchor-sub{margin-top:10px}
 .money-budget .card-head{margin-bottom:10px}
 .budget-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
-.budget-fill{height:100%;border-radius:4px;background:rgb(var(--money-rgb));transition:width .45s cubic-bezier(.2,.7,.2,1)}
+.budget-fill{height:100%;border-radius:4px;background:rgb(var(--money-rgb));transition:width .45s var(--ease-out)}
 .budget-fill.over{background:var(--warn)}
 .budget-foot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:10px}
 .budget-left-wrap{display:flex;align-items:baseline;gap:7px;min-width:0}
@@ -6147,7 +6145,6 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .chg-btn:active{transform:scale(.97)}
 .chg-btn.armed{border-color:var(--warn);color:var(--warn)}
 
-<<<<<<< HEAD
 /* ---------- streak repair (Supps) ---------- */
 .srep-card[hidden]{display:none}
 .srep-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -6240,13 +6237,12 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 .rv-judges{margin:12px 0 2px}
 .rv-judges-k{display:block;font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .judges-svg{display:block;width:100%;height:auto;max-height:118px;overflow:visible}
-.jd{transform-box:fill-box;transform-origin:50% 100%;animation:jd-rise .5s var(--spring,cubic-bezier(.34,1.56,.64,1)) both;animation-delay:calc(var(--i)*60ms + 40ms)}
-.jd-card{transform-box:fill-box;transform-origin:50% 100%;animation:jd-card-up .42s var(--spring,cubic-bezier(.34,1.56,.64,1)) both;animation-delay:calc(var(--i)*60ms + 300ms)}
+.jd{transform-box:fill-box;transform-origin:50% 100%;animation:jd-rise .5s var(--spring) both;animation-delay:calc(var(--i)*60ms + 40ms)}
+.jd-card{transform-box:fill-box;transform-origin:50% 100%;animation:jd-card-up .42s var(--spring) both;animation-delay:calc(var(--i)*60ms + 300ms)}
 @keyframes jd-rise{from{opacity:0;transform:translateY(9px) scale(.92)}to{opacity:1;transform:none}}
 @keyframes jd-card-up{from{opacity:0;transform:translateY(12px) rotate(-8deg)}to{opacity:1;transform:none}}
 .rv-judges-cap{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 @media (prefers-reduced-motion: reduce){.jd,.jd-card{animation:none}}
-=======
 
 /* ===== ROUND 5: Courses + Learn polish ===== */
 .learn-card,.courses-link,.course-body,.quiz,.word-card{background:var(--card-top);box-shadow:inset 0 1px 0 var(--w-2)}
@@ -6303,4 +6299,6 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 .course-body,.quiz{background:var(--w-1);border:1px solid var(--line)}
 .course-foot .ls-done.next{background:var(--study);color:#221019;box-shadow:none}
 .cl-title{color:var(--t-title)}
->>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
