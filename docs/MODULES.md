@@ -1,50 +1,121 @@
-# Module map — which app went where, what was reused
+# Module map — files, exports, state and tests
 
-## Shipped first cut (5 working modules + insights + Wrapped)
+Docs last verified against 7fa0c6f on 2026-12-30.
 
-| Dayward module | Source app(s) | What was reused (real code) | What is new |
-|---|---|---|---|
-| **Today** | shell; `pulse` (findings); `habit-tracker` (weekly target copy) | `compareGroups` / Finding contract for the teaser; weekly-target wording | Mood entry, 5-mood re-route plan, Dayline stations, 7-day weave, readout route chip |
-| **Move** | **arise** (commit `2bce281d38bc`) | `parseReps`, `e1rm` (Epley capped at 12 reps), `epleyToLoad`, `nearestAchievableLoad` + plate-stack DP → `src/lib/arise.js`; PPL block framing | UI, session logging, volume/sets charts, next bench load (`70 kg × 8 → e1RM 88.7 kg → next 72.5 kg: 25 + 1.25 per side`) |
-| **Screen** | no Henry app existed | — | Cap vs mood (3h / 2h), ±15m logging, by-app split (sample), curfew toggle, 7-day bars with 3h cap line |
-| **Sleep** | no Henry app existed; references @SujinBuilds (moon dial), @Ansenilayda (sleep concept), @Iconlypro (icon glow) | — | Sleep score 0–100 (duration 55% / consistency 25% / wake-ups 20%, labelled sample formula), moon-fill sleep plan with 24h dial + 15m steppers, stages, wind-down, 7-night bars |
-| **Supps** | **habit-tracker** (commit `9d99a0149528`); reference @tobiadonadon_ "number behind each pick" + blood test | `clampTarget`, `scheduleOf`, `targetOn`, `targetForWeek`, `currentStreak`, `bestStreak`, `completionRate`, `weekCounts`, `weeklyStreak` → `src/lib/habit.js`; weekly target 6/7 days + 4-week run | Stack rows, capsules, evidence rows, blood-test card (sample), 7-day dot grid |
-| **Study** | **revise** (commit `a4153a6`) | Card + review-log shape, due queue, again / good / easy recall grades -> `src/lib/study.js`; SM-2 maths (again -0.20 ease + 1d, good 1d / 6d / round(i x ease), easy +0.15 ease, x1.3, ease floor 1.3) | Rest & recall ring on Move (90s countdown serves the next due card, graded in place), again re-queued in the session; Dayline station `17:30 18 cards due`, inline reviewer (question -> Show answer -> Again / Good / Easy with next-interval preview), 7-day study-minutes bars with a 30m target line, recall %, deck list; `decks` + `reviewLog` in `dayward.v1` |
-| **Last 7 days** | **pulse** (commit `b53521295fce`) | `validateFinding` guard rails (title, statement, sample, metrics, sources, causality note, evidence, finite effect, non-experimental causal-language ban) + `Finding` shape → `src/lib/pulse.js` | `compareGroups()` two-group tendency calculator returning a Finding or null; weave; finding cards; "not enough days yet" state |
-| **Year log (Calendar)** | **solstice-calendar** (commit `a2b92e5`) | `fromYMD`, `addDays`, `diffDays`, `dowOf`, `addMonths`, `startOfWeek`, `startOfMonth` and the month-grid maths from `renderMonth` (first / offset / rows / days) → `src/lib/calendar.js` | Month grid of the 2026 year log (four-tick weave per day), month strip + arrows, day detail sheet, Week entry card |
-| **2026 Wrapped** | reference @dovudhusanov "habitz wrapped" | — | 7-slide takeover, dot-matrix renderer (5×7 glyphs), every stat computed from the local year log (318 days logged, 628 check-ins, 88%, 17 perfect days, 30-day best run, Move 245 days, avg sleep 7h 16m) |
+Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **49** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
 
-## Why these five
+## Library modules
 
-Henry's correction fixed the reference structure as **workouts, screen time, sleep, supplements + a "What do you feel like?" entry**. Those five map one-to-one onto the reference's app list and let the first cut be genuinely complete: every screen has real state, real persistence and a computed number. Study (`revise`) and Food (`food-shopping-os`) are strong next modules but are different mental modes (long sessions, lists) and would have diluted the first release; they are cloned and ready.
+| Module | File | Responsibility | Key exports | Stored in `dayward.v1` | Tests |
+|---|---|---|---|---|---|
+| Achievements | `src/lib/achievements.js` | 24 milestones across Move, Sleep, Screen, Supps, Study and Life, three tiers each (bronze/silver/gold), computed from year history + state | `ACHIEVEMENTS`, `TIER_KEYS`, `AREAS`, `tierFor`, `progress`, `evaluate`, `summary`, `group` | — | `tests/logic.test.mjs` |
+| AI context | `src/lib/aicontext.js` | One compact, deterministic summary of state + DEMO for an AI (JSON + text ≤ 1200 bytes, secrets dropped) | `buildContext`, `MAX_TEXT_BYTES` | — | `tests/aicontext.test.mjs` (5) |
+| Arise (core) | `src/lib/arise.js` | Ported e1RM and plate maths: Epley capped at 12 reps, nearest achievable barbell / dumbbell load | `parseReps`, `e1rm`, `epleyToLoad`, `nearestAchievableLoad`, `nearestLoadToPlates`, `nearestDumbbellLoad`, `EPLEY_CAP_REPS` | — | #1, #2 |
+| Arise library | `src/lib/arise-library.js` | Ported exercise library with muscle + equipment taxonomy, alias lookup, filters | `EXERCISES`, `MUSCLES`, `ALIAS`, `exerciseById`, `muscleFor`, `filterExercises` | — | #95 |
+| Arise records | `src/lib/arise-records.js` | Rep-band PR events, session PRs, the records wall | `REP_BANDS`, `MIN_STEP_KG`, `RECENT_DAYS`, `prEvents`, `sessionPrs`, `recordsWall`, `recentPrCount`, `bandLabel`, `daysBetween` | `sessions` | #96 |
+| Arise coach | `src/lib/arise-coach.js` | Ported warm-up ramp, rest suggestion, weekly muscle volume | `warmupSets`, `snapWarmup`, `recommendedRest`, `weeklyMuscleVolume`, `mondayKeyISO`, `MIN_HARD_RPE` | — | #97 |
+| Ask Dayward | `src/lib/ask.js` | Local keyword router: question in, a plain sentence from the app's own numbers out | `answer`, `suggestions`, `normalise`, `fmtMin` | — | #85 |
+| Backup | `src/lib/backup.js` | Export / import format: schema 3 is complete-state and lossless, migrates schema 1 and 2, drops `__proto__` | `FORMAT`, `SCHEMA`, `normalize`, `stringify`, `read`, `diff`, `settingsOf`, `mergeSettings`, `fileName`, `adopt` | `dayward.v1` (writes the whole blob) | #38–#41, #69, #70 |
+| Bill check | `src/lib/bill.js` | Parses an itemised bill and flags duplicates, qty > 1 on one-off procedures, same-day repeats, unknown/round codes; builds the dispute letter | `parseBill`, `parseLine`, `audit`, `letter`, `money`, `ONE_OFF`, `SAMPLE_BILL` | `billSaved` | #76–#80 |
+| Caffeine | `src/lib/caffeine.js` | Half-life model (5.5 h): last coffee 9 h 30 m before lights-out | `cutoffMin`, `fractionAtBed`, `fractionAt`, `label`, `HALF_LIFE_MIN`, `CUTOFF_LEAD_MIN` | — | #104 |
+| Calendar | `src/lib/calendar.js` | Ported Solstice date maths and the month grid (Monday week start) | `fromYMD`, `addDays`, `diffDays`, `dowOf`, `addMonths`, `startOfWeek`, `monthMatrix`, `monthName`, `fmtDayLong` | — | #32, #33, #44 |
+| Challenge | `src/lib/challenge.js` | 30-day challenge: one pick, one check a day, 30 concrete daily goals, pause/resume shifts the window | `DAYS`, `LIST`, `byId`, `start`, `restart`, `normalise`, `isPaused`, `openPause`, `cells`, `progress`, `goalFor`, `canCheck`, `checkIn`, `pause`, `resume` | `challenge` | `tests/logic.test.mjs` |
+| Coach | `src/lib/coach.js` | One pure sentence + tone per domain (move, food, study, sleep, screen, money, mood, weather, hydration, energy) | `moveCoach`, `foodCoach`, `studyCoach`, `sleepCoach`, `screenCoach`, `moneyCoach`, `moodCoach`, `weatherCoach`, `hydraCoach`, `energyScore`, `topicFor`, `route` | — | #57, #58 |
+| Courses | `src/lib/courses.js` | Reads the Learning Canon and tracks which courses are read per strand | `isRead`, `markRead`, `strandProgress`, `totals`, `findStrand`, `findCourse`, `validate` | `courses` | #92 |
+| Energy bank | `src/lib/energy.js` | One 0–100 score from sleep, strain, screen and supps | `parts`, `bank`, `WEIGHTS`, `TARGET_SLEEP_MIN` | — | #60 |
+| Excuse check | `src/lib/excuse.js` | Fact-checks an excuse against today's log (26 patterns), coach lines only | `check`, `tally`, `fmtMin` | `excuses` | #5, #6, #61–#63 |
+| Flow | `src/lib/flow.js` | Dictation cleanup (strictness, fillers, spoken numbers) and voice-command routing | `clean`, `parseCommand`, `moodFromScore`, `wordsToNumbers`, `FILLERS_LIGHT`, `FILLERS_FULL` | `flow`, `tasks` | #86–#88 |
+| Food | `src/lib/food.js` | Today's three meals, 33-recipe library (13 from food-shopping-os + 20 new dishes), fridge / pantry, 4-item order list, week plan, shopping list, scaling, filters | `planFor`, `totals`, `shoppingList`, `orderFour`, `missingFor`, `planWeek`, `weekShopping`, `filterRecipes`, `scaledIngredients`, `sampleCooked`, `topCooked`, `bumpCooked` | `foodVariant`, `foodFridge`, `foodCooked`, `foodWeekShift`, `foodBought`, `foodPantry`, `foodQuery`, `foodSlot`, `foodCanMake` | #19, #52, #68, #110 |
+| Goal video | `src/lib/goalvideo.js` | Shareable 1080x1920 progress poster and a 6 s / 30 fps film: pure model + deterministic timeline | `WIDTH`, `HEIGHT`, `FPS`, `DURATION_MS`, `BEATS`, `buildModel`, `buildTimeline`, `stateAt`, `stateAtFrame`, `posterTime` | — | `tests/logic.test.mjs` |
+| Habit (port) | `src/lib/habit.js` | Ported habit-tracker weekly targets and streak maths, incl. rest days that pause instead of break | `clampTarget`, `scheduleOf`, `targetForWeek`, `currentStreak`, `bestStreak`, `bestStreakWithPauses`, `currentStreakWithPauses`, `completionRate`, `weekCounts`, `weeklyStreak` | — | #3, #94 |
+| Habits | `src/lib/habits.js` | Seeded habit list from the demo history, tick dates, validation | `seed`, `add`, `doneDates`, `normalise`, `newHabit`, `ICONS`, `RULES` | `habits` | #111 |
+| Language (i18n) | `src/lib/i18n.js` | English / Welsh dictionary for the shell's main strings, t() with English fallback, language persisted in state | `DICT`, `LANGS`, `t`, `pickLang`, `isLang` | `lang` | `tests/logic.test.mjs` (3) |
+| Health import | `src/lib/healthimport.js` | Parses Apple Health / Google Fit CSV (sleep, steps, screen) into 7–30 per-day rows | `parseHealthCsv`, `parseDurationMin`, `parseDate`, `MAX_DAYS`, `MIN_DAYS` | `health` | `tests/healthimport.test.mjs` (5) |
+| Keyboard shortcuts | `src/lib/keys.js` | Pure shortcut planner shared by the shell and tests: 1–9 jump to tabs, W toggles the week, / opens the palette, ? the cheatsheet | `TABS`, `COMMANDS`, `SHORTCUTS`, `match`, `plan` | — | `tests/logic.test.mjs` |
+| Learn | `src/lib/learn.js` | 16 bite-size lessons over 8 sectors, one per day, marked done by date, streak | `lessonFor`, `markDone`, `isDone`, `streak`, `SECTORS`, `LESSONS` | `learned` | #89, #90 |
+| Medal | `src/lib/medal.js` | A personal best becomes a medal with a normalised route path; rim and date text | `sessionMedals`, `runMedal`, `routePath`, `smoothPath`, `rimTop`, `dateText`, `fmtValue` | `medals`, `runs` | #54–#56 |
+| Miles | `src/lib/miles.js` | Check-in miles priced by area (Move 30 · Screen 20 · Sleep 20 · Supps 10), ledger and reward progress | `milesForDay`, `ticksOfDay`, `ledgerFrom`, `rangeTotal`, `rewardProgress`, `PRICES`, `REWARD` | `miles` | #65 |
+| Money | `src/lib/money.js` | Month total, category split, top merchants, days left, quick add; amounts in pence | `parseAmount`, `fmtGBP`, `summary`, `byCategory`, `topMerchants`, `addEntry`, `daysLeft`, `CATEGORIES` | `spend` | #74, #75 |
+| Mood log | `src/lib/moodlog.js` | Five mood bands on the 0–10 score, 30-day strip, average, extremes, moves, the check-in shape (emotion-tracker port) | `bandFor`, `BANDS`, `strip`, `average`, `counts`, `extremes`, `summary`, `checkinStep`, `checkDate`, `moves`, `checkinMoves` | `checkins` | #10–#12, #45, #46, #73 |
+| Notes | `src/lib/notes.js` | One line per day: clean, date, search, pin, on-this-day, copy-all export | `clean`, `setEntry`, `list`, `search`, `label`, `onThisDay`, `exportText`, `togglePin`, `normalisePins`, `count` | `notes`, `dayNote` | #9, #42, #71 |
+| Partner | `src/lib/partner.js` | One-friend accountability code, link and nudge helpers | `makeCode`, `normalizeCode`, `sharedStreak`, `nudge` | `partner` | #98 |
+| Price-drop refunds | `src/lib/pricedrop.js` | What a price drop is worth (pence), whether a retailer price-promise window (28 days) is open, and the claim message | `WINDOW_DAYS`, `MAX_PENCE`, `fmtGBP`, `drop`, `windowOpen`, `check`, `claimText`, `summary`, `normalise` | `pricedrops` | `tests/logic.test.mjs` |
+| Protein | `src/lib/protein.js` | Three 40 g checkpoints against a 120 g target: what is ticked and what is left | `windowOf`, `pace`, `TARGET`, `STEP`, `WINDOWS` | — | #105–#107 |
+| Pulse | `src/lib/pulse.js` | Finding contract (causal-language guard) and the two-group tendency calculator; 28 pairs ranked | `validateFinding`, `compareGroups`, `compareMetrics`, `cohensD`, `median`, `mean`, `formatMinutes` | — | #4, #15, #16, #18 |
+| Review image | `src/lib/review-image.js` | Draws the Sunday review on a 1080×1350 canvas (lead numeral, 7-bar spark, three stops) | `draw`, `stopsFrom`, `fileName`, `WIDTH`, `HEIGHT` | — | #84 |
+| Review | `src/lib/review.js` | Sunday review: last 7 days vs the 7 before, past-week archive, share text | `isSunday`, `buildReview`, `listReviewEnds`, `shareText`, `stats`, `fmtRange`, `fmtMin`, `fmtKg` | `savedReviews`, `reviewIndex`, `reviewOpen` | #13, #14, #43 |
+| Routine | `src/lib/routine.js` | Routine builder domain: 3–6 steps, area validation, reorder, minutes, templates, start times, progress | `normalise`, `addStep`, `removeStep`, `moveStep`, `updateStep`, `toggleDone`, `applyTemplate`, `templateById`, `startTimes`, `progress`, `overall` | `routines`, `routineTemplate` | #34–#37, #48, #49, #64 |
+| Screen insights | `src/lib/screen-insights.js` | Three observational findings from the year history: 3h+ screen days vs days under the cap, built with pulse's compareGroups and the Finding guard rails | `SPECS`, `build`, `line` | — | `tests/logic.test.mjs` |
+| Session | `src/lib/session.js` | Session runner maths: set volume, best e1RM per exercise, PR flag, summary, saved record | `setVolume`, `bestByExercise`, `isPr`, `summarize`, `record`, `REST_SECONDS`, `INCREMENT_KG` | `sessions`, `sessionDraft`, `rests` | #31, #53, #66 |
+| Sleep tips | `src/lib/sleep-tips.js` | Ten tips, each tied to one part of the sleep score (duration 55%, consistency 25%, wake-ups 20%); the weakest part picks the tip | `TIPS`, `PARTS`, `PART_LABEL`, `byPart`, `weakest`, `pickFor`, `label` | — | `tests/logic.test.mjs` |
+| Sleep debt | `src/lib/sleepdebt.js` | Hours owed across a window of nights vs the 7 h 30 m target; one early night pays back | `perNight`, `tank`, `TARGET_MIN`, `RECOVER_MIN`, `TANK_MAX_MIN` | — | #93 |
+| Sound | `src/lib/sound.js` | Wrapped WebAudio helpers: pad chord, chime roots, thinned day-dot tick plan, spring ease | `padChord`, `chimeFreq`, `tickFreq`, `tickPlan`, `springEase`, `PAD_ROOTS`, `CHIME_ROOTS` | `sound` (mute toggle) | #108 |
+| Station temperature | `src/lib/station-temp.js` | Station accents warm toward 14:00 and cool toward 02:00 | `hourOf`, `hourTemp`, `accentFor`, `mix`, `AREA_RGB`, `WARM`, `COOL` | — | #109 |
+| Store | `src/lib/store.js` | Safe storage: try/catch localStorage, in-memory fallback, retry queue for quota / blocked writes, change callback | `createStore`, `parse`, `isQuota`, `selfTest` | `dayward.v1` (the reader/writer) | #25–#30, #59 |
+| Study | `src/lib/study.js` | SM-2 scheduler (Again / Good / Easy), due queue, again re-queued in-session, word of the day, minutes, retention, forecast, leeches, undo | `schedule`, `preview`, `dueQueue`, `dueCount`, `gradeCard`, `requeue`, `weekMinutes`, `retention`, `forecast`, `leeches`, `undoLast`, `wordOfDay`, `nextDue` | `decks`, `reviewLog`, `studyDone`, `word` | #20–#22, #51, #67, #91 |
+| Theme | `src/lib/theme.js` | Presets, ground colours, auto-by-time (dawn < 08:00, dusk ≥ 19:00) and the system choice | `PRESETS`, `GROUND`, `timeTheme`, `pickTheme`, `isPreset`, `DAWN_BEFORE`, `DUSK_AFTER` | `theme`, `autoTime` | #50 (with #23) |
+| Water | `src/lib/water.js` | 2.0 L target, 250 / 500 / 750 ml logs, 7-day week, labels | `clampMl`, `normaliseWeek`, `add`, `left`, `frac`, `fmtL`, `leftLabel`, `TARGET`, `STEP` | `water`, `waterMl` | #72 |
+| Weather | `src/lib/weather.js` | Weather line, high/low, first rain, hourly strip geometry | `hiLo`, `firstRain`, `dayLine`, `stripGeom`, `fmtHour` | — | #81–#83 |
+| What-if | `src/lib/whatif.js` | Observational effect estimates from the 363-day history: sleep, screen, morning levers | `simulate`, `sleepEffect`, `screenEffect`, `morningEffect`, `sleepMoodSlope`, `groupGap`, `slope`, `mean` | — | #100–#102 |
 
-## Remaining modules — plan
+## Non-library pieces
 
-1. ~~**Study**~~ — shipped: SM-2 queue, sixth tab, `18 cards due` Today station, 7-day study-minutes bars.
-2. **Food** — port `food-shopping-os` recipes + shopping list + pantry; add a "Food" station and a "protein / meals" card to Supps evidence.
-3. **Habits / Calendar** — `habit-tracker` already powers Supps; add general habits + `solstice-calendar` events on the Today route as timed stations.
-4. **Mood / reflection** — `emotion-tracker` check-in flow behind the mood entry; richer affect tags.
-5. **Pulse connectors** — replace the deterministic sample history with real exports from arise / revise / habit / screen-time / sleep (pulse already has connectors for arise, revise, habit, reflect, wearable).
-6. **Wrapped 2027** — live year log; shareable image export.
+| File | Role | Tests |
+|---|---|---|
+| `src/app.js` | State, localStorage, routing, renderers, Wrapped, overlay dialogs (7,676 lines) | exercised by every UI assertion in `tests/logic.test.mjs` and the Playwright suites |
+| `src/styles.css` | Tokens, four themes, components, `@font-face` (5,790 lines) | #23 via `scripts/theme-contrast.mjs` |
+| `src/demo-data.js` | 363-day deterministic sample dataset (seed 20261229) | #7, #8, #17, #47, #103 |
+| `src/food-data.js` | Meal, recipe and pantry seed for Food | #19, #110 |
+| `src/weather-data.js` | 24 h temps + rain, 5-day forecast, UV | #81–#83 |
+| `src/install.js` | Registers the service worker and drives the install chip | `tests/pwa.test.mjs` (install chip) |
+| `src/offline.js` | Offline outbox (`dayward.outbox.v1` → `dayward.synced.v1`) | `tests/pwa-shell.test.mjs`, `tests/pwa.test.mjs` |
+| `sw.js` | Precache `SHELL`, cache-first, `VERSION = 'dayward-shell-v6'`, `dayward-sync` message | `tests/pwa-shell.test.mjs` (4), `tests/pwa.test.mjs` |
+| `manifest.webmanifest` | PWA manifest: name, `#0B0E14` theme, 4 icons | `tests/pwa-shell.test.mjs` |
+| `index.html` | Shell markup, 28-glyph SVG sprite, inline theme bootstrap | #24, `tests/icons.test.mjs` |
+| `scripts/theme-contrast.mjs` | Parses the four theme token blocks; asserts WCAG AA (4.5:1) for 27 pairings × 4 themes | #23 |
+| `scripts/shell-rev.mjs` | Recomputes `SHELL_REV` in `sw.js` from the bytes of every precached file (`--write` updates) | — |
+| `scripts/perf-budget.mjs` | Playwright perf budget at 390×844: DOM ≤ 750, FCP ≤ 220 ms, DCL ≤ 160 ms, heap ≤ 1,800 KB, CLS ≤ 0.01 | manual |
+| `scripts/make-icons.mjs` | Rasterises the SVG icon masters to the PNG/ICO set (Playwright canvas) | manual |
+| `scripts/vendor.sh` | Re-clones the 41 vendored repos at their pinned SHAs | — |
 
-## Numbers in the demo (all computed, deterministic seed 20261229)
+## Data files (`src/data/`)
 
-- 363 days (1 Jan – 29 Dec 2026); 318 logged, 628 check-ins, 88% of days, 17 perfect days, longest run 30 days; Move 245 days (top), Screen 164, Sleep 114, Supps 105; avg sleep 7h 16m.
-- Findings: trained by 10:00 → mood 6.8 vs 5.3 (+1.5, 363 days); 4h+ screen → 7h 26m vs 6h 45m sleep (41m less, 363 days); magnesium → 7h 17m vs 7h 14m (+3m, 363 days); full stack → mood 6.7 vs 6.1 (+0.6, 363 days).
-- Today: Move 6,830 kg (bench 4×8×70, incline DB 3×10×24/hand, dips 3×10×75, lateral 3×15×10/hand); week 18,520 kg across 3 sessions; screen 2h 18m; sleep 7h 20m (23:12→06:32, 2 wake-ups); supps 3/4; sleep score 81.
+| File | Strand / role |
+|---|---|
+| `canon-careers.js` | Career roadmaps (25 courses, 100 lessons) |
+| `canon-extra-23.js` | Kitchen and everyday-food skills |
+| `canon-extra-25.js` | 8 More-strand courses: creative practice, writing, storytelling, design taste, colour and type, photography, film and editing, music theory |
+| `canon-extra-26.js` | 8 More-strand courses, wave 2 |
+| `canon-extra-33.js` | Breathwork, mobility, posture, endurance, injury prevention, cold and heat, fasting, running form |
+| `canon-extra-39.js` | UK personal finance |
+| `canon-health-and-self-improvement.js` | Health and self-improvement |
+| `canon-history-meaning.js` | History and meaning (10 courses) |
+| `canon-ideoglyph.js` | Ideoglyph strand: one course per field (26 fields, 3–5 lessons each, 3-option quizzes) |
+| `canon-maths-science-computing.js` | Maths, science and computing |
+| `canon-money-and-risk.js` | Money and risk |
+| `canon-people-and-society.js` | People and society (28 courses) |
+| `canon-reading-roadmaps.js` | Reading roadmaps |
+| `canon-seed.js` | Seed strand (Money and markets) so Courses works before the rest loads |
+| `canon-thinking.js` | Thinking and reasoning (35 courses) |
+| `canon-wjec-as-languages.js` | WJEC AS and languages |
+| `ideoglyph.js` | Concept list: 26 fields, 316 concepts, `fieldBySlug`, `byField`, `byId` |
 
-## Vendored source
+## Storage keys
 
-All 33 public `henrygoldsmith07-wq` repos (206.7 MB) and 8 open-source apps (136.4 MB) are in `vendor/sources/` on disk, with `vendor/SOURCES.md` (SHA, licence, area, role) and `scripts/vendor.sh` to re-clone. Git-ignored so the repo stays light; run `scripts/vendor.sh` on a fresh clone to materialise them.
+| Key | Owner | What it holds |
+|---|---|---|
+| `dayward.v1` | `src/lib/store.js`, `src/lib/backup.js` | The whole app state; schema 3 (`FORMAT 'dayward.v1'`); export file `dayward.v1-YYYY-MM-DD.json`, settings-only `dayward.v1-settings-YYYY-MM-DD.json` |
+| `dayward.outbox.v1` | `src/offline.js` | Log actions queued while offline |
+| `dayward.synced.v1` | `src/offline.js` | Flushed actions after reconnect |
 
-## Bill check (added in the second pass)
+## Test files
 
-| Dayward module | Source app(s) | What was reused (real code) | What is new |
-|---|---|---|---|
-| **Bill check** | no Henry app existed; brief came from a bill-fighter that spotted two appendixes and cut $3,124 | — | `src/lib/bill.js`: `parseBill` (code, qty, description, amount, date), four local rules — duplicate lines, qty > 1 on a one-off procedure, same-day repeats, unknown/round codes — one-line disputes, a copyable letter; Today card → Bill check screen; "saved this year" counter in `dayward.v1` |
-
-## Weather (added in the third pass)
-
-| Dayward module | Source app(s) | What was reused (real code) | What is new |
-|---|---|---|---|
-| **Weather** | no Henry app existed; sample weather modelled on `demo-data.js` (deterministic, seeded values) | — | `src/weather-data.js` (24 h temps + rain, 5-day forecast, UV), `src/lib/weather.js` (`hiLo`, `firstRain`, `dayLine`, `stripGeom`), Weather screen (hero SVG object, 54 px temp, Dayward line, hourly temp+rain SVG strip, 5-day row) and a Today entry card |
+| File | Tests | Covers |
+|---|---|---|
+| `tests/logic.test.mjs` | 114 | Every lib module above, demo-data consistency, the WCAG AA theme check, the icon sprite |
+| `tests/icons.test.mjs` | 1 | Every `<use href="#i-…">` resolves to a sprite symbol |
+| `tests/pwa.test.mjs` | 3 | Playwright: offline shell reload, install chip, outbox flush (skipped without Playwright) |
+| `tests/aicontext.test.mjs` | 5 | Context shape, ≤ 1200 bytes, determinism, no secrets, Settings preview/copy/download (last one Playwright) |
+| `tests/healthimport.test.mjs` | 5 | Daily CSV, Apple Health event rows, duration formats, friendly errors, Settings drop zone (last one Playwright) |
+| `tests/pwa-shell.test.mjs` | 4 | `sw.js` SHELL covers `index.html`, every precached file exists, manifest icon sizes match the PNG headers, offline queue wired |
+| `tests/roundtrip.mjs` | 2 | Playwright export/import round trip (manual: `SHOTS_DIR=shots/export-import node --test tests/roundtrip.mjs`) |

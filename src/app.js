@@ -15,6 +15,7 @@
   var CAL = window.DaywardCalendar;
   var R = window.DaywardRoutine;
   var DEMO = window.DaywardDemo;
+ var I18n = window.DaywardI18n;
   var N = window.DaywardNotes;
   var CH = window.DaywardChallenge;
  var RV = window.DaywardReview;
@@ -138,6 +139,7 @@
       reviewLog: DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); }),
       studyDone: false,
       theme: null,
+      lang: 'en',
       sessions: [],
       routines: R.normalise(null, DEMO.routines),
       routineTemplate: null,
@@ -321,6 +323,7 @@
       if (saved.routineTemplate === null || typeof saved.routineTemplate === 'string') next.routineTemplate = saved.routineTemplate;
       if (T.isPreset(saved.theme)) next.theme = saved.theme;
       if (typeof saved.autoTime === 'boolean') next.autoTime = saved.autoTime;
+      if (saved.lang === 'en' || saved.lang === 'cy') next.lang = saved.lang;
       if (typeof saved.foodFridge === 'boolean') next.foodFridge = saved.foodFridge;
       if (saved.sessionDraft && Array.isArray(saved.sessionDraft.logged) && saved.sessionDraft.logged.length === DEMO.exercises.length) next.sessionDraft = saved.sessionDraft;
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
@@ -428,6 +431,49 @@
     save();
     applyTheme();
   }
+
+  /* ---------- language: English (default) / Cymraeg, saved as state.lang ---------- */
+  function currentLang() { return I18n.pickLang(state.lang); }
+
+  var TAB_LABEL_KEY = { move: 'nav.move', supps: 'nav.supps', screen: 'nav.screen', study: 'nav.study', sleep: 'nav.sleep' };
+  function tabLabel(tab, fallback) {
+    return currentLang() === 'cy' && TAB_LABEL_KEY[tab] ? I18n.t(TAB_LABEL_KEY[tab], 'cy') : fallback;
+  }
+
+  function renderLangToggle() {
+    var seg = $('#langSeg');
+    if (!seg) return;
+    $$('.lang-btn', seg).forEach(function (b) {
+      var on = currentLang() === b.getAttribute('data-lang');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('on', on);
+    });
+  }
+
+  function applyLang() {
+    var lang = currentLang();
+    document.documentElement.setAttribute('lang', lang);
+    document.title = I18n.t('app.title', lang);
+    $$('[data-i18n]').forEach(function (el) { el.textContent = I18n.t(el.getAttribute('data-i18n'), lang); });
+    $$('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', I18n.t(el.getAttribute('data-i18n-aria'), lang)); });
+    $$('[data-i18n-placeholder]').forEach(function (el) { el.setAttribute('placeholder', I18n.t(el.getAttribute('data-i18n-placeholder'), lang)); });
+    renderLangToggle();
+    renderAll();
+    renderNudge();
+  }
+
+  function setLang(lang) {
+    state.lang = I18n.isLang(lang) ? lang : 'en';
+    save('language');
+    applyLang();
+  }
+
+  var langSeg = $('#langSeg');
+  if (langSeg) langSeg.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.lang-btn') : null;
+    if (!b) return;
+    setLang(b.getAttribute('data-lang'));
+  });
 
   save(); // persist a migrated (schema 1 → 2) or first-run state straight away
 
@@ -837,10 +883,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       b.classList.toggle('sel', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    var rt = m.readout;
-    if (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) rt = rt.replace('Push day', state.movePick);
+    var rt = I18n.t('mood.' + state.mood + '.readout', currentLang());
+    if (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) rt = rt.replace('Push day', state.movePick).replace('Diwrnod gwthio', state.movePick);
     $('#rtText').textContent = rt;
-    $('#rtGo').textContent = m.route.label;
+    $('#rtGo').textContent = tabLabel(m.route.tab, m.route.label);
   }
 
   function excuseCtx() {
@@ -1351,34 +1397,40 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function briefText(d) {
     var m = d.m;
+    var cy = currentLang() === 'cy';
     var moveTxt = (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) ? state.movePick : m.moveTitle;
-    var s1 = 'Slept ' + fmtMin(TODAY_DATA.sleepMin) + ', ' + TODAY_DATA.wakeups + ' wake-ups.';
-    var s2 = m.label + ': ' + moveTxt + ', screens off ' + m.curfew + '.';
+    var s1 = cy
+      ? ('Cwsg ' + fmtMin(TODAY_DATA.sleepMin) + ', ' + TODAY_DATA.wakeups + ' ddihun.')
+      : ('Slept ' + fmtMin(TODAY_DATA.sleepMin) + ', ' + TODAY_DATA.wakeups + ' wake-ups.');
+    var s2 = (cy ? I18n.t('mood.' + state.mood, 'cy') : m.label) + ': ' + moveTxt + (cy ? ', sgrin i ffwrdd ' : ', screens off ') + m.curfew + '.';
     var left = [];
     BRIEF_ORDER.forEach(function (row) {
       if (briefDone(d, row[0])) return;
-      left.push(row[0] === 'study' ? (d.studyLeft + (d.studyLeft === 1 ? ' card' : ' cards')) : BRIEF_NAMES[row[0]]);
+      if (row[0] === 'study') left.push(cy ? (d.studyLeft + ' cerdyn') : (d.studyLeft + (d.studyLeft === 1 ? ' card' : ' cards')));
+      else left.push(cy ? I18n.t('brief.' + row[0], 'cy') : BRIEF_NAMES[row[0]]);
     });
-    var s3 = left.length ? ('Left: ' + left.join(', ') + '.') : 'All six stations done.';
+    var s3 = left.length ? ((cy ? 'Ar ôl: ' : 'Left: ') + left.join(', ') + '.') : (cy ? I18n.t('brief.allDone', 'cy') : 'All six stations done.');
     return s1 + ' ' + s2 + ' ' + s3;
   }
 
   function renderToday() {
     var d = derive(), m = d.m;
+    var cy = currentLang() === 'cy';
     var screenDetail = d.remaining >= 0
-      ? ('Cap ' + m.capLabel + ' · ' + d.remaining + 'm left')
-      : (Math.abs(d.remaining) + 'm over ' + m.capLabel + ' cap');
+      ? ((cy ? 'Terfyn ' : 'Cap ') + m.capLabel + ' · ' + d.remaining + 'm ' + (cy ? 'ar ôl' : 'left'))
+      : (Math.abs(d.remaining) + 'm ' + (cy ? 'dros derfyn ' : 'over ') + m.capLabel + (cy ? '' : ' cap'));
     var exDone = state.exercises.filter(Boolean).length;
+    var suppsTaken = (state.supps[0] ? 1 : 0) + (state.supps[1] ? 1 : 0);
     var stations = {
-      move: { done: d.moveDone, title: d.moveTitle, detail: d.moveDone ? m.moveDetail : (exDone + ' of ' + DEMO.exercises.length + ' exercises') },
-      suppsAM: { done: d.suppsAM, title: 'Creatine + D3', detail: d.suppsAM ? '2 of 2 taken' : ((state.supps[0] ? 1 : 0) + (state.supps[1] ? 1 : 0)) + ' of 2 taken' },
-      screen: { done: state.screenLogged, title: fmtMin(state.screenTodayMin) + ' so far', detail: screenDetail },
-      suppsPM: { done: d.suppsPM, title: 'Magnesium 300mg', detail: d.suppsPM ? 'Taken' : 'Evening dose' },
-      sleep: { done: d.sleepDone, title: 'Lights out', detail: d.sleepDone ? 'Wind-down done' :(fmtMin(TODAY_DATA.sleepMin) + ' last night') },
+      move: { done: d.moveDone, title: d.moveTitle, detail: d.moveDone ? m.moveDetail : (exDone + (cy ? ' o ' + DEMO.exercises.length + ' ymarferiad' : ' of ' + DEMO.exercises.length + ' exercises')) },
+      suppsAM: { done: d.suppsAM, title: 'Creatine + D3', detail: cy ? ((d.suppsAM ? 2 : suppsTaken) + " o 2 wedi'u cymryd") : (d.suppsAM ? '2 of 2 taken' : (suppsTaken + ' of 2 taken')) },
+      screen: { done: state.screenLogged, title: fmtMin(state.screenTodayMin) + (cy ? ' hyd yma' : ' so far'), detail: screenDetail },
+      suppsPM: { done: d.suppsPM, title: 'Magnesium 300mg', detail: cy ? (d.suppsPM ? 'Wedi cymryd' : 'Dos yr hwyr') : (d.suppsPM ? 'Taken' : 'Evening dose') },
+      sleep: { done: d.sleepDone, title: I18n.t('station.lightsOut', currentLang()), detail: d.sleepDone ? (cy ? "Ymlacio'n barod" : 'Wind-down done') :(fmtMin(TODAY_DATA.sleepMin) + ' ' + I18n.t('station.lastNight', currentLang())) },
         study: {
           done: d.studyDone,
-          title: d.studyLeft ? (d.studyLeft + (d.studyLeft === 1 ? ' card due' : ' cards due')) : 'All caught up',
-          detail: d.studyLeft ? ('Revise · ' + state.decks.length + ' decks') : ('Next due ' + fmtDateShort(S.nextDue(state.decks, TODAY) || TODAY))
+          title: d.studyLeft ? (d.studyLeft + ' ' + I18n.t(d.studyLeft === 1 ? 'station.cardDue' : 'station.cardsDue', currentLang())) : I18n.t('station.allCaughtUp', currentLang()),
+          detail: d.studyLeft ? ((cy ? 'Adolygu · ' : 'Revise · ') + state.decks.length + (cy ? ' dec' : ' decks')) : ((cy ? 'Nesaf ' : 'Next due ') + fmtDateShort(S.nextDue(state.decks, TODAY) || TODAY))
         }
       };
     var done = 0;
@@ -1397,7 +1449,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var sleepTime = $('.station[data-key="sleep"] [data-f="time"]');
     if (sleepTime) sleepTime.textContent = m.lights;
     var rp = R.overall(state.routines);
-    $('#doneCount').textContent = (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
+    $('#doneCount').textContent = currentLang() === 'cy'
+      ? (done + rp.done) + ' o ' + (5 + rp.total) + " wedi'u gwneud"
+      : (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
     renderNoteAffordance();
 
     var mini = $('#weaveMini');
@@ -1429,19 +1483,24 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       }
     }
     var bt = briefNextTab(d);
+    var btLab = tabLabel(bt.tab, bt.label);
     $('#rtText').textContent = briefText(d);
-    $('#rtGo').textContent = bt.label;
-    $('#readout').setAttribute('aria-label', 'Day brief: ' + briefText(d) + ' Open ' + bt.label + '.');
+    $('#rtGo').textContent = btLab;
+    $('#readout').setAttribute('aria-label', (cy ? 'Crynodeb y dydd: ' : 'Day brief: ') + briefText(d) + (cy ? ' Agor ' : ' Open ') + btLab + '.');
     if (fMood) {
       $('#todayInsight').innerHTM
-      $('#todayInsight').innerHTML = 'Mornings you train: mood <b>' + fMood.effect.aMean + '</b> vs <b>' + fMood.effect.bMean + '</b> · ' + fMood.sampleSize + ' days';
+      $('#todayInsight').innerHTML = cy
+        ? 'Boreau\'r ymarfer: hwyl <b>' + fMood.effect.aMean + '</b> vs <b>' + fMood.effect.bMean + '</b> · ' + fMood.sampleSize + ' diwrnod'
+        : 'Mornings you train: mood <b>' + fMood.effect.aMean + '</b> vs <b>' + fMood.effect.bMean + '</b> · ' + fMood.sampleSize + ' days';
     }
     var lightLine = $('#todayLightLine');
     if (lightLine) {
       var sunOut = TODAY_DATA.lightMin >= DEMO.LIGHT_BEFORE10_MIN;
       lightLine.style.display = sunOut ? '' : 'none';
       if (sunOut && fLight) {
-        $('#todayLightInsight').innerHTML = 'Light before 10:00 → <b>' + Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier</b> asleep · ' + fLight.sampleSize + ' days';
+        $('#todayLightInsight').innerHTML = cy
+          ? 'Golau cyn 10:00 → <b>' + Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm yn gynt</b> i gysgu · ' + fLight.sampleSize + ' diwrnod'
+          : 'Light before 10:00 → <b>' + Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier</b> asleep · ' + fLight.sampleSize + ' days';
       }
     }
     renderStationTips();
@@ -1775,6 +1834,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       $('#moveInsight').innerHTML = 'Train before 10:00 → mood <b>+' + fMood.effect.value + '</b> · ' + fMood.sampleSize + ' days';
     }
     renderMedalStrip();
+    renderLibrary();
   }
 
   function renderScreenTime() {
@@ -1862,7 +1922,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var pct = Math.round(DaywardCaffeine.fractionAtBed() * 100);
     var b = $('#briefCoffee'), n = $('#briefCoffeeNote'), s = $('#sleepCoffee');
     if (b) b.textContent = cut;
-    if (n) n.textContent = pct + '% left at ' + fmtClock(bed);
+    if (n) n.textContent = currentLang() === 'cy' ? (pct + '% ar ôl am ' + fmtClock(bed)) : (pct + '% left at ' + fmtClock(bed));
     if (s) s.innerHTML = 'Last coffee <b>' + cut + '</b> · half-life ~5.5 h before ' + fmtClock(bed) + ' lights-out';
   }
 
@@ -2197,8 +2257,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var btn = $('#noteBtn'), lab = $('#noteBtnText');
     if (!btn) return;
     btn.classList.toggle('has-note', !!note);
-    if (lab) lab.textContent = note || 'Note';
-    btn.setAttribute('aria-label', note ? ("Edit today's note: " + note) : 'Add a note for today');
+    if (lab) lab.textContent = note || I18n.t('today.note', currentLang());
+    btn.setAttribute('aria-label', note ? ((currentLang() === 'cy' ? 'Golygu nodyn heddiw: ' : "Edit today's note: ") + note) : I18n.t('today.noteAdd', currentLang()));
   }
 
   function renderNotes() {
@@ -3141,20 +3201,21 @@ function studyExtra() {
   function renderSettings() {
     var d = derive();
     var rows = [
-      { a: 'move', label: 'Move', val: d.moveTitle + ' · ' + state.exercises.filter(Boolean).length + ' of ' + state.exercises.length + ' sets' },
-      { a: 'screen', label: 'Screen', val: fmtMin(state.screenTodayMin) + ' logged · cap ' + d.m.capLabel },
-      { a: 'sleep', label: 'Sleep', val: fmtClock(state.sleepPlan.bedtimeMin) + ' → ' + fmtClock(state.sleepPlan.wakeMin) },
-      { a: 'supps', label: 'Supps', val: state.supps.filter(Boolean).length + ' of ' + state.supps.length + ' taken' }
+      { a: 'move', label: I18n.t('nav.move', currentLang()), val: d.moveTitle + ' · ' + state.exercises.filter(Boolean).length + ' of ' + state.exercises.length + ' sets' },
+      { a: 'screen', label: I18n.t('nav.screen', currentLang()), val: fmtMin(state.screenTodayMin) + ' logged · cap ' + d.m.capLabel },
+      { a: 'sleep', label: I18n.t('nav.sleep', currentLang()), val: fmtClock(state.sleepPlan.bedtimeMin) + ' → ' + fmtClock(state.sleepPlan.wakeMin) },
+      { a: 'supps', label: I18n.t('nav.supps', currentLang()), val: state.supps.filter(Boolean).length + ' of ' + state.supps.length + ' taken' }
     ];
     $('#backupRows').innerHTML = rows.map(function (r) {
       return '<div class="bk-line" data-a="' + r.a + '"><span class="bk-rail"><i class="bk-dot"></i></span>' +
         '<span class="bk-body"><span class="bk-label">' + r.label + '</span><span class="bk-val">' + r.val + '</span></span></div>';
     }).join('');
     $('#backupMeta').textContent = B.FORMAT + ' · schema ' + B.SCHEMA;
-    $('#backupCount').textContent = Object.keys(state).length + ' fields · today';
+    $('#backupCount').textContent = Object.keys(state).length + ' ' + I18n.t('settings.backupCount', currentLang());
     var extras = B.extrasOf(state);
     $('#backupExtra').textContent = extras.length ? 'Also in the file: ' + extras.join(', ') : '';
     renderAiKey();
+    renderLangToggle();
   }
 
   var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true };
@@ -3429,6 +3490,13 @@ function studyExtra() {
     g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
     o.connect(g); g.connect(audio.master);
     o.start(when); o.stop(when + 0.08);
+  }
+
+  function softTick() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    playTick(ctx, ctx.currentTime, SND.tickFreq(0));
   }
 
   function playChime(ctx, when, freq) {
@@ -4213,7 +4281,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     endRest();
     save('reset demo');
     applyTheme();
-    renderAll();
+    applyLang();
     setTab('today');
   });
 
@@ -4820,7 +4888,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var res = B.read(text, defaults(), TODAY);
       state = res.state;
       save();
-      renderAll();
+      applyLang();
       $('#backupJson').value = '';
       setStatus($('#exportStatus'), 'Not exported yet', '');
       setStatus($('#importStatus'), (res.migrated ? 'Restored · migrated schema ' + res.from + ' → ' + res.schema : 'Restored · schema ' + res.schema) + ' · ' + res.state.dayKey, 'ok');
@@ -4855,13 +4923,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     clearTimer = 0;
     var b = $('#clearBtn');
     b.classList.remove('armed');
-    b.textContent = 'Clear this device';
+    b.textContent = I18n.t('settings.clearDevice', currentLang());
   }
   $('#clearBtn').addEventListener('click', function () {
     var b = $('#clearBtn');
     if (!clearTimer) {
       b.classList.add('armed');
-      b.textContent = 'Tap again to clear everything';
+      b.textContent = I18n.t('settings.clearArm', currentLang());
       clearTimer = setTimeout(disarmClear, 4000);
       return;
     }
@@ -5548,7 +5616,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (res.kind === 'settings') state = B.normalize(B.mergeSettings(state, res.settings), defaults(), TODAY);
       else state = res.state;
       save();
-      renderAll();
+      applyLang();
       $('#backupJson').value = '';
       setStatus($('#exportStatus'), 'Not exported yet', '');
       renderDiff(B.diff(before, state));
@@ -5585,13 +5653,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     clearTimer = 0;
     var b = $('#clearBtn');
     b.classList.remove('armed');
-    b.textContent = 'Clear this device';
+    b.textContent = I18n.t('settings.clearDevice', currentLang());
   }
   $('#clearBtn').addEventListener('click', function () {
     var b = $('#clearBtn');
     if (!clearTimer) {
       b.classList.add('armed');
-      b.textContent = 'Tap again to clear everything';
+      b.textContent = I18n.t('settings.clearArm', currentLang());
       clearTimer = setTimeout(disarmClear, 4000);
       return;
     }
@@ -5600,7 +5668,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     state = defaults();
     state.onboarded = true;
     save();
-    renderAll();
+    applyLang();
     $('#restoreDiff').innerHTML = '';
     setStatus($('#importStatus'), '', '');
     setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
@@ -6198,6 +6266,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   /* ================= Move: records wall, history, exercise library (ported from Arise) ================= */
   var libMuscle = 'All';
+  var libEquip = 'All';
 
   function renderRecords() {
     var el = $('#recordsWall');
@@ -6240,19 +6309,30 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function renderLibrary() {
     var chips = $('#libChips'), list = $('#libList');
     if (!chips || !list || !LIB) return;
-    var muscles = ['All'].concat(LIB.MUSCLES.filter(function (m) { return m !== 'Cardio'; }));
+    var muscles = ['All'].concat(LIB.MUSCLES);
     chips.innerHTML = muscles.map(function (m) {
-      return '<button class="lib-chip' + (m === libMuscle ? ' on' : '') + '" data-muscle="' + m + '">' + m + '</button>';
+      return '<button class="lib-chip' + (m === libMuscle ? ' on' : '') + '" data-muscle="' + m + '" aria-pressed="' + (m === libMuscle ? 'true' : 'false') + '">' + m + '</button>';
     }).join('');
-    var items = LIB.filterExercises({ muscle: libMuscle }).slice(0, 8);
-    list.innerHTML = items.map(function (e) {
-      var eq = (e.equipment || []).join(' · ');
-      var subs = (e.substitution || []).map(function (id) { var s = LIB.exerciseById(id); return s ? s.name : null; }).filter(Boolean).slice(0, 2);
-      return '<div class="lib-row"><div class="lib-top"><span class="lib-name">' + e.name + '</span><span class="lib-lvl">' + e.level + '</span></div>' +
-        '<div class="lib-sub">' + e.muscle + ' · ' + eq + (subs.length ? ' · swap ' + subs.join(', ') : '') + '</div></div>';
-    }).join('');
+    var eqChips = $('#libEqChips');
+    if (eqChips) {
+      var eqs = ['All'].concat(LIB.EQUIPMENT || []);
+      eqChips.innerHTML = eqs.map(function (q) {
+        return '<button class="lib-chip' + (q === libEquip ? ' on' : '') + '" data-eq="' + q + '" aria-pressed="' + (q === libEquip ? 'true' : 'false') + '">' + q + '</button>';
+      }).join('');
+    }
+    var items = LIB.filterExercises({ muscle: libMuscle, equipment: libEquip });
+    if (!items.length) {
+      list.innerHTML = '<div class="rw-empty">No lifts match these filters.</div>';
+    } else {
+      list.innerHTML = items.map(function (e) {
+        var eq = (e.equipment || []).join(' · ');
+        var subs = (e.substitution || []).map(function (id) { var s = LIB.exerciseById(id); return s ? s.name : null; }).filter(Boolean).slice(0, 2);
+        return '<div class="lib-row"><div class="lib-top"><span class="lib-name">' + e.name + '</span><span class="lib-lvl">' + e.level + '</span></div>' +
+          '<div class="lib-sub">' + e.muscle + ' · ' + eq + (subs.length ? ' · swap ' + subs.join(', ') : '') + '</div></div>';
+      }).join('');
+    }
     var meta = $('#libMeta');
-    if (meta) meta.textContent = LIB.EXERCISES.length + ' lifts';
+    if (meta) meta.textContent = items.length === LIB.EXERCISES.length ? (LIB.EXERCISES.length + ' lifts') : (items.length + ' of ' + LIB.EXERCISES.length + ' lifts');
   }
 
   var libChipsEl = $('#libChips');
@@ -6261,6 +6341,19 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!b) return;
     libMuscle = b.getAttribute('data-muscle') || 'All';
     renderLibrary();
+    var on = $('#libChips') && $('#libChips').querySelector('.lib-chip.on');
+    if (on) on.focus();
+    softTick();
+  });
+  var libEqEl = $('#libEqChips');
+  if (libEqEl) libEqEl.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.lib-chip') : null;
+    if (!b) return;
+    libEquip = b.getAttribute('data-eq') || 'All';
+    renderLibrary();
+    var onEq = $('#libEqChips') && $('#libEqChips').querySelector('.lib-chip.on');
+    if (onEq) onEq.focus();
+    softTick();
   });
 
   /* ---------- settings sheet: export, restore, clear ---------- */
@@ -6350,7 +6443,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (res.kind === 'settings') state = B.normalize(B.mergeSettings(state, res.settings), defaults(), TODAY);
       else state = res.state;
       save();
-      renderAll();
+      applyLang();
       $('#backupJson').value = '';
       setStatus($('#exportStatus'), 'Not exported yet', '');
       renderDiff(B.diff(before, state));
@@ -6387,13 +6480,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     clearTimer = 0;
     var b = $('#clearBtn');
     b.classList.remove('armed');
-    b.textContent = 'Clear this device';
+    b.textContent = I18n.t('settings.clearDevice', currentLang());
   }
   $('#clearBtn').addEventListener('click', function () {
     var b = $('#clearBtn');
     if (!clearTimer) {
       b.classList.add('armed');
-      b.textContent = 'Tap again to clear everything';
+      b.textContent = I18n.t('settings.clearArm', currentLang());
       clearTimer = setTimeout(disarmClear, 4000);
       return;
     }
@@ -6403,7 +6496,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     state.onboarded = true;
     save();
     applyTheme();
-    renderAll();
+    applyLang();
     $('#restoreDiff').innerHTML = '';
     setStatus($('#importStatus'), '', '');
     setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
@@ -6791,7 +6884,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   window.__daywardOpenOnboarding = openOb;
 
   applyTheme();
-  renderAll();
+  applyLang();
   var eveningBtn = $('#eveningPrompt');
   if (eveningBtn) eveningBtn.addEventListener('click', openCi);
   var sleepTipToggle = $('#sleepTipToggle');
@@ -8225,7 +8318,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         var b = document.createElement('b');
         b.textContent = t.train;
         el.appendChild(b);
-        el.appendChild(document.createTextNode(' · wake ' + fmtClock(t.wakeMin) + (t.priority ? ' · ' + t.priority : '')));
+        el.appendChild(document.createTextNode((currentLang() === 'cy' ? ' · deffro ' : ' · wake ') + fmtClock(t.wakeMin) + (t.priority ? ' · ' + t.priority : '')));
       }
     }
   }

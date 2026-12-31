@@ -1,0 +1,107 @@
+/*
+ * Dayward i18n — English (default) and Welsh (Cymraeg) interface strings.
+ * Pure lookup with English fallback: t(key, lang). The app keeps the choice in
+ * state.lang, persists it in dayward.v1 and mirrors it on <html lang>.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.DaywardI18n = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var LANGS = ['en', 'cy'];
+
+  var DICT = {
+    'app.title': { en: 'Dayward — your whole day, one route', cy: 'Dayward — dy ddiwrnod i gyd, un llwybr' },
+
+    'nav.today': { en: 'Today', cy: 'Heddiw' },
+    'nav.move': { en: 'Move', cy: 'Symud' },
+    'nav.screen': { en: 'Screen', cy: 'Sgrin' },
+    'nav.sleep': { en: 'Sleep', cy: 'Cwsg' },
+    'nav.supps': { en: 'Supps', cy: 'Atch.' },
+    'nav.study': { en: 'Study', cy: 'Astudio' },
+    'nav.food': { en: 'Food', cy: 'Bwyd' },
+    'nav.money': { en: 'Money', cy: 'Arian' },
+
+    'area.supps': { en: 'Supps', cy: 'Atchwan.' },
+    'sleep.last7Nights': { en: 'Last 7 nights', cy: '7 noson olaf' },
+    'supps.stack': { en: "Today's stack", cy: 'Stac heddiw' },
+    'week.weave': { en: 'The weave', cy: 'Y gwead' },
+
+    'today.title': { en: 'What do you feel like?', cy: "Sut wyt ti'n teimlo?" },
+    'mood.wired': { en: 'Wired', cy: 'Prysur' },
+    'mood.bright': { en: 'Bright', cy: 'Lachar' },
+    'mood.steady': { en: 'Steady', cy: 'Cadarn' },
+    'mood.flat': { en: 'Flat', cy: 'Fflat' },
+    'mood.foggy': { en: 'Foggy', cy: 'Niwlog' },
+    'today.route': { en: "Today's route", cy: 'Llwybr heddiw' },
+    'today.note': { en: 'Note', cy: 'Nodyn' },
+    'today.noteAdd': { en: 'Add a note for today', cy: 'Ychwanegu nodyn ar gyfer heddiw' },
+    'today.energy': { en: 'Energy', cy: 'Egni' },
+    'today.evening': { en: 'Evening check-in', cy: 'Cofnod yr hwyr' },
+    'today.eveningSub': { en: '30 seconds on what happened today', cy: '30 eiliad ar yr hyn ddigwyddodd heddiw' },
+    'today.last7': { en: 'Last 7 days', cy: '7 diwrnod olaf' },
+    'today.milesWeek': { en: 'miles this week', cy: 'milltir yr wythnos hon' },
+    'today.openLast7': { en: 'Open last 7 days', cy: 'Agor 7 diwrnod olaf' },
+
+    'station.lightsOut': { en: 'Lights out', cy: 'Diffodd y golau' },
+    'station.cardDue': { en: 'card due', cy: 'cerdyn ar ôl' },
+    'station.cardsDue': { en: 'cards due', cy: 'cerdyn ar ôl' },
+    'station.allCaughtUp': { en: 'All caught up', cy: 'Wedi dal i fyny' },
+    'station.lastNight': { en: 'last night', cy: 'neithiwr' },
+
+    'mood.wired.readout': { en: '20-min walk. Screens off 21:30.', cy: '20 munud o gerdded. Sgrin i ffwrdd 21:30.' },
+    'mood.bright.readout': { en: 'Push day. Screens off 22:00.', cy: 'Diwrnod gwthio. Sgrin i ffwrdd 22:00.' },
+    'mood.steady.readout': { en: 'Push day. Screens off 22:30.', cy: 'Diwrnod gwthio. Sgrin i ffwrdd 22:30.' },
+    'mood.flat.readout': { en: '10 minutes outside. Cap screens 2h.', cy: '10 munud tu allan. Terfyn sgrin 2h.' },
+    'mood.foggy.readout': { en: 'Mobility only. Cap screens 2h.', cy: 'Symudedd yn unig. Terfyn sgrin 2h.' },
+
+    'brief.move': { en: 'training', cy: 'hyfforddi' },
+    'brief.suppsAM': { en: 'morning stack', cy: 'stac y bore' },
+    'brief.screen': { en: 'screen log', cy: 'cofnod sgrin' },
+    'brief.suppsPM': { en: 'magnesium', cy: 'magnesiwm' },
+    'brief.sleep': { en: 'wind-down', cy: 'ymlacio' },
+    'brief.allDone': { en: 'All six stations done.', cy: 'Wedi gorffen y chwe gorsaf.' },
+
+    'settings.title': { en: 'Settings', cy: 'Gosodiadau' },
+    'settings.aria': { en: 'Settings and backup', cy: 'Gosodiadau a chopi wrth gefn' },
+    'settings.kicker': { en: 'On this device', cy: 'Ar y ddyfais hon' },
+    'settings.language': { en: 'Language', cy: 'Iaith' },
+    'settings.backupTitle': { en: 'In your backup', cy: 'Yn dy gopi wrth gefn' },
+    'settings.export': { en: 'Export dayward.v1.json', cy: 'Allforio dayward.v1.json' },
+    'settings.exportSettings': { en: 'Export settings only', cy: 'Allforio gosodiadau yn unig' },
+    'settings.notExported': { en: 'Not exported yet', cy: 'Heb allforio eto' },
+    'settings.restoreTitle': { en: 'Restore a backup', cy: 'Adfer copi wrth gefn' },
+    'settings.chooseFile': { en: 'Choose file', cy: 'Dewis ffeil' },
+    'settings.restore': { en: 'Restore', cy: 'Adfer' },
+    'settings.backupAria': { en: 'Backup JSON', cy: 'JSON wrth gefn' },
+    'settings.importPlaceholder': { en: 'Paste dayward.v1 JSON', cy: 'Gludia JSON dayward.v1' },
+    'settings.aiTitle': { en: 'Bring your own AI key', cy: 'Defnyddia dy allwedd AI' },
+    'settings.aiNote': { en: 'Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.', cy: "Dewisol — bydd yn gallu rhoi atebion llawnach yn nes ymlaen. Ni chaiff ei anfon i unman yn y fersiwn hwn; dim ond ar y ddyfais hon y caiff ei storio." },
+    'settings.keyPlaceholder': { en: 'Paste a key', cy: 'Gludia allwedd' },
+    'settings.keyAria': { en: 'Your AI key (optional)', cy: 'Dy allwedd AI (dewisol)' },
+    'settings.clearKey': { en: 'Clear key', cy: 'Dileu allwedd' },
+    'settings.noKey': { en: 'No key saved · local coach works without one', cy: "Dim allwedd wedi'i chadw · mae'r hyfforddwr lleol yn gweithio hebddi" },
+    'settings.clearDevice': { en: 'Clear this device', cy: "Clirio'r ddyfais hon" },
+    'settings.clearArm': { en: 'Tap again to clear everything', cy: 'Tapia eto i glirio popeth' },
+    'settings.backupCount': { en: 'fields · today', cy: 'maes · heddiw' }
+  };
+
+  function isLang(lang) {
+    return LANGS.indexOf(lang) !== -1;
+  }
+
+  function pickLang(saved) {
+    return saved === 'cy' ? 'cy' : 'en';
+  }
+
+  function t(key, lang) {
+    var entry = Object.prototype.hasOwnProperty.call(DICT, key) ? DICT[key] : null;
+    if (!entry) return String(key);
+    var want = isLang(lang) ? lang : 'en';
+    if (typeof entry[want] === 'string' && entry[want]) return entry[want];
+    return typeof entry.en === 'string' ? entry.en : String(key);
+  }
+
+  return { LANGS: LANGS, DICT: DICT, isLang: isLang, pickLang: pickLang, t: t };
+});

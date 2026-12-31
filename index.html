@@ -12,7 +12,7 @@
 <link rel="manifest" href="./site.webmanifest">
 <link rel="stylesheet" href="./src/styles.css">
 <script>
-(function(){try{var s=JSON.parse(localStorage.getItem('dayward.v1')||'{}');var t=s&&s.theme;if(t!=='dusk'&&t!=='dawn'&&t!=='forest'){t=null;if(s&&s.autoTime){var h=new Date().getHours();t=h<8?'dawn':(h>=19?'dusk':null);}if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'paper':'dusk';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+(function(){try{var s=JSON.parse(localStorage.getItem('dayward.v1')||'{}');var t=s&&s.theme;if(t!=='dusk'&&t!=='dawn'&&t!=='forest'){t=null;if(s&&s.autoTime){var h=new Date().getHours();t=h<8?'dawn':(h>=19?'dusk':null);}if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'paper':'dusk';}document.documentElement.setAttribute('data-theme',t);var l=(JSON.parse(localStorage.getItem('dayward.v1')||'{}')||{}).lang;document.documentElement.setAttribute('lang',l==='cy'?'cy':'en');}catch(e){}})();
 </script>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="application-name" content="Dayward">
@@ -256,7 +256,7 @@
             </button>
             <span class="date" id="topStatus" aria-live="polite">Tue 29 Dec</span>
             <button class="icon-btn" id="askBtn" aria-label="Ask Dayward"><svg class="ic"><use href="#i-spark"/></svg></button>
-            <button class="icon-btn" id="openSettingsTop" aria-label="Settings and backup"><svg class="ic"><use href="#i-settings"/></svg></button>
+            <button class="icon-btn" id="openSettingsTop" aria-label="Settings and backup" data-i18n-aria="settings.aria"><svg class="ic"><use href="#i-settings"/></svg></button>
             <button class="icon-btn" id="openWeek" aria-label="Open 7-day insights"><svg class="ic"><use href="#i-week"/></svg></button>
           </div>
         </header>
@@ -267,13 +267,13 @@
         </div>
 
         <div class="mood">
-          <h1>What do you feel like?</h1>
+          <h1 data-i18n="today.title">What do you feel like?</h1>
           <div class="mood-row" role="group" aria-label="How do you feel today?">
-            <button class="mood-btn" data-mood="wired" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-bolt"/></svg></span><span class="m-label">Wired</span></button>
-            <button class="mood-btn" data-mood="bright" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-sun"/></svg></span><span class="m-label">Bright</span></button>
-            <button class="mood-btn sel" data-mood="steady" aria-pressed="true"><span class="disc"><svg class="ic"><use href="#i-steady"/></svg></span><span class="m-label">Steady</span></button>
-            <button class="mood-btn" data-mood="flat" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-flat"/></svg></span><span class="m-label">Flat</span></button>
-            <button class="mood-btn" data-mood="foggy" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-fog"/></svg></span><span class="m-label">Foggy</span></button>
+            <button class="mood-btn" data-mood="wired" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-bolt"/></svg></span><span class="m-label" data-i18n="mood.wired">Wired</span></button>
+            <button class="mood-btn" data-mood="bright" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-sun"/></svg></span><span class="m-label" data-i18n="mood.bright">Bright</span></button>
+            <button class="mood-btn sel" data-mood="steady" aria-pressed="true"><span class="disc"><svg class="ic"><use href="#i-steady"/></svg></span><span class="m-label" data-i18n="mood.steady">Steady</span></button>
+            <button class="mood-btn" data-mood="flat" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-flat"/></svg></span><span class="m-label" data-i18n="mood.flat">Flat</span></button>
+            <button class="mood-btn" data-mood="foggy" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-fog"/></svg></span><span class="m-label" data-i18n="mood.foggy">Foggy</span></button>
           </div>
           <button class="readout" id="readout" aria-live="polite">
             <span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span>
@@ -287,7 +287,7 @@
 
         <div class="energy" id="energyBank" aria-label="Energy bank">
           <div class="en-top">
-            <span class="en-label">Energy</span>
+            <span class="en-label" data-i18n="today.energy">Energy</span>
             <b class="en-num" id="energyNum">59</b>
             <span class="en-den">/ 100</span>
             <span class="en-batwrap" aria-hidden="true"><span class="en-bat"><i id="energyFill"></i></span><span class="en-nub"></span></span>
@@ -298,18 +298,18 @@
         <button class="evening" id="eveningPrompt" aria-label="Open the evening check-in">
           <span class="ev-ic" id="eveningIc"><svg class="ic"><use href="#i-bolt"/></svg></span>
           <span class="ev-body">
-            <span class="ev-k">Evening check-in</span>
-            <span class="ev-t">30 seconds on what happened today</span>
+            <span class="ev-k" data-i18n="today.evening">Evening check-in</span>
+            <span class="ev-t" data-i18n="today.eveningSub">30 seconds on what happened today</span>
           </span>
           <svg class="ic ev-go"><use href="#i-right"/></svg>
         </button>
 
         <div class="sec-head">
-          <span class="sec-label">Today's route</span>
+          <span class="sec-label" data-i18n="today.route">Today's route</span>
           <span class="sec-meta" id="doneCount">2 of 5 done</span>
           <button class="note-btn" id="noteBtn" aria-label="Add a note for today">
             <svg class="ic"><use href="#i-note"/></svg>
-            <span id="noteBtnText">Note</span>
+            <span id="noteBtnText" data-i18n="today.note">Note</span>
           </button>
         </div>
 
@@ -387,10 +387,10 @@
           </div>
         </div>
 
-        <button class="week-card" id="openWeek2" aria-label="Open last 7 days">
+        <button class="week-card" id="openWeek2" aria-label="Open last 7 days" data-i18n-aria="today.openLast7">
           <div class="wc-top">
-            <span class="sec-label">Last 7 days</span>
-            <span class="wc-miles"><b id="todayMiles">0</b> miles this week</span>
+            <span class="sec-label" data-i18n="today.last7">Last 7 days</span>
+            <span class="wc-miles"><b id="todayMiles">0</b> <span data-i18n="today.milesWeek">miles this week</span></span>
             <svg class="ic"><use href="#i-right"/></svg>
           </div>
           <div class="weave-mini" id="weaveMini"></div>
@@ -499,7 +499,7 @@
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-move"/></svg></span>
-            <span class="area-kicker">Move</span>
+            <span class="area-kicker" data-i18n="nav.move">Move</span>
           </div>
           <span class="area-kicker">Arise · PPL block 3</span>
         </header>
@@ -535,6 +535,13 @@
           <div class="card-head"><span class="card-title">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
           <div class="list" id="exerciseList"></div>
           <div class="next-load" id="nextLoad"></div>
+        </div>
+
+        <div class="card" id="libCard">
+          <div class="card-head"><span class="card-title">Exercise library</span><span class="card-meta" id="libMeta">62 lifts</span></div>
+          <div class="lib-chips" id="libChips" role="group" aria-label="Filter by muscle"></div>
+          <div class="lib-chips" id="libEqChips" role="group" aria-label="Filter by equipment"></div>
+          <div class="list" id="libList" aria-live="polite"></div>
         </div>
 
         <div class="rest" id="moveRest" aria-label="Rest and recall">
@@ -611,7 +618,7 @@
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-screen"/></svg></span>
-            <span class="area-kicker">Screen</span>
+            <span class="area-kicker" data-i18n="nav.screen">Screen</span>
           </div>
           <span class="area-kicker" id="screenMeta">Cap 3h today</span>
         </header>
@@ -666,9 +673,9 @@
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-sleep"/></svg></span>
-            <span class="area-kicker">Sleep</span>
+            <span class="area-kicker" data-i18n="nav.sleep">Sleep</span>
           </div>
-          <span class="area-kicker">Last 7 nights</span>
+          <span class="area-kicker" data-i18n="sleep.last7Nights">Last 7 nights</span>
         </header>
 
         <div class="area-head">
@@ -859,14 +866,14 @@
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-supps"/></svg></span>
-            <span class="area-kicker">Supps</span>
+            <span class="area-kicker" data-i18n="area.supps">Supps</span>
           </div>
           <span class="area-kicker" id="suppMeta">Habit · 6/7 days · 4-week run</span>
         </header>
 
         <div class="area-head">
           <div class="area-title">
-            <h2>Today's stack</h2>
+            <h2 data-i18n="supps.stack">Today's stack</h2>
             <span class="area-source">Tue 29 Dec<br>4 supplements</span>
           </div>
           <div class="anchor anchor-row">
@@ -913,7 +920,7 @@
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-study"/></svg></span>
-            <span class="area-kicker">Study</span>
+            <span class="area-kicker" data-i18n="nav.study">Study</span>
           </div>
           <span class="area-kicker" id="studyMeta">Revise · SM-2</span>
         </header>
@@ -950,18 +957,18 @@
       <!-- ================= WEEK / INSIGHTS ================= -->
       <section class="screen week" data-screen="week" aria-label="Last 7 days insights" style="--ac:108,203,255;--acrgb:108,203,255">
         <header class="area-top">
-          <button class="back-btn" id="closeWeek"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <button class="back-btn" id="closeWeek"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="nav.today">Today</span></button>
           <span class="area-kicker">Pulse · 363 days</span>
         </header>
 
         <div class="area-head">
-          <div class="area-title"><h2>Last 7 days</h2><span class="area-source" id="weekRange">Wed 23 – Tue 29 Dec</span></div>
+          <div class="area-title"><h2 data-i18n="today.last7">Last 7 days</h2><span class="area-source" id="weekRange">Wed 23 – Tue 29 Dec</span></div>
         </div>
 
         <div id="weekReview"></div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">The weave</span><span class="card-meta">4 areas · 7 days</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="week.weave">The weave</span><span class="card-meta">4 areas · 7 days</span></div>
           <div class="weave" id="weaveBig"></div>
           <div class="weave-key">
             <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
@@ -1148,31 +1155,39 @@
       </section>
 
       <!-- ================= SETTINGS / BACKUP ================= -->
-      <section class="screen settings" data-screen="settings" aria-label="Settings and backup" style="--ac:255,209,102;--acrgb:255,209,102">
+      <section class="screen settings" data-screen="settings" aria-label="Settings and backup" data-i18n-aria="settings.aria" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
-          <button class="back-btn" id="closeSettings"><svg class="ic"><use href="#i-left"/></svg>Today</button>
-          <span class="area-kicker">On this device</span>
+          <button class="back-btn" id="closeSettings"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="nav.today">Today</span></button>
+          <span class="area-kicker" data-i18n="settings.kicker">On this device</span>
         </header>
 
         <div class="area-head">
-          <div class="area-title"><h2>Settings</h2><span class="area-source" id="backupMeta">dayward.v1 · schema 2</span></div>
+          <div class="area-title"><h2 data-i18n="settings.title">Settings</h2><span class="area-source" id="backupMeta">dayward.v1 · schema 2</span></div>
+        </div>
+
+        <div class="card bk-card lang-card">
+          <div class="card-head"><span class="card-title" data-i18n="settings.language">Language</span><span class="card-meta">English · Cymraeg</span></div>
+          <div class="lang-seg" id="langSeg" role="group" aria-label="Language / Iaith">
+            <button type="button" class="lang-btn on" data-lang="en" aria-pressed="true" lang="en">English</button>
+            <button type="button" class="lang-btn" data-lang="cy" aria-pressed="false" lang="cy">Cymraeg</button>
+          </div>
         </div>
 
         <div class="card bk-card">
-          <div class="card-head"><span class="card-title">In your backup</span><span class="card-meta" id="backupCount">13 fields · today</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="settings.backupTitle">In your backup</span><span class="card-meta" id="backupCount">13 fields · today</span></div>
           <div class="bk-rows" id="backupRows"></div>
           <div class="bk-extra" id="backupExtra"></div>
-          <button class="bk-btn" id="exportBtn">Export dayward.v1.json</button>
-          <button class="bk-link" id="exportSettingsBtn">Export settings only</button>
-          <div class="set-status" id="exportStatus" role="status">Not exported yet</div>
+          <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
+          <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
+          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
         </div>
 
         <div class="card bk-card">
-          <div class="card-head"><span class="card-title">Restore a backup</span><span class="card-meta">JSON</span></div>
-          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" placeholder="Paste dayward.v1 JSON"></textarea>
+          <div class="card-head"><span class="card-title" data-i18n="settings.restoreTitle">Restore a backup</span><span class="card-meta">JSON</span></div>
+          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" data-i18n-aria="settings.backupAria" placeholder="Paste dayward.v1 JSON" data-i18n-placeholder="settings.importPlaceholder"></textarea>
           <div class="bk-actions">
-            <button class="bk-btn ghost" id="pickFile">Choose file</button>
-            <button class="bk-btn" id="importBtn">Restore</button>
+            <button class="bk-btn ghost" id="pickFile" data-i18n="settings.chooseFile">Choose file</button>
+            <button class="bk-btn" id="importBtn" data-i18n="settings.restore">Restore</button>
           </div>
           <input type="file" id="backupFile" accept=".json,application/json" hidden>
           <div class="set-status" id="importStatus" role="status"></div>
@@ -1181,21 +1196,21 @@
 
 
         <div class="card bk-card">
-          <div class="card-head"><span class="card-title">Bring your own AI key</span><span class="card-meta">Optional</span></div>
-          <p class="byok-note">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
-          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" aria-label="Your AI key (optional)" autocomplete="off" spellcheck="false">
-          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear">Clear key</button></div>
-          <div class="set-status" id="aiKeyStatus" role="status">No key saved · local coach works without one</div>
+          <div class="card-head"><span class="card-title" data-i18n="settings.aiTitle">Bring your own AI key</span><span class="card-meta">Optional</span></div>
+          <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
+          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
+          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
+          <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
         </div>
 
-        <button class="bk-clear" id="clearBtn">Clear this device</button>
+        <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
       </section>
 
       <section class="screen" data-screen="money" aria-label="Money" style="--ac:127,227,196;--acrgb:127,227,196">
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-money"/></svg></span>
-            <span class="area-kicker">Money</span>
+            <span class="area-kicker" data-i18n="nav.money">Money</span>
           </div>
           <span class="area-kicker" id="moneyMeta">December · budget £600.00</span>
         </header>
@@ -1339,14 +1354,14 @@
 
     <!-- bottom nav -->
     <nav class="nav" id="nav" aria-label="Main">
-      <button class="tab active" data-tab="today" aria-current="page"><span class="tab-ic"><svg class="ic"><use href="#i-today"/></svg></span>Today</button>
-      <button class="tab" data-tab="move"><span class="tab-ic"><svg class="ic"><use href="#i-move"/></svg></span>Move</button>
-      <button class="tab" data-tab="screen"><span class="tab-ic"><svg class="ic"><use href="#i-screen"/></svg></span>Screen</button>
-      <button class="tab" data-tab="sleep"><span class="tab-ic"><svg class="ic"><use href="#i-sleep"/></svg></span>Sleep</button>
-      <button class="tab" data-tab="supps"><span class="tab-ic"><svg class="ic"><use href="#i-supps"/></svg></span>Supps</button>
-      <button class="tab" data-tab="study"><span class="tab-ic"><svg class="ic"><use href="#i-study"/></svg></span>Study</button>
-      <button class="tab" data-tab="food"><span class="tab-ic"><svg class="ic"><use href="#i-food"/></svg></span>Food</button>
-      <button class="tab" data-tab="money"><span class="tab-ic"><svg class="ic"><use href="#i-money"/></svg></span>Money</button>
+      <button class="tab active" data-tab="today" aria-current="page"><span class="tab-ic"><svg class="ic"><use href="#i-today"/></svg></span><span class="tab-label" data-i18n="nav.today">Today</span></button>
+      <button class="tab" data-tab="move"><span class="tab-ic"><svg class="ic"><use href="#i-move"/></svg></span><span class="tab-label" data-i18n="nav.move">Move</span></button>
+      <button class="tab" data-tab="screen"><span class="tab-ic"><svg class="ic"><use href="#i-screen"/></svg></span><span class="tab-label" data-i18n="nav.screen">Screen</span></button>
+      <button class="tab" data-tab="sleep"><span class="tab-ic"><svg class="ic"><use href="#i-sleep"/></svg></span><span class="tab-label" data-i18n="nav.sleep">Sleep</span></button>
+      <button class="tab" data-tab="supps"><span class="tab-ic"><svg class="ic"><use href="#i-supps"/></svg></span><span class="tab-label" data-i18n="nav.supps">Supps</span></button>
+      <button class="tab" data-tab="study"><span class="tab-ic"><svg class="ic"><use href="#i-study"/></svg></span><span class="tab-label" data-i18n="nav.study">Study</span></button>
+      <button class="tab" data-tab="food"><span class="tab-ic"><svg class="ic"><use href="#i-food"/></svg></span><span class="tab-label" data-i18n="nav.food">Food</span></button>
+      <button class="tab" data-tab="money"><span class="tab-ic"><svg class="ic"><use href="#i-money"/></svg></span><span class="tab-label" data-i18n="nav.money">Money</span></button>
     </nav>
 
     <!-- day note editor: one line for today -->
@@ -1506,6 +1521,7 @@
 <script src="./src/lib/calendar.js"></script>
 <script src="./src/lib/routine.js"></script>
 <script src="./src/lib/theme.js"></script>
+<script src="./src/lib/i18n.js"></script>
 <script src="./src/lib/coach.js"></script>
 <script>window.__daywardCoachLegacy = window.DaywardCoach;</script>
 

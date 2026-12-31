@@ -27,7 +27,7 @@
     'screenLogged', 'screenTodayMin', 'curfew', 'wind', 'sleepPlan'];
   // Fields the other Dayward modules write into the same state. Kept verbatim like any other extra.
   var MODULE_FIELDS = ['excuses', 'notes', 'checkins', 'decks', 'routines', 'sessions', 'theme', 'light'];
-  var PREF_KEYS = ['theme', 'light'];
+  var PREF_KEYS = ['theme', 'light', 'lang'];
   var UNSAFE = ['__proto__', 'constructor', 'prototype'];
   var HAS = Object.prototype.hasOwnProperty;
 

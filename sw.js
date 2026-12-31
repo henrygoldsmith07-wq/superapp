@@ -6,6 +6,7 @@ const SHELL = [
   './manifest.webmanifest',
   './src/styles.css',
   './src/lib/water.js',
+  './src/lib/i18n.js',
   './src/lib/flow.js',
   './src/lib/sound.js',
   './src/lib/miles.js',

@@ -410,7 +410,7 @@ test('pulse: sleep length vs mood insight is the compareMetrics sleep -> mood pa
 
 test('food: three meals a day, daily totals and four things to order', () => {
   const p = F.planFor(DEMO.TODAY, 0);
-  assert.equal(F.RECIPES.length, 13);
+  assert.equal(F.RECIPES.length, 33);
   assert.deepEqual(p.meals.map(m => m.slot), ['breakfast', 'lunch', 'dinner']);
   assert.deepEqual(F.planFor(DEMO.TODAY, 0).meals.map(m => m.id), p.meals.map(m => m.id));
   assert.equal(p.totals.kcal, p.meals.reduce((s, m) => s + m.kcal, 0));
@@ -2243,7 +2243,7 @@ test('food: week plan, shopping, scaling and recipe filters', () => {
   assert.equal(F.scaleQty('2', 3), '6');
   assert.equal(F.scaledIngredients(F.RECIPES[0], 2).length, F.RECIPES[0].ingredients.length);
   assert.equal(F.costFor(F.RECIPES[0], 2), Math.round(F.RECIPES[0].cost * 2 * 100) / 100);
-  assert.equal(F.filterRecipes({ slot: 'dinner' }).length, 5);
+  assert.equal(F.filterRecipes({ slot: 'dinner' }).length, 12);
   assert.ok(F.filterRecipes({ canMake: true, pantry: F.FRIDGE }).every(r => F.missingFor(r, F.FRIDGE).length === 0));
   assert.equal(F.filterRecipes({ q: 'tofu' }).length, 1);
   assert.equal(F.recipeMeal(F.RECIPES[0]).minutes, F.RECIPES[0].time);
@@ -2952,3 +2952,187 @@ test('screen insights: three more findings from the demo history pass the pulse 
   assert.ok(/less sleep/.test(SI.line(out[2])));
 });
 
+const I18N = require('../src/lib/i18n.js');
+
+test('i18n: every key has both en and cy strings, non-empty and short enough for the UI', () => {
+  const keys = Object.keys(I18N.DICT);
+  assert.deepEqual(I18N.LANGS, ['en', 'cy']);
+  assert.ok(keys.length >= 45, 'first pass covers the main strings: ' + keys.length);
+  for (const k of keys) {
+    const entry = I18N.DICT[k];
+    assert.equal(typeof entry.en, 'string', k + ' has en');
+    assert.equal(typeof entry.cy, 'string', k + ' has cy');
+    assert.ok(entry.en.trim().length > 0, k + ' en is not empty');
+    assert.ok(entry.cy.trim().length > 0, k + ' cy is not empty');
+    assert.notEqual(entry.cy, entry.en, k + ' cy is translated');
+    assert.ok(entry.cy.length <= Math.ceil(entry.en.length * 1.6), k + ' cy <= 1.6x en (' + entry.cy.length + ' vs ' + entry.en.length + ')');
+  }
+});
+
+test('i18n: t() looks up en and cy and falls back to English for unknown keys and languages', () => {
+  assert.equal(I18N.t('nav.today', 'en'), 'Today');
+  assert.equal(I18N.t('nav.today', 'cy'), 'Heddiw');
+  assert.equal(I18N.t('nav.today', 'fr'), 'Today');
+  assert.equal(I18N.t('nav.today'), 'Today');
+  assert.equal(I18N.t('missing.key', 'cy'), 'missing.key');
+  assert.equal(I18N.isLang('cy'), true);
+  assert.equal(I18N.isLang('de'), false);
+  assert.equal(I18N.pickLang('cy'), 'cy');
+  assert.equal(I18N.pickLang('de'), 'en');
+  assert.equal(I18N.pickLang(undefined), 'en');
+});
+
+test('i18n: every key the shell and app reference exists, and a language switch persists in the store', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const used = new Set();
+  for (const m of html.matchAll(/data-i18n(?:-aria|-placeholder)?="([a-z0-9.]+)"/g)) used.add(m[1]);
+  for (const m of app.matchAll(/I18n\.t\('([a-z0-9]+(?:\.[a-z0-9]+)+)'/g)) used.add(m[1]);
+  assert.ok(used.size >= 25, 'shell uses the dictionary: ' + used.size);
+  for (const k of used) assert.ok(I18N.DICT[k], 'dictionary covers ' + k);
+  assert.ok(html.includes('id="langSeg"') && html.includes('data-lang="cy"'), 'language toggle lives in the shell');
+  assert.ok(html.includes('src="./src/lib/i18n.js"'), 'i18n module is loaded before app.js');
+  assert.ok(html.indexOf('src="./src/lib/i18n.js"') < html.indexOf('src="./src/app.js"'), 'i18n loads first');
+  assert.ok(app.includes("next.lang = saved.lang"), 'loadState keeps a saved language');
+  const ST = require('../src/lib/store.js');
+  const fake = {
+    data: {},
+    getItem(k) { return Object.prototype.hasOwnProperty.call(this.data, k) ? this.data[k] : null; },
+    setItem(k, v) { this.data[k] = String(v); },
+    removeItem(k) { delete this.data[k]; }
+  };
+  const store = ST.createStore({ backend: fake });
+  const state = { version: 2, lang: 'en', theme: null };
+  store.writeJSON('dayward.v1', state);
+  state.lang = 'cy';
+  store.writeJSON('dayward.v1', state);
+  const reloaded = ST.createStore({ backend: fake }).readJSON('dayward.v1', null);
+  assert.equal(reloaded.lang, 'cy');
+  assert.equal(I18N.pickLang(reloaded.lang), 'cy');
+  assert.equal(I18N.t('nav.money', I18N.pickLang(reloaded.lang)), 'Arian');
+  assert.equal(I18N.t('nav.today', I18N.pickLang('xx')), 'Today');
+});
+test('docs: every module named in docs/MODULES.md exists, and every lib module is named', () => {
+  const md = readFileSync(new URL('../docs/MODULES.md', import.meta.url), 'utf8');
+  const namedLib = new Set([...md.matchAll(/src\/lib\/([a-z0-9-]+)\.js/g)].map((m) => m[1] + '.js'));
+  const lib = fs.readdirSync(new URL('../src/lib', import.meta.url)).filter((f) => f.endsWith('.js'));
+  for (const f of namedLib) assert.ok(fs.existsSync(new URL('../src/lib/' + f, import.meta.url)), 'docs/MODULES.md names a missing module: src/lib/' + f);
+  for (const f of lib) assert.ok(namedLib.has(f), 'src/lib/' + f + ' is missing from docs/MODULES.md');
+  const namedData = new Set([...md.matchAll(/src\/data\/([a-z0-9-]+)\.js/g)].map((m) => m[1] + '.js'));
+  for (const f of namedData) assert.ok(fs.existsSync(new URL('../src/data/' + f, import.meta.url)), 'docs/MODULES.md names a missing data file: src/data/' + f);
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.equal(Number((/(\d+) pure UMD modules/.exec(readme) || [])[1]), lib.length, 'README module count matches src/lib');
+  const dataFiles = fs.readdirSync(new URL('../src/data', import.meta.url)).filter((f) => f.endsWith('.js'));
+  assert.equal(Number((/(\d+) Learning Canon data files/.exec(readme) || [])[1]), dataFiles.length, 'README data count matches src/data');
+  for (const doc of ['README.md', 'docs/MODULES.md', 'docs/DESIGN.md']) {
+    const text = readFileSync(new URL('../' + doc, import.meta.url), 'utf8');
+    assert.match(text, /Docs last verified against [0-9a-f]{7} on 2026-12-30/, doc + ' needs the verified stamp');
+    assert.ok(text.length > 2000, doc + ' is suspiciously short');
+  }
+});
+
+test('recipes: 20 new dishes have a complete schema, unique ids and names, and appear in search and slot filters', () => {
+  const NEW_IDS = [
+    'spinach-feta-omelette', 'greek-yogurt-bowl', 'avocado-egg-toast', 'breakfast-burrito',
+    'banana-peanut-smoothie', 'apple-cinnamon-porridge', 'tuna-pasta-salad', 'chicken-caesar-wrap',
+    'red-lentil-soup', 'falafel-pita', 'chicken-pesto-pasta', 'bacon-avocado-blt',
+    'bean-quesadilla', 'prawn-linguine', 'cottage-pie', 'thai-green-curry',
+    'stuffed-peppers', 'sausages-mash', 'beef-tacos', 'cod-potatoes'
+  ];
+  assert.equal(F.RECIPES.length, 13 + 20);
+  const ids = F.RECIPES.map(r => r.id);
+  const names = F.RECIPES.map(r => r.name);
+  assert.equal(new Set(ids).size, ids.length, 'unique ids');
+  assert.equal(new Set(names).size, names.length, 'unique names');
+  for (const id of NEW_IDS) {
+    const r = F.RECIPES.find(x => x.id === id);
+    assert.ok(r, 'missing new recipe ' + id);
+    assert.match(r.id, /^[a-z0-9]+(-[a-z0-9]+)*$/, id + ' slug format');
+    assert.ok(typeof r.name === 'string' && r.name.length > 2 && r.name === r.name.trim(), id + ' name');
+    assert.ok(['breakfast', 'lunch', 'dinner'].includes(r.slot), id + ' slot');
+    assert.ok(Number.isFinite(r.kcal) && r.kcal >= 80 && r.kcal <= 1200, id + ' kcal');
+    assert.ok(Number.isFinite(r.protein) && r.protein >= 1 && r.protein <= 90, id + ' protein');
+    assert.ok(Number.isFinite(r.carbs) && r.carbs >= 0 && r.carbs <= 150, id + ' carbs');
+    assert.ok(Number.isFinite(r.fat) && r.fat >= 0 && r.fat <= 80, id + ' fat');
+    assert.ok(Number.isFinite(r.fibre) && r.fibre >= 0 && r.fibre <= 40, id + ' fibre');
+    assert.ok(Number.isFinite(r.time) && r.time >= 1 && r.time <= 90, id + ' time');
+    assert.ok(Number.isFinite(r.prep) && r.prep >= 0 && r.prep <= 60, id + ' prep');
+    assert.ok(Number.isFinite(r.cost) && r.cost > 0 && r.cost <= 10, id + ' cost');
+    assert.ok(Number.isInteger(r.servings) && r.servings >= 1 && r.servings <= 6, id + ' servings');
+    assert.ok(Number.isFinite(r.health) && r.health >= 0 && r.health <= 100, id + ' health');
+    assert.ok(Number.isFinite(r.env) && r.env >= 0 && r.env <= 100, id + ' env');
+    assert.ok(Array.isArray(r.ingredients) && r.ingredients.length >= 2 && r.ingredients.every(s => typeof s === 'string' && s.length > 1), id + ' ingredients');
+    assert.ok(Array.isArray(r.qty) && r.qty.length === r.ingredients.length, id + ' qty per ingredient');
+    assert.ok(r.qty.every(s => typeof s === 'string' && s.length > 0), id + ' qty strings');
+    assert.ok(Array.isArray(r.steps) && r.steps.length >= 3 && r.steps.length <= 5, id + ' 3-5 steps');
+    assert.ok(r.steps.every(s => typeof s === 'string' && s.length > 15), id + ' step text');
+    const est = 4 * r.protein + 4 * r.carbs + 9 * r.fat;
+    assert.ok(Math.abs(est - r.kcal) <= r.kcal * 0.12, id + ' kcal ' + r.kcal + ' vs macro estimate ' + est);
+  }
+  assert.ok(F.RECIPES.every(r => r.kcal >= 50 && r.kcal <= 1200), 'all kcal in a plausible range');
+  assert.ok(F.RECIPES.every(r => ['breakfast', 'lunch', 'dinner'].includes(r.slot)), 'all slots valid');
+  assert.ok(F.filterRecipes({ q: 'prawn' }).some(r => r.id === 'prawn-linguine'), 'search finds prawn linguine');
+  assert.ok(F.filterRecipes({ q: 'falafel' }).some(r => r.id === 'falafel-pita'), 'search finds falafel pita');
+  assert.ok(F.filterRecipes({ q: 'porridge' }).some(r => r.id === 'apple-cinnamon-porridge'), 'search finds new porridge');
+  assert.ok(F.filterRecipes({ slot: 'breakfast' }).filter(r => NEW_IDS.includes(r.id)).length >= 6, 'new breakfasts listed');
+  assert.ok(F.filterRecipes({ slot: 'lunch' }).filter(r => NEW_IDS.includes(r.id)).length >= 7, 'new lunches listed');
+  assert.ok(F.filterRecipes({ slot: 'dinner' }).filter(r => NEW_IDS.includes(r.id)).length >= 7, 'new dinners listed');
+  assert.equal(F.filterRecipes({ slot: 'all' }).length, 33);
+  assert.deepEqual(F.filterRecipes({ q: 'zzzz-no-such-dish' }), [], 'no match still returns empty list for the empty state');
+  for (const id of NEW_IDS) {
+    const m = F.recipeMeal(F.RECIPES.find(r => r.id === id));
+    assert.equal(m.id, id);
+    assert.ok(m.minutes >= 1 && m.minutes <= 90, id + ' cook minutes');
+    assert.ok(m.steps.length >= 3, id + ' cook steps');
+  }
+  assert.ok(F.aisleOf('Prawns') === 'Protein' && F.aisleOf('Feta') === 'Dairy' && F.aisleOf('Linguine') === 'Bakery', 'new ingredients land in sensible aisles');
+});
+
+
+test('recipes: every recipe, including the 20 new dishes, is reachable in the 28-day day plan', () => {
+  const seen = new Set();
+  for (let d = 0; d < 28; d++) {
+    const date = F.isoShift('2026-12-29', d);
+    for (let v = 0; v < F.VARIANTS; v++) {
+      F.planFor(date, v, false).meals.forEach(m => seen.add(m.id));
+    }
+  }
+  assert.deepEqual(F.RECIPES.map(r => r.id).filter(id => !seen.has(id)), []);
+});
+
+test('library: 20 added exercises — schema, enums, unique ids and names, muscle + equipment filters', () => {
+  assert.equal(LIB.EXERCISES.length, 62);
+  const MUSCLES = ['Chest', 'Back', 'Legs', 'Glutes', 'Shoulders', 'Arms', 'Core', 'Cardio', 'Full body'];
+  const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+  const EQUIPMENT = ['bodyweight', 'barbell', 'bench', 'dumbbells', 'cable', 'pullup-bar', 'kettlebell', 'machine', 'bands'];
+  const TAGS = ['compound', 'push', 'low-impact', 'isolation', 'pull', 'grip', 'unilateral', 'core-stability', 'conditioning', 'explosive'];
+  for (const e of LIB.EXERCISES) {
+    for (const k of ['id', 'name', 'muscle', 'equipment', 'level', 'tags', 'cues', 'substitution']) assert.ok(k in e, e.id + ' missing ' + k);
+    assert.ok(/^[a-z0-9-]+$/.test(e.id), 'id slug ' + e.id);
+    assert.ok(typeof e.name === 'string' && e.name.length > 1, 'name ' + e.id);
+    assert.ok(MUSCLES.includes(e.muscle), e.id + ' muscle ' + e.muscle);
+    assert.ok(LEVELS.includes(e.level), e.id + ' level ' + e.level);
+    assert.ok(Array.isArray(e.equipment) && e.equipment.length > 0, e.id + ' equipment');
+    for (const q of e.equipment) assert.ok(EQUIPMENT.includes(q), e.id + ' equipment ' + q);
+    assert.ok(Array.isArray(e.tags) && e.tags.length > 0, e.id + ' tags');
+    for (const t of e.tags) assert.ok(TAGS.includes(t), e.id + ' tag ' + t);
+    assert.ok(Array.isArray(e.cues) && e.cues.length === 1 && typeof e.cues[0] === 'string' && e.cues[0].length > 2, e.id + ' cue');
+  }
+  assert.equal(new Set(LIB.EXERCISES.map(e => e.id)).size, LIB.EXERCISES.length, 'unique ids');
+  assert.equal(new Set(LIB.EXERCISES.map(e => e.name.toLowerCase())).size, LIB.EXERCISES.length, 'unique names');
+  const added = ['chest-press-machine', 'incline-bench-press', 'dumbbell-fly', 'chin-up', 'chest-supported-row', 'straight-arm-pulldown', 'band-row', 'front-squat', 'step-up', 'leg-extension', 'wall-sit', 'sumo-deadlift', 'hip-abduction-machine', 'arnold-press', 'rear-delt-fly', 'barbell-curl', 'skullcrusher', 'bird-dog', 'cable-woodchop', 'indoor-row'];
+  for (const id of added) {
+    const e = LIB.exerciseById(id);
+    assert.ok(e, id + ' present');
+    for (const s of e.substitution) assert.ok(LIB.exerciseById(s), id + ' substitution ' + s + ' resolves');
+  }
+  assert.ok(LIB.filterExercises({ muscle: 'Chest' }).some(e => e.id === 'chest-press-machine'));
+  assert.ok(LIB.filterExercises({ muscle: 'Cardio' }).some(e => e.id === 'indoor-row'));
+  assert.ok(LIB.filterExercises({ equipment: 'machine' }).some(e => e.id === 'indoor-row'));
+  assert.ok(LIB.filterExercises({ equipment: 'bands' }).some(e => e.id === 'band-row'));
+  const hit = LIB.filterExercises({ muscle: 'Core', equipment: 'cable' });
+  assert.equal(hit.length, 2);
+  assert.ok(hit.some(e => e.id === 'cable-woodchop') && hit.some(e => e.id === 'pallof-press'));
+  assert.equal(LIB.filterExercises({ muscle: 'Chest', query: 'zzzz' }).length, 0, 'empty result stays empty');
+  assert.deepEqual(LIB.EQUIPMENT.slice().sort(), EQUIPMENT.slice().sort());
+});

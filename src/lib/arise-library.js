@@ -897,6 +897,396 @@
      "Retract shoulder blades"
     ],
     "substitution": []
+   },
+   {
+    "id": "chest-press-machine",
+    "name": "Machine Chest Press",
+    "muscle": "Chest",
+    "equipment": [
+     "machine"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "compound",
+     "push"
+    ],
+    "cues": [
+     "Handles at chest height"
+    ],
+    "substitution": [
+     "bench-press-dumbbell",
+     "push-up"
+    ]
+   },
+   {
+    "id": "incline-bench-press",
+    "name": "Incline Barbell Press",
+    "muscle": "Chest",
+    "equipment": [
+     "barbell",
+     "bench"
+    ],
+    "level": "Intermediate",
+    "tags": [
+     "compound",
+     "push"
+    ],
+    "cues": [
+     "Bar to upper chest"
+    ],
+    "substitution": [
+     "incline-dumbbell-press",
+     "bench-press-barbell"
+    ]
+   },
+   {
+    "id": "dumbbell-fly",
+    "name": "Dumbbell Fly",
+    "muscle": "Chest",
+    "equipment": [
+     "dumbbells",
+     "bench"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "isolation",
+     "push"
+    ],
+    "cues": [
+     "Soft elbows"
+    ],
+    "substitution": [
+     "cable-fly",
+     "bench-press-dumbbell"
+    ]
+   },
+   {
+    "id": "chin-up",
+    "name": "Chin-up",
+    "muscle": "Back",
+    "equipment": [
+     "pullup-bar"
+    ],
+    "level": "Intermediate",
+    "tags": [
+     "compound",
+     "pull"
+    ],
+    "cues": [
+     "Chin over the bar"
+    ],
+    "substitution": [
+     "pull-up",
+     "lat-pulldown"
+    ]
+   },
+   {
+    "id": "chest-supported-row",
+    "name": "Chest-Supported Row",
+    "muscle": "Back",
+    "equipment": [
+     "dumbbells",
+     "bench"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "compound",
+     "pull"
+    ],
+    "cues": [
+     "Chest glued to the bench"
+    ],
+    "substitution": [
+     "dumbbell-row",
+     "cable-row"
+    ]
+   },
+   {
+    "id": "straight-arm-pulldown",
+    "name": "Straight-Arm Pulldown",
+    "muscle": "Back",
+    "equipment": [
+     "cable"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "isolation",
+     "pull"
+    ],
+    "cues": [
+     "Arms long, slight bend"
+    ],
+    "substitution": [
+     "lat-pulldown"
+    ]
+   },
+   {
+    "id": "band-row",
+    "name": "Band Row",
+    "muscle": "Back",
+    "equipment": [
+     "bands"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "compound",
+     "pull"
+    ],
+    "cues": [
+     "Squeeze shoulder blades"
+    ],
+    "substitution": [
+     "cable-row",
+     "dumbbell-row"
+    ]
+   },
+   {
+    "id": "front-squat",
+    "name": "Barbell Front Squat",
+    "muscle": "Legs",
+    "equipment": [
+     "barbell"
+    ],
+    "level": "Advanced",
+    "tags": [
+     "compound"
+    ],
+    "cues": [
+     "Elbows high"
+    ],
+    "substitution": [
+     "barbell-squat",
+     "goblet-squat"
+    ]
+   },
+   {
+    "id": "step-up",
+    "name": "Step-up",
+    "muscle": "Legs",
+    "equipment": [
+     "dumbbells",
+     "bench"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "compound",
+     "unilateral"
+    ],
+    "cues": [
+     "Drive through the top leg"
+    ],
+    "substitution": [
+     "lunge",
+     "goblet-squat"
+    ]
+   },
+   {
+    "id": "leg-extension",
+    "name": "Leg Extension",
+    "muscle": "Legs",
+    "equipment": [
+     "machine"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "isolation"
+    ],
+    "cues": [
+     "Squeeze quads at the top"
+    ],
+    "substitution": [
+     "bodyweight-squat"
+    ]
+   },
+   {
+    "id": "wall-sit",
+    "name": "Wall Sit",
+    "muscle": "Legs",
+    "equipment": [
+     "bodyweight"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "low-impact"
+    ],
+    "cues": [
+     "Thighs parallel to the floor"
+    ],
+    "substitution": [
+     "bodyweight-squat"
+    ]
+   },
+   {
+    "id": "sumo-deadlift",
+    "name": "Sumo Deadlift",
+    "muscle": "Glutes",
+    "equipment": [
+     "barbell"
+    ],
+    "level": "Intermediate",
+    "tags": [
+     "compound",
+     "pull"
+    ],
+    "cues": [
+     "Knees track over toes"
+    ],
+    "substitution": [
+     "romanian-deadlift"
+    ]
+   },
+   {
+    "id": "hip-abduction-machine",
+    "name": "Hip Abduction Machine",
+    "muscle": "Glutes",
+    "equipment": [
+     "machine"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "isolation"
+    ],
+    "cues": [
+     "Squeeze knees out"
+    ],
+    "substitution": [
+     "glute-bridge"
+    ]
+   },
+   {
+    "id": "arnold-press",
+    "name": "Arnold Press",
+    "muscle": "Shoulders",
+    "equipment": [
+     "dumbbells"
+    ],
+    "level": "Intermediate",
+    "tags": [
+     "compound",
+     "push"
+    ],
+    "cues": [
+     "Rotate palms out"
+    ],
+    "substitution": [
+     "overhead-press-dumbbell"
+    ]
+   },
+   {
+    "id": "rear-delt-fly",
+    "name": "Rear Delt Fly",
+    "muscle": "Shoulders",
+    "equipment": [
+     "dumbbells"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "isolation",
+     "pull"
+    ],
+    "cues": [
+     "Thumbs slightly down"
+    ],
+    "substitution": [
+     "face-pull"
+    ]
+   },
+   {
+    "id": "barbell-curl",
+    "name": "Barbell Curl",
+    "muscle": "Arms",
+    "equipment": [
+     "barbell"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "isolation",
+     "pull"
+    ],
+    "cues": [
+     "Elbows pinned to ribs"
+    ],
+    "substitution": [
+     "bicep-curl",
+     "hammer-curl"
+    ]
+   },
+   {
+    "id": "skullcrusher",
+    "name": "Skullcrusher",
+    "muscle": "Arms",
+    "equipment": [
+     "barbell",
+     "bench"
+    ],
+    "level": "Intermediate",
+    "tags": [
+     "isolation",
+     "push"
+    ],
+    "cues": [
+     "Elbows narrow"
+    ],
+    "substitution": [
+     "overhead-tricep-extension",
+     "tricep-pushdown"
+    ]
+   },
+   {
+    "id": "bird-dog",
+    "name": "Bird-Dog",
+    "muscle": "Core",
+    "equipment": [
+     "bodyweight"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "core-stability"
+    ],
+    "cues": [
+     "Hips square"
+    ],
+    "substitution": [
+     "dead-bug"
+    ]
+   },
+   {
+    "id": "cable-woodchop",
+    "name": "Cable Woodchop",
+    "muscle": "Core",
+    "equipment": [
+     "cable"
+    ],
+    "level": "Intermediate",
+    "tags": [
+     "core-stability"
+    ],
+    "cues": [
+     "Rotate through the hips"
+    ],
+    "substitution": [
+     "pallof-press"
+    ]
+   },
+   {
+    "id": "indoor-row",
+    "name": "Indoor Row",
+    "muscle": "Cardio",
+    "equipment": [
+     "machine"
+    ],
+    "level": "Beginner",
+    "tags": [
+     "conditioning",
+     "low-impact"
+    ],
+    "cues": [
+     "Legs first, then arms"
+    ],
+    "substitution": [
+     "run-easy",
+     "brisk-walk"
+    ]
    }
   ];
   var ALIAS = { bench: 'bench-press-barbell', 'incline-db': 'incline-dumbbell-press', dips: 'chest-dip', lateral: 'lateral-raise' };
@@ -904,6 +1294,8 @@
   EXERCISES.forEach(function (e) { BY_ID[e.id] = e; });
   var MUSCLES = [];
   EXERCISES.forEach(function (e) { if (MUSCLES.indexOf(e.muscle) < 0) MUSCLES.push(e.muscle); });
+  var EQUIPMENT = [];
+  EXERCISES.forEach(function (e) { (e.equipment || []).forEach(function (q) { if (EQUIPMENT.indexOf(q) < 0) EQUIPMENT.push(q); }); });
 
   function exerciseById(id) {
     if (BY_ID[id]) return BY_ID[id];
@@ -918,11 +1310,15 @@
     opts = opts || {};
     var q = String(opts.query || '').trim().toLowerCase();
     var muscle = opts.muscle && opts.muscle !== 'All' ? opts.muscle : '';
+    var equip = opts.equipment;
+    if (typeof equip === 'string') equip = equip && equip !== 'All' ? [equip] : [];
+    equip = (equip || []).map(function (x) { return String(x).toLowerCase(); });
     return EXERCISES.filter(function (e) {
       if (muscle && e.muscle !== muscle) return false;
+      if (equip.length && !(e.equipment || []).some(function (x) { return equip.indexOf(String(x).toLowerCase()) >= 0; })) return false;
       if (q && e.name.toLowerCase().indexOf(q) < 0 && e.muscle.toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
   }
-  return { EXERCISES: EXERCISES, MUSCLES: MUSCLES, ALIAS: ALIAS, exerciseById: exerciseById, muscleFor: muscleFor, filterExercises: filterExercises };
+  return { EXERCISES: EXERCISES, MUSCLES: MUSCLES, EQUIPMENT: EQUIPMENT, ALIAS: ALIAS, exerciseById: exerciseById, muscleFor: muscleFor, filterExercises: filterExercises };
 });

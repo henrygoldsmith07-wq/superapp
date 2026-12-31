@@ -1,134 +1,133 @@
 # Dayward — design system
 
-Dayward's identity comes from the product's own idea: **one place for your whole day**. A day is drawn as a single route line; the four areas are line colours; the mood check re-routes the line. Nothing is borrowed from Hale's pale grounds, serif display or floral bloom.
+Dayward's identity comes from the product's own idea: **one place for your whole day**. A day is drawn as a single route line; the areas are line colours; the mood check re-routes the line. Nothing is borrowed from Hale's pale grounds, serif display or floral bloom.
+
+Docs last verified against 7fa0c6f on 2026-12-30.
 
 ## Name
 
-**Dayward** — toward the day; wayfinding suffix `-ward`. Tagline: *your whole day, one route.* Checked collisions: Daymark, Dayform, Daytrace, Dayloom, Dayweave, Dayline, Throughline, Morrow, Tally are all taken by existing apps; Dayward is clear.
+**Dayward** — toward the day; wayfinding suffix `-ward`. Tagline: *your whole day, one route.*
 
-## Palette (dark, tinted, softened)
+## Tokens (`:root`, dusk)
 
-| Token | Value | Use |
+All colour, surface and text tints come from custom properties in `src/styles.css`. Nothing in a component hard-codes a dark surface or a near-white text tint.
+
+| Group | Tokens | Dusk values |
 |---|---|---|
-| `--bg` | `#0B0E14` | ink-blue black ground (never pure #000) |
-| `--surface` / `--surface-2` | `#121926` / `#182131` | cards, closer things lighter |
-| `--line` / `--line-strong` | `rgba(255,255,255,.075)` / `.13` | hairline borders + top light edge |
-| `--text` | `#E7EBF3` (~90% white) | primary text |
-| `--muted` / `--dim` | `#939DB2` / `#7A85A0` | secondary text, labels (AA on bg) |
-| `--move` | `#FF9560` | solar orange — Move |
-| `--screen` | `#6CCBFF` | cyan — Screen |
-| `--sleep` | `#9A97FF` | dusk periwinkle — Sleep |
-| `--supps` | `#B9E87A` | lime — Supps |
-| `--study` | `#FF8FA8` | rose — Study |
-| `--sun` | `#FFD166` | mood selection + primary accent |
-| `--warn` | `#FFB86B` | exceptions only (over cap, low blood marker) |
+| Ground | `--bg`, `--ink` | `#0B0E14` (tinted black, never pure #000) |
+| Surfaces | `--surface`, `--surface-2`, `--surface-3` | `#121926`, `#182131`, `#1E2839` (closer things lighter) |
+| Cards / panels | `--card-top`, `--card-bot`, `--card-hi-top`, `--card-hi-bot`, `--panel-top`, `--panel-bot`, `--disc-top`, `--disc-bot` | `#131A28 → #0F1521`, `#182233 → #131B29`, `#151D2C → #111824`, `#182131 → #121926` |
+| Lines | `--line`, `--line-strong`, `--nav-line` | `rgba(255,255,255,.075)`, `.13`, `.09` |
+| Text | `--text`, `--muted`, `--dim` | `#E7EBF3` (~90% white), `#939DB2`, `#7A85A0` |
+| Text tints | `--t-strong`, `--t-title`, `--t-body`, `--t-quiet` | `#F4F6FA`, `#DCE1EB`, `#BCC5D6`, `#A9B2C5` |
+| Area hues | `--move`, `--screen`, `--sleep`, `--supps`, `--study`, `--food` (+ `--*-rgb`) | `#FF9560`, `#6CCBFF`, `#9A97FF`, `#B9E87A`, `#FF8FA8`, `#FF8FA3` |
+| Accent / exception | `--sun`, `--warn` | `#FFD166` (mood selection, primary accent), `#FFB86B` (exceptions only: over cap, low blood marker) |
+| Stage | `--stage-1`, `--stage-2`, `--stage-3` | `#121B2B`, `#07090D`, `#050608` |
+| Onboarding | `--onboard-1..3` | `#101826`, `#0B0E14`, `#080B10` |
+| Nav | `--nav-bg` | `rgba(14,20,31,.92)` |
+| Washes | `--w-1..5` | `rgba(255,255,255,.035)` → `.32` |
+| Route | `--traveller`, `--glow-rgb` | `#FFFFFF`, `108,203,255` |
+| Radius | `--r-card`, `--r-inner` | `18px`, `12px` |
+| Fonts | `--font`, `--mono` | `'Bricolage Grotesque', system-ui, …`, `'DM Mono', ui-monospace, …` |
 
-Colour comes from the content: each area screen uses its own hue as the single accent; the Today route carries the four area hues because the line *is* the day. Wrapped is a deliberate seasonal takeover with its own palette (lime `#D8FF3E`, forest `#123B24`, black `#0B0D09`, cream `#F3E4C3`).
+Colour comes from the content: each area screen uses its own hue as the single accent; the Today route carries the area hues because the line *is* the day.
 
-### Themes (Week → Theme)
+## Themes
 
-Three dark presets, one light fallback. Chosen from the Week screen, saved as `state.theme` inside `dayward.v1`, applied as `html[data-theme]`.
+Four themes, set on `html[data-theme]` and saved as `state.theme` in `dayward.v1` (`null` = auto). `src/lib/theme.js` owns the presets and the auto-by-time rule.
 
-| Preset | Ground | Surfaces | Accent (`--sun`) | Notes |
-|---|---|---|---|---|
-| `dusk` | `#0B0E14` ink blue | `#131A28` → `#0F1521` cards | `#FFD166` sun | the original Dayward ground (default `:root`) |
-| `dawn` | `#16110D` warm charcoal | `#261E16` → `#1C1610` | `#FF8A4C` orange | warm-tinted lines `rgba(255,232,214,.08)`; text `#F0E7DC` |
-| `forest` | `#08120D` deep green ink | `#11241A` → `#0C1A13` | `#C9E87A` lime | green-tinted lines `rgba(200,255,226,.075)`; text `#E4EFE7` |
-| `paper` (auto) | `#F3F5F7` cool white | `#FFFFFF` → `#F7F9FB` | `#94560A` amber | light fallback when the system prefers light and no preset is pinned; darker area hues: move `#B4441A`, screen `#0D5FA6`, sleep `#4B45B5`, supps `#3F6B12` |
+| Preset | Ground | Cards | Accent `--sun` | Text / muted / dim | Notes |
+|---|---|---|---|---|---|
+| `dusk` (default) | `#0B0E14` ink blue | `#131A28 → #0F1521` | `#FFD166` | `#E7EBF3` / `#939DB2` / `#7A85A0` | the original Dayward ground (`:root`) |
+| `dawn` | `#16110D` warm charcoal | `#261E16 → #1C1610` | `#FF8A4C` | `#F0E7DC` / `#B3A391` / `#94846F` | warm-tinted lines `rgba(255,232,214,.08)` |
+| `forest` | `#08120D` deep green ink | `#11241A → #0C1A13` | `#C9E87A` | `#E4EFE7` / `#9CB3A4` / `#7B9486` | green-tinted lines `rgba(200,255,226,.075)` |
+| `paper` (light) | `#F3F5F7` cool white | `#FFFFFF → #F7F9FB` | `#94560A` | `#10161F` / `#48536A` / `#5C6880` | darker area hues: move `#B4441A`, screen `#0D5FA6`, sleep `#4B45B5`, supps `#3F6B12`, warn `#A34A00` |
 
-- The four day hues stay the identity in every dark preset; paper deepens them so accents stay AA as text on white.
-- Theme tokens live in `:root` (dusk) and `html[data-theme="dawn"|"forest"|"paper"]`; no component hard-codes a dark surface or a near-white text tint — it uses `--card-top/--card-bot`, `--panel-top/--panel-bot`, `--t-strong/--t-title/--t-body/--t-quiet`, `--w-1..5`, `--stage-1..3`, `--nav-bg`, `--onboard-1..3`, `--glow-rgb`, `--traveller`.
-- The Week picker shows each ground as a mini Dayline: a vertical route line with three station dots (Move, Screen, Sleep) over that ground. Selected = sun-coloured ring (springs in); auto = a hairline ring on the ground the system chose. Card head has two auto modes: **System** (follow `prefers-color-scheme`; `paper` on light) and **By time** (`dawn` before 08:00, `dusk` from 19:00, System in between — `src/lib/theme.js`, `timeTheme`). `state.theme = null` + `state.autoTime` drive it; picking a swatch pins that preset. The `<meta name="theme-color">` tracks the ground.
-- `scripts/theme-contrast.mjs` parses these token blocks and asserts AA (4.5:1) for every text token (`text`, `muted`, `dim`, `t-strong/t-title/t-body/t-quiet`) and every accent (`move`, `screen`, `sleep`, `supps`, `study`, `food`, `sun`, `warn`) on all 19 grounds, `--ink` on every accent, the four Wrapped palettes and the paper button fills; `tests/logic.test.mjs` runs it. `--dim` clears 4.5:1 on the raised surfaces in every theme (dusk `#8691AC`, dawn `#A3937E`, forest `#88A193`, paper `#58637A`); paper deepens `--move` to `#AC3F17` and adds `--study #9B2C5A` / `--food #A33A2A`.
-- The 2026 Wrapped takeover has its own per-theme palette via tokens: `--wr-lime-bg/fg`, `--wr-forest-bg/fg`, `--wr-black-bg/fg`, `--wr-cream-bg/fg`, `--wr-done-bg/fg`, `--wr-dot-1..3`, `--wr-glow-rgb`. Dusk keeps the original lime/forest/black/cream; dawn warms it to amber/charcoal; forest goes lime/green-ink; paper keeps the light seasonal set.
+- `theme.js`: `PRESETS = ['dusk','dawn','forest']`, `GROUND = { dusk:'#0B0E14', dawn:'#16110D', forest:'#08120D', paper:'#F3F5F7' }`, `DAWN_BEFORE = 8`, `DUSK_AFTER = 19`.
+- Auto (System): `pickTheme(saved, autoTime, hour, prefersLight)` → the pinned preset, else the by-time preset, else `paper` when the system prefers light, else `dusk`. `state.theme = null` is auto; a pin clears `autoTime`.
+- A tiny inline script in `index.html` sets `data-theme` before first paint; keep it in sync with `pickTheme`. `<meta name="theme-color">` follows the ground.
+- `scripts/theme-contrast.mjs` parses the four token blocks out of `src/styles.css` and asserts WCAG AA (4.5:1) for 27 pairings × 4 themes; `tests/logic.test.mjs` #23 runs it. Dusk `--dim` is `#7A85A0` (the old `#6E7991` measured 4.42:1 on `--bg`).
+- The Wrapped takeover has its own per-theme tokens: `--wr-lime-bg/fg`, `--wr-forest-bg/fg`, `--wr-black-bg/fg`, `--wr-cream-bg/fg`, `--wr-done-bg/fg`, `--wr-dot-1..3`, `--wr-glow-rgb`. Dusk keeps lime `#D8FF3E`, forest `#123B24`, black `#0B0D09`, cream `#F3E4C3`; dawn warms to amber/charcoal, forest goes lime/green-ink, paper keeps the light seasonal set. Keep them in all four blocks — `theme-contrast.mjs` also checks the slide pairs.
 
 ## Type
 
-- **Bricolage Grotesque** (variable 200–800, OFL) — display + UI. Anchors at 700 with tight tracking (`-0.035em` to `-0.045em`), oversized numerals 46–47px, tabular.
-- **DM Mono** (400/500, OFL) — times, labels, units, data. Uppercase micro-labels at 8.5–10px with `0.11–0.15em` tracking.
-- One strong weight contrast: 700 display against 400/500 body and mono labels.
+- **Bricolage Grotesque** (variable 200–800, `src/fonts/bricolage.woff2`, OFL) — display + UI. Anchors at 700 with tight tracking.
+- **DM Mono** 400/500 (`src/fonts/dmmono-400.woff2`, `dmmono-500.woff2`, OFL) — times, labels, units, data. Uppercase micro-labels at 8–10px with 0.11–0.15em tracking.
+- Body 14px / line-height 1.35. One strong weight contrast: 700 display against 400/500 body and mono labels.
+- Numeral scale in use: `.rv-done-n` 50px, `.anchor-num .big` 47px, `.score-num .big` 46px, `.w-title` 35px, `.moon-hours` 33px, `.light-big` / `.debt-big` 32px, `.ob-title` 30px, `.area-title h2` 27px, `.rv-q` 21px — all with `font-variant-numeric: tabular-nums` and tracking `-0.03em` to `-0.045em`.
 
-## Icons
+## Spacing, shape, touch
 
-Custom 28-glyph set drawn for Dayward (`index.html` sprite): 24px grid, 1.8px stroke, round caps/joins, and **one station dot** in every glyph (dumbbell dot, phone home dot, moon star dot, capsule dot, route dots). The original 19 cover the four areas and the controls. The 2026-12 wave adds six for settings and the next modules: `i-profile` (account/settings), `i-bell` (reminders), `i-timer` (focus/curfew), `i-food` (Food tab), `i-book` (journal/reading), `i-note` (notes); plus three for the new tabs: `i-cook` (Cook), `i-study` (Study, mortarboard) and `i-calendar` (Calendar). The brand mark is a vertical route line with three station dots in Move/Screen/Sleep colours. Icons are rounder/softer after the @Iconlypro icon reference (soft glow behind the active mood disc, rounded line icons).
+- Screen padding `0 20px 104px` on a 390×844 phone frame (bottom clears the nav); below 480px the phone goes full-bleed `100vw × 100dvh`.
+- Radii: `--r-card: 18px`, `--r-inner: 12px`; pills and CTAs `999px`; inner radius = outer − padding.
+- 44×44 touch targets (hot zones via `::after` where the visible size must stay small), `:focus-visible` rings on every interactive control.
+- Today must fit 390×844: the week card bottom stays above the nav top at 768px.
 
-**Brand mark + icon family.** The route-line-and-three-dots mark is the app icon, from three SVG masters rasterised through a canvas in Playwright by `scripts/make-icons.mjs`:
+## Motion
 
-- `favicon.svg` — 32-grid ink tile (radius 7) → `favicon.ico` (16/32/48 PNG entries) + `<link rel="icon">`.
-- `icon-maskable.svg` — 1024 full-bleed square; the mark sits inside the 40% maskable safe circle (measured max radius 0.294 of the width) → `icon-1024.png` (manifest `maskable`), `apple-touch-icon.png` (180) and `apple-touch-icon-120.png` (120).
-- `icon.svg` — 1024 rounded tile (radius 224) with a 1% top light edge → `icon-192.png` and `icon-512.png` (manifest `any`).
+- `--spring: cubic-bezier(.34,1.56,.64,1)` for nodes, checks, mood discs, cards, moon phase, Wrapped dots and slide swaps (`.wrapped-stage.swap` 0.58s spring).
+- Screen enter: `.screen.active` 0.26s `cubic-bezier(.2,.7,.2,1)`, 8px rise; Week slides in 0.3s from 18px right.
+- Object-first: the Dayline is a grooved track with a light traveller running wake → now; the Moon is the Sleep object (drag horizontally to shift bedtime 15m per 14px, clamped 4–10h, saved on release); Wrapped dots land one by one.
+- One thing still moves at rest: the Now node pulses and the traveller loops every 7.5s; the moon glow breathes every 5.5s.
+- `prefers-reduced-motion`: one global rule (`@media (prefers-reduced-motion:reduce)`) sets `animation-duration:.001ms`, `animation-iteration-count:1` and `transition-duration:.001ms` on everything.
 
-`site.webmanifest` declares the three PNG sizes with `theme_color` `#0B0E14`. The 16px mark is tuned: dot radius 2 units, centres 5.3 apart, gradient `userSpaceOnUse` so the route line still shows between the dots (an objectBoundingBox gradient on a straight vertical line draws nothing). Icon sheet: `docs/icon-sheet.png`.
+## Sound hierarchy (AGENTS.md)
 
-## Signature move — the Dayline + re-route
+Every UI sound carries the same hierarchy as the visual:
 
-1. **The Dayline**: on Today, the whole day is one continuous vertical route from 07:10 to 23:00. Each station is a node on the line (Move → Supps → Screen → Supps → Sleep), coloured by area, with a pulsing "Now" node at the current time. Completed stations light their segment and fill their node with a check.
-2. **Re-route**: "What do you feel like?" is the first thing on the screen. Picking Wired / Bright / Steady / Flat / Foggy re-writes the day's plan (session type, screen cap, curfew, magnesium time, lights-out, wind-down times), redraws the line, and offers a route chip to the right module (Move, or Sleep for Foggy). The readout row is a button: *"Steady — Push day. Screens off 22:30. → Move"*.
-3. **The weave**: the same line language turns horizontal for the last-7-days weave (4 area ticks × 7 days) on Today and the insights screen.
-4. **Moon plan**: on Sleep, the moon fills as you move bedtime/wake (Sujin reference); 7h 30m = ~70% lit; a 24-hour tick dial shows both ends.
+- **Tiny, low-stakes** (a habit tick, a filter change, a step in a form): a quiet, light tick — short, high, low gain.
+- **Consequential or completing** (finishing a session, saving the day, closing a week, a personal best): weightier, satisfying — multi-note, longer decay, lower root.
+- **Never one generic sound for everything.** Each tier has its own voice; a screen never plays a "big" cue for a small tap.
+- **Sound confirms the outcome, not the tap** — play on the result (session saved, day logged), not on every press.
+- Respect the mute setting (`state.sound === false`) and `prefers-reduced-motion`, and never fire a sound that competes with another.
 
-## Screen anchors (one per screen)
+Implementation: WebAudio inside `src/app.js` (no asset files) — `soundOn()` gates on `state.sound !== false`; `#wrappedMute` (`aria-pressed`) flips and persists the setting. `src/lib/sound.js` holds the pure helpers: `padChord`, `chimeFreq`, `tickFreq`, `tickPlan` (thins the 7-day dot cascade, `TICK_MAX`), `springEase`, `PAD_ROOTS`, `CHIME_ROOTS`. `tests/logic.test.mjs` #108 pins them.
 
-| Screen | Anchor | Accent |
+## Icons and brand mark
+
+- Custom 28-glyph set in the `index.html` SVG sprite: 24px grid, 1.8px stroke, round caps/joins, **one station dot** in every glyph. The 2026-12 additions cover settings, reminders, timer, food, book, note, cook, study and calendar; `fbf3f66` added the 6 missing glyphs (bill, medal, ask, weather set) and `tests/icons.test.mjs` fails on any `<use href="#i-…">` without a symbol.
+- Brand mark: a vertical route line with three station dots in Move/Screen/Sleep colours.
+- Rasters from the three SVG masters via `scripts/make-icons.mjs` (Playwright canvas): `favicon.svg` → `favicon.ico` (16/32/48); `icon-maskable.svg` (1024 full-bleed, mark inside the 40% safe circle) → `icon-1024.png`, `apple-touch-icon.png` (180), `apple-touch-icon-120.png` (120); `icon.svg` (1024 rounded tile) → `icon-192.png`, `icon-512.png`. `manifest.webmanifest` declares the 192, 512, maskable 512 and SVG icons with `theme_color` `#0B0E14`. Sheet: `docs/icon-sheet.png`.
+
+## Screens and their anchors
+
+| Screen (`data-screen`) | Anchor | Accent |
 |---|---|---|
 | Today | "What do you feel like?" + the Dayline + the water glass | sun / screen |
-| Move | `18,520 kg` lifted this week | move orange |
+| Move | `18,520 kg` lifted this week + session runner | move orange |
 | Screen | `2h 18m` + cap bar | screen cyan |
 | Sleep | `7h 20m` + score `81` + moon | sleep periwinkle |
 | Supps | `3 / 4` + capsules | supps lime |
-| Today - routine sub-stations | colour-dot toggle inside the Move (morning) and Sleep (evening) stations opens sub-station rows on the rail | area hues |
-| Routine builder | Morning / Evening sheet: templates row (Training / Rest / Travel), icon area picker, minute stepper, reorder, 3-6 limit | area hues + sun CTA |
 | Study | `18 cards due` + the reviewer (Again / Good / Easy) | study rose |
-| Last 7 days | the weave + top 3 ranked Pulse findings + dated day notes (mood glyphs, On this day card, copy-all) | outcome hue |
-| Move · Rest & recall | the 90s rest ring with the next card inside it | study rose on the Move ground |
-| Week — Sunday review | lead numeral + 7-day spark, then Moved / Slipped / Next week stations on one spine | the moved area's hue |
-| Wrapped | full-bleed dot-matrix numerals | lime/forest/cream |
-| Quiet hour | the breathing ring + one line (no numbers) | sleep periwinkle |
+| Money | the month total + category split | mint `#7FE3C4` |
+| Week | the weave + top 3 ranked Pulse findings + Sunday review | outcome hue |
+| Year log | 30-day mood strip + average line + check-in | sun |
+| Calendar | the 2026 month grid | sun |
+| Settings | backup card + AI context | sun |
 
-## Onboarding (appkittie-onboarding patterns)
+Overlays: Wrapped (7 full-bleed slides, dot-matrix numerals), onboarding (7 screens), check-in sheet, Ask Dayward, medal screen, routine builder sheet, cook sheet, note sheet, day detail sheet.
 
-Seven screens: a first-run **What you get** beat, then one question per screen. Progress bar top, back arrow, skip, sticky 54px pill CTA (Wello / Wayk / Formo pattern; no paywall, because Dayward is local and free):
+## Onboarding
 
-0. **Welcome** — "One place for your whole day." with the Dayline drawn (Move 07:10, Supps 08:00, Screen 15:10, Sleep 23:00), centred between the sub and the CTA.
-1. **What you get** — the 7-day weave (4 area rows x 7 day columns, real LAST7 data, today outlined): "Your week, at a glance." / "Every check-in adds a tick." No question, CTA "Continue".
-2. **Focus areas** — 4 colour-coded multi-select rows (Move, Screen, Sleep, Supps). Changes which stations exist.
-3. **Sleep plan** — the moon fills as bedtime/wake steppers move (7h 30m ≈ 70% lit); 168 px moon, 28 px duration numeral.
-4. **Train pick** — Push / Pull / Legs / Full body / Walk only — sets the first station and the readout copy.
-5. **What do you feel like?** — one mood disc, with the live readout line.
-6. **Your route is ready** — a de-carded mini Dayline built from the answers (rail + node + icon + text, no card surface), then "Open my day".
+From the appkittie-onboarding patterns: a first-run **What you get** beat, then one question per screen — welcome → what you get → focus areas → sleep plan (moon fills with the steppers) → train pick → mood → "your route is ready". Progress bar, back arrow, skip, sticky pill CTA; no paywall. Onboarding copy was measured A/B/C: 162 → 72 words, 804 → 389 characters, 10 → 0 redundant helper clauses, no stage overflow at 390×844. Writes `focus`, `movePick`, `mood`, `sleepPlan`, `onboarded` into `dayward.v1`; re-open from Week → "Set up my route". Tap targets: back 44px, skip 44px, sleep steppers 52×44 via `::after`.
 
-Tap targets: back 44 px, skip 44 px, sleep steppers 52x44 px via ::after hot zones; visible size unchanged.
+## A11y + unslop pass outcomes
 
-Re-open it any time from Week → "Set up my route". First run shows onboarding; after that the state (focus, movePick, mood, sleepPlan, onboarded) is stored in `dayward.v1`.
+- **Contrast:** `scripts/theme-contrast.mjs` asserts WCAG AA for 27 pairings × 4 themes (dusk, dawn, forest, paper); `--dim` raised to `#7A85A0` (5.21:1 on `--bg`). The Wrapped slide pairs are checked too.
+- **Dialogs own the keyboard:** Wrapped and onboarding are `role="dialog" aria-modal="true"`; `.screens` and `#nav` go `inert` while open, Tab is trapped, Escape closes and focus returns. `#nav` is inert whenever it is `.hidden` (Week).
+- **Accessible names match visible text:** no shorter `aria-label` overrides a button's visible label (axe `label-content-name-mismatch`); stepper labels start with their visible text.
+- **Focus survives re-render:** onboarding choices and steppers restore focus to the matching `data-ob-*` control.
+- **Touch targets:** 44×44 minimum across controls; `:focus-visible` rings (25 rules in `styles.css`).
+- **Reduced motion:** global 0.001ms rule; sound is also gated on `state.sound`.
+- **Performance:** `renderAll()` renders only the active screen and marks the rest dirty — initial DOM 1100 → 701 nodes; `scripts/perf-budget.mjs` holds DOM ≤ 750, FCP ≤ 220 ms, DCL ≤ 160 ms, JS heap ≤ 1,800 KB at load / ≤ 3,200 KB after interaction, CLS ≤ 0.01.
+- **Unslop rules applied:** no coloured left borders on cards (the line is a timeline spine); no helper copy; no nested modals; plain copy ("Push day. Screens off 22:30."); amber only for exceptions; whole rows are buttons; one card skeleton (18px radius, inset top light, hairline border); one strong anchor per screen; no greeting; custom type + icons; no separator characters; controls sit next to what they change.
+- **Taste rules:** one alignment rail for times, nodes and cards; charts use measured values only (no smoothing); honest scales (mood 0–10, sleep 0–9h); tabular, right-aligned numerals.
+- **Pulse contract:** every finding shows its sample size and "tends to, not a rule"; under 10 days per group returns null and the UI shows "Not enough days yet".
+- **Console stays clean:** `favicon.svg` prevents a 404; PRs are verified at 0 console errors.
 
-### Onboarding copy (A/B measured, unslop rule 2)
+## Signature move — the Dayline + re-route
 
-One question per screen: kicker + title + one short sub + CTA. No helper sentences that repeat the label, the progress bar or the picture. Measured A/B/C over the six steps: 162 → 72 words, 804 → 389 characters, 10 → 0 redundant helper clauses, 5/5 logic tests, no stage overflow at 390×844.
-
-| Step | Kicker | Title | Sub | CTA |
-|---|---|---|---|---|
-| Welcome | Dayward | One place for your whole day. | Nothing leaves your phone. | Set up my route |
-| What you get | What you get | Your week, at a glance. | Every check-in adds a tick. | Continue |
-| Areas | Areas | What should Dayward track? | Pick one or more. | Continue |
-| Sleep | Sleep | When do you sleep? | Rough is fine. Change it any night. | Continue |
-| Move | Move | What do you usually train? | Sets your first station. | Continue |
-| Mood | Right now | What do you feel like? | (none — the readout shows the result) | Build my route |
-| Ready | Your route | {Mood}, {move}. | Edit any station in Today. | Open my day |
-
-## Motion (animated-apps recipe)
-
-- `--spring: cubic-bezier(.34,1.56,.64,1)` for nodes, checks, mood discs, cards, moon phase, Wrapped dots.
-- Object-first: the Dayline is a grooved track with a light traveller running wake → now; the Moon is the Sleep object — drag it horizontally to shift bedtime (15m per 14px, clamped 4–10h, saved on release); Wrapped dots land one by one.
-- One thing still moves at rest: Now-node pulse + traveller loop (7.5s), moon glow breath (5.5s). Reduced-motion stops all of it.
-
-## Principles audit
-
-- **Unslop 1–10 + part 5**: no coloured left borders on cards (the line is a timeline spine, not a card accent); no extra helper copy; no nested modals (Wrapped is one takeover, Week one page); plain copy ("Push day. Screens off 22:30."); no badge spam — only exceptions are amber (over cap, low vitamin D); fixed sizes reserved (readout min-height 48px, no layout shift); whole rows are buttons (stations, exercises, stack rows, wind-down rows, mood discs); one skeleton (cards, 18px radius, inset top light, hairline border); one strong anchor per screen; not beige; no greeting; custom type + icons; no separator characters (space/type columns); controls next to what they change (±15m on Screen, steppers on Sleep plan, check circles on rows).
-- **Taste rules**: one alignment rail for times/nodes/cards; charts use measured values only (no smoothing); inner radius = outer − padding; full sleep night on one axis; bar scales honest (mood 0–10, sleep 0–9h); prices/numerals tabular and right-aligned.
-- **Dark-mode 9**: tinted black `#0B0E14`; closer surfaces lighter (`#121926` → `#182131`); nav dimmer than content; colours softened (no neon green/red); text ~90% white; thin 400 body; no bright images; thin light top edge on cards; colour from content (area hues).
-- **UI reference bar**: physical/depth cues via layered gradients + soft shadows + glow; oversized numerals; one accent per screen; one idea per screen; big pill buttons.
-- **Pulse contract**: every finding shows sample size + "tends to, not a rule"; under 8 days per group returns null and the UI shows "Not enough days yet".
-
-### Wrapped with sound
-
-The 2026 Wrapped takeover is also heard: a soft WebAudio pad (no asset files) per slide, a chime on the big dot-matrix numeral and a tick per day-dot, paced by the dot's own animation delay (`data-d`). `#wrappedMute` sits beside the close button and persists as `state.sound` in `dayward.v1`. Titles and subtitles count to their number with the spring ease; `prefers-reduced-motion` skips the count-up.
+1. **The Dayline** — Today's whole day as one continuous vertical route: each station is a node on the line, coloured by area, with a pulsing "Now" node; completed stations light their segment and fill their node with a check. Six stations (Move, Supps, Screen, Study, Supps, Sleep) — never hard-code the count (`#doneCount` counts `.station`).
+2. **Re-route** — "What do you feel like?" is the first thing on the screen. Picking Wired / Bright / Steady / Flat / Foggy re-writes the day's plan (session type, screen cap, curfew, magnesium time, lights-out, wind-down) and redraws the line.
+3. **The weave** — the same line language turns horizontal for the last-7-days weave (4 area ticks × 7 days).
+4. **Moon plan** — on Sleep, the moon fills as you move bedtime/wake; a 24-hour tick dial shows both ends.
