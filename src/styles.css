@@ -6371,3 +6371,10 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic{position:relative}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+/* Touch targets — 44x44 minimum hit area at 390x844 without changing the visual size */
+.icon-btn,.note-btn,.coach-tally,.coach-send,.wt-btn,.st-time,.st-main,.st-check,.fc-fridge,.fc-order,.text-btn,.sel,.coach-input{position:relative}
+.icon-btn::after,.note-btn::after,.coach-tally::after,.coach-send::after,.wt-btn::after,.st-time::after,.st-main::after,.st-check::after,.fc-fridge::after,.fc-order::after,.text-btn::after,.sel::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.coach-input{min-height:44px}
+[data-food-variant]{position:relative}
+[data-food-variant]::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
