@@ -6396,5 +6396,12 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .conn-import-sub{font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--muted)}
 .conn-summary{margin-top:10px;font-size:12px;color:var(--t-body)}
 .conn-days{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.dev-lead{margin:0 0 12px;font-size:12.5px;line-height:1.45;color:var(--t-body)}
+.dev-grid{display:flex;flex-direction:column;gap:8px}
+.dev-cell{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card-top)}
+.dev-k{flex:1;font-size:12.5px;font-weight:600;letter-spacing:-.01em;color:var(--t-title)}
+.dev-v{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim);text-align:right}
+.dev-cell.on .dev-v{color:var(--text)}
+.dev-s{flex:none;width:96px;text-align:right;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 html[data-theme="paper"] .conn-row,html[data-theme="paper"] .conn-import{background:var(--card-top)}
 html[data-theme="paper"] .conn-btn{background:rgba(0,0,0,.03);color:var(--text)}

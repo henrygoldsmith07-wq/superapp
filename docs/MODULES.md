@@ -2,7 +2,7 @@
 
 Docs last verified against 7fa0c6f on 2026-12-30.
 
-Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **50** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
+Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **54** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
 
 ## Library modules
 
@@ -127,4 +127,5 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 
 | Dayward module | Source app(s) | What was reused (real code) | What is new |
 |---|---|---|---|
+| **Devices** | src/lib/devices.js | Device-sync model ported from Gadgetbridge (AGPL-3.0): sleep-kind bit flags, battery states, daily totals from minute samples (steps, heart rate, sleep, SpO2, battery) | KIND, sleepStage, isSleep, batteryState, batteryText, summarise, fromHealth, FAMILIES | - | tests/logic.test.mjs |
 | **Connections** | none | `src/lib/connections.js` capability matrix (5 sources) + `src/lib/healthimport.js` CSV parser | Settings card per source (Apple Health, Google Health Connect, Android Screen Time, Fitbit, Garmin): Connect calls the Capacitor plugin only in the native shell with permission; browser states it cannot read health/screen data and offers CSV import. Capability matrix in docs/SOURCES.md. |

@@ -3460,6 +3460,45 @@ function studyExtra() {
     });
   })();
 
+  function renderDeviceCard() {
+    var grid = $('#devGrid');
+    if (!grid || !window.DaywardDevices) return;
+    var D = window.DaywardDevices;
+    var h = D.fromHealth(state.health);
+    var connected = null;
+    var conns = state.connections || {};
+    Object.keys(conns).forEach(function (id) {
+      if (!connected && conns[id] && conns[id].status === 'connected') connected = id;
+    });
+    var src = connected && window.DaywardConnections ? window.DaywardConnections.sourceById(connected) : null;
+    var meta = $('#devMeta'), lead = $('#devLead');
+    if (meta) {
+      if (src) meta.textContent = src.name + ' · connected';
+      else if (h) meta.textContent = h.source + ' · ' + h.days + ' day' + (h.days === 1 ? '' : 's');
+      else meta.textContent = 'No device yet';
+    }
+    if (lead) {
+      lead.textContent = h
+        ? 'From your last import (' + h.from + ' to ' + h.to + '). Steps and sleep come from the file; heart rate, SpO2 and battery only appear when a device or export carries them.'
+        : 'A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.';
+    }
+    var cells = [
+      { k: 'Steps', v: h && h.stepsAvg != null ? fmtKg(h.stepsAvg) : null, s: h && h.stepsAvg != null ? 'avg a day' : 'no reading yet' },
+      { k: 'Heart rate', v: h && h.hrAvg != null ? h.hrAvg + ' bpm' : null, s: h && h.hrAvg != null ? 'avg' : 'needs a device' },
+      { k: 'Sleep', v: h && h.sleepAvgMin != null ? fmtMin(h.sleepAvgMin) : null, s: h && h.sleepAvgMin != null ? 'avg a night' : 'no reading yet' },
+      { k: 'SpO2', v: h && h.spo2Avg != null ? h.spo2Avg + '%' : null, s: h && h.spo2Avg != null ? 'avg' : 'needs a device' },
+      { k: 'Battery', v: h && h.battery != null ? D.batteryText(h.battery) : null, s: h && h.battery != null ? 'last sync' : 'needs a device' }
+    ];
+    grid.innerHTML = cells.map(function (c) {
+      var on = c.v != null;
+      return '<div class="dev-cell' + (on ? ' on' : '') + '" role="listitem" data-k="' + c.k.toLowerCase().replace(/\s+/g, '-') + '">' +
+        '<span class="dev-k">' + c.k + '</span>' +
+        '<span class="dev-v">' + (on ? c.v : '—') + '</span>' +
+        '<span class="dev-s">' + c.s + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
   function renderSettings() {
     var d = derive();
     var rows = [
@@ -3479,6 +3518,7 @@ function studyExtra() {
     renderAiKey();
     renderLangToggle();
     renderConnections();
+    renderDeviceCard();
   }
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
