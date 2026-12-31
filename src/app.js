@@ -40,6 +40,7 @@
   var WL = window.DaywardWeatherLib;
   var ASK = window.DaywardAsk;
   var ST = window.DaywardStationTemp;
+  var TK = window.DaywardTasks;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
@@ -176,7 +177,12 @@
       learned: {},
       flow: { enabled: true, strictness: 'full', vocab: [] },
       dayNote: '',
-      tasks: [],
+      tasks: (TK ? [
+        TK.createTask('Stretch 10 minutes @daily !low', TODAY, 0),
+        TK.createTask('Pay rent #2027-01-01 !high', TODAY, 1),
+        TK.createTask('Review the week @weekly:sun #sun !med', TODAY, 2)
+      ].filter(Boolean) : []),
+      game: { level: 1, xp: 0 },
       waterMl: 0,
       partner: { code: '', linked: '' },
       testDay: { date: '2027-01-17', result: null },
@@ -361,6 +367,8 @@
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
+      if (Array.isArray(saved.tasks)) next.tasks = TK.normalise(saved.tasks);
+      if (saved.game) next.game = TK.normaliseGame(saved.game);
       return next;
     } catch (e) { return base; }
   }
@@ -3404,7 +3412,7 @@ function studyExtra() {
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
   function renderScreen(name) {
-    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); }
+    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); }
@@ -8450,7 +8458,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function addFlowTask(text) {
     var t = Flow.clean(text, flowOpts());
     if (!t) return;
-    state.tasks.push({ text: t, done: false });
+    var added = TK ? TK.createTask(t, TODAY, state.tasks.length) : null;
+    state.tasks.push(added || { text: t, done: false });
     save();
     renderFlow();
     flowToast('Task added · ' + t);
@@ -8559,18 +8568,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function renderFlow() {
     var note = $('#dayNote');
     if (note && document.activeElement !== note) note.value = state.dayNote || '';
-    var list = $('#taskList');
-    if (list) {
-      var html = '';
-      state.tasks.forEach(function (t, i) {
-        html += '<li class="flow-task' + (t.done ? ' done' : '') + '"><button class="flow-tick" data-task="' + i + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="Toggle task"><svg class="ic"><use href="#i-check"/></svg></button><span>' + escHtml(t.text) + '</span></li>';
-      });
-      list.innerHTML = html;
-    }
+    renderTasks();
     var water = $('#flowWater');
     if (water) water.textContent = 'Water ' + state.waterMl + ' ml';
-    var count = $('#flowTaskCount');
-    if (count) count.textContent = state.tasks.length ? (state.tasks.filter(function (t) { return !t.done; }).length + ' open') : '';
     var sw = $('#flowOn');
     if (sw) sw.setAttribute('aria-checked', state.flow.enabled ? 'true' : 'false');
     $$('[data-flow-strict]').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-flow-strict') === state.flow.strictness); });
@@ -8584,6 +8584,102 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var fb = $('#flowFallback');
     if (fb) fb.hidden = !!SR;
   }
+
+  /* ---------- Tasks: quick-add, tick-off, XP + streak (src/lib/tasks.js) ---------- */
+  var taskToastT = null;
+
+  function taskToastShow(msg) {
+    var toast = $('#taskToast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.hidden = false;
+    clearTimeout(taskToastT);
+    taskToastT = setTimeout(function () { toast.hidden = true; }, 3000);
+  }
+
+  function renderTasks() {
+    if (!TK) return;
+    state.tasks = TK.normalise(state.tasks);
+    state.game = TK.normaliseGame(state.game);
+    var g = state.game;
+    var need = TK.toNextLevel(g.level);
+    var pct = Math.min(100, Math.round(g.xp / need * 100));
+    var lvl = $('#taskLevel');
+    if (lvl) lvl.textContent = String(g.level);
+    var fill = $('#taskXpFill');
+    if (fill) fill.style.width = pct + '%';
+    var xpt = $('#taskXpText');
+    if (xpt) xpt.textContent = g.xp + ' / ' + need + ' XP';
+    var sum = TK.summary(state.tasks, TODAY);
+    var meta = $('#taskMeta');
+    if (meta) {
+      meta.textContent = sum.open === 0
+        ? (sum.doneToday ? 'All clear · ' + sum.doneToday + ' done today' : 'Nothing yet')
+        : (sum.overdue ? sum.overdue + ' overdue · ' + sum.open + ' open' : sum.open + ' open');
+    }
+    var list = $('#taskList');
+    if (list) {
+      var sorted = TK.sortTasks(state.tasks, TODAY);
+      list.innerHTML = sorted.map(function (t) {
+        var st = TK.statusOf(t, TODAY);
+        var done = st === 'done';
+        var pri = TK.PRIORITIES[TK.priorityIndex(t.priority)];
+        var bits = [TK.dueLabel(t, TODAY)];
+        var rep = TK.repeatLabel(t);
+        if (rep) bits.push(rep);
+        if (t.repeat !== 'none' && t.streak > 0) bits.push(t.streak + '-day streak');
+        var bars = '';
+        for (var b = 1; b <= 3; b++) bars += '<i' + (b <= t.priority ? ' class="on"' : '') + '></i>';
+        return '<li class="tk-row pri-' + t.priority + (done ? ' done' : '') + '">' +
+          '<button class="tk-tick" type="button" data-task-id="' + escHtml(t.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + (done ? 'Done: ' : 'Complete ') + escHtml(t.text) + '"' + (done ? ' disabled' : '') + '><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>' +
+          '<span class="tk-body"><span class="tk-text">' + escHtml(t.text) + '</span><span class="tk-sub">' + escHtml(bits.join(' · ')) + '</span></span>' +
+          '<span class="tk-pri pri-' + t.priority + '" title="' + pri.label + '" aria-label="Priority: ' + pri.label + '">' + bars + '</span></li>';
+      }).join('');
+      $$('.tk-tick', list).forEach(function (btn) {
+        btn.addEventListener('click', function () { tickTask(btn.getAttribute('data-task-id')); });
+      });
+    }
+    var empty = $('#taskEmpty');
+    if (empty) empty.hidden = !!(state.tasks && state.tasks.length);
+  }
+
+  function tickTask(id) {
+    var list = state.tasks || [];
+    var i, idx = -1;
+    for (i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
+    if (idx < 0) return;
+    var res = TK.complete(list[idx], TODAY);
+    if (!res) return;
+    list[idx] = res.task;
+    state.tasks = TK.normalise(list);
+    var g = TK.applyXp(state.game, res.award.xp);
+    state.game = { level: g.level, xp: g.xp };
+    save('task done');
+    renderTasks();
+    var msg = '+' + res.award.xp + ' XP';
+    if (res.award.streak > 0) msg += ' · ' + res.award.streak + '-day streak';
+    if (g.leveledUp) msg += ' · Level ' + g.level;
+    taskToastShow(msg);
+  }
+
+  (function initTasks() {
+    var form = $('#taskForm');
+    if (!form || !TK) return;
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var inp = $('#taskInput');
+      var t = TK.createTask(inp ? inp.value : '', TODAY, (state.tasks || []).length);
+      if (!t) return;
+      state.tasks.push(t);
+      if (inp) inp.value = '';
+      save('task added');
+      renderTasks();
+      var msg = 'Added · ' + TK.dueLabel(t, TODAY);
+      var rep = TK.repeatLabel(t);
+      if (rep) msg += ' · ' + rep;
+      taskToastShow(msg);
+    });
+  })();
 
   function partnerStreakDays() {
     var d = derive();

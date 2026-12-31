@@ -95,6 +95,7 @@ const SHELL = [
   './src/lib/whatif.js',
   './src/lib/reading.js',
   './src/reading-ui.js',
+  './src/lib/tasks.js',
 ];
 
 self.addEventListener('install', (event) => {

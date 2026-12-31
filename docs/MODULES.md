@@ -134,3 +134,8 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | `tests/roundtrip.mjs` | 2 | Playwright export/import round trip (manual: `SHOTS_DIR=shots/export-import node --test tests/roundtrip.mjs`) |
 
 | Icons | docs/ICONS.md | 40-icon Lucide (ISC) subset replacing the hand-drawn sprite; mapping table + licence | i-* symbols in index.html | sprite | — |
+## Tasks (added in the D17 port)
+
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Tasks** | **Tasks.org** (`tasks/tasks`, GPL-3.0, `RepeatTaskHelper.kt`); **Habitica** (`HabitRPG/habitica`, GPL-3.0, `scoreTask.js`, `updateStats.js`, `statHelpers.js`) | Recurrence anchoring on the due date or completion day, weekly BYDAY next-match rule, `0.9747^value` XP delta, priority weights 0.1 / 1 / 1.5 / 2, streak bonus 1 + streak/100 (min +1), level thresholds 25×lvl / 150 at 5 / `round((.25 lvl² + 10 lvl + 139.75)/10)×10` → `src/lib/tasks.js` | Quick-add grammar (`@daily @weekly:mon,thu #tomorrow !high`), deterministic XP + level rollover, priority ordering, Today block with level anchor, XP bar, tick-off and empty state. Full attribution and omissions: `docs/PORT-TASKS.md` |

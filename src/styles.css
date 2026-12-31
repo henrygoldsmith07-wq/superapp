@@ -6435,3 +6435,47 @@ input,textarea,select{font-size:max(16px,1em) !important}
 
 
 .stip-text{color:var(--text)}
+
+/* ---------- Tasks block (Today): level anchor, underline quick-add, tick list ---------- */
+.tk{--tk:255,209,102;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column}
+.tk-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:2px}
+.tk-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tk-meta{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums}
+.tk-anchor{display:flex;align-items:baseline;gap:8px;margin:2px 0 10px}
+.tk-level{font-size:46px;font-weight:700;letter-spacing:-.05em;line-height:.95;color:#F4F6FA;font-variant-numeric:tabular-nums}
+.tk-level-sub{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:auto}
+.tk-xp{display:flex;flex-direction:column;gap:5px;flex:1;max-width:150px}
+.tk-xpbar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.tk-xpbar i{display:block;height:100%;width:0;border-radius:2px;background:rgb(var(--tk));box-shadow:0 0 10px rgba(var(--tk),.45);transition:width .5s var(--spring)}
+.tk-xptext{font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.tk-form{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line-strong);margin-top:2px}
+.tk-input{flex:1;min-width:0;appearance:none;border:0;background:transparent;color:var(--text);font-family:var(--font);font-size:14px;padding:8px 0;outline:none}
+.tk-input::placeholder{color:var(--dim)}
+.tk-form:focus-within{border-bottom-color:rgba(var(--tk),.65)}
+.tk-add{appearance:none;border:0;background:transparent;color:rgb(var(--tk));font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:8px 2px;cursor:pointer}
+.tk-add:focus-visible{outline:2px solid rgba(var(--tk),.6);outline-offset:2px;border-radius:6px}
+.tk-hint{margin:6px 0 4px;font-family:var(--mono);font-size:9px;letter-spacing:.04em;color:var(--dim)}
+.tk-list{list-style:none;margin:2px 0 0;padding:0}
+.tk-row{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line);animation:tkIn .3s var(--ease-out)}
+.tk-row:last-child{border-bottom:0}
+@keyframes tkIn{from{opacity:.5;transform:translateY(2px)}to{opacity:1;transform:none}}
+.tk-tick{appearance:none;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(var(--tk),.45);background:none;display:grid;place-items:center;cursor:pointer;flex:none;padding:0;transition:background .28s var(--spring),border-color .2s}
+.tk-tick .ic{width:13px;height:13px;stroke-width:2.6;color:var(--ink);opacity:0;transition:opacity .18s}
+.tk-tick:hover{border-color:rgb(var(--tk))}
+.tk-tick:focus-visible{outline:2px solid rgba(var(--tk),.6);outline-offset:2px}
+.tk-row.done .tk-tick{background:rgb(var(--tk));border-color:rgb(var(--tk));opacity:.7}
+.tk-row.done .tk-tick .ic{opacity:1}
+.tk-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tk-text{font-size:13.5px;font-weight:500;color:#EDF0F6;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-sub{font-family:var(--mono);font-size:9px;letter-spacing:.03em;color:var(--muted);font-variant-numeric:tabular-nums}
+.tk-row.done .tk-text{color:var(--dim);text-decoration:line-through}
+.tk-row.done .tk-body{opacity:.65}
+.tk-pri{display:flex;align-items:flex-end;gap:2px;height:11px;flex:none}
+.tk-pri i{width:3px;border-radius:1px;background:rgba(255,255,255,.12)}
+.tk-pri i:nth-child(1){height:4px}.tk-pri i:nth-child(2){height:7px}.tk-pri i:nth-child(3){height:11px}
+.tk-pri.pri-1 i:nth-child(1),.tk-pri.pri-2 i:nth-child(1),.tk-pri.pri-2 i:nth-child(2),.tk-pri.pri-3 i:nth-child(1),.tk-pri.pri-3 i:nth-child(2),.tk-pri.pri-3 i:nth-child(3){background:rgb(var(--tk))}
+.tk-pri.pri-0{opacity:.5}
+.tk-empty{margin:8px 0 0;font-size:12px;color:var(--dim)}
+.tk-empty[hidden]{display:none}
+.tk-toast{margin:8px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:rgb(var(--tk))}
+.tk-toast[hidden]{display:none}

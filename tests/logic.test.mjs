@@ -3811,3 +3811,177 @@ test('device status line never invents a connection', () => {
   assert.equal(R.deviceLine({ name: 'Strap', connected: false }).state, 'off');
   assert.equal(R.deviceLine({ name: 'Helio strap', connected: true, battery: 78 }).text, 'Helio strap · connected · 78%');
 });
+test('tasks: quick-add parses priority, repeat and due tokens', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  const p = TK.parseQuickAdd('Pay rent @weekly:mon,thu #tomorrow !high', today);
+  assert.equal(p.text, 'Pay rent');
+  assert.equal(p.priority, 3);
+  assert.equal(p.repeat, 'weekly');
+  assert.deepEqual(p.days, [1, 4]);
+  assert.equal(p.due, '2026-12-30');
+  assert.equal(TK.parseQuickAdd('   ', today), null);
+  assert.equal(TK.parseQuickAdd('@daily', today), null);
+  const daily = TK.parseQuickAdd('Stretch @daily !low', today);
+  assert.equal(daily.priority, 1);
+  assert.equal(daily.due, today);
+  const plain = TK.parseQuickAdd('Call the bank #fri #2027-01-05', today);
+  assert.equal(plain.text, 'Call the bank');
+  assert.equal(plain.due, '2027-01-05');
+  assert.equal(TK.parseQuickAdd('Water plants #fri', today).due, '2027-01-01');
+  assert.equal(TK.parseQuickAdd('Read #2026-02-30', today).due, null);
+  assert.equal(TK.parseDue('today', today), today);
+  assert.equal(TK.parseDue('tomorrow', today), '2026-12-30');
+  assert.equal(TK.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(TK.dow('2026-12-29'), 2);
+});
+
+test('tasks: create, add and normalise keep old flow tasks', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  const t = TK.createTask('Pay rent @weekly #fri !high', today, 0);
+  assert.equal(t.id, 'task-1-pay-rent');
+  assert.equal(t.repeat, 'weekly');
+  assert.equal(t.due, '2027-01-01');
+  assert.equal(t.priority, 3);
+  assert.equal(t.streak, 0);
+  assert.equal(t.created, today);
+  assert.equal(TK.createTask('   ', today, 0), null);
+  assert.equal(TK.createTask('', today, 0), null);
+  const list = TK.add([], 'Write a note', today);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].repeat, 'none');
+  assert.equal(list[0].due, null);
+  const legacy = TK.normalise([{ text: 'Old flow task', done: true }, { text: ' ' }, null]);
+  assert.equal(legacy.length, 1);
+  assert.equal(legacy[0].done, true);
+  assert.equal(legacy[0].repeat, 'none');
+  assert.equal(legacy[0].priority, 0);
+  const norm = TK.normalise([{ text: 'X', priority: 9, repeat: 'yearly', days: ['mon', 'bogus', 1, 3], value: 999 }]);
+  assert.equal(norm[0].priority, 3);
+  assert.equal(norm[0].repeat, 'none');
+  assert.deepEqual(norm[0].days, []);
+  assert.equal(norm[0].value, TK.MAX_VALUE);
+  const weekly = TK.normalise([{ text: 'Y', repeat: 'weekly', days: ['Thu', 1, 1] }]);
+  assert.deepEqual(weekly[0].days, [1, 4]);
+});
+
+test('tasks: nextDue follows Tasks.org anchoring (due date vs completion)', () => {
+  const TK = require('../src/lib/tasks.js');
+  const daily = TK.createTask('Stretch @daily #2026-12-29', '2026-12-29', 0);
+  assert.equal(TK.nextDue(daily, '2026-12-29'), '2026-12-30');
+  assert.equal(TK.nextDue(daily, '2027-01-05'), '2026-12-30'); // anchored on the due date
+  daily.repeatFrom = 'done';
+  assert.equal(TK.nextDue(daily, '2027-01-05'), '2027-01-06'); // anchored on completion
+  const weekly = TK.createTask('Bins @weekly #2027-01-01', '2026-12-29', 0);
+  assert.equal(TK.nextDue(weekly, '2027-01-01'), '2027-01-08');
+  const byday = TK.createTask('Gym @weekly:mon,thu #thu', '2026-12-29', 0);
+  assert.equal(byday.due, '2026-12-31');
+  assert.equal(TK.nextDue(byday, '2026-12-31'), '2027-01-04'); // next chosen weekday after Thu
+  assert.equal(TK.nextDue(Object.assign({}, byday, { due: '2027-01-04' }), '2027-01-04'), '2027-01-07');
+  byday.repeatFrom = 'done';
+  assert.equal(TK.nextDue(byday, '2027-01-06'), '2027-01-07'); // Wed -> Thu
+  assert.equal(TK.nextDue(byday, '2027-01-07'), '2027-01-11'); // Thu -> Mon
+  const one = TK.createTask('Call the bank #tomorrow', '2026-12-29', 0);
+  assert.equal(TK.nextDue(one, '2026-12-29'), '2026-12-30');
+});
+
+test('tasks: complete awards Habitica XP, streak bonus and rolls the due date', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  const daily = TK.createTask('Stretch @daily !med', today, 0);
+  const r1 = TK.complete(daily, today);
+  assert.equal(r1.award.base, 9); // round(0.9747^0 * 1.5 * 6)
+  assert.equal(r1.award.bonus, 1); // min +1 on a live streak
+  assert.equal(r1.award.xp, 10);
+  assert.equal(r1.award.streak, 1);
+  assert.equal(r1.task.due, '2026-12-30');
+  assert.equal(r1.task.lastDone, today);
+  assert.equal(TK.complete(r1.task, today), null); // already done today
+  const r2 = TK.complete(r1.task, '2026-12-30');
+  assert.equal(r2.award.streak, 2);
+  assert.equal(r2.award.base, 9); // round(0.9747^1 * 1.5 * 6)
+  assert.equal(r2.award.bonus, 1);
+  assert.equal(r2.task.due, '2026-12-31');
+  const r5 = TK.complete(Object.assign({}, r2.task, { streak: 100 }), '2026-12-31');
+  assert.equal(r5.award.base, 9); // round(0.9747^1.9747 * 1.5 * 6) = round(8.56)
+  assert.equal(r5.award.bonus, 9); // max(1, round(9 * 100 / 100))
+  assert.equal(r5.award.streak, 101);
+  // a missed day resets the daily streak
+  const missed = TK.complete(r1.task, '2027-01-02');
+  assert.equal(missed.award.streak, 1);
+  // weekly streaks survive a gap of up to 7 days, then reset
+  const weekly = TK.createTask('Bins @weekly !low', today, 0);
+  const w1 = TK.complete(weekly, today);
+  assert.equal(w1.award.base, 6);
+  assert.equal(w1.award.xp, 7);
+  const w2 = TK.complete(w1.task, '2027-01-05');
+  assert.equal(w2.award.streak, 2);
+  const w3 = TK.complete(w2.task, '2027-01-15');
+  assert.equal(w3.award.streak, 1);
+  // a one-off task earns XP once and is marked done
+  const one = TK.createTask('Call the bank !high', today, 0);
+  const o1 = TK.complete(one, today);
+  assert.equal(o1.award.base, 12); // round(1 * 2 * 6)
+  assert.equal(o1.award.bonus, 0);
+  assert.equal(o1.award.xp, 12);
+  assert.equal(o1.task.done, true);
+  assert.equal(o1.task.doneOn, today);
+  assert.equal(TK.complete(o1.task, '2026-12-30'), null);
+  // trivial tasks round down to 1 XP base
+  assert.equal(TK.award(0, 0, 0).xp, 1);
+});
+
+test('tasks: XP levels use the Habitica threshold table', () => {
+  const TK = require('../src/lib/tasks.js');
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 10].map(TK.toNextLevel), [25, 50, 75, 100, 150, 210, 220, 260]);
+  assert.deepEqual(TK.levelFromXp(0), { level: 1, xp: 0, toNext: 25 });
+  assert.deepEqual(TK.levelFromXp(24), { level: 1, xp: 24, toNext: 25 });
+  assert.deepEqual(TK.levelFromXp(25), { level: 2, xp: 0, toNext: 50 });
+  assert.deepEqual(TK.levelFromXp(74), { level: 2, xp: 49, toNext: 50 });
+  assert.deepEqual(TK.levelFromXp(75), { level: 3, xp: 0, toNext: 75 });
+  assert.deepEqual(TK.levelFromXp(25 + 50 + 75 + 100 + 150), { level: 6, xp: 0, toNext: 210 });
+  const up = TK.applyXp({ level: 1, xp: 20 }, 30);
+  assert.equal(up.level, 2);
+  assert.equal(up.xp, 25);
+  assert.equal(up.leveledUp, true);
+  assert.equal(up.toNext, 50);
+  const flat = TK.applyXp({ level: 1, xp: 0 }, 4);
+  assert.equal(flat.level, 1);
+  assert.equal(flat.leveledUp, false);
+  assert.deepEqual(TK.applyXp(null, 25), { level: 2, xp: 0, toNext: 50, leveledUp: true });
+  assert.deepEqual(TK.normaliseGame({ level: 1, xp: 60 }), { level: 2, xp: 35 });
+});
+
+test('tasks: priority ordering, status and labels', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  const mk = (text, extra) => Object.assign(TK.createTask(text, today, 0), extra);
+  const overdueLow = mk('Overdue low', { due: '2026-12-25', priority: 1 });
+  const overdueHigh = mk('Overdue high', { due: '2026-12-27', priority: 3 });
+  const todayLow = mk('Today low', { due: today, priority: 1 });
+  const todayHigh = mk('Today high', { due: today, priority: 3 });
+  const soon = mk('Soon', { due: '2026-12-31', priority: 1 });
+  const laterHigh = mk('Later high', { due: '2027-01-05', priority: 3 });
+  const noDate = mk('No date', { priority: 3 });
+  const done = mk('Done', { done: true, doneOn: today });
+  const sorted = TK.sortTasks([noDate, soon, todayLow, overdueLow, done, laterHigh, todayHigh, overdueHigh], today);
+  assert.deepEqual(sorted.map(t => t.text), ['Overdue high', 'Overdue low', 'Today high', 'Today low', 'Soon', 'Later high', 'No date', 'Done']);
+  assert.equal(TK.statusOf(overdueLow, today), 'overdue');
+  assert.equal(TK.statusOf(todayLow, today), 'today');
+  assert.equal(TK.statusOf(soon, today), 'upcoming');
+  assert.equal(TK.statusOf(noDate, today), 'none');
+  assert.equal(TK.statusOf(done, today), 'done');
+  const rec = mk('Stretch', { repeat: 'daily', due: today, lastDone: today });
+  assert.equal(TK.statusOf(rec, today), 'done');
+  assert.equal(TK.dueLabel(overdueLow, today), 'Overdue 4 days');
+  assert.equal(TK.dueLabel(mk('Y', { due: '2026-12-28' }), today), 'Yesterday');
+  assert.equal(TK.dueLabel(todayLow, today), 'Today');
+  assert.equal(TK.dueLabel(soon, today), 'Thu 31 Dec');
+  assert.equal(TK.dueLabel(TK.createTask('T #tomorrow', today, 0), today), 'Tomorrow');
+  assert.equal(TK.dueLabel(laterHigh, today), 'Tue 5 Jan');
+  assert.equal(TK.dueLabel(noDate, today), 'No date');
+  assert.equal(TK.repeatLabel(rec), 'Daily');
+  assert.equal(TK.repeatLabel(mk('W', { repeat: 'weekly', days: [1, 4] })), 'Weekly · Mon Thu');
+  assert.deepEqual(TK.summary(sorted, today), { open: 7, overdue: 2, dueToday: 2, doneToday: 1 });
+});
