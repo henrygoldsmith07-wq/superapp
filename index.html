@@ -970,7 +970,7 @@
         <div id="weekReview"></div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="week.weave">The weave</span><span class="card-meta">4 areas · 7 days</span></div>
+          <div class="card-head"><span class="card-title">The weave</span></div>
           <div class="weave" id="weaveBig"></div>
           <div class="weave-key">
             <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
@@ -991,7 +991,7 @@
         <button class="year-card" id="openCalendar" aria-label="Open the 2026 year log calendar">
           <span class="yc-top"><span class="sec-label">Year log</span><span class="yc-year">2026</span><svg class="ic"><use href="#i-cal"/></svg></span>
           <span class="yc-bars" id="yearBars" aria-hidden="true"></span>
-          <span class="yc-sub" id="yearSub">318 days logged � 17 perfect</span>
+          <span class="yc-sub" id="yearSub">318 days logged · 17 perfect</span>
         </button>
 
         <button class="wx-entry" id="wxEntry" type="button">
@@ -1059,7 +1059,7 @@
           <svg class="ic wrap-arrow"><use href="#i-right"/></svg>
         </button>
 
-        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+        <div class="insight-line">
           <span class="insight-dot"></span>
           <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button> <button class="text-btn" id="openRoutines">Edit routines</button> <button class="text-btn" id="openSettings">Settings</button></span>
         </div>
@@ -1175,7 +1175,7 @@
         </header>
 
         <div class="area-head">
-          <div class="area-title"><h2 data-i18n="settings.title">Settings</h2><span class="area-source" id="backupMeta">dayward.v1 · schema 2</span></div>
+          <div class="area-title"><h2>Settings</h2><span class="area-source" id="backupMeta">dayward.v1 · schema 3</span></div>
         </div>
 
         <div class="card bk-card lang-card">
@@ -1186,37 +1186,68 @@
           </div>
         </div>
 
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.backupTitle">In your backup</span><span class="card-meta" id="backupCount">13 fields · today</span></div>
-          <div class="bk-rows" id="backupRows"></div>
-          <div class="bk-extra" id="backupExtra"></div>
-          <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
-          <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
-          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
-        </div>
-
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.restoreTitle">Restore a backup</span><span class="card-meta">JSON</span></div>
-          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" data-i18n-aria="settings.backupAria" placeholder="Paste dayward.v1 JSON" data-i18n-placeholder="settings.importPlaceholder"></textarea>
-          <div class="bk-actions">
-            <button class="bk-btn ghost" id="pickFile" data-i18n="settings.chooseFile">Choose file</button>
-            <button class="bk-btn" id="importBtn" data-i18n="settings.restore">Restore</button>
+        <section class="set-sec" aria-labelledby="setDataLabel">
+          <div class="set-sec-head">
+            <h3 class="set-sec-label" id="setDataLabel">Your data</h3>
+            <span class="set-sec-meta" id="backupCount">13 fields · today</span>
           </div>
-          <input type="file" id="backupFile" accept=".json,application/json" hidden>
-          <div class="set-status" id="importStatus" role="status"></div>
-          <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
-        </div>
 
+          <div class="card bk-card">
+            <div class="card-head"><span class="card-title">In your backup</span><span class="card-meta">Today</span></div>
+            <div class="bk-rows" id="backupRows"></div>
+            <div class="bk-extra" id="backupExtra"></div>
+            <button class="bk-btn" id="exportBtn">Export dayward.v1.json</button>
+            <button class="bk-link" id="exportSettingsBtn">Export settings only</button>
+            <div class="set-status" id="exportStatus" role="status">Not exported yet</div>
+          </div>
 
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.aiTitle">Bring your own AI key</span><span class="card-meta">Optional</span></div>
-          <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
-          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
-          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
-          <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
-        </div>
+          <div class="card bk-card">
+            <div class="card-head"><span class="card-title">Restore a backup</span><span class="card-meta">JSON</span></div>
+            <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" placeholder="Paste dayward.v1 JSON"></textarea>
+            <div class="bk-actions">
+              <button class="bk-btn ghost" id="pickFile">Choose file</button>
+              <button class="bk-btn" id="importBtn">Restore</button>
+            </div>
+            <input type="file" id="backupFile" accept=".json,application/json" hidden>
+            <div class="set-status" id="importStatus" role="status"></div>
+            <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
+          </div>
+        </section>
 
-        <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
+        <section class="set-sec" aria-labelledby="setAiLabel">
+          <div class="set-sec-head">
+            <h3 class="set-sec-label" id="setAiLabel">AI helper</h3>
+            <span class="set-sec-meta">Optional</span>
+          </div>
+          <div class="card bk-card">
+            <div class="card-head"><span class="card-title">Bring your own key</span><span class="card-meta">This device only</span></div>
+            <p class="byok-note">Powers fuller answers later. Never sent anywhere in this build — stored only on this device.</p>
+            <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" aria-label="Your AI key (optional)" autocomplete="off" spellcheck="false">
+            <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear">Clear key</button></div>
+            <div class="set-status" id="aiKeyStatus" role="status">No key saved · local coach works without one</div>
+          </div>
+        </section>
+
+        <section class="set-sec" aria-labelledby="setDeviceLabel">
+          <div class="set-sec-head">
+            <h3 class="set-sec-label" id="setDeviceLabel">This device</h3>
+            <span class="set-sec-meta">Stored here only</span>
+          </div>
+          <div class="card bk-card bk-row-card">
+            <button class="set-row" id="setSound" type="button" role="switch" aria-checked="true">
+              <span class="set-row-text">
+                <span class="set-row-label">Wrapped sound</span>
+                <span class="set-row-sub">Chimes and ticks in the 2026 Wrapped</span>
+              </span>
+              <span class="set-track" aria-hidden="true"><i class="set-knob"></i></span>
+            </button>
+          </div>
+          <div class="card bk-card">
+            <div class="card-head"><span class="card-title">Reset</span><span class="card-meta">Can't be undone</span></div>
+            <p class="byok-note">Removes everything saved here and puts the sample day back.</p>
+            <button class="bk-btn danger" id="clearBtn">Clear this device</button>
+          </div>
+        </section>
       </section>
 
       <section class="screen" data-screen="money" aria-label="Money" style="--ac:127,227,196;--acrgb:127,227,196">
@@ -1483,12 +1514,10 @@
         </div>
       </div>
     </div>
-
     <!-- Move session runner: full-screen focus mode -->
     <div class="runner" id="runner" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Move session">
       <div class="runner-inner" id="runnerInner"></div>
     </div>
-
     <!-- day detail sheet (calendar) -->
     <div class="sheet-wrap" id="daySheet" aria-hidden="true">
       <div class="sheet-scrim" id="sheetScrim"></div>
@@ -1504,7 +1533,6 @@
         <div class="sh-body" id="sheetBody"></div>
       </div>
     </div>
-
     <!-- routine builder sheet -->
     <div class="rb-sheet" id="routineSheet" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Routine builder">
       <div class="rb-head">

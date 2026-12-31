@@ -2206,7 +2206,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         '<div class="fb-row"><span class="fb-label">' + opts.aLabel + '</span><span class="fb-track"><span class="fb-fill hi" style="width:' + aPct + '%;display:block"></span></span><span class="fb-val">' + opts.aVal + '</span></div>' +
         '<div class="fb-row"><span class="fb-label">' + opts.bLabel + '</span><span class="fb-track"><span class="fb-fill" style="width:' + bPct + '%;display:block"></span></span><span class="fb-val">' + opts.bVal + '</span></div>' +
       '</div>' +
-      '<div class="f-meta">' + f.effect.nA + ' vs ' + f.effect.nB + ' days · n ' + f.sampleSize + ' · d ' + f.effectSize + ' · tends to, not a rule</div>' +
+      '<div class="f-meta">' + f.effect.nA + ' vs ' + f.effect.nB + ' days · d ' + f.effectSize + ' · tends to, not a rule</div>' +
     '</div>';
   }
 
@@ -2246,8 +2246,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         aPct: f.effect.aMean / scale * 100, bPct: f.effect.bMean / scale * 100
       });
     });
-    html += '<div class="f-rank">Top ' + topFindings.length + ' of ' + METRIC_PAIRS + ' metric pairs · ranked by effect size × sample</div>';
-    html += '<div class="f-caveat">Sample: ' + HISTORY.length + ' days, ' + HISTORY[0].date + ' → ' + HISTORY[HISTORY.length - 1].date + ' · a pair only appears once both sides have 10+ days · d is the gap in standard deviations, so read every pair as a hint to test, not a verdict</div>';
+    html += '<div class="f-rank">Top ' + topFindings.length + ' of ' + METRIC_PAIRS + ' pairs · ranked by effect size × sample</div>';
+    html += '<div class="f-caveat">Sample: ' + HISTORY.length + ' days, ' + HISTORY[0].date + ' → ' + HISTORY[HISTORY.length - 1].date + ' · a pair needs 10+ days each side · d = gap in SDs, so read every pair as a hint to test, not a verdict</div>';
     html += '<button type="button" class="f-all-btn" id="allPairsBtn" aria-expanded="' + (allPairsOpen ? 'true' : 'false') + '" aria-controls="allPairs">' + (allPairsOpen ? 'Hide the ' : 'Show all ') + allFindings.length + ' pairs</button>';
     html += '<ol class="f-all" id="allPairs"' + (allPairsOpen ? '' : ' hidden') + '>';
     allFindings.forEach(function (f, i) {
@@ -2260,6 +2260,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
     html += '</ol>';
     $('#weekFindings').innerHTML = html;
+    renderYearStrip();
 
     var w = wrappedStats();
     $('#wrapTeaser').textContent = w.logged + ' days logged · ' + w.checkins + ' check-ins';
@@ -2504,6 +2505,17 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (btn) btn.addEventListener('click', openCi);
   }
 
+  function renderYearStrip() {
+    var strip = M.strip(HISTORY, 30);
+    var s = M.summary(HISTORY, 30);
+    var mini = $('#yearStrip');
+    if (!mini || !strip.length) return;
+    mini.innerHTML = strip.map(function (d) {
+      return '<i style="background:rgb(' + M.bandFor(d.mood).rgb + ')"></i>';
+    }).join('');
+    $('#yearFoot').textContent = 'Mood · 30-day avg ' + s.avg.toFixed(1) + ' · ' + s.counts.wired + ' Wired days';
+  }
+
   function renderYearlog() {
     var strip = M.strip(HISTORY, 30);
     var s = M.summary(HISTORY, 30);
@@ -2534,11 +2546,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         '<span class="mk-name">' + b.label + '</span><span class="mk-n">' + s.counts[b.key] + '</span></span>';
     }).join('');
 
-    var mini = $('#yearStrip');
-    mini.innerHTML = strip.map(function (d) {
-      return '<i style="background:rgb(' + M.bandFor(d.mood).rgb + ')"></i>';
-    }).join('');
-    $('#yearFoot').textContent = 'Mood · 30-day average ' + s.avg.toFixed(1) + ' · ' + s.counts.wired + ' Wired days';
+    renderYearStrip();
 
     renderMood90();
     renderMovers();
@@ -3116,7 +3124,7 @@ function studyExtra() {
       bars += '<i class="yc-bar' + (i === 11 ? ' now' : '') + '" style="height:' + Math.max(10, Math.round(n / max * 100)) + '%"></i>';
     });
     $('#yearBars').innerHTML = bars;
-    $('#yearSub').textContent = logged + ' days logged � ' + perfect + ' perfect';
+    $('#yearSub').textContent = logged + ' days logged · ' + perfect + ' perfect';
   }
 
   function todayAreaDone(area) {
@@ -3252,7 +3260,10 @@ function studyExtra() {
     $('#backupMeta').textContent = B.FORMAT + ' · schema ' + B.SCHEMA;
     $('#backupCount').textContent = Object.keys(state).length + ' ' + I18n.t('settings.backupCount', currentLang());
     var extras = B.extrasOf(state);
-    $('#backupExtra').textContent = extras.length ? 'Also in the file: ' + extras.join(', ') : '';
+    var shown = extras.slice(0, 6);
+    $('#backupExtra').textContent = extras.length ? 'Also in the file: ' + shown.join(', ') + (extras.length > shown.length ? ' + ' + (extras.length - shown.length) + ' more' : '') : '';
+    var sndSw = $('#setSound');
+    if (sndSw) sndSw.setAttribute('aria-checked', soundOn() ? 'true' : 'false');
     renderAiKey();
     renderLangToggle();
   }
@@ -3569,11 +3580,17 @@ function studyExtra() {
 
   function wrappedSoundFor(slide, index) {
     if (!soundOn()) return;
+    if (mqReduce && mqReduce.matches) return;
     var ctx = ensureAudio();
     if (!ctx) return;
     var t = ctx.currentTime;
     startPad(index);
-    if (slide.matrix || slide.dot) playChime(ctx, t + 0.05, SND.chimeFreq(index));
+    if (slide.final) {
+      playChime(ctx, t + 0.04, SND.chimeFreq(index));
+      playChime(ctx, t + 0.18, SND.chimeFreq(index) * 1.5);
+    } else {
+      playTick(ctx, t + 0.03, SND.tickFreq(index));
+    }
     var dots = $$('#wrappedStage .w-matrix circle');
     if (!dots.length) return;
     var delays = dots.map(function (c) { return parseFloat(c.getAttribute('data-d')) || 0; });
@@ -3596,11 +3613,23 @@ function studyExtra() {
     if (soundOn() && $('#wrapped').classList.contains('open')) wrappedSoundFor(wrapSlides[wrapIndex], wrapIndex);
   }
 
+  function uiTick() {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try { playTick(ctx, ctx.currentTime + 0.01, 1318); } catch (e) {}
+  }
+  var setSoundEl = $('#setSound');
+  if (setSoundEl) setSoundEl.addEventListener('click', function () { toggleSound(); if (soundOn()) uiTick(); });
+
   function renderMute() {
     var b = $('#wrappedMute');
-    if (!b) return;
-    b.setAttribute('aria-pressed', soundOn() ? 'true' : 'false');
-    b.setAttribute('aria-label', soundOn() ? 'Mute wrapped sound' : 'Unmute wrapped sound');
+    if (b) {
+      b.setAttribute('aria-pressed', soundOn() ? 'true' : 'false');
+      b.setAttribute('aria-label', soundOn() ? 'Mute wrapped sound' : 'Unmute wrapped sound');
+    }
+    var sw = $('#setSound');
+    if (sw) sw.setAttribute('aria-checked', soundOn() ? 'true' : 'false');
   }
 
   /* ---------- Wrapped count-up: titles count to their number with a spring ---------- */
@@ -3677,8 +3706,10 @@ function studyExtra() {
   }
 
   var wrapReturnFocus = null;
+  var wrapCloseTimer = null;
   function openWrapped() {
     wrapReturnFocus = document.activeElement;
+    clearTimeout(wrapCloseTimer);
     buildWrapped();
     wrapIndex = 0;
     renderWrapped();
@@ -3687,11 +3718,17 @@ function studyExtra() {
   }
   function closeWrapped() {
     var wrap = $('#wrapped');
-    wrap.className = 'wrapped';
+    if (!wrap.classList.contains('open')) return;
+    stopPad(0.5);
     wrap.setAttribute('aria-hidden', 'true');
     setBackgroundInert(false, false);
     if (wrapReturnFocus && wrapReturnFocus.focus) wrapReturnFocus.focus();
     wrapReturnFocus = null;
+    if (mqReduce && mqReduce.matches) { wrap.className = 'wrapped'; return; }
+    wrap.classList.remove('open');
+    wrap.classList.add('closing');
+    clearTimeout(wrapCloseTimer);
+    wrapCloseTimer = setTimeout(function () { wrap.className = 'wrapped'; }, 300);
   }
   function nextWrapped() {
     if (wrapIndex >= wrapSlides.length - 1) { closeWrapped(); return; }
