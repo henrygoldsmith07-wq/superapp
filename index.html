@@ -658,6 +658,7 @@
           <span class="insight-dot" style="background:var(--screen);box-shadow:0 0 8px rgba(var(--screen-rgb),.6)"></span>
           <span class="insight-text" id="screenInsight">4h+ screen days → <b>41m less sleep</b> · 363 days</span>
         </div>
+        <div id="screenMore"></div>
       </section>
 
       <!-- ================= SLEEP ================= -->
@@ -688,6 +689,9 @@
             <div class="score-num"><button class="big why-hit" id="scoreBig" data-why="score" aria-expanded="false" aria-controls="why-score">81</button><span class="unit">/ 100</span></div>
             <div class="score-rows" id="scoreRows"></div>
           </div>
+          <p class="tip-line" id="sleepTip"></p>
+          <button class="tip-toggle" id="sleepTipToggle" aria-expanded="false" aria-controls="sleepTipList">All 10 tips</button>
+          <ul class="tip-list" id="sleepTipList" hidden></ul>
           <div class="why-line" id="why-score" hidden></div>
         </div>
 
@@ -1355,6 +1359,11 @@
           <button class="ns-close" id="noteClose" aria-label="Close note"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
         <input class="ns-input" id="noteInput" type="text" maxlength="120" placeholder="One line for today" autocomplete="off" enterkeyhint="done">
+        <div class="ns-prompts">
+          <div class="ns-chips" id="nsChips" role="group" aria-label="Prompt category"></div>
+          <p class="ns-prompt" id="nsPrompt"></p>
+          <button class="ns-shuffle" id="nsShuffle">Another prompt</button>
+        </div>
         <div class="ns-foot">
           <span class="ns-count" id="noteCount">0 / 120</span>
           <button class="ns-del" id="noteDelete" hidden>Delete</button>
@@ -1486,6 +1495,9 @@
 <script src="./src/lib/excuse.js"></script>
 <script src="./src/lib/notes.js"></script>
 <script src="./src/lib/challenge.js"></script>
+<script src="./src/lib/sleep-tips.js"></script>
+<script src="./src/lib/screen-insights.js"></script>
+<script src="./src/data/journal-prompts.js"></script>
 <script src="./src/lib/moodlog.js"></script>
 <script src="./src/lib/review.js"></script>
 <script src="./src/lib/food.js"></script>

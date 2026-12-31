@@ -467,6 +467,7 @@
     aLabel: 'Under 4h', bLabel: '4h or more', days: HISTORY, createdAt: TODAY,
     format: P.formatMinutes
   });
+  var fScreenMore = window.DaywardScreenInsights ? window.DaywardScreenInsights.build(P, HISTORY, TODAY) : [];
   var fMag = P.compareGroups({
     id: 'f-mag', title: 'Magnesium days → sleep',
     metricId: 'sleepMin', decimals: 0, value: function (d) { return d.sleepMin; },
@@ -576,6 +577,20 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         { label: 'Wake-ups', value: Math.round(awake) }
       ]
     };
+  }
+
+  function renderSleepTip(sc) {
+    var T = window.DaywardSleepTips;
+    var el = $('#sleepTip'), list = $('#sleepTipList');
+    if (!T || !el) return;
+    var tip = T.pickFor(sc.raw);
+    if (tip) el.innerHTML = '<b>' + esc(tip.partLabel) + ' ' + Math.round(sc.raw[tip.part]) + ' / 100</b> · ' + esc(tip.tip);
+    if (list && !list.getAttribute('data-done')) {
+      list.innerHTML = T.TIPS.map(function (t) {
+        return '<li class="tip-item"><span class="tip-part">' + esc(T.label(t.part)) + '</span><span class="tip-text">' + esc(t.tip) + '</span></li>';
+      }).join('');
+      list.setAttribute('data-done', '1');
+    }
   }
 
   function wrappedStats() {
@@ -1808,6 +1823,12 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (fScreen) {
       $('#screenInsight').innerHTML = '4h+ screen days → <b>' + Math.abs(fScreen.effect.value) + 'm less sleep</b> · ' + fScreen.sampleSize + ' days';
     }
+    var moreEl = $('#screenMore');
+    if (moreEl && fScreenMore.length) {
+      moreEl.innerHTML = fScreenMore.map(function (f) {
+        return '<div class="insight-line insight-more"><span class="insight-dot" style="background:var(--screen);box-shadow:0 0 8px rgba(var(--screen-rgb),.6)"></span><span class="insight-text">' + window.DaywardScreenInsights.line(f) + '</span></div>';
+      }).join('');
+    }
   }
 
   function renderDial() {
@@ -1881,6 +1902,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#scoreRows').innerHTML = sc.parts.map(function (p) {
       return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
     }).join('');
+    renderSleepTip(sc);
 
     // moon plan
     var bed = state.sleepPlan.bedtimeMin, wake = state.sleepPlan.wakeMin;
@@ -2265,6 +2287,20 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (input && c) c.textContent = input.value.length + ' / ' + N.MAX_LEN;
   }
 
+  var nsCat = '', nsIdx = 0;
+
+  function renderNsPrompt() {
+    var J = window.DaywardJournalPrompts;
+    var chips = $('#nsChips'), promptEl = $('#nsPrompt');
+    if (!J || !chips || !promptEl) return;
+    if (!nsCat) nsCat = J.CATEGORIES[0];
+    chips.innerHTML = J.CATEGORIES.map(function (c) {
+      return '<button class="ns-chip' + (c === nsCat ? ' sel' : '') + '" data-nscat="' + esc(c) + '" aria-pressed="' + (c === nsCat) + '">' + esc(c) + '</button>';
+    }).join('');
+    var p = J.pick(nsCat, nsIdx);
+    promptEl.textContent = p ? p.text : '';
+  }
+
   function openNoteSheet() {
     var sheet = $('#noteSheet');
     if (!sheet) return;
@@ -2272,6 +2308,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#noteInput').value = note;
     $('#noteDelete').hidden = !note;
     updateNoteCount();
+    nsIdx += 1; renderNsPrompt();
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
     setTimeout(function () {
@@ -6757,6 +6794,24 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   renderAll();
   var eveningBtn = $('#eveningPrompt');
   if (eveningBtn) eveningBtn.addEventListener('click', openCi);
+  var sleepTipToggle = $('#sleepTipToggle');
+  if (sleepTipToggle) sleepTipToggle.addEventListener('click', function () {
+    var list = $('#sleepTipList');
+    var open = sleepTipToggle.getAttribute('aria-expanded') === 'true';
+    sleepTipToggle.setAttribute('aria-expanded', String(!open));
+    if (list) list.hidden = open;
+    sleepTipToggle.textContent = open ? 'All 10 tips' : 'Hide tips';
+  });
+  var nsChips = $('#nsChips');
+  if (nsChips) nsChips.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-nscat]') : null;
+    if (!b) return;
+    nsCat = b.getAttribute('data-nscat');
+    nsIdx = 0;
+    renderNsPrompt();
+  });
+  var nsShuffle = $('#nsShuffle');
+  if (nsShuffle) nsShuffle.addEventListener('click', function () { nsIdx += 1; renderNsPrompt(); });
   if (!state.onboarded) openOb();
   var spendCat = 'groceries';
 

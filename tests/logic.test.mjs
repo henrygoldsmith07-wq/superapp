@@ -2910,3 +2910,45 @@ test('streak repair: declining hides that break and is not recorded twice', () =
   const other = H.repairSuggestion(done, '2026-12-29', { declines: ['2026-12-20'] });
   assert.equal(other.status, 'eligible');
 });
+test('journal prompts: 30 prompts, six categories, pick cycles', () => {
+  const JP = require('../src/data/journal-prompts.js');
+  assert.equal(JP.PROMPTS.length, 30);
+  assert.equal(JP.CATEGORIES.length, 6);
+  assert.equal(new Set(JP.PROMPTS.map(p => p.id)).size, 30);
+  assert.equal(new Set(JP.PROMPTS.map(p => p.text)).size, 30);
+  assert.ok(JP.PROMPTS.every(p => JP.CATEGORIES.includes(p.category)));
+  assert.ok(JP.PROMPTS.every(p => p.text.length > 10 && p.text.length <= 90));
+  for (const c of JP.CATEGORIES) assert.ok(JP.byCategory(c).length >= 5, c);
+  assert.equal(JP.pick('Sleep', 0).category, 'Sleep');
+  assert.equal(JP.pick('Sleep', 5).id, JP.pick('Sleep', 0).id);
+});
+
+test('sleep tips: 10 tips tied to the three score parts', () => {
+  const T = require('../src/lib/sleep-tips.js');
+  assert.equal(T.TIPS.length, 10);
+  assert.equal(new Set(T.TIPS.map(t => t.id)).size, 10);
+  assert.ok(T.TIPS.every(t => T.PARTS.includes(t.part) && t.tip.length > 10));
+  for (const p of T.PARTS) assert.ok(T.byPart(p).length >= 3, p);
+  assert.equal(T.pickFor({ duration: 40, consistency: 70, awake: 82 }).part, 'duration');
+  assert.equal(T.pickFor({ duration: 90, consistency: 60, awake: 82 }).part, 'consistency');
+  assert.equal(T.pickFor({ duration: 90, consistency: 70, awake: 55 }).part, 'awake');
+  assert.equal(T.pickFor({ duration: 40, consistency: 70, awake: 82 }).partLabel, 'Duration');
+});
+
+test('screen insights: three more findings from the demo history pass the pulse guard rails', () => {
+  const SI = require('../src/lib/screen-insights.js');
+  const history = DEMO.history || DEMO.HISTORY;
+  const out = SI.build(P, history, DEMO.TODAY);
+  assert.equal(out.length, 3);
+  assert.deepEqual(out.map(f => f.id), ['f-screen-mood', 'f-screen-train', 'f-screen-sleep']);
+  for (const f of out) {
+    assert.deepEqual(P.validateFinding(f), []);
+    assert.ok(Number.isFinite(f.effect.value), f.id);
+    assert.equal(f.sampleSize, 363);
+  }
+  assert.equal(out[0].effect.value, 0.5);
+  assert.ok(/lower mood/.test(SI.line(out[0])));
+  assert.ok(/fewer mornings trained/.test(SI.line(out[1])));
+  assert.ok(/less sleep/.test(SI.line(out[2])));
+});
+
