@@ -7674,3 +7674,20 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+
+/* ---------- health widget + coach plan ---------- */
+.hw-top{display:flex;align-items:baseline;gap:8px}
+.hw-big{font-size:52px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--t-title);font-variant-numeric:tabular-nums}
+.hw-unit{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hw-band{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--sun)}
+.hw-why{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--t-body)}
+.hw-vitals{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hw-vital{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 8px;border-radius:999px;background:var(--w-1)}
+.hw-open{margin-top:12px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--sun);color:#10161F;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer}
+.hw-open:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.plan-list{display:flex;flex-direction:column;gap:8px}
+.plan-row{display:grid;grid-template-columns:44px 1fr;gap:2px 10px}
+.plan-day{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);grid-row:span 2;padding-top:2px}
+.plan-focus{font-size:13.5px;color:var(--t-title)}
+.plan-det{grid-column:2;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.plan-empty{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
