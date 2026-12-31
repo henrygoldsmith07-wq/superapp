@@ -9179,6 +9179,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       $('#recParts').innerHTML = '';
       $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
       $('#devLine').textContent = RC.deviceLine(null).text;
+      if ($('#recLoad')) $('#recLoad').textContent = '';
       return;
     }
     big.textContent = String(rec.score);
@@ -9188,6 +9189,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
     $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session logged';
     $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
+    var stL = RC.strain(REC_SAMPLE.sessions.map(function (x) { return { minutes: x.minutes, avgHr: x.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 }; }));
+    if ($('#recLoad')) $('#recLoad').textContent = 'Strain today ' + stL.strain.toFixed(1) + ' / 21 \u00b7 ' + stL.band;
   }
 
   function renderStrain() {
