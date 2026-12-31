@@ -2852,10 +2852,10 @@ html[data-theme="paper"]{
   }
 }
 /* light ground: the selected mood disc keeps a readable icon on the amber fill */
-html[data-theme="paper"] .mood-btn.sel .disc{background:linear-gradient(180deg,#8F5710,var(--sun));color:#FFF6E3}
+html[data-theme="paper"] .mood-btn.sel .disc{background:linear-gradient(180deg,#8F5710,#94560A);color:#FFF6E3}
 html[data-theme="paper"] .cta{background:linear-gradient(180deg,#A84814,#AC3F17);color:#FFF8F0}
 html[data-theme="paper"] .cta.done{background:rgba(var(--move-rgb),.1);color:var(--move)}
-html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,var(--sun));color:#FFF6E3}
+html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,#94560A);color:#FFF6E3}
 
 /* ---------- theme picker (Week) ---------- */
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
