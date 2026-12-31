@@ -1390,14 +1390,26 @@
         </div>
         <h3 class="cook-name" id="cookName">Recipe</h3>
         <p class="cook-meta" id="cookMeta">—</p>
-        <div class="cook-timer">
-          <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
-            <circle class="cook-ring-bg" cx="60" cy="60" r="52"/>
-            <circle class="cook-ring-fg" id="cookRing" cx="60" cy="60" r="52"/>
-          </svg>
-          <div class="cook-clock"><span class="cook-time" id="cookTime">0:00</span><span class="cook-step" id="cookStep">Step 1 of 4</span></div>
+        <div class="cook-scroll">
+          <div class="cook-timer">
+            <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="cook-ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="cook-ring-fg" id="cookRing" cx="60" cy="60" r="52"/>
+            </svg>
+            <div class="cook-clock"><span class="cook-time" id="cookTime">0:00</span><span class="cook-step" id="cookStep">Step 1 of 4</span></div>
+          </div>
+          <div class="cook-pips" id="cookPips" aria-hidden="true"></div>
+          <p class="cook-text" id="cookText" aria-live="polite">—</p>
+          <div class="cook-ing-head">
+            <h4 class="cook-ing-title">Ingredients</h4>
+            <div class="cook-serves" role="group" aria-label="Portions">
+              <button type="button" class="cook-serve-btn" id="cookMinus" aria-label="One fewer portion">−</button>
+              <span class="cook-serve-n" id="cookServes" aria-live="polite">Serves 4</span>
+              <button type="button" class="cook-serve-btn" id="cookPlus" aria-label="One more portion">+</button>
+            </div>
+          </div>
+          <ul class="cook-ing" id="cookIng"></ul>
         </div>
-        <p class="cook-text" id="cookText">—</p>
         <div class="cook-actions">
           <button type="button" class="cook-btn primary" id="cookToggle">Start timer</button>
           <button type="button" class="cook-btn" id="cookNext">Next step</button>
@@ -1432,7 +1444,6 @@
         <p class="ask-boundary" id="askBoundary">Reads only what Dayward logs on this phone · no web, no general chat, no advice.</p>
       </section>
     </div>
-
 
 
     <!-- bottom nav -->

@@ -128,7 +128,7 @@
       slot: slot.key, label: slot.label, clock: slot.time,
       id: recipe.id, name: recipe.name, kcal: recipe.kcal, protein: recipe.protein,
       carbs: recipe.carbs, fat: recipe.fat, fibre: recipe.fibre, cost: recipe.cost,
-      minutes: recipe.time, steps: recipe.steps.slice(), ingredients: recipe.ingredients.slice(),
+      minutes: recipe.time, servings: recipe.servings, steps: recipe.steps.slice(), ingredients: recipe.ingredients.slice(),
       qty: recipe.qty.slice(), missing: missingFor(recipe, pantry || FRIDGE)
     };
   }

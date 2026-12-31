@@ -1039,7 +1039,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   }
 
   var COOK_C = 2 * Math.PI * 52;
-  var cook = { idx: 0, total: 0, left: 0, running: false, step: 0, timer: null, plan: null };
+  var cook = { idx: 0, total: 0, left: 0, running: false, step: 0, timer: null, plan: null, servings: 0 };
 
   function cookFmt(sec) {
     var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
@@ -1058,6 +1058,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     cook.left = cook.total;
     cook.running = false;
     cook.step = 0;
+    cook.servings = m.servings || 1;
     $('#cookKicker').textContent = m.label + ' · ' + m.clock;
     $('#cookName').textContent = m.name;
     $('#cookMeta').textContent = m.kcal + ' kcal · ' + m.protein + ' g protein · ' + m.minutes + ' min';
@@ -1080,6 +1081,42 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     tbtn.textContent = cook.running ? 'Pause' : (cook.left === 0 ? 'Restart' : 'Start timer');
     tbtn.setAttribute('aria-pressed', cook.running ? 'true' : 'false');
     $('#cook').classList.toggle('done', cook.left === 0);
+    var pips = '', s;
+    for (s = 0; s < m.steps.length; s++) pips += '<i class="' + (s === cook.step ? 'on' : (s < cook.step ? 'done' : '')) + '"></i>';
+    $('#cookPips').innerHTML = pips;
+    renderCookIng(m);
+  }
+
+  function cookScaleQty(q, factor) {
+    if (factor === 1) return q;
+    return String(q).replace(/(\d+)\/(\d+)|(\d+(?:\.\d+)?)/, function (mt, a, b, c) {
+      var v = a ? parseFloat(a) / parseFloat(b) : parseFloat(c);
+      return String(Math.round(v * factor * 100) / 100);
+    });
+  }
+
+  function renderCookIng(m) {
+    var base = m.servings || 1;
+    var n = cook.servings || base;
+    var factor = n / base;
+    var li = '';
+    for (var i = 0; i < m.ingredients.length; i++) {
+      li += '<li><span class="cook-ing-name">' + m.ingredients[i] + '</span><span class="cook-ing-qty">' + cookScaleQty(m.qty[i] || '', factor) + '</span></li>';
+    }
+    $('#cookIng').innerHTML = li;
+    $('#cookServes').textContent = 'Serves ' + n;
+    $('#cookMinus').disabled = n <= 1;
+    $('#cookPlus').disabled = n >= 12;
+  }
+
+  function stepCookServings(delta) {
+    var m = cook.plan && cook.plan.meals[cook.idx];
+    if (!m) return;
+    var base = m.servings || 1;
+    var n = Math.max(1, Math.min(12, (cook.servings || base) + delta));
+    if (n === cook.servings) return;
+    cook.servings = n;
+    renderCookIng(m);
   }
 
   function tickCook() {
@@ -3870,6 +3907,8 @@ document.addEventListener('keydown', function (ev) {
   $('#cookBackdrop').addEventListener('click', closeCook);
   $('#cookToggle').addEventListener('click', toggleCookTimer);
   $('#cookNext').addEventListener('click', nextCookStep);
+  $('#cookMinus').addEventListener('click', function () { stepCookServings(-1); });
+  $('#cookPlus').addEventListener('click', function () { stepCookServings(1); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeCook(); });
   $$('.fseg-btn').forEach(function (b) {
     b.addEventListener('click', function () {
