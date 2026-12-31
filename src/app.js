@@ -285,8 +285,8 @@
         showNotice("Saved data couldn't be read — starting fresh.", 'storage', false);
         return base;
       }
-      if (saved.version !== 1) {
-        showNotice('Saved data is a different version — starting fresh.', 'storage', false);
+      if (Number.isFinite(saved.version) && saved.version > B.SCHEMA) {
+        showNotice('Saved data is a newer version — starting fresh.', 'storage', false);
         return base;
       }
       var next = B.read(raw, base, TODAY).state;
