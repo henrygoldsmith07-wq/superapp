@@ -994,6 +994,36 @@
         <div class="card" id="coursesCard"><div id="coursesBody"></div></div>
       </section>
 
+      <!-- ================= WHAT IF ================= -->
+      <section class="screen" data-screen="whatif" aria-label="What if" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="whatIfBack" type="button"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg><span>Week</span></button>
+          <span class="area-kicker">What if</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>What if</h2></div>
+        </div>
+        <div class="card" id="whatIf">
+          <div class="wi-step">
+            <label class="wi-label" for="wiSleep"><span>More sleep</span><b id="wiSleepVal">+30m</b></label>
+            <input class="wi-range" id="wiSleep" type="range" min="0" max="60" step="15" value="30">
+          </div>
+          <div class="wi-step">
+            <label class="wi-label" for="wiScreen"><span>Screen cap</span><b id="wiScreenVal">2h</b></label>
+            <input class="wi-range" id="wiScreen" type="range" min="60" max="240" step="15" value="120">
+          </div>
+          <div class="wi-step">
+            <label class="wi-label" for="wiMorning"><span>Mornings outside</span><b id="wiMorningVal">5 days/wk</b></label>
+            <input class="wi-range" id="wiMorning" type="range" min="0" max="7" step="1" value="5">
+          </div>
+          <div class="wi-out">
+            <div class="wi-cell"><span class="wi-k">Mood</span><b class="wi-v" id="wiMood">+0.0</b></div>
+            <div class="wi-cell"><span class="wi-k">Sleep</span><b class="wi-v" id="wiSleepOut">+0m</b></div>
+          </div>
+          <p class="wi-note" id="wiNote"></p>
+        </div>
+      </section>
+
       <!-- ================= WEEK / INSIGHTS ================= -->
       <section class="screen week" data-screen="week" aria-label="Last 7 days insights" style="--ac:108,203,255;--acrgb:108,203,255">
         <div class="print-head" aria-hidden="true"><span class="ph-brand">Dayward</span><span class="ph-title">Last 7 days</span><span class="ph-date" id="printWeekDate">Wed 23 – Tue 29 Dec</span></div>
@@ -1007,6 +1037,7 @@
         </div>
 
         <div id="weekReview"></div>
+        <button class="text-btn" id="openWhatIf" type="button">What if…</button>
 
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="week.weave">The weave</span><span class="card-meta">4 areas · 7 days</span></div>

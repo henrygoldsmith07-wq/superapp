@@ -3384,6 +3384,7 @@ function studyExtra() {
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); }
     else if (name === 'study') renderStudy();
     else if (name === 'courses') renderCourses();
+    else if (name === 'whatif') renderWhatIf();
     else if (name === 'money') renderMoney();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
@@ -7495,6 +7496,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   // expose for the "set up again" button in Week
   window.__daywardOpenOnboarding = openOb;
+  bindWhatIf();
 
   applyTheme();
   applyLang();
@@ -7869,14 +7871,39 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     return (h === Math.round(h) ? String(h) : h.toFixed(1)) + 'h';
   }
 
+  function openWhatIf() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'whatif'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    var scr = $('.screen[data-screen="whatif"]');
+    if (scr) scr.scrollTop = 0;
+    renderWhatIf();
+    renderNudge();
+  }
+
+  function bindWhatIf() {
+    ['wiSleep', 'wiScreen', 'wiMorning'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && !el.getAttribute('data-wi-bound')) {
+        el.setAttribute('data-wi-bound', '1');
+        el.addEventListener('input', renderWhatIf);
+      }
+    });
+    var open = document.getElementById('openWhatIf');
+    if (open && !open.getAttribute('data-wi-bound')) { open.setAttribute('data-wi-bound', '1'); open.addEventListener('click', openWhatIf); }
+    var back = document.getElementById('whatIfBack');
+    if (back && !back.getAttribute('data-wi-bound')) { back.setAttribute('data-wi-bound', '1'); back.addEventListener('click', openWeek); }
+  }
+
   function renderWhatIf() {
     var root = document.getElementById('whatIf');
-    if (!root || !W) return;
+    var WF = window.DaywardWhatIf;
+    if (!root || !WF) return;
     var sleep = +document.getElementById('wiSleep').value;
     var cap = +document.getElementById('wiScreen').value;
     var mornings = +document.getElementById('wiMorning').value;
-    var r = W.simulate(HISTORY, { sleepMin: sleep, screenCapMin: cap, morningDays: mornings });
-    var se = W.screenEffect(HISTORY, cap);
+    var r = WF.simulate(HISTORY, { sleepMin: sleep, screenCapMin: cap, morningDays: mornings });
+    var se = WF.screenEffect(HISTORY, cap);
     document.getElementById('wiSleepVal').textContent = sleep ? '+' + sleep + 'm' : 'off';
     document.getElementById('wiScreenVal').textContent = fmtHoursLabel(cap);
     document.getElementById('wiMorningVal').textContent = mornings + (mornings === 1 ? ' day/wk' : ' days/wk');
