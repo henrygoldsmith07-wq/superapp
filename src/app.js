@@ -11,6 +11,8 @@
   var X = window.DaywardExcuse;
   var M = window.DaywardMoodlog;
   var F = window.DaywardFood;
+  var LB = window.DaywardLeftovers;
+  var MP = window.DaywardPrep;
   var S = window.DaywardStudy;
   var CAL = window.DaywardCalendar;
   var R = window.DaywardRoutine;
@@ -150,12 +152,15 @@
       medals: [],
       runs: [],
       foodCooked: (F.sampleCooked ? F.sampleCooked(TODAY) : {}),
+      leftovers: [],
       foodWeekShift: 0,
       foodQuery: '',
       foodSlot: 'all',
+      foodCuisine: 'all',
       foodCanMake: false,
       foodBought: {},
       foodPantry: (F.FRIDGE || []).slice(),
+      mealPrep: (MP && MP.normalise ? MP.normalise(null, TODAY) : null),
       rests: [],
       sound: true,
       dayTemp: false,
@@ -326,6 +331,12 @@
       if (typeof saved.autoTime === 'boolean') next.autoTime = saved.autoTime;
       if (saved.lang === 'en' || saved.lang === 'cy') next.lang = saved.lang;
       if (typeof saved.foodFridge === 'boolean') next.foodFridge = saved.foodFridge;
+      if (typeof saved.foodQuery === 'string') next.foodQuery = saved.foodQuery.slice(0, 80);
+      if (saved.foodSlot === 'all' || saved.foodSlot === 'breakfast' || saved.foodSlot === 'lunch' || saved.foodSlot === 'dinner') next.foodSlot = saved.foodSlot;
+      if (typeof saved.foodCuisine === 'string' && F.CUISINES.indexOf(saved.foodCuisine) !== -1) next.foodCuisine = saved.foodCuisine;
+      if (typeof saved.foodCanMake === 'boolean') next.foodCanMake = saved.foodCanMake;
+      if (Array.isArray(saved.leftovers)) next.leftovers = LB.normalise(saved.leftovers);
+      if (saved.mealPrep && typeof saved.mealPrep === 'object' && MP && MP.normalise) next.mealPrep = MP.normalise(saved.mealPrep, TODAY);
       if (saved.sessionDraft && Array.isArray(saved.sessionDraft.logged) && saved.sessionDraft.logged.length === DEMO.exercises.length) next.sessionDraft = saved.sessionDraft;
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
@@ -999,13 +1010,15 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#foodProtein').textContent = plan.totals.protein + ' g';
     var rows = '';
     plan.meals.forEach(function (m, i) {
-      rows += '<button type="button" class="fc-meal" data-food-meal="' + i + '" aria-label="Cook ' + m.name + '">' +
+      rows += '<div class="fc-meal">' +
         '<span class="fc-time">' + m.clock + '</span>' +
         '<span class="fc-dot"></span>' +
-        '<span class="fc-name">' + m.name + '</span>' +
-        '<span class="fc-macro">' + m.kcal + ' kcal · ' + m.protein + ' g</span>' +
-        '<svg class="ic fc-go" aria-hidden="true"><use href="#i-right"/></svg>' +
-      '</button>';
+        '<button type="button" class="fc-meal-main" data-food-meal="' + i + '" aria-label="Cook ' + m.name + '">' +
+          '<span class="fc-name">' + m.name + '</span>' +
+          '<span class="fc-macro">' + m.kcal + ' kcal · ' + m.protein + ' g</span>' +
+        '</button>' +
+        '<button type="button" class="fc-start" data-food-meal="' + i + '" aria-label="Start ' + m.name + ' timer"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>' +
+      '</div>';
     });
     $('#foodMeals').innerHTML = rows;
     var split = '';
@@ -1036,6 +1049,154 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     ob.setAttribute('aria-label', plan.order.length ? plan.order.length + ' things to order: ' + plan.order.join(', ') : 'Nothing to order');
     ob.disabled = plan.order.length === 0;
     renderEaten();
+    renderLeftoversStrip();
+    renderFoodCost();
+    renderPrepTeaser();
+  }
+
+  function renderFoodCost() {
+    var w = F.weekCost(TODAY, state.foodVariant, state.foodFridge ? state.foodPantry : false);
+    var names = w.days.map(function (d, i) {
+      var dt = new Date(d.date + 'T12:00:00Z');
+      return i === 0 ? 'Today' : DAY_NAMES[dt.getUTCDay()];
+    });
+    var peakIdx = 0;
+    w.days.forEach(function (d, i) { if (d.date === w.maxDate) peakIdx = i; });
+    var html = '<div class="fc-wc-head"><span class="sec-label">This week\'s cost</span>' +
+      '<span class="fc-wc-avg">£' + w.perDay.toFixed(2) + ' a day</span></div>' +
+      '<div class="fc-wc-main"><span class="fc-wc-total">£' + w.total.toFixed(2) + '</span>' +
+      '<span class="fc-wc-meta">Peak ' + names[peakIdx] + ' £' + w.max.toFixed(2) + '</span></div>' +
+      '<div class="fc-wc-bars" role="img" aria-label="Cost by day: ' +
+        w.days.map(function (d, i) { return names[i] + ' £' + d.cost.toFixed(2); }).join(', ') + '">';
+    w.days.forEach(function (d, i) {
+      var h = w.max ? Math.max(4, Math.round((d.cost / w.max) * 34)) : 4;
+      html += '<span class="fc-wc-col' + (i === 0 ? ' today' : '') + '"><i style="height:' + h + 'px"></i><em>' + names[i] + '</em></span>';
+    });
+    html += '</div><div class="fc-wc-slots">';
+    w.slots.forEach(function (s) {
+      html += '<span class="fc-wc-slot"><i></i>' + s.label + ' <b>£' + s.cost.toFixed(2) + '</b></span>';
+    });
+    html += '</div>';
+    $('#foodWeekCost').innerHTML = html;
+  }
+
+  var prepReturnFocus = null;
+  function prepState() {
+    if (!state.mealPrep && MP) state.mealPrep = MP.normalise(null, TODAY);
+    return state.mealPrep;
+  }
+
+  function prepShortDate(iso) {
+    var d = new Date(iso + 'T12:00:00Z');
+    return DAY_NAMES[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()];
+  }
+
+  function renderPrepTeaser() {
+    var el = $('#prepTeaser');
+    if (!el || !MP) return;
+    var b = MP.build(prepState(), F.RECIPES);
+    if (!b.items.length) el.textContent = 'Plan Sunday’s prep';
+    else el.textContent = b.items.length + (b.items.length === 1 ? ' meal' : ' meals') + ' · ' + MP.durationLabel(b.totalMin);
+  }
+
+  function openPrep() {
+    prepReturnFocus = document.activeElement;
+    renderPrep();
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'prep'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    var scr = $('.screen[data-screen="prep"]');
+    if (scr) scr.scrollTop = 0;
+    var close = $('#closePrep');
+    if (close) close.focus();
+  }
+
+  function closePrep() {
+    setTab('today');
+    if (prepReturnFocus && prepReturnFocus.focus) prepReturnFocus.focus();
+    prepReturnFocus = null;
+  }
+
+  function renderPrep() {
+    if (!MP || !$('#mpPlan')) return;
+    var p = prepState();
+    var b = MP.build(p, F.RECIPES);
+    $('#prepDate').textContent = 'Prep ' + prepShortDate(p.prepDate) + ' · week ahead';
+    $('#prepTotal').textContent = MP.durationLabel(b.totalMin);
+    $('#prepSub').textContent = b.items.length
+      ? b.items.length + (b.items.length === 1 ? ' meal' : ' meals') + ' · ' + b.portions + ' portions · ' + b.startLabel + '–' + b.endLabel
+      : 'Pick a recipe below to build your Sunday session.';
+    $('#mpPickMeta').textContent = b.items.length + ' of ' + F.RECIPES.length + ' picked';
+    var rail = '';
+    b.items.forEach(function (it, i) {
+      rail += '<i style="flex:' + it.totalMin + ';opacity:' + [1, .78, .62, .5, .4][i % 5] + '"></i>';
+    });
+    $('#prepRail').innerHTML = rail || '<i class="mp-rail-empty"></i>';
+
+    var picks = '';
+    F.RECIPES.forEach(function (r) {
+      var on = MP.isSelected(p, r.id);
+      picks += '<button type="button" class="mp-pick' + (on ? ' on' : '') + '" data-mp-pick="' + r.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="mp-pick-mark" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>' +
+        '<span class="mp-pick-body"><span class="mp-pick-name">' + escapeHtml(r.name) + '</span>' +
+        '<span class="mp-pick-meta">' + r.slot + ' · ' + (r.prep + r.time + MP.PORTION_MIN) + ' min · ' + r.servings + ' servings</span></span>' +
+        '</button>';
+    });
+    $('#mpRecipes').innerHTML = picks;
+
+    if (!b.items.length) {
+      $('#mpPlan').innerHTML = '<div class="card mp-empty"><span class="mp-empty-num">0</span>' +
+        '<p class="mp-empty-title">Nothing on the board yet.</p>' +
+        '<p class="mp-empty-sub">Pick a recipe above. It lands on Monday first — change the day, servings and order from here.</p></div>';
+      return;
+    }
+
+    var week = '<div class="card"><div class="card-head"><span class="card-title">Week at a glance</span><span class="card-meta">' + b.startLabel + ' start · ' + MP.durationLabel(b.totalMin) + '</span></div><div class="mp-week">';
+    b.week.forEach(function (d) {
+      var dt = new Date(d.date + 'T12:00:00Z');
+      week += '<div class="mp-day' + (d.meals.length ? ' has' : '') + '">' +
+        '<span class="mp-day-name">' + d.label + '</span><span class="mp-day-num">' + dt.getUTCDate() + '</span>' +
+        '<span class="mp-day-dots" aria-hidden="true">' + d.meals.map(function () { return '<i></i>'; }).join('') + '</span></div>';
+    });
+    week += '</div></div>';
+
+    var assign = '<div class="card"><div class="card-head"><span class="card-title">Assign to days</span><span class="card-meta">' + b.items.length + ' picked</span></div><div class="mp-assigns">';
+    b.items.forEach(function (it) {
+      var days = '';
+      MP.DAY_LABELS.forEach(function (lab, i) {
+        days += '<button type="button" class="mp-daychip' + (it.day === i ? ' on' : '') + '" data-mp-day="' + it.id + ':' + i + '" aria-pressed="' + (it.day === i ? 'true' : 'false') + '" aria-label="' + lab + ' ' + prepShortDate(b.dates[i]) + '">' + lab.slice(0, 2) + '</button>';
+      });
+      assign += '<div class="mp-assign">' +
+        '<div class="mp-assign-top"><span class="mp-slot">' + it.slotLabel + '</span><span class="mp-assign-name">' + escapeHtml(it.name) + '</span>' +
+        '<button type="button" class="mp-remove" data-mp-remove="' + it.id + '" aria-label="Remove ' + escapeHtml(it.name) + '">Remove</button></div>' +
+        '<div class="mp-assign-row"><div class="mp-days" role="group" aria-label="Day for ' + escapeHtml(it.name) + '">' + days + '</div>' +
+        '<div class="mp-serv" role="group" aria-label="Servings for ' + escapeHtml(it.name) + '">' +
+        '<button type="button" data-mp-serv="' + it.id + ':-1" aria-label="Fewer servings">−</button><b>' + it.servings + '</b>' +
+        '<button type="button" data-mp-serv="' + it.id + ':1" aria-label="More servings">+</button></div></div></div>';
+    });
+    assign += '</div><button type="button" class="mp-clear" id="mpClear">Clear plan</button></div>';
+
+    var timeline = '<div class="card"><div class="card-head"><span class="card-title">Prep timeline</span><span class="card-meta" id="mpDone">' + b.doneTasks + ' of ' + b.totalTasks + ' done</span></div><div class="mp-timeline">';
+    b.timeline.forEach(function (it) {
+      timeline += '<section class="mp-block" aria-label="' + escapeHtml(it.name) + '">' +
+        '<div class="mp-block-head"><span class="mp-clock">' + it.startLabel + '–' + it.endLabel + '</span>' +
+        '<span class="mp-block-title">' + escapeHtml(it.name) + '</span><span class="mp-block-day">' + it.dayLabel + ' ' + it.slotLabel.toLowerCase() + ' ×' + it.servings + '</span></div>';
+      it.steps.forEach(function (s) {
+        timeline += '<button type="button" class="mp-task' + (s.done ? ' on' : '') + '" data-mp-task="' + s.key + '" aria-pressed="' + (s.done ? 'true' : 'false') + '">' +
+          '<span class="mp-check" aria-hidden="true"></span><span class="mp-task-body"><span class="mp-task-name">' + s.label + '</span>' +
+          '<span class="mp-task-detail">' + s.detail + '</span></span><span class="mp-task-min">' + s.min + 'm</span></button>';
+      });
+      timeline += '</section>';
+    });
+    timeline += '</div></div>';
+
+    var shop = '<div class="card"><div class="card-head"><span class="card-title">Ingredients in play</span><span class="card-meta">' + b.ingredients.length + ' lines</span></div><div class="mp-ingredients">';
+    b.ingredients.forEach(function (ing) {
+      shop += '<span class="mp-ing' + (ing.uses > 1 ? ' shared' : '') + '">' + escapeHtml(ing.name) + (ing.uses > 1 ? '<b>' + ing.uses + '×</b>' : '') + '</span>';
+    });
+    shop += '</div></div>';
+
+    $('#mpPlan').innerHTML = week + assign + timeline + shop;
   }
 
   var COOK_C = 2 * Math.PI * 52;
@@ -1085,6 +1246,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     for (s = 0; s < m.steps.length; s++) pips += '<i class="' + (s === cook.step ? 'on' : (s < cook.step ? 'done' : '')) + '"></i>';
     $('#cookPips').innerHTML = pips;
     renderCookIng(m);
+    var kb = $('#cookKeep');
+    if (kb) kb.textContent = (state.leftovers || []).some(function (x) { return x.status === 'active' && x.cookedOn === TODAY && x.name === m.name; }) ? 'In the fridge — add a portion' : 'Keep as leftover';
   }
 
   function cookScaleQty(q, factor) {
@@ -1164,6 +1327,115 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var ck = $('#cook');
     ck.classList.remove('open');
     ck.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ---------- leftovers: what is in the fridge, eat-first ---------- */
+  function lftEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function dayShort(iso) {
+    var p = String(iso || '').split('-');
+    var d = new Date(Date.UTC(+p[0], (+p[1] || 1) - 1, +p[2] || 1));
+    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate();
+  }
+
+  function renderLeftoversStrip() {
+    var el = $('#foodLeftoverLabel');
+    if (!el) return;
+    var list = state.leftovers || [];
+    var up = LB.eatFirst(list, TODAY);
+    var sum = LB.summary(list, TODAY);
+    var dots = '';
+    up.slice(0, 5).forEach(function (x) { dots += '<i class="fc-chip' + (LB.urgency(x, TODAY) === 'overdue' ? ' hot' : '') + '"></i>'; });
+    var dEl = $('#foodLeftoverDots');
+    if (dEl) dEl.innerHTML = dots;
+    if (up.length) {
+      var first = up[0];
+      el.innerHTML = '<b>' + up.length + '</b> ' + (up.length === 1 ? 'leftover' : 'leftovers') + ' — ' + lftEsc(first.name) + ', ' + LB.label(first, TODAY).toLowerCase();
+    } else {
+      el.textContent = (sum.eaten || sum.discarded) ? 'Fridge empty — keep a meal as a leftover' : 'No leftovers — cook a meal, then Keep as leftover';
+    }
+    var btn = $('#foodLeftovers');
+    if (btn) btn.setAttribute('aria-label', up.length
+      ? up.length + ' leftovers in the fridge. Eat first: ' + up[0].name + ', ' + LB.label(up[0], TODAY)
+      : 'Leftovers — nothing in the fridge');
+  }
+
+  function renderLeftoversSheet() {
+    var ul = $('#leftoversList');
+    if (!ul) return;
+    var list = state.leftovers || [];
+    var up = LB.eatFirst(list, TODAY);
+    var sum = LB.summary(list, TODAY);
+    var meta = $('#leftoversMeta');
+    if (meta) {
+      meta.textContent = up.length
+        ? up.length + ' in the fridge · ' + sum.portions + (sum.portions === 1 ? ' portion' : ' portions') + (sum.overdue ? ' · ' + sum.overdue + ' overdue' : '')
+        : 'Nothing kept yet';
+    }
+    var html = '';
+    up.forEach(function (x, i) {
+      var u = LB.urgency(x, TODAY);
+      html += '<li class="lft-row ' + u + '">' +
+        '<div class="lft-top">' +
+          '<span class="lft-rank">' + (i === 0 ? 'Eat first' : (i + 1)) + '</span>' +
+          '<span class="lft-name">' + lftEsc(x.name) + '</span>' +
+          '<span class="lft-pill">' + LB.label(x, TODAY) + '</span>' +
+        '</div>' +
+        '<div class="lft-sub">Cooked ' + dayShort(x.cookedOn) + ' · use by ' + dayShort(x.useBy) + ' · ' + x.portions + (x.portions === 1 ? ' portion' : ' portions') + '</div>' +
+        '<div class="lft-acts">' +
+          '<button type="button" class="lft-act" data-lft-eat="' + lftEsc(x.id) + '">Eaten</button>' +
+          '<button type="button" class="lft-act bin" data-lft-bin="' + lftEsc(x.id) + '">Discarded</button>' +
+        '</div>' +
+      '</li>';
+    });
+    ul.innerHTML = html;
+    var empty = $('#leftoversEmpty');
+    if (empty) empty.hidden = up.length > 0;
+    var foot = $('#leftoversFoot');
+    if (foot) foot.textContent = (sum.eaten || sum.discarded) ? sum.eaten + ' eaten · ' + sum.discarded + ' discarded' : '';
+  }
+
+  function openLeftovers() {
+    renderLeftoversSheet();
+    var el = $('#leftovers');
+    if (!el) return;
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    var c = $('#leftoversClose');
+    if (c) c.focus();
+  }
+
+  function closeLeftovers() {
+    var el = $('#leftovers');
+    if (!el) return;
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  function onLeftoversAction(ev) {
+    var eat = ev.target.closest('[data-lft-eat]');
+    var bin = ev.target.closest('[data-lft-bin]');
+    if (!eat && !bin) return;
+    var id = (eat || bin).getAttribute(eat ? 'data-lft-eat' : 'data-lft-bin');
+    state.leftovers = eat ? LB.markEaten(state.leftovers, id, TODAY) : LB.markDiscarded(state.leftovers, id, TODAY);
+    save();
+    renderLeftoversSheet();
+    renderLeftoversStrip();
+    var next = eat ? $('[data-lft-eat="' + id + '"]') : $('[data-lft-bin="' + id + '"]');
+    if (next) next.focus();
+  }
+
+  function keepCookAsLeftover() {
+    var m = cook.plan && cook.plan.meals[cook.idx];
+    if (!m) return;
+    state.leftovers = LB.add(state.leftovers, LB.fromMeal(m, TODAY), TODAY);
+    save('leftover');
+    renderLeftoversStrip();
+    renderCook();
   }
 
 
@@ -3257,10 +3529,12 @@ function studyExtra() {
     renderLangToggle();
   }
 
-  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };  function renderScreen(name) {
+  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, prep: true };
+  function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
+    else if (name === 'prep') renderPrep();
     else if (name === 'move') renderMove();
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') renderSleep();
@@ -3904,12 +4178,110 @@ document.addEventListener('keydown', function (ev) {
     save();
     renderFood();
   });
+  if ($('#foodBrowse')) $('#foodBrowse').addEventListener('click', openRecipeSheet);
+  if ($('#recipeClose')) $('#recipeClose').addEventListener('click', closeRecipeSheet);
+  if ($('#recipeBackdrop')) $('#recipeBackdrop').addEventListener('click', closeRecipeSheet);
+  if ($('#foodCuisineChips')) $('#foodCuisineChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-fcuisine]');
+    if (!b) return;
+    state.foodCuisine = b.getAttribute('data-fcuisine');
+    save();
+    renderFoodRecipes();
+  });
+  if ($('#recipeSlotChips')) $('#recipeSlotChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-fslot]');
+    if (!b) return;
+    state.foodSlot = b.getAttribute('data-fslot');
+    save();
+    renderFoodRecipes();
+  });
+  if ($('#recipeOnlyMake')) $('#recipeOnlyMake').addEventListener('click', function () {
+    state.foodCanMake = !state.foodCanMake;
+    save();
+    renderFoodRecipes();
+  });
+  if ($('#recipeSearch')) $('#recipeSearch').addEventListener('input', function () {
+    state.foodQuery = this.value.slice(0, 80);
+    renderFoodList();
+  });
+  if ($('#recipeList')) $('#recipeList').addEventListener('click', function (ev) {
+    var clear = ev.target.closest('#recipeClear');
+    if (clear) {
+      state.foodQuery = '';
+      state.foodCuisine = 'all';
+      state.foodSlot = 'all';
+      state.foodCanMake = false;
+      save();
+      renderFoodRecipes();
+      return;
+    }
+    var b = ev.target.closest('[data-frecipe]');
+    if (!b) return;
+    var id = b.getAttribute('data-frecipe');
+    var r = F.RECIPES.filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    closeRecipeSheet();
+    openCookMeal(F.recipeMeal(r));
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('#recipeSheet') && $('#recipeSheet').classList.contains('open')) closeRecipeSheet();
+  });
+  $('#openPrep').addEventListener('click', openPrep);
+  $('#closePrep').addEventListener('click', closePrep);
+  $('#mpRecipes').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-mp-pick]');
+    if (!b) return;
+    var id = b.getAttribute('data-mp-pick');
+    var recipe = F.RECIPES.filter(function (r) { return r.id === id; })[0];
+    if (!recipe) return;
+    state.mealPrep = MP.toggleRecipe(prepState(), recipe);
+    save();
+    renderPrep();
+    renderPrepTeaser();
+  });
+  $('#mpPlan').addEventListener('click', function (ev) {
+    var day = ev.target.closest('[data-mp-day]');
+    if (day) {
+      var dp = day.getAttribute('data-mp-day').split(':');
+      state.mealPrep = MP.setDay(prepState(), dp[0], +dp[1]);
+      save(); renderPrep(); renderPrepTeaser(); return;
+    }
+    var serv = ev.target.closest('[data-mp-serv]');
+    if (serv) {
+      var sp = serv.getAttribute('data-mp-serv').split(':');
+      var cur = MP.itemFor(prepState(), sp[0]);
+      if (cur) state.mealPrep = MP.setServings(prepState(), sp[0], cur.servings + (+sp[1]));
+      save(); renderPrep(); renderPrepTeaser(); return;
+    }
+    var rm = ev.target.closest('[data-mp-remove]');
+    if (rm) {
+      state.mealPrep = MP.removeRecipe(prepState(), rm.getAttribute('data-mp-remove'));
+      save(); renderPrep(); renderPrepTeaser(); return;
+    }
+    var task = ev.target.closest('[data-mp-task]');
+    if (task) {
+      state.mealPrep = MP.toggleTask(prepState(), task.getAttribute('data-mp-task'));
+      save(); renderPrep(); renderPrepTeaser(); return;
+    }
+    if (ev.target.closest('#mpClear')) {
+      state.mealPrep = MP.reset(TODAY);
+      save(); renderPrep(); renderPrepTeaser();
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('.screen.active') && $('.screen.active').getAttribute('data-screen') === 'prep') closePrep();
+  });
   $('#cookClose').addEventListener('click', closeCook);
   $('#cookBackdrop').addEventListener('click', closeCook);
   $('#cookToggle').addEventListener('click', toggleCookTimer);
   $('#cookNext').addEventListener('click', nextCookStep);
   $('#cookMinus').addEventListener('click', function () { stepCookServings(-1); });
   $('#cookPlus').addEventListener('click', function () { stepCookServings(1); });
+  $('#cookKeep').addEventListener('click', keepCookAsLeftover);
+  $('#foodLeftovers').addEventListener('click', openLeftovers);
+  $('#leftoversClose').addEventListener('click', closeLeftovers);
+  $('#leftoversBackdrop').addEventListener('click', closeLeftovers);
+  $('#leftoversList').addEventListener('click', onLeftoversAction);
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeCook(); });
   $$('.fseg-btn').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -7766,28 +8138,82 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function renderFoodList() {
-    var list = F.filterRecipes({ q: state.foodQuery, slot: state.foodSlot, canMake: state.foodCanMake, pantry: state.foodPantry });
+    var opts = { q: state.foodQuery, cuisine: state.foodCuisine, slot: state.foodSlot, canMake: state.foodCanMake, pantry: state.foodPantry };
+    var list = F.filterRecipes(opts);
     var html = '';
-    list.forEach(function (r) {
-      html += '<button type="button" class="frec" data-frecipe="' + r.id + '">' +
-        '<span class="frec-name">' + r.name + '</span>' +
-        '<span class="frec-meta">' + r.time + ' min · ' + r.kcal + ' kcal · ' + r.protein + ' g P · £' + r.cost.toFixed(2) + '</span>' +
-      '</button>';
-    });
-    if (!list.length) html = emptyState('No recipes match these filters.', 'Clear filters', 'recipe-clear');
-    $('#foodList').innerHTML = html;
+    if (list.length) {
+      list.forEach(function (r) {
+        var slotLabel = r.slot.charAt(0).toUpperCase() + r.slot.slice(1);
+        html += '<button type="button" class="frec" data-frecipe="' + r.id + '">' +
+          '<span class="frec-top"><span class="frec-name">' + r.name + '</span><span class="frec-tag">' + r.cuisine + '</span></span>' +
+          '<span class="frec-meta">' + slotLabel + ' · ' + r.time + ' min · ' + r.kcal + ' kcal · ' + r.protein + ' g P · £' + r.cost.toFixed(2) + '</span>' +
+        '</button>';
+      });
+    } else {
+      html = '<div class="recipe-empty">' +
+        '<span class="recipe-empty-ic"><svg class="ic" aria-hidden="true"><use href="#i-food"/></svg></span>' +
+        '<p class="fempty">' + F.emptyRecipesMessage(opts) + '</p>' +
+        '<button type="button" class="fchip" id="recipeClear">Clear filters</button>' +
+      '</div>';
+    }
+    $('#recipeList').innerHTML = html;
+    var count = $('#recipeCount');
+    if (count) count.textContent = list.length === F.RECIPES.length ? list.length + ' recipes' : list.length + ' of ' + F.RECIPES.length;
+  }
+
+  function renderRecipeChips() {
+    var cw = $('#foodCuisineChips');
+    if (cw) cw.innerHTML = F.CUISINES.map(function (c) {
+      return '<button type="button" class="fchip" data-fcuisine="' + c + '" aria-pressed="false">' + (c === 'all' ? 'All' : c) + '</button>';
+    }).join('');
+    var sw = $('#recipeSlotChips');
+    if (sw) {
+      var slots = [{ key: 'all', label: 'All meals' }].concat(F.SLOTS.map(function (x) { return { key: x.key, label: x.label }; }));
+      sw.innerHTML = slots.map(function (x) {
+        return '<button type="button" class="fchip" data-fslot="' + x.key + '" aria-pressed="false">' + x.label + '</button>';
+      }).join('');
+    }
   }
 
   function renderFoodRecipes() {
-    $$('#foodSlotChips [data-fslot]').forEach(function (b) {
+    if (!$('#foodCuisineChips')) return;
+    renderRecipeChips();
+    $$('#foodCuisineChips [data-fcuisine]').forEach(function (b) {
+      var on = b.getAttribute('data-fcuisine') === state.foodCuisine;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#recipeSlotChips [data-fslot]').forEach(function (b) {
       var on = b.getAttribute('data-fslot') === state.foodSlot;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    var cm = $('#foodOnlyMake');
+    var cm = $('#recipeOnlyMake');
     cm.classList.toggle('on', state.foodCanMake);
     cm.setAttribute('aria-pressed', state.foodCanMake ? 'true' : 'false');
+    var search = $('#recipeSearch');
+    if (search && search.value !== (state.foodQuery || '')) search.value = state.foodQuery || '';
     renderFoodList();
+  }
+
+  var recipeLastFocus = null;
+  function openRecipeSheet() {
+    recipeLastFocus = document.activeElement;
+    var sheet = $('#recipeSheet');
+    if (!sheet) return;
+    renderFoodRecipes();
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+    if ($('#recipeClose')) $('#recipeClose').focus();
+  }
+
+  function closeRecipeSheet() {
+    var sheet = $('#recipeSheet');
+    if (!sheet || !sheet.classList.contains('open')) return;
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
+    if (recipeLastFocus && recipeLastFocus.focus) recipeLastFocus.focus();
+    recipeLastFocus = null;
   }
 
   function renderFoodShop() {

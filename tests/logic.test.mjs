@@ -13,6 +13,8 @@ const MM = require('../src/lib/miles.js');
 const X = require('../src/lib/excuse.js');
 const M = require('../src/lib/moodlog.js');
 const F = require('../src/lib/food.js');
+const LB = require('../src/lib/leftovers.js');
+const MP = require('../src/lib/prep.js');
 const S = require('../src/lib/study.js');
 const FDATA = require('../src/food-data.js');
 const PR = require('../src/lib/protein.js');
@@ -2251,6 +2253,55 @@ test('food: week plan, shopping, scaling and recipe filters', () => {
   assert.ok(F.RECIPES.every(r => r.qty.length === r.ingredients.length));
 });
 
+test('food: cuisine tags filter alone and combine with meal, search and fridge', () => {
+  assert.deepEqual(F.CUISINES, ['all', 'American', 'British', 'Chinese', 'Indian', 'Italian', 'Japanese', 'Mediterranean', 'Mexican', 'Middle Eastern', 'Thai']);
+  assert.ok(F.RECIPES.every(r => typeof r.cuisine === 'string' && r.cuisine.length > 0));
+  assert.deepEqual(F.filterRecipes({ cuisine: 'Italian' }).map(r => r.id), ['mushroom-risotto', 'slowcooker-ragu', 'chicken-pesto-pasta', 'prawn-linguine']);
+  assert.equal(F.filterRecipes({ cuisine: 'italian' }).length, 4);
+  assert.equal(F.filterRecipes({ cuisine: 'all' }).length, F.RECIPES.length);
+  assert.deepEqual(F.filterRecipes({ cuisine: 'Thai', slot: 'breakfast' }), []);
+  assert.equal(F.filterRecipes({ cuisine: 'Japanese', slot: 'dinner' }).length, 2);
+  assert.deepEqual(F.filterRecipes({ cuisine: 'Japanese', q: 'salmon' }).map(r => r.id), ['salmon-teriyaki']);
+  assert.equal(F.filterRecipes({ cuisine: 'French' }).length, 0);
+  assert.match(F.emptyRecipesMessage({ cuisine: 'French' }), /No French recipes yet/);
+  assert.match(F.emptyRecipesMessage({ cuisine: 'Thai', slot: 'breakfast' }), /No Thai recipes match/);
+  assert.equal(F.emptyRecipesMessage({ q: 'zzz' }), 'No recipes match — clear the filters.');
+  assert.equal(F.filterRecipes({ cuisine: 'Italian' })[0].name, 'Garlic Mushroom Risotto');
+  assert.ok(F.RECIPES.every(r => F.filterRecipes({ cuisine: r.cuisine }).some(x => x.id === r.id)));
+});
+
+test("food: this week's cost splits by day and by meal slot", () => {
+  const days = F.planWeek(DEMO.TODAY, 0, false);
+  const w = F.weekCost(DEMO.TODAY, 0, false);
+  assert.equal(w.days.length, 7);
+  assert.deepEqual(w.days.map(d => d.date), days.map(d => d.date));
+  assert.deepEqual(w.slots.map(s => s.key), ['breakfast', 'lunch', 'dinner']);
+  const wt = F.weekTotals(days);
+  assert.ok(Math.abs(w.total - wt.cost) < 0.005);
+  w.days.forEach((d, i) => {
+    const mealSum = days[i].meals.reduce((s, m) => s + m.cost, 0);
+    assert.ok(Math.abs(d.cost - mealSum) < 0.005);
+  });
+  const daySum = w.days.reduce((s, d) => s + d.cost, 0);
+  assert.ok(Math.abs(daySum - w.total) < 0.02);
+  const slotSum = w.slots.reduce((s, x) => s + x.cost, 0);
+  assert.ok(Math.abs(slotSum - w.total) < 0.02);
+  assert.equal(w.perDay, Math.round((w.total / 7) * 100) / 100);
+  assert.equal(w.max, Math.max(...w.days.map(d => d.cost)));
+  assert.ok(w.days.some(d => d.date === w.maxDate && d.cost === w.max));
+  assert.ok(w.slots.every(s => s.cost > 0));
+  // the fridge filter re-prices the same week; the variant changes it
+  const fridge = F.weekCost(DEMO.TODAY, 0, F.FRIDGE);
+  assert.ok(Math.abs(fridge.total - F.weekTotals(F.planWeek(DEMO.TODAY, 0, F.FRIDGE)).cost) < 0.005);
+  assert.ok([0, 1, 2].some(v => F.weekCost(DEMO.TODAY, v, false).total !== w.total));
+  // the Today card has the week-cost container and paints it from the logic
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="foodWeekCost"/);
+  assert.match(app, /function renderFoodCost\(\)/);
+  assert.match(app, /F\.weekCost\(TODAY/);
+});
+
 test('habits: seeded schedules + weekly streak maths', () => {
   const seeded = HB.seed(DEMO.history);
   assert.equal(seeded.length, 5);
@@ -3256,4 +3307,183 @@ test('pending: 150 ms grace, 250 ms hold, placeholder copy', () => {
   assert.equal((html.match(/skel-bar/g) || []).length, 3);
   assert.match(html, /aria-hidden="true"/);
   assert.equal((PEND.bars(9).match(/skel-bar/g) || []).length, 6);
+});
+
+/* ---------- leftovers: fridge tracking ---------- */
+test('leftovers: add sets the cooked date and a 3-day use-by', () => {
+  const l = LB.add([], { name: 'Lemon Chicken Traybake', recipeId: 'chicken-traybake', kcal: 520, protein: 42 }, '2026-12-29');
+  assert.equal(l.length, 1);
+  assert.equal(l[0].cookedOn, '2026-12-29');
+  assert.equal(l[0].useBy, '2027-01-01');
+  assert.equal(l[0].status, 'active');
+  assert.equal(l[0].portions, 1);
+  assert.equal(l[0].kcal, 520);
+  assert.equal(l[0].id, 'lemon-chicken-traybake-20261229');
+});
+
+test('leftovers: the same meal cooked twice on the same day adds a portion', () => {
+  let l = LB.add([], { name: 'Shakshuka' }, '2026-12-29');
+  l = LB.add(l, { name: 'shakshuka' }, '2026-12-29');
+  assert.equal(l.length, 1);
+  assert.equal(l[0].portions, 2);
+});
+
+test('leftovers: the same name on a later day is a separate row', () => {
+  let l = LB.add([], { name: 'Shakshuka' }, '2026-12-28');
+  l = LB.add(l, { name: 'Shakshuka' }, '2026-12-29');
+  assert.equal(l.length, 2);
+  assert.deepEqual(l.map((x) => x.useBy).sort(), ['2026-12-31', '2027-01-01']);
+});
+
+test('leftovers: add rejects a blank name or a bad date', () => {
+  assert.deepEqual(LB.add([], { name: '   ' }, '2026-12-29'), []);
+  assert.deepEqual(LB.add([], { name: 'Chilli' }, 'not-a-date'), []);
+  assert.deepEqual(LB.add([], null, '2026-12-29'), []);
+  assert.equal(LB.fromMeal(null, '2026-12-29'), null);
+});
+
+test('leftovers: normalise drops junk and keeps valid rows', () => {
+  const raw = [
+    null, { name: '', cookedOn: '2026-12-29' }, { name: 'Chilli', cookedOn: 'nope' },
+    { name: 'Chilli', cookedOn: '2026-12-29', useBy: '2027-01-01', portions: 99, status: 'weird' },
+    { id: 'x1', name: 'Risotto', cookedOn: '2026-12-30', status: 'eaten', doneOn: '2026-12-30' }
+  ];
+  const l = LB.normalise(raw);
+  assert.equal(l.length, 2);
+  assert.equal(l[0].status, 'active');
+  assert.equal(l[0].portions, 12);
+  assert.equal(l[1].status, 'eaten');
+  assert.equal(l[1].useBy, '2027-01-02');
+  assert.equal(LB.normalise('nope').length, 0);
+  assert.equal(LB.normalise(undefined).length, 0);
+});
+
+test('leftovers: eat-first order is soonest use-by, and eaten rows drop out', () => {
+  let l = LB.add([], { name: 'Chilli', useBy: '2027-01-02' }, '2026-12-29');
+  l = LB.add(l, { name: 'Risotto', useBy: '2026-12-28' }, '2026-12-27');
+  l = LB.add(l, { name: 'Oats', useBy: '2027-01-01' }, '2026-12-29');
+  l = LB.add(l, { name: 'Ragu', useBy: '2026-12-30' }, '2026-12-28');
+  assert.deepEqual(LB.eatFirst(l, '2026-12-29').map((x) => x.name), ['Risotto', 'Ragu', 'Oats', 'Chilli']);
+  assert.equal(LB.nextUp(l, '2026-12-29').name, 'Risotto');
+  const eaten = LB.markEaten(l, l.find((x) => x.name === 'Risotto').id, '2026-12-29');
+  assert.equal(LB.eatFirst(eaten, '2026-12-29')[0].name, 'Ragu');
+  assert.equal(LB.nextUp([], '2026-12-29'), null);
+});
+
+test('leftovers: urgency and its label', () => {
+  const it = (useBy) => ({ useBy });
+  assert.equal(LB.urgency(it('2026-12-28'), '2026-12-29'), 'overdue');
+  assert.equal(LB.urgency(it('2026-12-29'), '2026-12-29'), 'today');
+  assert.equal(LB.urgency(it('2026-12-30'), '2026-12-29'), 'soon');
+  assert.equal(LB.urgency(it('2027-01-01'), '2026-12-29'), 'ok');
+  assert.equal(LB.label(it('2026-12-27'), '2026-12-29'), 'Overdue by 2 days');
+  assert.equal(LB.label(it('2026-12-28'), '2026-12-29'), 'Overdue by 1 day');
+  assert.equal(LB.label(it('2026-12-29'), '2026-12-29'), 'Use today');
+  assert.equal(LB.label(it('2026-12-30'), '2026-12-29'), '1 day left');
+  assert.equal(LB.label(it('2027-01-01'), '2026-12-29'), '3 days left');
+});
+
+test('leftovers: mark eaten and mark discarded close a row for good', () => {
+  const l = LB.add([], { name: 'Chilli' }, '2026-12-29');
+  const id = l[0].id;
+  const eaten = LB.markEaten(l, id, '2026-12-30');
+  assert.equal(eaten[0].status, 'eaten');
+  assert.equal(eaten[0].doneOn, '2026-12-30');
+  assert.equal(eaten.length, 1);
+  assert.equal(LB.markDiscarded(eaten, id, '2026-12-31')[0].status, 'eaten');
+  assert.equal(LB.markEaten(l, 'nope', '2026-12-30')[0].status, 'active');
+  const binned = LB.markDiscarded(l, id, '2026-12-30');
+  assert.equal(binned[0].status, 'discarded');
+  assert.equal(binned[0].doneOn, '2026-12-30');
+  assert.equal(LB.active(binned).length, 0);
+  assert.equal(l[0].status, 'active');
+});
+
+test('leftovers: summary counts what is in the fridge and what is gone', () => {
+  let l = LB.add([], { name: 'Chilli', useBy: '2026-12-28' }, '2026-12-25');
+  l = LB.add(l, { name: 'Oats', useBy: '2026-12-29' }, '2026-12-27');
+  l = LB.add(l, { name: 'Ragu', useBy: '2026-12-30' }, '2026-12-28');
+  l = LB.add(l, { name: 'Risotto', useBy: '2027-01-02' }, '2026-12-30');
+  l = LB.add(l, { name: 'Oats', useBy: '2026-12-29' }, '2026-12-27');
+  l = LB.markEaten(l, l.find((x) => x.name === 'Risotto').id, '2026-12-30');
+  l = LB.markDiscarded(l, l.find((x) => x.name === 'Chilli').id, '2026-12-30');
+  assert.deepEqual(LB.summary(l, '2026-12-29'), { active: 2, overdue: 0, today: 1, soon: 1, ok: 0, eaten: 1, discarded: 1, portions: 3 });
+  assert.deepEqual(LB.summary([], '2026-12-29'), { active: 0, overdue: 0, today: 0, soon: 0, ok: 0, eaten: 0, discarded: 0, portions: 0 });
+});
+
+test('leftovers: fromMeal builds a fridge row from a planned meal', () => {
+  const plan = F.planFor('2026-12-29', 0, false);
+  const m = plan.meals[0];
+  const l = LB.add([], LB.fromMeal(m, '2026-12-29'), '2026-12-29');
+  assert.equal(l.length, 1);
+  assert.equal(l[0].name, m.name);
+  assert.equal(l[0].recipeId, m.id);
+  assert.equal(l[0].kcal, m.kcal);
+  assert.equal(l[0].protein, m.protein);
+  assert.equal(l[0].useBy, '2027-01-01');
+});
+
+test('leftovers: isoAdd and dayDiff cross month and year ends', () => {
+  assert.equal(LB.isoAdd('2026-12-30', 3), '2027-01-02');
+  assert.equal(LB.isoAdd('2026-02-27', 2), '2026-03-01');
+  assert.equal(LB.dayDiff('2026-12-29', '2027-01-02'), 4);
+  assert.equal(LB.daysLeft('2026-12-29', '2026-12-29'), 0);
+});
+
+test('prep: Sunday date maths and saved-plan repair', () => {
+  assert.equal(MP.nextSunday('2026-12-29'), '2027-01-03');
+  assert.equal(MP.nextSunday('2027-01-03'), '2027-01-03');
+  assert.deepEqual(MP.planDates('2027-01-03').slice(0, 2), ['2027-01-04', '2027-01-05']);
+  assert.equal(MP.planDates('2027-01-03')[6], '2027-01-10');
+  const fixed = MP.normalise({
+    prepDate: '2026-12-01',
+    items: [
+      { id: 'chicken-traybake', day: 99, servings: 99 },
+      { id: 'chicken-traybake', day: 2, servings: 2 },
+      { id: 'overnight-oats', day: -4, servings: 0 },
+      { id: '', day: 1, servings: 1 }
+    ],
+    tasks: { 'chicken-traybake:prep': true, 'overnight-oats:cook': 'yes' }
+  }, '2026-12-29');
+  assert.equal(fixed.prepDate, '2027-01-03');
+  assert.equal(fixed.items.length, 2);
+  assert.equal(fixed.items[0].day, 6);
+  assert.equal(fixed.items[0].servings, 8);
+  assert.equal(fixed.items[1].day, 0);
+  assert.equal(fixed.items[1].servings, 1);
+  assert.deepEqual(fixed.tasks, { 'chicken-traybake:prep': true });
+});
+
+test('prep: pick, assign and build one ordered prep timeline', () => {
+  let plan = MP.normalise(null, '2026-12-29');
+  const chicken = F.RECIPES.find(r => r.id === 'chicken-traybake');
+  const oats = F.RECIPES.find(r => r.id === 'overnight-oats');
+  plan = MP.toggleRecipe(plan, chicken);
+  plan = MP.toggleRecipe(plan, oats);
+  assert.equal(MP.isSelected(plan, chicken.id), true);
+  assert.equal(plan.items.find(i => i.id === oats.id).servings, 1);
+  plan = MP.setDay(plan, chicken.id, 1);
+  plan = MP.setServings(plan, chicken.id, 3);
+  const built = MP.build(plan, F.RECIPES);
+  assert.equal(built.items.length, 2);
+  assert.equal(built.timeline[0].id, 'chicken-traybake');
+  assert.equal(built.timeline[0].totalMin, 60);
+  assert.equal(built.timeline[0].dayLabel, 'Tue');
+  assert.equal(built.timeline[0].startLabel, '14:00');
+  assert.equal(built.timeline[0].endLabel, '15:00');
+  assert.equal(built.timeline[1].startLabel, '15:00');
+  assert.equal(built.timeline[1].endLabel, '15:15');
+  assert.equal(built.totalMin, 75);
+  assert.equal(MP.durationLabel(built.totalMin), '1h 15m');
+  assert.equal(built.portions, 4);
+  assert.equal(built.totalTasks, 6);
+  assert.equal(built.doneTasks, 0);
+  assert.equal(built.week[1].meals[0].name, chicken.name);
+  assert.ok(built.ingredients.some(i => i.name === 'Chicken thighs'));
+  plan = MP.toggleTask(plan, 'chicken-traybake:cook');
+  assert.equal(MP.build(plan, F.RECIPES).doneTasks, 1);
+  plan = MP.removeRecipe(plan, chicken.id);
+  assert.equal(MP.isSelected(plan, chicken.id), false);
+  assert.equal(plan.tasks['chicken-traybake:cook'], undefined);
+  assert.equal(MP.build(MP.reset('2026-12-29'), F.RECIPES).items.length, 0);
 });

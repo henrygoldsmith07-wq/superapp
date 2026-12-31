@@ -446,7 +446,7 @@
         </section>
         <section class="food-card" aria-label="Food today">
           <div class="fc-top">
-            <span class="sec-label">Food</span>
+            <span class="fc-top-left"><span class="sec-label">Food</span><button type="button" class="fc-browse" id="foodBrowse" aria-label="Browse recipes">Recipes</button></span>
             <span class="fc-plan-wrap"><span class="fc-plan-lbl">Plan</span>
             <div class="fc-plan" id="foodPlan" role="group" aria-label="Today's meal plan">
               <button type="button" data-food-variant="0" aria-pressed="true" class="sel" aria-label="Meal plan 1">1</button>
@@ -471,7 +471,19 @@
             <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
           </button>
           <ul class="fc-list" id="foodOrderList" hidden></ul>
-          <p class="fc-credit">Recipes from food-shopping-os</p>
+          <button type="button" class="fc-lft" id="foodLeftovers" aria-haspopup="dialog">
+            <span class="fc-lft-dots" id="foodLeftoverDots" aria-hidden="true"></span>
+            <span class="fc-lft-text" id="foodLeftoverLabel">No leftovers yet</span>
+            <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
+          <div class="fc-wc" id="foodWeekCost"></div>
+          <div class="fc-foot">
+            <button type="button" class="fc-prep" id="openPrep" aria-label="Open Meal prep Sunday planner">
+              <span class="fc-prep-txt"><span class="fc-prep-kicker">Meal prep Sunday</span><span class="fc-prep-meta" id="prepTeaser">Plan Sunday’s prep</span></span>
+              <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
+            </button>
+            <span class="fc-credit">Recipes from food-shopping-os</span>
+          </div>
         </section>
 
         
@@ -955,6 +967,35 @@
         </div>
       </section>
 
+      <!-- ================= MEAL PREP SUNDAY ================= -->
+      <section class="screen prep" data-screen="prep" aria-label="Meal prep Sunday" style="--ac:255,122,99;--acrgb:255,122,99">
+        <header class="area-top">
+          <button class="back-btn" id="closePrep"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Food · meal prep</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2>Meal prep Sunday</h2>
+            <span class="area-source" id="prepDate">Prep Sun 3 Jan · week ahead</span>
+          </div>
+        </div>
+
+        <div class="mp-anchor">
+          <span class="mp-anchor-label">Sunday session</span>
+          <div class="mp-anchor-num"><span class="big" id="prepTotal">0m</span><span class="unit">in the kitchen</span></div>
+          <div class="mp-rail" id="prepRail" aria-hidden="true"></div>
+          <div class="mp-anchor-sub" id="prepSub">Pick a recipe below to build your Sunday session.</div>
+        </div>
+
+        <div class="card mp-picker">
+          <div class="card-head"><span class="card-title">Pick meals to prep</span><span class="card-meta" id="mpPickMeta">0 of 13 picked</span></div>
+          <div class="mp-recipes" id="mpRecipes"></div>
+        </div>
+
+        <div id="mpPlan"></div>
+      </section>
+
       <!-- ================= WEEK / INSIGHTS ================= -->
       <section class="screen week" data-screen="week" aria-label="Last 7 days insights" style="--ac:108,203,255;--acrgb:108,203,255">
         <div class="print-head" aria-hidden="true"><span class="ph-brand">Dayward</span><span class="ph-title">Last 7 days</span><span class="ph-date" id="printWeekDate">Wed 23 – Tue 29 Dec</span></div>
@@ -1415,12 +1456,30 @@
         <div class="cook-actions">
           <button type="button" class="cook-btn primary" id="cookToggle">Start timer</button>
           <button type="button" class="cook-btn" id="cookNext">Next step</button>
+          <button type="button" class="cook-btn keep" id="cookKeep">Keep as leftover</button>
         </div>
       </section>
     </div>
 
 
-    <!-- Ask Dayward: one local coach sheet, no network. Matched topics answer from the log; anything else shows the ask-me-anything fallback. -->
+    <!-- leftovers sheet: the fridge list, eat-first order -->
+    <div class="cook lft" id="leftovers" aria-hidden="true">
+      <button type="button" class="cook-backdrop" id="leftoversBackdrop" aria-label="Close leftovers" tabindex="-1"></button>
+      <section class="cook-sheet" role="dialog" aria-modal="true" aria-labelledby="leftoversTitle">
+        <span class="cook-grip" aria-hidden="true"></span>
+        <div class="cook-head">
+          <span class="cook-kicker">Fridge · eat first</span>
+          <button type="button" class="cook-close" id="leftoversClose" aria-label="Close leftovers"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="cook-name" id="leftoversTitle">Leftovers</h3>
+        <p class="cook-meta" id="leftoversMeta">Nothing kept yet</p>
+        <ul class="lft-list" id="leftoversList"></ul>
+        <p class="lft-empty" id="leftoversEmpty">Nothing in the fridge. Tap a meal, cook it, then Keep as leftover.</p>
+        <p class="lft-foot" id="leftoversFoot"></p>
+      </section>
+    </div>
+
+    <!-- Ask Dayward: the local coach sheet (no network) -->
     <div class="ask" id="ask" aria-hidden="true">
       <button type="button" class="ask-backdrop" id="askBackdrop" aria-label="Close Ask Dayward" tabindex="-1"></button>
       <section class="ask-panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
@@ -1611,7 +1670,31 @@
     </div>
 
   </div>
+
+
 </div>
+    <!-- recipe browser: cuisine-led filter over the Dayward food library -->
+    <div class="recipe" id="recipeSheet" aria-hidden="true">
+      <button class="recipe-backdrop" id="recipeBackdrop" type="button" aria-label="Close recipes"></button>
+      <section class="recipe-panel" role="dialog" aria-modal="true" aria-labelledby="recipeTitle">
+        <span class="recipe-grip" aria-hidden="true"></span>
+        <div class="recipe-head">
+          <div>
+            <span class="recipe-kicker">Food · <span id="recipeCount">13 recipes</span></span>
+            <h2 class="recipe-title" id="recipeTitle">Recipes</h2>
+          </div>
+          <button class="recipe-close" id="recipeClose" type="button" aria-label="Close recipes"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <input class="fsearch" id="recipeSearch" type="search" placeholder="Search by name or ingredient" autocomplete="off" aria-label="Search recipes">
+        <div class="fcuisines" id="foodCuisineChips" role="group" aria-label="Filter by cuisine"></div>
+        <div class="recipe-sub">
+          <div class="fchips recipe-slots" id="recipeSlotChips" role="group" aria-label="Filter by meal"></div>
+          <button class="fchip recipe-make" id="recipeOnlyMake" type="button" aria-pressed="false">Use what I have</button>
+        </div>
+        <div class="flist recipe-list" id="recipeList" aria-live="polite"></div>
+      </section>
+    </div>
+
 <div class="caption">Dayward · super-app concept · tap a mood, check a station, switch tabs</div>
 
 <script defer src="./src/lib/arise.js"></script>
@@ -1626,6 +1709,8 @@
 <script defer src="./src/lib/moodlog.js"></script>
 <script defer src="./src/lib/review.js"></script>
 <script defer src="./src/lib/food.js"></script>
+<script defer src="./src/lib/leftovers.js"></script>
+<script defer src="./src/lib/prep.js"></script>
 <script defer src="./src/lib/study.js"></script>
 <script defer src="./src/lib/session.js"></script>
 <script defer src="./src/lib/calendar.js"></script>
