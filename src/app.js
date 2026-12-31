@@ -2992,6 +2992,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   }
 
   function moodLine90Svg(strip, avg, mv) {
+    var tag = function (i, yPos, txt) {
+      var tx = +(((i + 0.5) / (strip.length || 1)) * 322).toFixed(1), over = tx + 44 > 322;
+      return '<text class="m90-tag" x="' + (over ? tx - 9 : tx + 9).toFixed(1) + '" y="' + yPos + '"' + (over ? ' text-anchor="end"' : '') + '>' + txt + '</text>';
+    };
     var W = 322, H = 122, top = 8, bot = 110;
     var n = strip.length || 1;
     var x = function (i) { return ((i + 0.5) / n * W).toFixed(1); };
@@ -3006,19 +3010,22 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
     var ya = y(avg);
     parts.push('<line class="ml-avg" x1="0" y1="' + ya + '" x2="' + W + '" y2="' + ya + '"/>');
-    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + (top + 6) + '" text-anchor="end">avg ' + avg.toFixed(1) + '</text>');
+    var avgY = Math.max(top + 9, +ya - 6);
+    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + avgY.toFixed(1) + '" text-anchor="end">avg ' + avg.toFixed(1) + '</text>');
     parts.push('<polyline class="ml-line m90-line" points="' + strip.map(function (d, i) { return x(i) + ',' + y(d.mood); }).join(' ') + '"/>');
     var last = strip[strip.length - 1];
     parts.push('<circle cx="' + x(strip.length - 1) + '" cy="' + y(last.mood) + '" r="3.1" fill="rgb(' + M.bandFor(last.mood).rgb + ')" class="ml-today"/>');
     if (mv && mv.up) {
       var bu = M.bandFor(mv.up.to);
-      parts.push('<use href="#' + bu.icon + '" x="' + (+x(mv.up.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.up.to) - 17).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + bu.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-      parts.push('<text class="m90-tag" x="' + (+x(mv.up.index) + 9).toFixed(1) + '" y="' + (+y(mv.up.to) - 6).toFixed(1) + '">+' + mv.up.delta.toFixed(1) + '</text>');
+      var upTop = +y(mv.up.to) - 17 < top;
+      parts.push('<use href="#' + bu.icon + '" x="' + (+x(mv.up.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.up.to) + (upTop ? 6 : -17)) + '" width="13" height="13" fill="none" stroke="rgb(' + bu.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      parts.push(tag(mv.up.index, (+y(mv.up.to) + (upTop ? 19 : -6)).toFixed(1), '+' + mv.up.delta.toFixed(1)));
     }
     if (mv && mv.down) {
       var bd = M.bandFor(mv.down.to);
-      parts.push('<use href="#' + bd.icon + '" x="' + (+x(mv.down.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.down.to) + 5).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + bd.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-      parts.push('<text class="m90-tag" x="' + (+x(mv.down.index) + 9).toFixed(1) + '" y="' + (+y(mv.down.to) + 17).toFixed(1) + '">\u2212' + Math.abs(mv.down.delta).toFixed(1) + '</text>');
+      var dnBot = +y(mv.down.to) + 22 > bot;
+      parts.push('<use href="#' + bd.icon + '" x="' + (+x(mv.down.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.down.to) + (dnBot ? -17 : 5)) + '" width="13" height="13" fill="none" stroke="rgb(' + bd.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      parts.push(tag(mv.down.index, (+y(mv.down.to) + (dnBot ? -6 : 19)).toFixed(1), '\u2212' + Math.abs(mv.down.delta).toFixed(1)));
     }
     parts.push('<text class="ml-axis" x="0" y="' + (top + 6) + '">10</text>');
     parts.push('<text class="ml-axis" x="0" y="' + (bot - 2) + '">0</text>');
@@ -3032,16 +3039,16 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!strip.length) return;
     var first = fmtDateShort(strip[0].date).split(' ').slice(1).join(' ');
     var last = fmtDateShort(strip[strip.length - 1].date).split(' ').slice(1).join(' ');
-    $('#m90Meta').textContent = first + ' – ' + last + ' · avg ' + avg.toFixed(1);
+    $('#m90Meta').textContent = first + ' – ' + last;
     $('#moodLine90').innerHTML = moodLine90Svg(strip, avg, mv);
     var notes = '';
     if (mv.up) {
-      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.up.to).rgb + ')"><use href="#i-bolt"/></svg>Biggest up</span>' +
+      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.up.to).rgb + ')"><use href="#' + M.bandFor(mv.up.to).icon + '"/></svg>Biggest up</span>' +
         '<span class="m90-date">' + fmtDateShort(mv.up.date) + '</span>' +
         '<span class="m90-val">' + mv.up.from.toFixed(1) + ' → ' + mv.up.to.toFixed(1) + ' (+' + mv.up.delta.toFixed(1) + ')</span></div>';
     }
     if (mv.down) {
-      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.down.to).rgb + ')"><use href="#i-fog"/></svg>Biggest down</span>' +
+      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.down.to).rgb + ')"><use href="#' + M.bandFor(mv.down.to).icon + '"/></svg>Biggest down</span>' +
         '<span class="m90-date">' + fmtDateShort(mv.down.date) + '</span>' +
         '<span class="m90-val">' + mv.down.from.toFixed(1) + ' → ' + mv.down.to.toFixed(1) + ' (−' + Math.abs(mv.down.delta).toFixed(1) + ')</span></div>';
     }
@@ -3050,7 +3057,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function renderMovers() {
     var rows = M.checkinMoves(state.checkins, HISTORY, 90);
-    $('#moversMeta').textContent = rows.length + ' check-in' + (rows.length === 1 ? '' : 's') + ' · 90 days';
+    $('#moversMeta').textContent = rows.length > 5 ? 'Top 5 of ' + rows.length + ' check-ins' : (rows.length ? rows.length + ' check-in' + (rows.length === 1 ? '' : 's') + ' · 90 days' : 'None yet · 90 days');
     if (!rows.length) {
       $('#moversList').innerHTML = '<p class="ci-blurb">Check in on a day and your words show up here beside the move in your mood.</p>';
       return;
@@ -3098,6 +3105,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     return '<span class="ci-chip" style="--mrgb:' + b.rgb + '"><svg class="ic"><use href="#' + b.icon + '"/></svg>' + b.label + '</span>';
   }
 
+  function probWord(p) {
+    return p < 35 ? 'Unlikely' : p < 65 ? 'Even odds' : p < 85 ? 'Likely' : 'Very likely';
+  }
+
   function renderCi() {
     var prog = '';
     for (var i = 0; i < 4; i++) prog += '<i class="' + (i <= CI.step ? 'on' : '') + '"></i>';
@@ -3122,8 +3133,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       html += '<p class="ci-sub">Optional — but a prediction you can be wrong about is where the learning comes from.</p>';
       html += '<textarea class="ci-input" id="ciPred" rows="3" placeholder="e.g. I will finish the session on Thursday." aria-labelledby="ciTitle">' + esc(CI.prediction) + '</textarea>';
       html += '<div class="ci-prob"><label class="ci-prob-l" for="ciProb">How likely?</label>' +
-        '<input class="ci-prob-r" type="range" id="ciProb" min="0" max="100" step="5" value="' + CI.probability + '">' +
-        '<span class="ci-prob-v" id="ciProbVal">' + CI.probability + '%</span></div>';
+        '<input class="ci-prob-r" type="range" id="ciProb" min="0" max="100" step="10" value="' + CI.probability + '">' +
+        '<span class="ci-prob-v" id="ciProbVal">' + CI.probability + '%<em class="ci-prob-w">' + probWord(CI.probability) + '</em></span></div>';
       html += '<p class="ci-note">You compare this with what happens on ' + fmtDateShort(M.checkDate(TODAY)) + '. The prediction locks when you finish.</p>';
       cta.textContent = String(CI.prediction).trim() ? 'Finish & lock prediction' : 'Finish';
       cta.disabled = false;
@@ -3141,7 +3152,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var alt = $('#ciAlt');
     if (alt) alt.addEventListener('input', function () { CI.alternative = alt.value; ciDraft(); });
     var altBtn = $('#ciAltBtn');
-    if (altBtn) altBtn.addEventListener('click', function () { CI.showAlt = !CI.showAlt; renderCi(); });
+    if (altBtn) altBtn.addEventListener('click', function () { uiTick(); CI.showAlt = !CI.showAlt; renderCi(); });
     var pred = $('#ciPred');
     if (pred) pred.addEventListener('input', function () {
       CI.prediction = pred.value;
@@ -3149,11 +3160,20 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       cta.textContent = pred.value.trim() ? 'Finish & lock prediction' : 'Finish';
     });
     var prob = $('#ciProb');
-    if (prob) prob.addEventListener('input', function () {
-      CI.probability = +prob.value;
-      $('#ciProbVal').textContent = CI.probability + '%';
-      ciDraft();
-    });
+    if (prob) {
+      prob.setAttribute('aria-valuetext', CI.probability + ' percent, ' + probWord(CI.probability));
+      prob.addEventListener('input', function () {
+        CI.probability = +prob.value;
+        $('#ciProbVal').innerHTML = CI.probability + '%<em class="ci-prob-w">' + probWord(CI.probability) + '</em>';
+        prob.setAttribute('aria-valuetext', CI.probability + ' percent, ' + probWord(CI.probability));
+        ciDraft();
+      });
+    }
+    var focusEl = $('#ciAlt') || $('#ciInput') || $('#ciPred');
+    if (focusEl && document.activeElement !== focusEl) {
+      try { focusEl.focus({ preventScroll: true }); } catch (e) { try { focusEl.focus(); } catch (e2) {} }
+      if (focusEl.setSelectionRange && focusEl.value) { try { focusEl.setSelectionRange(focusEl.value.length, focusEl.value.length); } catch (e3) {} }
+    }
   }
 
   function openCi() {
@@ -3164,8 +3184,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     CI.alternative = e ? e.alternative : '';
     CI.next = e ? e.next : '';
     CI.prediction = e ? e.prediction : '';
-    CI.probability = e ? e.probability : 60;
+    CI.probability = Math.round((e && typeof e.probability === 'number' ? e.probability : 60) / 10) * 10;
     CI.showAlt = false;
+    CI.ret = document.activeElement;
     var el = $('#checkin');
     el.className = 'checkin open';
     el.setAttribute('aria-hidden', 'false');
@@ -3179,6 +3200,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     el.className = 'checkin';
     el.setAttribute('aria-hidden', 'true');
     renderAll();
+    var back = (CI.ret && CI.ret !== document.body && document.body.contains(CI.ret) && !CI.ret.hidden) ? CI.ret : $('#moodCheckOpen');
+    if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} } }
+    CI.ret = null;
   }
 
   function ciFinish(skipPrediction) {
@@ -3188,6 +3212,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     e.prediction = skipPrediction ? '' : CI.prediction.trim();
     e.probability = skipPrediction ? 60 : CI.probability;
     e.checkDate = e.prediction ? M.checkDate(TODAY) : null;
+    uiDone();
     e.done = true;
     save();
     closeCi();
@@ -4450,6 +4475,24 @@ function studyExtra() {
     });
   }
 
+  function uiTick() {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try { playTick(ctx, ctx.currentTime, 1320); } catch (e) {}
+  }
+
+  function uiDone() {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var t = ctx.currentTime;
+      playChime(ctx, t + 0.02, SND.chimeFreq(0));
+      playChime(ctx, t + 0.15, SND.chimeFreq(4));
+    } catch (e) {}
+  }
+
   function applySound() {
     renderMute();
     if (!audio) { if (soundOn()) ensureAudio(); return; }
@@ -5114,13 +5157,13 @@ document.addEventListener('keydown', function (ev) {
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
   $('#ciCta').addEventListener('click', function () {
-    if (CI.step < 3) { CI.step += 1; renderCi(); return; }
+    if (CI.step < 3) { uiTick(); CI.step += 1; renderCi(); return; }
     ciFinish(false);
   });
   $('#ciSkipPred').addEventListener('click', function () { ciFinish(true); });
   $('#ciBack').addEventListener('click', function () {
     if (CI.step === 0) { closeCi(); return; }
-    CI.step -= 1; renderCi();
+    uiTick(); CI.step -= 1; renderCi();
   });
   $('#ciSkip').addEventListener('click', closeCi);
   document.addEventListener('keydown', function (ev) {
