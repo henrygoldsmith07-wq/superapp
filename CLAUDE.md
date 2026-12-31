@@ -180,3 +180,12 @@ Every fix from the design loop and the animated-apps recipe goes here so the nex
 - Continuous review and reiteration: after every job, name the weakest part, fix it, re-check at 390x844 and dark mode, re-run the tests; two passes minimum.
 - Set an insane goal each pass (zero overflow, 100+ tests, zero broken icons, zero contrast fails), break it into a 20-minute step, take it. Never end idle.
 - Sound hierarchy: light tick for low-stakes taps, weighty multi-note cue for completing actions, never one generic sound, confirm the outcome not the tap, respect mute and prefers-reduced-motion.
+## Saved for later
+
+- `src/lib/saved.js` (UMD, loaded before app.js) owns the list: `TYPES` (link/read/watch/try), `cleanUrl` (http/https only, adds https:// when missing, rejects `javascript:` and `ftp:`), `normalise`, `addItem` (title required, returns `{ok, error, list}`), `toggleDone`, `restoreItem`, `removeItem`, `clearDone`, `counts`, `visible` ({status, type, sort, q} — sorts new/title/type).
+- `state.saved` is an array capped at 200 items in `dayward.v1`; seeded from `DEMO.saved` (6 items: 4 open, 2 done) and carried through the schema 3 backup verbatim (`saved` is in `MODULE_FIELDS`).
+- Screen `data-screen="saved"` (nav tab Saved, accent 198,166,255): anchor = big numeral of items saved + "N to go · N done · newest <date>"; status chips All / To do / Done, type chips with counts, sort segmented (Newest / A–Z / Type), a row per item (check circle, type tag, date, title link, note + domain, Done/Restore + Remove), Empty state with copy, "Clear N done", and the Save something form (title, link, note, type, Save).
+- Reload fix: `loadState()` used to reject any saved blob whose `version` was not 1, so a schema 3 state (the version `defaults()` and `save()` write) was discarded on reload and onboarding reopened; the guard now accepts 1, 2 and `B.SCHEMA`.
+- `.nav` is `repeat(8,1fr)` — before this pass the 7 tabs wrapped Money onto a second row under the nav (y=828).
+- Tests: `node --test tests/logic.test.mjs` — saved add/URL/ids, done/restore/remove/clearDone/counts, filter+sort, seed + normalise + backup round-trip.
+

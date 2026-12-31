@@ -120,3 +120,36 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | `tests/healthimport.test.mjs` | 5 | Daily CSV, Apple Health event rows, duration formats, friendly errors, Settings drop zone (last one Playwright) |
 | `tests/pwa-shell.test.mjs` | 4 | `sw.js` SHELL covers `index.html`, every precached file exists, manifest icon sizes match the PNG headers, offline queue wired |
 | `tests/roundtrip.mjs` | 2 | Playwright export/import round trip (manual: `SHOTS_DIR=shots/export-import node --test tests/roundtrip.mjs`) |
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Bill check** | no Henry app existed; brief came from a bill-fighter that spotted two appendixes and cut $3,124 | — | `src/lib/bill.js`: `parseBill` (code, qty, description, amount, date), four local rules — duplicate lines, qty > 1 on a one-off procedure, same-day repeats, unknown/round codes — one-line disputes, a copyable letter; Today card → Bill check screen; "saved this year" counter in `dayward.v1` |
+
+## Weather (added in the third pass)
+
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Weather** | no Henry app existed; sample weather modelled on `demo-data.js` (deterministic, seeded values) | — | `src/weather-data.js` (24 h temps + rain, 5-day forecast, UV), `src/lib/weather.js` (`hiLo`, `firstRain`, `dayLine`, `stripGeom`), Weather screen (hero SVG object, 54 px temp, Dayward line, hourly temp+rain SVG strip, 5-day row) and a Today entry card |
+## Saved for later (added in the fourth pass)
+
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Saved for later** | no Henry app existed; list shape copied from the existing module pattern | — | `src/lib/saved.js` (add / toggleDone / restoreItem / removeItem / clearDone / counts / visible filters + sorts), Saved screen (big count anchor, status + type filters, Newest/A–Z/Type sort, Done/Restore/Remove rows, Clear done, empty state), `saved` in `dayward.v1` (seeded from `DEMO.saved`, 6 items) |
+
+
+## Reading tracker (added 31 Dec)
+
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Reading tracker** | no Henry app existed; book shape follows the existing module pattern | — | `src/lib/books.js` (pct / pagesLeft / progress / addBook / setPage / start / finish / remove / order / stats / normalise), `state.books`, `#read` screen with the books-finished anchor |
+
+## Media log (added 31 Dec)
+
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Media log** | no Henry app existed; log shape follows the existing module pattern | — | `src/lib/media.js` (normalise / add / rate / cycleStatus / remove / stats / visible), `state.mediaLog`, `#media` screen with the watched numeral |
+
+## Podcast list card (added 31 Dec)
+
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Podcast list card** | no Henry app existed; card sits on Today next to the other home cards | — | `src/lib/podcasts.js` (seed / unplayed / total / latest / nextEpisode / add / remove / markListened / normalise), `state.podcasts`, `#podCard` card |

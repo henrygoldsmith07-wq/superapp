@@ -22,6 +22,9 @@
     'nav.study': { en: 'Study', cy: 'Astudio' },
     'nav.food': { en: 'Food', cy: 'Bwyd' },
     'nav.money': { en: 'Money', cy: 'Arian' },
+    'nav.read': { en: 'Read', cy: 'Darllen' },
+    'nav.media': { en: 'Media', cy: 'Ffilm' },
+    'nav.saved': { en: 'Saved', cy: 'Cadw' },
     'nav.habits': { en: 'Habits', cy: 'Arferion' },
 
     'area.supps': { en: 'Supps', cy: 'Atchwan.' },

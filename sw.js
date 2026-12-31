@@ -15,6 +15,9 @@ const SHELL = [
   './src/lib/weather.js',
   './src/lib/money.js',
   './src/lib/pricedrop.js',
+  './src/lib/books.js',
+  './src/lib/media.js',
+  './src/lib/saved.js',
   './src/weather-data.js',
   './src/app.js',
   './src/install.js',
@@ -93,6 +96,7 @@ const SHELL = [
   './src/lib/sleepdebt.js',
   './src/lib/station-temp.js',
   './src/lib/whatif.js',
+  './src/lib/podcasts.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -3,11 +3,13 @@
   'use strict';
 
   var A = window.DaywardArise;
+  var MED = window.DaywardMedia;
   var H = window.DaywardHabit;
   var P = window.DaywardPulse;
   var E = window.DaywardEnergy;
   var FM = window.DaywardMoney;
   var PD = window.DaywardPriceDrop;
+  var BK = window.DaywardBooks;
   var X = window.DaywardExcuse;
   var M = window.DaywardMoodlog;
   var F = window.DaywardFood;
@@ -44,6 +46,8 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
+  var PD = window.DaywardPodcasts;
+  var SV = window.DaywardSaved;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -132,10 +136,12 @@
       sleepPlan: { bedtimeMin: DEMO.sleepPlan.bedtimeMin, wakeMin: DEMO.sleepPlan.wakeMin },
       excuses: [],
       notes: N.normalise(DEMO.notes),
+      saved: (SV && SV.normalise) ? SV.normalise(DEMO.saved) : [],
       checkins: {},
       challenge: null,
       spend: DEMO.spend.entries.map(function (e) { return { date: e.date, merchant: e.merchant, category: e.category, amount: e.amount }; }),
       pricedrops: PD.normalise(DEMO.pricedrops),
+      books: (BK && DEMO.books ? BK.normalise(DEMO.books) : []),
       decks: cloneDecks(DEMO.study.decks),
       reviewLog: DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); }),
       studyDone: false,
@@ -177,7 +183,9 @@
       quietMin: 0,
       courses: {},
       tomorrow: null,
-      aiKey: ''
+      mediaLog: [],
+      aiKey: '',
+      podcasts: PD.seed()
     };
   }
 
@@ -302,6 +310,7 @@
       if (saved.checkins && typeof saved.checkins === 'object' && !Array.isArray(saved.checkins)) next.checkins = cleanCheckins(saved.checkins);
       if (Array.isArray(saved.spend)) next.spend = cleanSpend(saved.spend);
       if (Array.isArray(saved.pricedrops)) next.pricedrops = PD.normalise(saved.pricedrops);
+      if (Array.isArray(saved.books)) next.books = BK.normalise(saved.books);
       if (Array.isArray(saved.excuses)) {
         next.excuses = saved.excuses
           .filter(function (e) { return e && typeof e.date === 'string' && typeof e.text === 'string'; })
@@ -309,6 +318,7 @@
       }
       if (saved.notes && typeof saved.notes === 'object') next.notes = N.normalise(saved.notes);
       if (saved.challenge) next.challenge = CH ? CH.normalise(saved.challenge) : null;
+      if (Array.isArray(saved.saved)) next.saved = SV.normalise(saved.saved);
       if (Number.isFinite(saved.foodVariant)) next.foodVariant = Math.max(0, Math.min(F.VARIANTS - 1, Math.round(saved.foodVariant)));
       if (typeof saved.foodOrderOpen === 'boolean') next.foodOrderOpen = saved.foodOrderOpen;
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
@@ -330,6 +340,8 @@
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
+      if (Array.isArray(saved.mediaLog)) next.mediaLog = MED.normalise(saved.mediaLog);
+      if (Array.isArray(saved.podcasts)) next.podcasts = PD.normalise(saved.podcasts);
       return next;
     } catch (e) { return base; }
   }
@@ -1036,6 +1048,81 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     ob.setAttribute('aria-label', plan.order.length ? plan.order.length + ' things to order: ' + plan.order.join(', ') : 'Nothing to order');
     ob.disabled = plan.order.length === 0;
     renderEaten();
+  }
+
+  /* ---------- podcast list card (Today) ---------- */
+  var podOpen = {};
+  var podFormOpen = false;
+
+  function renderPodcasts() {
+    var list = state.podcasts || [];
+    var waiting = PD.total(list);
+    $('#podBig').textContent = waiting;
+    $('#podBigLbl').textContent = waiting === 0
+      ? (list.length ? 'all caught up' : 'nothing queued')
+      : (waiting === 1 ? 'episode waiting' : 'episodes waiting');
+    $('#podTotal').textContent = list.length
+      ? list.length + (list.length === 1 ? ' show' : ' shows') + ' · ' + PD.countLabel(waiting).toLowerCase()
+      : 'No shows yet';
+
+    var html = '';
+    list.forEach(function (p) {
+      var n = PD.unplayed(p);
+      var lat = PD.latest(p);
+      var next = PD.nextEpisode(p);
+      var open = !!podOpen[p.id];
+      var latestLine = lat
+        ? 'Latest · ' + escapeHtml(lat.title) + (lat.min ? ' · ' + PD.fmtMin(lat.min) : '')
+        : 'No episodes logged from this feed yet';
+      var eps = (p.episodes || []).map(function (e) {
+        var meta = e.min ? PD.fmtMin(e.min) : 'Episode';
+        if (e.played) {
+          return '<span class="pc-ep played">' +
+            '<span class="pc-ep-dot" aria-hidden="true"></span>' +
+            '<span class="pc-ep-t">' + escapeHtml(e.title) + '</span>' +
+            '<span class="pc-ep-m">Listened</span>' +
+          '</span>';
+        }
+        return '<button type="button" class="pc-ep" data-pod-ep="' + escapeHtml(e.id) + '" data-pod="' + escapeHtml(p.id) + '" aria-label="Mark ' + escapeHtml(e.title) + ' listened">' +
+          '<span class="pc-ep-dot" aria-hidden="true"></span>' +
+          '<span class="pc-ep-t">' + escapeHtml(e.title) + '</span>' +
+          '<span class="pc-ep-m">' + escapeHtml(meta) + '</span>' +
+          '<svg class="ic pc-ep-ic" aria-hidden="true"><use href="#i-check"/></svg>' +
+        '</button>';
+      }).join('');
+      if (!eps) eps = '<p class="pc-eps-empty">No episodes yet. Open the show in your app and add the newest one.</p>';
+      html += '<div class="pc-row' + (n ? '' : ' clear') + '">' +
+        '<div class="pc-head">' +
+          '<button type="button" class="pc-open" data-pod-open="' + escapeHtml(p.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="pcEps-' + escapeHtml(p.id) + '">' +
+            '<span class="pc-text">' +
+              '<span class="pc-name">' + escapeHtml(p.name) + '</span>' +
+              '<span class="pc-host">' + escapeHtml(p.host) + '</span>' +
+              '<span class="pc-latest">' + latestLine + '</span>' +
+            '</span>' +
+            '<svg class="ic pc-chev" aria-hidden="true"><use href="#i-right"/></svg>' +
+          '</button>' +
+          '<button type="button" class="pc-badge' + (n ? '' : ' done') + '" data-pod-listen="' + escapeHtml(p.id) + '"' + (n ? '' : ' disabled') + ' aria-label="' + (next ? 'Mark ' + escapeHtml(next.title) + ' listened on ' + escapeHtml(p.name) : 'All episodes on ' + escapeHtml(p.name) + ' are listened') + '">' +
+            (n ? '<b class="pc-badge-n">' + n + '</b><span class="pc-badge-l">new</span>' : '<span class="pc-badge-l">Caught up</span>') +
+          '</button>' +
+          '<button type="button" class="pc-remove" data-pod-remove="' + escapeHtml(p.id) + '" aria-label="Remove ' + escapeHtml(p.name) + ' from the list">' +
+            '<svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="pc-eps" id="pcEps-' + escapeHtml(p.id) + '"' + (open ? '' : ' hidden') + '>' + eps + '</div>' +
+      '</div>';
+    });
+    if (!list.length) {
+      html = '<div class="pc-empty">' +
+        '<p class="pc-empty-t">Your queue is empty</p>' +
+        '<p class="pc-empty-s">Add a show you are working through and Dayward keeps the unplayed count here. Tap an episode to tick it off.</p>' +
+      '</div>';
+    }
+    $('#podList').innerHTML = html;
+    $('#podCard').classList.toggle('is-empty', !list.length);
+    var toggle = $('#podAddToggle');
+    toggle.setAttribute('aria-expanded', podFormOpen ? 'true' : 'false');
+    $('#podAddLabel').textContent = (list.length ? (podFormOpen ? 'Close' : 'Add another podcast') : (podFormOpen ? 'Close' : 'Add your first podcast'));
+    $('#podAddForm').hidden = !podFormOpen;
   }
 
   var COOK_C = 2 * Math.PI * 52;
@@ -3257,8 +3344,9 @@ function studyExtra() {
     renderLangToggle();
   }
 
-  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };  function renderScreen(name) {
-    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
+  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, media: true, read: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, saved: true };
+  function renderScreen(name) {
+    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderPodcasts(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
     else if (name === 'move') renderMove();
@@ -3268,6 +3356,9 @@ function studyExtra() {
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); }
     else if (name === 'study') renderStudy();
     else if (name === 'money') renderMoney();
+    else if (name === 'read') renderRead();
+    else if (name === 'media') renderMedia();
+    else if (name === 'saved') renderSaved();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
     else if (name === 'medals') renderMedals();
@@ -3903,6 +3994,53 @@ document.addEventListener('keydown', function (ev) {
     state.foodFridge = !state.foodFridge;
     save();
     renderFood();
+  });
+  $('#podCard').addEventListener('click', function (ev) {
+    var openBtn = ev.target.closest('[data-pod-open]');
+    if (openBtn) {
+      var oid = openBtn.getAttribute('data-pod-open');
+      podOpen[oid] = !podOpen[oid];
+      renderPodcasts();
+      return;
+    }
+    var listen = ev.target.closest('[data-pod-listen]');
+    if (listen) {
+      var res = PD.markListened(state.podcasts, listen.getAttribute('data-pod-listen'));
+      if (res.episode) { state.podcasts = res.list; save('podcast listened'); renderPodcasts(); }
+      return;
+    }
+    var ep = ev.target.closest('[data-pod-ep]');
+    if (ep) {
+      var res2 = PD.markListened(state.podcasts, ep.getAttribute('data-pod'), ep.getAttribute('data-pod-ep'));
+      if (res2.episode) { state.podcasts = res2.list; save('podcast listened'); renderPodcasts(); }
+      return;
+    }
+    var rm = ev.target.closest('[data-pod-remove]');
+    if (rm) {
+      var rid = rm.getAttribute('data-pod-remove');
+      state.podcasts = PD.remove(state.podcasts, rid);
+      delete podOpen[rid];
+      save('podcast removed');
+      renderPodcasts();
+    }
+  });
+  $('#podAddToggle').addEventListener('click', function () {
+    podFormOpen = !podFormOpen;
+    renderPodcasts();
+    if (podFormOpen) { var n = $('#podName'); if (n) n.focus(); }
+  });
+  $('#podAddForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nameEl = $('#podName');
+    var name = nameEl.value.trim();
+    if (!name) { nameEl.focus(); return; }
+    state.podcasts = PD.add(state.podcasts, { name: name, host: $('#podHost').value, episodeTitle: $('#podEpisode').value });
+    save('podcast added');
+    nameEl.value = '';
+    $('#podHost').value = '';
+    $('#podEpisode').value = '';
+    podFormOpen = false;
+    renderPodcasts();
   });
   $('#cookClose').addEventListener('click', closeCook);
   $('#cookBackdrop').addEventListener('click', closeCook);
@@ -7583,6 +7721,310 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   })();
 
 
+  /* ================= Reading tracker (books) ================= */
+  var bookStatus = 'reading';
+
+  function readRowHtml(b) {
+    var p = BK.pct(b);
+    var who = b.author ? esc(b.author) + ' · ' : '';
+    var sub;
+    if (b.status === 'finished') sub = who + 'Finished' + (b.finished ? ' ' + BK.fmtDate(b.finished) : '');
+    else if (b.status === 'want') sub = who + b.total + ' pages · not started';
+    else sub = who + b.page + ' of ' + b.total + ' pages';
+    var id = esc(b.id), title = esc(b.title);
+    var ctl;
+    if (b.status === 'finished') {
+      ctl = '<button type="button" class="bk-remove" data-act="remove" data-id="' + id + '" aria-label="Remove ' + title + '">Remove</button>';
+    } else if (b.status === 'want') {
+      ctl = '<button type="button" class="bk-start" data-act="start" data-id="' + id + '" aria-label="Start reading ' + title + '">Start reading</button>' +
+        '<button type="button" class="bk-remove" data-act="remove" data-id="' + id + '" aria-label="Remove ' + title + '">Remove</button>';
+    } else {
+      ctl = '<label class="bk-page-wrap"><span class="bk-page-lbl">Page</span>' +
+        '<input class="bk-page" type="number" inputmode="numeric" min="0" max="' + b.total + '" value="' + b.page + '" data-id="' + id + '" aria-label="Current page in ' + title + '"></label>' +
+        '<span class="bk-of">of ' + b.total + '</span>' +
+        '<button type="button" class="bk-start" data-act="finish" data-id="' + id + '" aria-label="Finish ' + title + '">Finish</button>' +
+        '<button type="button" class="bk-remove" data-act="remove" data-id="' + id + '" aria-label="Remove ' + title + '">Remove</button>';
+    }
+    return '<article class="bk-row" data-id="' + id + '">' +
+      '<div class="bk-top"><span class="bk-title">' + title + '</span><span class="bk-pct">' + p + '%</span></div>' +
+      '<div class="bk-sub">' + esc(sub) + '</div>' +
+      '<div class="bk-bar" role="img" aria-label="' + title + ' ' + p + '% read"><span class="bk-fill' + (b.status === 'finished' ? ' done' : '') + '" style="width:' + p + '%"></span></div>' +
+      '<div class="bk-ctl">' + ctl + '</div>' +
+      '</article>';
+  }
+
+  function renderBookChips() {
+    var wrap = $('#bkStatus');
+    if (!wrap) return;
+    $$('.bk-chip', wrap).forEach(function (c) {
+      var on = c.getAttribute('data-status') === bookStatus;
+      c.classList.toggle('sel', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function renderRead() {
+    if (!$('#readBig')) return;
+    var year = TODAY.slice(0, 4);
+    var s = BK.stats(state.books, year);
+    $('#readBig').textContent = String(s.finishedYear);
+    $('#readMeta').textContent = s.total + (s.total === 1 ? ' book' : ' books') + ' · ' + s.reading + ' in progress';
+    $('#readSub').innerHTML = '<b>' + BK.fmtPages(s.pages) + ' pages read</b> · ' + s.reading + ' in progress · ' + s.want + ' to read';
+    $('#readShelfMeta').textContent = s.total ? s.total + ' on the shelf' : 'Empty';
+    $('#readList').innerHTML = BK.order(state.books).map(readRowHtml).join('');
+    var empty = $('#readEmpty');
+    if (empty) empty.hidden = s.total > 0;
+    renderBookChips();
+  }
+
+  (function initRead() {
+    var list = document.getElementById('readList');
+    if (list) {
+      list.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('button[data-act]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-id');
+        var act = btn.getAttribute('data-act');
+        if (act === 'finish') state.books = BK.finish(state.books, id, TODAY);
+        else if (act === 'start') state.books = BK.start(state.books, id);
+        else if (act === 'remove') state.books = BK.remove(state.books, id);
+        save();
+        renderRead();
+      });
+      list.addEventListener('change', function (ev) {
+        var input = ev.target.closest('input.bk-page');
+        if (!input) return;
+        state.books = BK.setPage(state.books, input.getAttribute('data-id'), input.value);
+        save();
+        renderRead();
+      });
+    }
+    var wrap = document.getElementById('bkStatus');
+    if (wrap) wrap.addEventListener('click', function (ev) {
+      var chip = ev.target.closest('.bk-chip');
+      if (!chip) return;
+      bookStatus = chip.getAttribute('data-status');
+      renderBookChips();
+      syncBkAdd();
+    });
+    var title = document.getElementById('bkTitle');
+    var author = document.getElementById('bkAuthor');
+    var total = document.getElementById('bkTotal');
+    var add = document.getElementById('bkAdd');
+    var err = document.getElementById('bkErr');
+    function syncBkAdd() {
+      if (add) add.disabled = !(title && title.value.trim() && total && Number(total.value) >= 1);
+    }
+    function showBkErr(msg) {
+      if (!err) return;
+      err.textContent = msg || '';
+      err.hidden = !msg;
+    }
+    function submitBook() {
+      var res = BK.addBook(state.books, { title: title ? title.value : '', author: author ? author.value : '', total: total ? total.value : '', status: bookStatus }, TODAY);
+      if (!res.ok) { showBkErr(res.error); return; }
+      state.books = res.books;
+      save();
+      if (title) title.value = '';
+      if (author) author.value = '';
+      if (total) total.value = '';
+      showBkErr('');
+      syncBkAdd();
+      renderRead();
+    }
+    if (title) title.addEventListener('input', syncBkAdd);
+    if (total) total.addEventListener('input', syncBkAdd);
+    if (add) add.addEventListener('click', submitBook);
+    [title, author, total].forEach(function (el) {
+      if (el) el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') submitBook(); });
+    });
+  })();
+
+  /* ---------- Saved for later ---------- */
+  var savedFilter = { status: 'all', type: 'all', sort: 'new', q: '' };
+  var savedTypeDraft = 'link';
+
+  function savedDate(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    var m = MONTHS[parseInt(p[1], 10) - 1];
+    return m ? parseInt(p[2], 10) + ' ' + m : '';
+  }
+
+  function renderSavedChips() {
+    var c = SV.counts(state.saved);
+    var typesEl = $('#svTypes');
+    if (typesEl) {
+      typesEl.innerHTML = '<button type="button" class="sv-chip' + (savedFilter.type === 'all' ? ' sel' : '') + '" data-svtype="all" aria-pressed="' + (savedFilter.type === 'all' ? 'true' : 'false') + '">All<b class="sv-n">' + c.total + '</b></button>' +
+        SV.TYPES.map(function (t) {
+          return '<button type="button" class="sv-chip' + (savedFilter.type === t.key ? ' sel' : '') + '" data-svtype="' + t.key + '" aria-pressed="' + (savedFilter.type === t.key ? 'true' : 'false') + '">' + t.label + '<b class="sv-n">' + c.byType[t.key] + '</b></button>';
+        }).join('');
+    }
+    $$('#svStatus .sv-chip').forEach(function (b) {
+      var on = b.getAttribute('data-status') === savedFilter.status;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#svSort .sv-sortbtn').forEach(function (b) {
+      var on = b.getAttribute('data-sort') === savedFilter.sort;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#svFormTypes .sv-chip').forEach(function (b) {
+      var on = b.getAttribute('data-type') === savedTypeDraft;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function savedRowHtml(it) {
+    var title = escapeHtml(it.title);
+    var date = savedDate(it.createdAt);
+    var meta = '';
+    if (it.note) meta += '<span class="sv-note">' + escapeHtml(it.note) + '</span>';
+    if (it.url) meta += '<span class="sv-domain">' + escapeHtml(SV.domain(it.url)) + '</span>';
+    var titleHtml = it.url
+      ? '<a class="sv-title" href="' + escapeHtml(it.url) + '" target="_blank" rel="noopener noreferrer">' + title + '</a>'
+      : '<span class="sv-title">' + title + '</span>';
+    var label = it.done ? 'Restore: ' : 'Mark done: ';
+    return '<li class="sv-row' + (it.done ? ' done' : '') + '" data-id="' + escapeHtml(it.id) + '">' +
+      '<button type="button" class="sv-check" data-act="toggle" aria-pressed="' + (it.done ? 'true' : 'false') + '" aria-label="' + escapeHtml(label + it.title) + '"><svg class="ic"><use href="#i-check"/></svg></button>' +
+      '<span class="sv-body">' +
+        '<span class="sv-top"><span class="sv-type">' + escapeHtml(SV.typeLabel(it.type)) + '</span>' + (date ? '<span class="sv-date">' + date + '</span>' : '') + '</span>' +
+        titleHtml +
+        (meta ? '<span class="sv-meta">' + meta + '</span>' : '') +
+        '<span class="sv-actions">' +
+          '<button type="button" class="sv-act" data-act="toggle">' + (it.done ? 'Restore' : 'Done') + '</button>' +
+          '<button type="button" class="sv-act sv-remove" data-act="remove">Remove</button>' +
+        '</span>' +
+      '</span></li>';
+  }
+
+  function renderSaved() {
+    if (!$('#svBig')) return;
+    var all = state.saved || [];
+    var c = SV.counts(all);
+    $('#svBig').textContent = String(c.total);
+    $('#svUnit').textContent = c.total === 1 ? 'item saved' : 'items saved';
+    $('#svMeta').textContent = c.total + (c.total === 1 ? ' item' : ' items');
+    if (c.total) {
+      var newest = SV.visible(all, { sort: 'new' })[0];
+      $('#svSub').innerHTML = '<b>' + c.open + ' to go</b> · ' + c.done + ' done' + (newest && newest.createdAt ? ' · newest ' + savedDate(newest.createdAt) : '');
+    } else {
+      $('#svSub').innerHTML = '<b>Nothing saved yet</b> — start with one link you keep losing.';
+    }
+    renderSavedChips();
+    var list = SV.visible(all, savedFilter);
+    $('#svCount').textContent = !all.length ? 'No items yet' : (list.length === all.length ? all.length + (all.length === 1 ? ' item' : ' items') : list.length + ' of ' + all.length);
+    $('#svList').innerHTML = list.map(savedRowHtml).join('');
+    $('#svEmpty').hidden = all.length > 0;
+    var noMatch = all.length > 0 && list.length === 0;
+    var nm = $('#svNoMatch');
+    nm.hidden = !noMatch;
+    if (noMatch) {
+      var why = [];
+      if (savedFilter.status === 'done') why.push('nothing marked done yet');
+      else if (savedFilter.status === 'open') why.push('nothing left to do');
+      if (savedFilter.type !== 'all') why.push('no ' + SV.typeLabel(savedFilter.type) + ' items');
+      if (savedFilter.q) why.push('nothing matching \u201c' + escapeHtml(savedFilter.q) + '\u201d');
+      nm.innerHTML = '<span>' + (why.join(' · ') || 'no items match') + '.</span> <button type="button" class="sv-act" data-act="showall">Show all</button>';
+    }
+    var clearBtn = $('#svClear');
+    clearBtn.hidden = c.done === 0;
+    clearBtn.textContent = 'Clear ' + c.done + ' done';
+    var addBtn = $('#svAdd');
+    if (addBtn) addBtn.disabled = !$('#svTitle').value.trim();
+    var msg = $('#svFormMsg');
+    if (msg && all.length) msg.textContent = all.length + (all.length === 1 ? ' item' : ' items') + ' on the list · stored on this phone';
+  }
+
+  function savedAct(ev) {
+    var btn = ev.target.closest('[data-act]');
+    if (!btn) return;
+    var act = btn.getAttribute('data-act');
+    if (act === 'showall') {
+      savedFilter = { status: 'all', type: 'all', sort: savedFilter.sort, q: '' };
+      renderSaved();
+      return;
+    }
+    var row = btn.closest('.sv-row');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    if (act === 'toggle') state.saved = SV.toggleDone(state.saved, id, TODAY);
+    else if (act === 'remove') state.saved = SV.removeItem(state.saved, id);
+    save();
+    renderSaved();
+  }
+
+  function addSaved(ev) {
+    if (ev) ev.preventDefault();
+    var res = SV.addItem(state.saved, {
+      title: $('#svTitle').value,
+      url: $('#svUrl').value,
+      note: $('#svNote').value,
+      type: savedTypeDraft
+    }, TODAY);
+    if (!res.ok) {
+      var msg = $('#svFormMsg');
+      if (msg) msg.textContent = res.error;
+      $('#svTitle').focus();
+      return;
+    }
+    state.saved = res.list;
+    save();
+    $('#svTitle').value = '';
+    $('#svUrl').value = '';
+    $('#svNote').value = '';
+    savedTypeDraft = 'link';
+    savedFilter = { status: 'all', type: 'all', sort: savedFilter.sort, q: '' };
+    renderSaved();
+  }
+
+  (function initSaved() {
+    var form = document.getElementById('svForm');
+    if (!form) return;
+    form.addEventListener('submit', addSaved);
+    var titleEl = document.getElementById('svTitle');
+    if (titleEl) titleEl.addEventListener('input', function () { var b = document.getElementById('svAdd'); if (b) b.disabled = !titleEl.value.trim(); });
+    var statusEl = document.getElementById('svStatus');
+    if (statusEl) statusEl.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.sv-chip');
+      if (!b) return;
+      savedFilter.status = b.getAttribute('data-status');
+      renderSaved();
+    });
+    var typesEl = document.getElementById('svTypes');
+    if (typesEl) typesEl.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.sv-chip');
+      if (!b) return;
+      savedFilter.type = b.getAttribute('data-svtype');
+      renderSaved();
+    });
+    var sortEl = document.getElementById('svSort');
+    if (sortEl) sortEl.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.sv-sortbtn');
+      if (!b) return;
+      savedFilter.sort = b.getAttribute('data-sort');
+      renderSaved();
+    });
+    var formTypes = document.getElementById('svFormTypes');
+    if (formTypes) formTypes.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.sv-chip');
+      if (!b) return;
+      savedTypeDraft = b.getAttribute('data-type');
+      renderSavedChips();
+    });
+    var screenEl = document.querySelector('.screen[data-screen="saved"]');
+    if (screenEl) screenEl.addEventListener('click', savedAct);
+    var clearEl = document.getElementById('svClear');
+    if (clearEl) clearEl.addEventListener('click', function () {
+      if (!SV.counts(state.saved).done) return;
+      state.saved = SV.clearDone(state.saved);
+      save();
+      renderSaved();
+    });
+  })();
+
   function briefNextTab(d) {
     for (var i = 0; i < BRIEF_ORDER.length; i++) {
       if (!briefDone(d, BRIEF_ORDER[i][0])) return { tab: BRIEF_ORDER[i][1], label: BRIEF_ORDER[i][2] };
@@ -9337,4 +9779,177 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (ev.target.closest('#chgChange')) { challengeChange(); return; }
     });
   }
+  /* ---------- Media log: films and series ---------- */
+  var mediaPick = { type: 'film', status: 'want' };
+  var mediaFilter = { type: 'all', status: 'all', sort: 'recent' };
+
+  function mediaStars(row) {
+    var on = Math.round(row.rating || 0);
+    var out = '';
+    for (var i = 1; i <= 5; i++) {
+      var lit = i <= on;
+      out += '<button type="button" class="media-star' + (lit ? ' on' : '') + '" data-mrate="' + i + '" data-id="' + esc(row.id) + '" aria-label="Rate ' + esc(row.title) + ' ' + i + (i === 1 ? ' star' : ' stars') + '" aria-pressed="' + (lit ? 'true' : 'false') + '">' + (lit ? '\u2605' : '\u2606') + '</button>';
+    }
+    return out;
+  }
+
+  function mediaRow(row) {
+    var bits = [MED.TYPE_LABEL[row.type]];
+    if (row.year) bits.push(String(row.year));
+    bits.push(MED.STATUS_LABEL[row.status]);
+    var sub = bits.join(' \u00b7 ') + (row.rating ? ' \u00b7 ' + row.rating + '/5' : '');
+    return '<div class="media-row" data-id="' + esc(row.id) + '">' +
+      '<div class="media-row-main">' +
+        '<span class="media-name">' + esc(row.title) + '</span>' +
+        '<span class="media-sub">' + esc(sub) + '</span>' +
+        (row.note ? '<span class="media-note-txt">' + esc(row.note) + '</span>' : '') +
+      '</div>' +
+      '<div class="media-row-side">' +
+        '<span class="media-stars" role="group" aria-label="Rating for ' + esc(row.title) + '">' + mediaStars(row) + '</span>' +
+        '<span class="media-row-act">' +
+          '<button type="button" class="media-cycle" data-mcycle="' + esc(row.id) + '" aria-label="Change status of ' + esc(row.title) + '">' + esc(MED.STATUS_LABEL[row.status]) + '</button>' +
+          '<button type="button" class="media-del" data-mdel="' + esc(row.id) + '" aria-label="Remove ' + esc(row.title) + '">\u00d7</button>' +
+        '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function syncMediaChips() {
+    $$('#mediaTypeRow .media-chip').forEach(function (b) {
+      var on = b.getAttribute('data-mtype') === mediaPick.type;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#mediaStatusRow .media-chip').forEach(function (b) {
+      var on = b.getAttribute('data-mstatus') === mediaPick.status;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('[data-mfilter-type]').forEach(function (b) {
+      var on = b.getAttribute('data-mfilter-type') === mediaFilter.type;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('[data-mfilter-status]').forEach(function (b) {
+      var on = b.getAttribute('data-mfilter-status') === mediaFilter.status;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function renderMedia() {
+    if (!$('#mediaWatched')) return;
+    var all = state.mediaLog || [];
+    var st = MED.stats(all);
+    var shown = MED.sortItems(MED.filterItems(all, mediaFilter), mediaFilter.sort);
+    $('#mediaBig').textContent = st.watched ? String(st.watched) + ' watched' : 'Nothing watched yet';
+    $('#mediaSource').textContent = st.total + (st.total === 1 ? ' title' : ' titles') + ' \u00b7 ' + st.films + ' films \u00b7 ' + st.series + ' series';
+    $('#mediaWatched').textContent = String(st.watched);
+    $('#mediaUnit').textContent = st.watched === 1 ? 'title' : 'titles';
+    $('#mediaToday').textContent = 'Today \u00b7 ' + fmtDateShort(TODAY);
+    var sub = $('#mediaSub');
+    if (!st.total) {
+      sub.innerHTML = 'Nothing on the shelf yet \u2014 log the last film or series you finished and the count starts here.';
+    } else {
+      var bits = [];
+      if (st.watching) bits.push(st.watching + ' watching');
+      if (st.want) bits.push(st.want + ' to watch');
+      if (st.rated) bits.push('avg ' + st.avgRating.toFixed(1) + ' / 5');
+      sub.innerHTML = '<b>' + st.films + ' films \u00b7 ' + st.series + ' series</b>' + (bits.length ? ' \u00b7 ' + bits.join(' \u00b7 ') : '');
+    }
+    var label = [];
+    if (mediaFilter.type !== 'all') label.push(mediaFilter.type === 'film' ? 'Films' : 'Series');
+    if (mediaFilter.status !== 'all') label.push(MED.STATUS_LABEL[mediaFilter.status]);
+    $('#mediaListMeta').textContent = (label.length ? label.join(' \u00b7 ') + ' \u00b7 ' : 'All titles \u00b7 ') + shown.length + ' of ' + st.total;
+    var list = $('#mediaList');
+    if (!st.total) {
+      list.innerHTML = '<div class="media-empty"><span class="media-empty-k">Empty shelf</span>' +
+        '<p>Log a film or a series above \u2014 title, year, where you are with it. Tap a star to rate it out of 5; the best ones rise to the top.</p></div>';
+    } else if (!shown.length) {
+      list.innerHTML = '<div class="media-empty"><span class="media-empty-k">Nothing in this filter</span>' +
+        '<p>No titles match that combination yet. Switch a filter back to All to see the rest of the shelf.</p></div>';
+    } else {
+      list.innerHTML = shown.map(mediaRow).join('');
+    }
+    syncMediaChips();
+  }
+
+  function addMediaEntry() {
+    var titleEl = $('#mediaTitle');
+    if (!titleEl || !titleEl.value.trim()) return;
+    var res = MED.addItem(state.mediaLog || [], {
+      title: titleEl.value,
+      year: $('#mediaYear').value,
+      type: mediaPick.type,
+      status: mediaPick.status,
+      note: $('#mediaNote').value
+    }, TODAY);
+    if (!res.item) return;
+    state.mediaLog = res.list;
+    save();
+    titleEl.value = '';
+    $('#mediaYear').value = '';
+    $('#mediaNote').value = '';
+    $('#mediaAdd').disabled = true;
+    renderMedia();
+    titleEl.focus();
+  }
+
+  function mediaRowAction(ev) {
+    var t = ev.target && ev.target.closest ? ev.target : null;
+    if (!t) return;
+    var rateBtn = t.closest('[data-mrate]');
+    if (rateBtn) {
+      var id = rateBtn.getAttribute('data-id');
+      var val = Number(rateBtn.getAttribute('data-mrate')) || 0;
+      var cur = (state.mediaLog || []).filter(function (e) { return e.id === id; })[0];
+      if (!cur) return;
+      state.mediaLog = MED.rate(state.mediaLog, id, cur.rating === val ? 0 : val);
+      save(); renderMedia(); return;
+    }
+    var cyc = t.closest('[data-mcycle]');
+    if (cyc) {
+      var cid = cyc.getAttribute('data-mcycle');
+      var cur2 = (state.mediaLog || []).filter(function (e) { return e.id === cid; })[0];
+      if (!cur2) return;
+      var order = ['want', 'watching', 'watched'];
+      state.mediaLog = MED.setStatus(state.mediaLog, cid, order[(order.indexOf(cur2.status) + 1) % order.length]);
+      save(); renderMedia(); return;
+    }
+    var del = t.closest('[data-mdel]');
+    if (del) {
+      state.mediaLog = MED.removeItem(state.mediaLog, del.getAttribute('data-mdel'));
+      save(); renderMedia(); return;
+    }
+  }
+
+  function initMedia() {
+    var titleEl = $('#mediaTitle');
+    if (!titleEl) return;
+    titleEl.addEventListener('input', function () { $('#mediaAdd').disabled = !titleEl.value.trim(); });
+    titleEl.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addMediaEntry(); } });
+    $('#mediaYear').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addMediaEntry(); } });
+    $('#mediaAdd').addEventListener('click', addMediaEntry);
+    $('#mediaTypeRow').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-mtype]'); if (!b) return;
+      mediaPick.type = b.getAttribute('data-mtype'); syncMediaChips();
+    });
+    $('#mediaStatusRow').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-mstatus]'); if (!b) return;
+      mediaPick.status = b.getAttribute('data-mstatus'); syncMediaChips();
+    });
+    var mediaScreen = $('.screen[data-screen="media"]');
+    if (mediaScreen) {
+      mediaScreen.addEventListener('click', function (ev) {
+        var tf = ev.target.closest('[data-mfilter-type]');
+        if (tf) { mediaFilter.type = tf.getAttribute('data-mfilter-type'); renderMedia(); return; }
+        var sf = ev.target.closest('[data-mfilter-status]');
+        if (sf) { mediaFilter.status = sf.getAttribute('data-mfilter-status'); renderMedia(); return; }
+        mediaRowAction(ev);
+      });
+    }
+    syncMediaChips();
+  }
+  initMedia();
+
 })();

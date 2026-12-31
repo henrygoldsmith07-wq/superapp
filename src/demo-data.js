@@ -509,6 +509,23 @@
     { id: 'pd4', merchant: 'Argos', item: 'Air fryer', paid: 8900, now: 6900, date: '2026-11-20' }
   ];
 
+  // Deterministic reading shelf: two finished this year, one on the go, one to read next.
+  var books = [
+    { id: 'b1', title: 'The Pragmatic Programmer', author: 'Hunt & Thomas', total: 352, page: 352, status: 'finished', added: '2026-01-08', finished: '2026-03-14' },
+    { id: 'b2', title: 'Deep Work', author: 'Cal Newport', total: 296, page: 296, status: 'finished', added: '2026-06-02', finished: '2026-09-21' },
+    { id: 'b3', title: 'Why We Sleep', author: 'Matthew Walker', total: 368, page: 214, status: 'reading', added: '2026-11-30', finished: null },
+    { id: 'b4', title: 'Meditations', author: 'Marcus Aurelius', total: 254, page: 0, status: 'want', added: '2026-12-20', finished: null }
+  ];
+
+  var saved = [
+    { id: 's1', title: 'Sleep is Your Superpower — Matt Walker', url: 'https://www.ted.com/talks/matt_walker_sleep_is_your_superpower', note: 'Re-watch the memory section before Friday', type: 'watch', createdAt: '2026-12-21', done: false, doneAt: null },
+    { id: 's2', title: 'NHS: Couch to 5K week 3', url: 'https://www.nhs.uk/live-well/exercise/couch-to-5k-week-by-week/', note: 'Swap in for the Tuesday walk', type: 'try', createdAt: '2026-12-23', done: false, doneAt: null },
+    { id: 's3', title: 'Hip mobility — 10 minutes, no equipment', url: 'https://www.youtube.com/results?search_query=hip+mobility+stretch', note: 'For rest days after Push', type: 'watch', createdAt: '2026-12-24', done: false, doneAt: null },
+    { id: 's4', title: 'Magnesium glycinate vs citrate', url: 'https://ods.od.nih.gov/factsheets/Magnesium-HealthProfessional/', note: 'Check the dose before the next Boots order', type: 'read', createdAt: '2026-12-26', done: false, doneAt: null },
+    { id: 's5', title: 'Phone on the dresser at 22:30', url: '', note: 'The curfew only works if the charger is in the hall', type: 'try', createdAt: '2026-12-18', done: true, doneAt: '2026-12-27' },
+    { id: 's6', title: 'Dayward — the 7-day review template', url: 'https://github.com/henrygoldsmith07-wq/superapp', note: 'Steal the Sunday review layout for the journal', type: 'link', createdAt: '2026-12-15', done: true, doneAt: '2026-12-22' }
+  ];
+
   var testHistory = [
     { date: '2026-06-21', bench5rmKg: 77.5, squat5rmKg: 115, run5kSec: 1510 },
     { date: '2026-09-27', bench5rmKg: 82.5, squat5rmKg: 125, run5kSec: 1428 }
@@ -529,8 +546,10 @@
     LIGHT_BEFORE10_MIN: 20,
     LIGHT_SCALE_MAX: 60,
     notes: notes,
+    saved: saved,
     spend: spend,
     pricedrops: pricedrops,
+    books: books,
     notePins: { '2026-12-25': true, '2026-05-20': true },
     water: [1250, 1750, 2000, 1500, 1250, 2000, 750],
     routines: routines,

@@ -66,6 +66,10 @@
       <path d="M3.4 10.4h17.2"/>
       <circle cx="16.6" cy="14.4" r="1.7" fill="currentColor" stroke="none"/>
     </symbol>
+    <symbol id="i-media" viewBox="0 0 24 24">
+      <rect x="3.4" y="4.8" width="17.2" height="14.4" rx="3"/>
+      <path d="M10.2 9.2v5.6l4.8-2.8-4.8-2.8Z" fill="currentColor" stroke="none"/>
+    </symbol>
     <symbol id="i-week" viewBox="0 0 24 24">
       <path d="M5 20v-6.5M12 20V6.5M19 20v-9.5"/>
       <circle cx="12" cy="3.6" r="1.8" fill="currentColor" stroke="none"/>
@@ -196,6 +200,10 @@
     <symbol id="i-ask" viewBox="0 0 24 24">
       <path d="M4.2 6.8a2.8 2.8 0 0 1 2.8-2.8h10a2.8 2.8 0 0 1 2.8 2.8v7.2a2.8 2.8 0 0 1-2.8 2.8H10l-4.4 3.6v-3.6h-.6a.8.8 0 0 1-.8-.8V6.8Z"/><circle cx="12" cy="10.4" r="1.7" fill="currentColor" stroke="none"/>
     </symbol>
+    <symbol id="i-save" viewBox="0 0 24 24">
+      <path d="M6.4 5.2a2.2 2.2 0 0 1 2.2-2.2h6.8a2.2 2.2 0 0 1 2.2 2.2V21L12 17.2 6.4 21V5.2Z"/>
+      <circle cx="12" cy="9.4" r="1.6" fill="currentColor" stroke="none"/>
+    </symbol>
     <symbol id="i-w-sun" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="4.1"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
     </symbol>
@@ -204,6 +212,11 @@
     </symbol>
     <symbol id="i-w-rain" viewBox="0 0 24 24">
       <path d="M7 14.2h9.4a3.6 3.6 0 0 0 .4-7.2 4.8 4.8 0 0 0-9.2-1.2A4.2 4.2 0 0 0 7 14.2Z"/><path d="M8.8 17.2l-.9 2.8M12 17.2l-.9 2.8M15.2 17.2l-.9 2.8"/><circle cx="12" cy="10.6" r="1.3" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24">
+      <rect x="9" y="3.4" width="6" height="10.6" rx="3"/>
+      <path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0M12 17.6v2.9M8.8 20.5h6.4"/>
+      <circle cx="12" cy="8.6" r="1.5" fill="currentColor" stroke="none"/>
     </symbol>
 
   </defs>
@@ -485,6 +498,36 @@
           </span>
           <svg class="ic bill-arrow"><use href="#i-right"/></svg>
         </button>
+
+        <section class="pod-card" id="podCard" aria-label="Podcasts">
+          <div class="pc-top">
+            <span class="pc-label"><svg class="ic pc-ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="sec-label">Podcasts</span></span>
+            <span class="pc-total" id="podTotal">3 shows · 3 new</span>
+          </div>
+          <div class="pc-anchor" aria-live="polite">
+            <span class="pc-big" id="podBig">3</span>
+            <span class="pc-big-lbl" id="podBigLbl">episodes waiting</span>
+          </div>
+          <div class="pc-list" id="podList"></div>
+          <button type="button" class="pc-add-toggle" id="podAddToggle" aria-expanded="false" aria-controls="podAddForm">
+            <span class="pc-add-plus" aria-hidden="true">+</span>
+            <span class="pc-add-label" id="podAddLabel">Add another podcast</span>
+            <svg class="ic pc-chev" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
+          <form class="pc-add-form" id="podAddForm" hidden autocomplete="off">
+            <label class="pc-field"><span class="pc-field-lbl">Podcast</span>
+              <input class="pc-input" id="podName" name="podName" type="text" maxlength="60" placeholder="e.g. The Rest Is History" enterkeyhint="next">
+            </label>
+            <label class="pc-field"><span class="pc-field-lbl">Host</span>
+              <input class="pc-input" id="podHost" name="podHost" type="text" maxlength="60" placeholder="Who presents it" enterkeyhint="next">
+            </label>
+            <label class="pc-field"><span class="pc-field-lbl">Latest episode</span>
+              <input class="pc-input" id="podEpisode" name="podEpisode" type="text" maxlength="90" placeholder="Title of the newest one" enterkeyhint="done">
+            </label>
+            <button class="pc-submit" id="podAddSubmit" type="submit">Add to the queue</button>
+          </form>
+          <p class="pc-note">Sample queue · saved on this device</p>
+        </section>
 
         <div class="sec-head flow-head">
           <span class="sec-label">Day note</span>
@@ -1358,6 +1401,166 @@
         <p class="habit-foot">Small, weekly targets &middot; tick when done</p>
       </section>
 
+      <section class="screen" data-screen="read" aria-label="Reading" style="--ac:196,148,255;--acrgb:196,148,255">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-book"/></svg></span>
+            <span class="area-kicker">Reading</span>
+          </div>
+          <span class="area-kicker" id="readMeta">0 books</span>
+        </header>
+        <div class="anchor">
+          <div class="anchor-label">Books finished this year</div>
+          <div class="anchor-num"><span class="big" id="readBig">0</span><span class="unit">books</span></div>
+          <div class="anchor-sub" id="readSub">0 pages read</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Your shelf</span><span class="card-meta" id="readShelfMeta">Empty</span></div>
+          <div class="bk-list" id="readList"></div>
+          <p class="bk-empty" id="readEmpty" hidden><b>Nothing on the shelf yet.</b> Add the book you're reading now — title, author, page count and the page you're on. The bar fills as you go, and every book you finish this year counts above.</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Add a book</span><span class="card-meta">Goes on your shelf</span></div>
+          <input id="bkTitle" class="bk-input" autocomplete="off" maxlength="80" placeholder="Title" aria-label="Book title">
+          <div class="bk-add-row">
+            <input id="bkAuthor" class="bk-input" autocomplete="off" maxlength="60" placeholder="Author" aria-label="Author">
+            <input id="bkTotal" class="bk-input bk-pages" type="number" inputmode="numeric" min="1" max="5000" placeholder="Pages" aria-label="Total pages">
+          </div>
+          <div class="bk-status-row" id="bkStatus" role="group" aria-label="Status">
+            <button type="button" class="bk-chip sel" data-status="reading" aria-pressed="true">Reading</button>
+            <button type="button" class="bk-chip" data-status="want" aria-pressed="false">Want to read</button>
+            <button type="button" class="bk-chip" data-status="finished" aria-pressed="false">Finished</button>
+          </div>
+          <button type="button" class="bk-add" id="bkAdd" disabled>Add to shelf</button>
+          <p class="bk-err" id="bkErr" role="alert" hidden></p>
+        </div>
+      </section>
+
+      <!-- ================= MEDIA LOG ================= -->
+      <section class="screen" data-screen="media" aria-label="Media log" style="--ac:216,165,255;--acrgb:216,165,255">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-media"/></svg></span>
+            <span class="area-kicker">Media log</span>
+          </div>
+          <span class="area-kicker" id="mediaMeta">Films &amp; series</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2 id="mediaBig">0 watched</h2>
+            <span class="area-source">Your shelf<br><span id="mediaSource">0 titles</span></span>
+          </div>
+        </div>
+
+        <div class="anchor">
+          <div class="anchor-label" id="mediaAnchorLabel">Films + series watched</div>
+          <div class="anchor-num"><span class="big" id="mediaWatched">0</span><span class="unit" id="mediaUnit">titles</span></div>
+          <div class="anchor-sub" id="mediaSub">Nothing on the shelf yet — log the last film or series you finished.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Log a title</span><span class="card-meta" id="mediaToday">Today</span></div>
+          <div class="media-add">
+            <input id="mediaTitle" class="media-input" autocomplete="off" placeholder="Title, e.g. Dune Part Two" aria-label="Title">
+            <input id="mediaYear" class="media-input media-year" inputmode="numeric" autocomplete="off" placeholder="Year" aria-label="Year, optional">
+          </div>
+          <div class="media-picks">
+            <div class="media-pickrow" id="mediaTypeRow" role="group" aria-label="Type">
+              <button type="button" class="media-chip on" data-mtype="film" aria-pressed="true">Film</button>
+              <button type="button" class="media-chip" data-mtype="series" aria-pressed="false">Series</button>
+            </div>
+            <div class="media-pickrow" id="mediaStatusRow" role="group" aria-label="Status">
+              <button type="button" class="media-chip on" data-mstatus="want" aria-pressed="true">Want to watch</button>
+              <button type="button" class="media-chip" data-mstatus="watching" aria-pressed="false">Watching</button>
+              <button type="button" class="media-chip" data-mstatus="watched" aria-pressed="false">Watched</button>
+            </div>
+          </div>
+          <input id="mediaNote" class="media-input media-note" autocomplete="off" placeholder="Note (optional) — where you left off, who it's for" aria-label="Note, optional">
+          <button class="media-add-btn" id="mediaAdd" type="button" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add to the log</span></button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Shelf</span><span class="card-meta" id="mediaListMeta">All titles</span></div>
+          <div class="media-filterrow" role="group" aria-label="Filter by type">
+            <button type="button" class="media-chip on" data-mfilter-type="all" aria-pressed="true">All</button>
+            <button type="button" class="media-chip" data-mfilter-type="film" aria-pressed="false">Films</button>
+            <button type="button" class="media-chip" data-mfilter-type="series" aria-pressed="false">Series</button>
+          </div>
+          <div class="media-filterrow" role="group" aria-label="Filter by status">
+            <button type="button" class="media-chip on" data-mfilter-status="all" aria-pressed="true">Any status</button>
+            <button type="button" class="media-chip" data-mfilter-status="watching" aria-pressed="false">Watching</button>
+            <button type="button" class="media-chip" data-mfilter-status="watched" aria-pressed="false">Watched</button>
+            <button type="button" class="media-chip" data-mfilter-status="want" aria-pressed="false">Want</button>
+          </div>
+          <div class="list media-list" id="mediaList"></div>
+        </div>
+      </section>
+
+        </div>
+      <section class="screen" data-screen="saved" aria-label="Saved for later" style="--ac:198,166,255;--acrgb:198,166,255">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-save"/></svg></span>
+            <span class="area-kicker">Saved for later</span>
+          </div>
+          <span class="area-kicker" id="svMeta">6 items</span>
+        </header>
+
+        <div class="anchor sv-anchor">
+          <div class="anchor-label">On your list</div>
+          <div class="anchor-num"><span class="big" id="svBig">6</span><span class="unit" id="svUnit">items saved</span></div>
+          <div class="anchor-sub" id="svSub"><b>4 to go</b> · 2 done · newest 26 Dec</div>
+        </div>
+
+        <div class="sv-controls">
+          <div class="sv-chips" id="svStatus" role="group" aria-label="Filter by status">
+            <button type="button" class="sv-chip sel" data-status="all" aria-pressed="true">All</button>
+            <button type="button" class="sv-chip" data-status="open" aria-pressed="false">To do</button>
+            <button type="button" class="sv-chip" data-status="done" aria-pressed="false">Done</button>
+          </div>
+          <div class="sv-chips" id="svTypes" role="group" aria-label="Filter by type"></div>
+        </div>
+
+        <div class="sv-sort-row">
+          <span class="sec-label" id="svCount">6 items</span>
+          <div class="sv-sort" id="svSort" role="group" aria-label="Sort list">
+            <button type="button" class="sv-sortbtn sel" data-sort="new" aria-pressed="true">Newest</button>
+            <button type="button" class="sv-sortbtn" data-sort="title" aria-pressed="false">A–Z</button>
+            <button type="button" class="sv-sortbtn" data-sort="type" aria-pressed="false">Type</button>
+          </div>
+        </div>
+
+        <ol class="sv-list" id="svList" aria-label="Saved items"></ol>
+        <p class="sv-nomatch" id="svNoMatch" hidden></p>
+
+        <div class="card sv-empty" id="svEmpty" hidden>
+          <span class="sv-empty-k">Nothing saved yet</span>
+          <p class="sv-empty-title">Keep the link you'd otherwise lose.</p>
+          <p class="sv-empty-copy">A talk to watch, a page to read on the train, a recipe to try this week. Paste a link or just a title in the box below — it stays on this phone and is still here after a reload.</p>
+          <div class="sv-empty-eg" aria-hidden="true"><span>Link</span><span>Read</span><span>Watch</span><span>Try</span></div>
+        </div>
+
+        <button type="button" class="sv-clear" id="svClear" hidden>Clear done</button>
+
+        <form class="card sv-add" id="svForm" autocomplete="off">
+          <div class="card-head"><span class="card-title">Save something</span><span class="card-meta">Title is enough</span></div>
+          <input class="sv-input" id="svTitle" type="text" maxlength="80" placeholder="e.g. Hip mobility — 10 minutes" aria-label="Title" enterkeyhint="next">
+          <input class="sv-input" id="svUrl" type="text" inputmode="url" maxlength="300" placeholder="Link (optional)" aria-label="Link, optional" enterkeyhint="next" spellcheck="false">
+          <input class="sv-input" id="svNote" type="text" maxlength="140" placeholder="Note to yourself (optional)" aria-label="Note, optional" enterkeyhint="done">
+          <div class="sv-typerow">
+            <div class="sv-chips" id="svFormTypes" role="group" aria-label="Type">
+              <button type="button" class="sv-chip sel" data-type="link" aria-pressed="true">Link</button>
+              <button type="button" class="sv-chip" data-type="read" aria-pressed="false">Read</button>
+              <button type="button" class="sv-chip" data-type="watch" aria-pressed="false">Watch</button>
+              <button type="button" class="sv-chip" data-type="try" aria-pressed="false">Try</button>
+            </div>
+            <button class="sv-addbtn" id="svAdd" type="submit" disabled><svg class="ic"><use href="#i-check"/></svg>Save</button>
+          </div>
+          <p class="sv-formmsg" id="svFormMsg" role="status">6 items on the list · stored on this phone</p>
+        </form>
+      </section>
+
     </main><!-- /screens -->
 
     <!-- coach tip sheet: today's rotating tip for one station, opened from its time on the Dayline -->
@@ -1459,6 +1662,9 @@
       <button class="tab" data-tab="food"><span class="tab-ic"><svg class="ic"><use href="#i-food"/></svg></span><span class="tab-label" data-i18n="nav.food">Food</span></button>
       <button class="tab" data-tab="habits"><span class="tab-ic"><svg class="ic"><use href="#i-spark"/></svg></span><span class="tab-label" data-i18n="nav.habits">Habits</span></button>
       <button class="tab" data-tab="money"><span class="tab-ic"><svg class="ic"><use href="#i-money"/></svg></span><span class="tab-label" data-i18n="nav.money">Money</span></button>
+      <button class="tab" data-tab="read"><span class="tab-ic"><svg class="ic"><use href="#i-book"/></svg></span><span class="tab-label" data-i18n="nav.read">Read</span></button>
+      <button class="tab" data-tab="media"><span class="tab-ic"><svg class="ic"><use href="#i-media"/></svg></span><span class="tab-label" data-i18n="nav.media">Media</span></button>
+      <button class="tab" data-tab="saved"><span class="tab-ic"><svg class="ic"><use href="#i-save"/></svg></span><span class="tab-label" data-i18n="nav.saved">Saved</span></button>
     </nav>
 
     <!-- day note editor: one line for today -->
@@ -1686,6 +1892,10 @@
 <script defer src="./src/lib/whatif.js"></script>
 <script defer src="./src/lib/keys.js"></script>
 <script defer src="./src/lib/pending.js"></script>
+<script defer src="./src/lib/books.js"></script>
+<script defer src="./src/lib/media.js"></script>
+<script defer src="./src/lib/podcasts.js"></script>
+<script defer src="./src/lib/saved.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/install.js"></script>
 <script src="./src/offline.js"></script>

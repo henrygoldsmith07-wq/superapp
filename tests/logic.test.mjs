@@ -14,6 +14,7 @@ const X = require('../src/lib/excuse.js');
 const M = require('../src/lib/moodlog.js');
 const F = require('../src/lib/food.js');
 const S = require('../src/lib/study.js');
+const MED = require('../src/lib/media.js');
 const FDATA = require('../src/food-data.js');
 const PR = require('../src/lib/protein.js');
 const W = require('../src/lib/whatif.js');
@@ -23,12 +24,14 @@ const PT = require('../src/lib/partner.js');
 const ACO = require('../src/lib/arise-coach.js');
 const COU = require('../src/lib/courses.js');
 const L = require('../src/lib/learn.js');
+const POD = require('../src/lib/podcasts.js');
 const DEMO = require('../src/demo-data.js');
 const ID = require('../src/data/ideoglyph.js');
 const CANON = require('../src/data/canon-ideoglyph.js');
 const K = require('../src/lib/keys.js');
 const GV = require('../src/lib/goalvideo.js');
 const CH = require('../src/lib/challenge.js');
+const SV = require('../src/lib/saved.js');
 
 test('arise: Epley 1RM and rep parsing (ported)', () => {
   assert.equal(A.parseReps('8-10'), 8);
@@ -539,9 +542,9 @@ test('themes: raised surfaces, accents and paper buttons pass AA', async () => {
 test('icon sprite, favicon and app icon family are complete', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const ids = [...html.matchAll(/<symbol id="i-([a-z-]+)"/g)].map(m => m[1]);
-  assert.equal(ids.length, 40);
+  assert.equal(ids.length, 43);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of ['profile', 'bell', 'timer', 'food', 'book', 'note', 'cook', 'study', 'calendar', 'search', 'coach', 'cal', 'share', 'settings', 'money']) assert.ok(ids.includes(id), 'missing i-' + id);
+  for (const id of ['profile', 'bell', 'timer', 'food', 'book', 'note', 'cook', 'study', 'calendar', 'search', 'coach', 'cal', 'share', 'settings', 'money', 'media', 'mic', 'save']) assert.ok(ids.includes(id), 'missing i-' + id);
   assert.match(html, /<link rel="icon" href="\.\/favicon\.ico" sizes="any">/);
   assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\.\/apple-touch-icon\.png">/);
   assert.match(html, /<link rel="manifest" href="\.\/site\.webmanifest">/);
@@ -2288,6 +2291,92 @@ test('ideoglyph: concept list carries every field and concept', () => {
   assert.equal(ID.byId('nope'), null);
 });
 
+test('media: normalise keeps valid rows and drops junk', () => {
+  const rows = MED.normalise([
+    { title: '  Dune   Part Two ', year: '2024', type: 'film', status: 'watched', rating: 4.5, note: ' desert ', added: '2026-12-01' },
+    { title: '', year: 2020 },
+    null,
+    { title: 'Severance', year: 1700, type: 'show', status: 'nope', rating: 9 }
+  ]);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].title, 'Dune Part Two');
+  assert.equal(rows[0].year, 2024);
+  assert.equal(rows[0].rating, 4.5);
+  assert.equal(rows[0].note, 'desert');
+  assert.equal(rows[1].type, 'film');
+  assert.equal(rows[1].status, 'want');
+  assert.equal(rows[1].year, null);
+  assert.equal(rows[1].rating, 5);
+  assert.ok(rows[0].id && rows[1].id && rows[0].id !== rows[1].id);
+});
+
+test('media: add, rate, change status and remove', () => {
+  const a = MED.addItem([], { title: 'Arrival', year: 2016, type: 'film', status: 'want' }, '2026-12-29');
+  assert.equal(a.list.length, 1);
+  assert.equal(a.item.added, '2026-12-29');
+  assert.equal(MED.addItem([], { title: '   ' }).item, null);
+  let rows = MED.addItem(a.list, { title: 'The Bear', type: 'series', status: 'watching' }, '2026-12-30').list;
+  assert.equal(rows.length, 2);
+  rows = MED.rate(rows, a.item.id, 4.5);
+  assert.equal(rows[0].rating, 4.5);
+  assert.equal(rows[0].status, 'watching');
+  rows = MED.setStatus(rows, a.item.id, 'watched');
+  assert.equal(rows[0].status, 'watched');
+  rows = MED.removeItem(rows, a.item.id);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, 'The Bear');
+  assert.equal(MED.rate(rows, 'nope', 3).length, 1);
+  assert.equal(MED.setStatus(rows, rows[0].id, 'bogus')[0].status, 'watching');
+  assert.equal(MED.clampRating(7), 5);
+  assert.equal(MED.clampRating('x'), 0);
+  assert.equal(MED.clampRating(4.3), 4.5);
+});
+
+test('media: counts by type and the watched anchor stat', () => {
+  const rows = MED.normalise([
+    { title: 'Dune Part Two', year: 2024, type: 'film', status: 'watched', rating: 5 },
+    { title: 'Arrival', year: 2016, type: 'film', status: 'watched', rating: 4 },
+    { title: 'Severance', year: 2022, type: 'series', status: 'watching', rating: 4.5 },
+    { title: 'The Bear', year: 2022, type: 'series', status: 'want' },
+    { title: 'Oppenheimer', year: 2023, type: 'film', status: 'watched', rating: 3 }
+  ]);
+  const types = MED.countsByType(rows);
+  assert.equal(types.film, 3);
+  assert.equal(types.series, 2);
+  const st = MED.stats(rows);
+  assert.equal(st.total, 5);
+  assert.equal(st.watched, 3);
+  assert.equal(st.watchedFilms, 3);
+  assert.equal(st.watchedSeries, 0);
+  assert.equal(st.watching, 1);
+  assert.equal(st.want, 1);
+  assert.equal(st.rated, 4);
+  assert.equal(st.avgRating, 4.1);
+  assert.equal(st.best.title, 'Dune Part Two');
+  const empty = MED.stats([]);
+  assert.equal(empty.watched, 0);
+  assert.equal(empty.avgRating, 0);
+  assert.equal(empty.best, null);
+});
+
+test('media: filter by type and status, then sort', () => {
+  const rows = MED.normalise([
+    { title: 'Dune Part Two', year: 2024, type: 'film', status: 'watched', rating: 5, added: '2026-12-01' },
+    { title: 'Arrival', year: 2016, type: 'film', status: 'watched', rating: 4, added: '2026-12-10' },
+    { title: 'Severance', year: 2022, type: 'series', status: 'watching', rating: 4.5, added: '2026-12-20' },
+    { title: 'The Bear', year: 2022, type: 'series', status: 'want', rating: 0, added: '2026-12-05' }
+  ]);
+  assert.equal(MED.filterItems(rows, { type: 'film' }).length, 2);
+  assert.equal(MED.filterItems(rows, { status: 'watching' })[0].title, 'Severance');
+  assert.equal(MED.filterItems(rows, { type: 'series', status: 'want' })[0].title, 'The Bear');
+  assert.equal(MED.filterItems(rows, { type: 'all', status: 'all' }).length, 4);
+  assert.deepEqual(MED.sortItems(rows, 'title').map(r => r.title), ['Arrival', 'Dune Part Two', 'Severance', 'The Bear']);
+  assert.deepEqual(MED.sortItems(rows, 'rating').map(r => r.title), ['Dune Part Two', 'Severance', 'Arrival', 'The Bear']);
+  assert.deepEqual(MED.sortItems(rows, 'year').map(r => r.title), ['Dune Part Two', 'Severance', 'The Bear', 'Arrival']);
+  assert.deepEqual(MED.sortItems(rows, 'recent').map(r => r.title), ['Severance', 'Arrival', 'The Bear', 'Dune Part Two']);
+  assert.deepEqual(MED.groupByStatus(rows).map(g => g.status), ['watching', 'want', 'watched']);
+});
+
 test('ideoglyph: Learning Canon strand has a course per field with 3-option quizzes', () => {
   assert.equal(CANON.courses.length, 26);
   assert.equal(CANON.resource.url, 'https://ideoglyph.io');
@@ -3257,3 +3346,218 @@ test('pending: 150 ms grace, 250 ms hold, placeholder copy', () => {
   assert.match(html, /aria-hidden="true"/);
   assert.equal((PEND.bars(9).match(/skel-bar/g) || []).length, 6);
 });
+
+const BO = require('../src/lib/books.js');
+
+test('books: progress maths', () => {
+  const b = { id: 'b1', title: 'Why We Sleep', author: 'Matthew Walker', total: 368, page: 214, status: 'reading' };
+  assert.equal(BO.pct(b), 58);
+  assert.equal(BO.pagesLeft(b), 154);
+  assert.deepEqual(BO.progress(b), { pct: 58, left: 154, page: 214, total: 368 });
+  assert.equal(BO.pct({ total: 100, page: 0, status: 'reading' }), 0);
+  assert.equal(BO.pct({ total: 100, page: 100, status: 'reading' }), 100);
+  assert.equal(BO.pct({ total: 100, page: 0, status: 'finished' }), 100);
+  assert.equal(BO.pct(null), 0);
+  assert.equal(BO.fmtPages(1200), '1,200');
+  assert.equal(BO.fmtDate('2026-03-14'), '14 Mar 2026');
+});
+
+test('books: add a book validates title and page count', () => {
+  const r1 = BO.addBook([], { title: '  ', total: 200 }, '2026-12-29');
+  assert.equal(r1.ok, false);
+  assert.equal(r1.error, 'Add a title.');
+  assert.equal(BO.addBook([], { title: 'Deep Work', total: 0 }, '2026-12-29').ok, false);
+  const r3 = BO.addBook([], { title: 'Deep Work', author: 'Cal Newport', total: 296, status: 'reading' }, '2026-12-29');
+  assert.equal(r3.ok, true);
+  assert.equal(r3.book.id, 'b1');
+  assert.equal(r3.book.status, 'reading');
+  assert.equal(r3.book.page, 0);
+  assert.equal(r3.book.added, '2026-12-29');
+  assert.equal(r3.books.length, 1);
+  const r4 = BO.addBook(r3.books, { title: 'Meditations', total: 254, status: 'finished' }, '2026-12-29');
+  assert.equal(r4.book.id, 'b2');
+  assert.equal(r4.book.page, 254);
+  assert.equal(r4.book.finished, '2026-12-29');
+  assert.equal(BO.addBook(r4.books, { title: 'X', total: 10 }, '2026-12-29').book.id, 'b3');
+  assert.equal(r3.books.length, 1, 'addBook does not mutate the input list');
+});
+
+test('books: set page, finish, start and remove', () => {
+  const start = BO.normalise([
+    { id: 'b1', title: 'Why We Sleep', author: 'Matthew Walker', total: 368, page: 214, status: 'reading' },
+    { id: 'b2', title: 'Meditations', total: 254, page: 0, status: 'want' }
+  ]);
+  const paged = BO.setPage(start, 'b1', 400);
+  assert.equal(paged[0].page, 368);
+  assert.equal(BO.setPage(start, 'b1', -5)[0].page, 0);
+  assert.equal(BO.setPage(start, 'nope', 10).length, 2);
+  assert.equal(start[0].page, 214, 'setPage does not mutate the input list');
+  const fin = BO.finish(paged, 'b1', '2026-12-29');
+  assert.equal(fin[0].status, 'finished');
+  assert.equal(fin[0].page, 368);
+  assert.equal(fin[0].finished, '2026-12-29');
+  const st = BO.start(start, 'b2');
+  assert.equal(st[1].status, 'reading');
+  assert.equal(BO.remove(start, 'b1').map(b => b.id).join(), 'b2');
+  assert.equal(BO.remove(start, 'zzz').length, 2);
+});
+
+test('books: shelf stats and order', () => {
+  const s = BO.stats(DEMO.books, '2026');
+  assert.equal(s.total, 4);
+  assert.equal(s.finished, 2);
+  assert.equal(s.finishedYear, 2);
+  assert.equal(s.reading, 1);
+  assert.equal(s.want, 1);
+  assert.equal(s.pages, 862);
+  assert.equal(s.pagesYear, 648);
+  assert.equal(BO.stats(DEMO.books, '2025').finishedYear, 0);
+  assert.deepEqual(BO.order(DEMO.books).map(b => b.id), ['b3', 'b4', 'b2', 'b1']);
+});
+
+test('books: normalise repairs saved books', () => {
+  const n = BO.normalise([
+    { title: '  ', total: 100 },
+    { id: 'b1', title: ' Deep Work ', author: ' Cal Newport ', total: '0', page: 500, status: 'weird', finished: '2026-09-01' },
+    { id: 'b1', title: 'Dune', total: 412, page: -3, status: 'finished', finished: '2026-02-02' }
+  ]);
+  assert.equal(n.length, 2);
+  assert.equal(n[0].title, 'Deep Work');
+  assert.equal(n[0].author, 'Cal Newport');
+  assert.equal(n[0].total, 1);
+  assert.equal(n[0].page, 1);
+  assert.equal(n[0].status, 'reading');
+  assert.equal(n[0].finished, null);
+  assert.equal(n[1].id, 'b2');
+  assert.equal(n[1].page, 412);
+  assert.equal(n[1].status, 'finished');
+  assert.equal(n[1].finished, '2026-02-02');
+});
+
+test('podcasts: unplayed counts, add/remove and mark listened', () => {
+  const seed = POD.seed();
+  assert.equal(seed.length, 3);
+  assert.equal(POD.total(seed), 3);
+  assert.equal(POD.unplayed(seed[0]), 2);
+  assert.equal(POD.latest(seed[0]).title, seed[0].episodes[0].title);
+  assert.equal(POD.nextEpisode(seed[0]).id, 'hl-1');
+  assert.equal(POD.countLabel(0), 'Caught up');
+  assert.equal(POD.countLabel(2), '2 new');
+  assert.equal(POD.fmtMin(122), '2h 2m');
+  const one = POD.markListened(seed, 'huberman-lab');
+  assert.equal(one.episode.id, 'hl-1');
+  assert.equal(one.remaining, 1);
+  assert.equal(POD.total(one.list), 2);
+  assert.equal(POD.unplayed(seed[0]), 2);
+  const picked = POD.markListened(one.list, 'huberman-lab', 'hl-3');
+  assert.equal(picked.episode, null);
+  assert.equal(picked.remaining, 1);
+  const added = POD.add(one.list, { name: '  The  Daily ', host: 'Nate Silver', episodeTitle: 'Why the polls missed' });
+  assert.equal(added.length, 4);
+  const fresh = POD.find(added, 'the-daily');
+  assert.equal(fresh.name, 'The Daily');
+  assert.equal(POD.unplayed(fresh), 1);
+  assert.equal(POD.total(added), 3);
+  assert.equal(POD.add(added, { name: '   ' }).length, 4);
+  const dupe = POD.add(added, { name: 'The Daily' });
+  assert.ok(POD.find(dupe, 'the-daily-2'));
+  const removed = POD.remove(added, 'search-engine');
+  assert.equal(removed.length, 3);
+  assert.equal(POD.find(removed, 'search-engine'), null);
+  const clean = POD.normalise([{ name: '  A  Show ', host: '', episodes: [{ title: 'Ep one', played: false }, null] }, { name: '' }, 'junk']);
+  assert.equal(clean.length, 1);
+  assert.equal(clean[0].name, 'A Show');
+  assert.equal(clean[0].host, 'Independent');
+  assert.equal(clean[0].episodes.length, 1);
+  assert.equal(POD.total(clean), 1);
+});
+test('saved: add validates the title, cleans links and types, numbers ids', () => {
+  assert.deepEqual(SV.normalise([]), []);
+  assert.deepEqual(SV.normalise(null), []);
+  const bad = SV.addItem([], { title: '   ' }, '2026-12-29');
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /title/i);
+  const r1 = SV.addItem([], { title: '  Hip mobility   routine ', url: 'youtube.com/watch?v=1', note: '  rest   days ', type: 'watch' }, '2026-12-29');
+  assert.equal(r1.ok, true);
+  assert.equal(r1.item.id, 's1');
+  assert.equal(r1.item.title, 'Hip mobility routine');
+  assert.equal(r1.item.url, 'https://youtube.com/watch?v=1');
+  assert.equal(r1.item.note, 'rest days');
+  assert.equal(r1.item.type, 'watch');
+  assert.equal(r1.item.done, false);
+  assert.equal(r1.item.createdAt, '2026-12-29');
+  const r2 = SV.addItem(r1.list, { title: 'Read next', url: 'javascript:alert(1)', type: 'nonsense' }, '2026-12-30');
+  assert.equal(r2.item.id, 's2');
+  assert.equal(r2.item.url, '');
+  assert.equal(r2.item.type, 'link');
+  assert.equal(SV.cleanUrl('not a link'), '');
+  assert.equal(SV.cleanUrl('ftp://example.com/file'), '');
+  assert.equal(SV.cleanUrl('https://www.bbc.co.uk/news'), 'https://www.bbc.co.uk/news');
+  assert.equal(SV.domain('https://www.bbc.co.uk/news'), 'bbc.co.uk');
+  assert.equal(SV.typeLabel('try'), 'Try');
+  assert.equal(SV.nextId([{ id: 's9' }]), 's10');
+});
+
+test('saved: done, restore, remove, clear done and counts', () => {
+  const list = SV.normalise([
+    { id: 's1', title: 'Read the sleep chapter', type: 'read', createdAt: '2026-12-20' },
+    { id: 's2', title: 'Watch the hips routine', type: 'watch', createdAt: '2026-12-21' },
+    { id: 's3', title: 'Try magnesium at 21:00', type: 'try', createdAt: '2026-12-22' }
+  ]);
+  const done = SV.toggleDone(list, 's2', '2026-12-29');
+  assert.equal(done[1].done, true);
+  assert.equal(done[1].doneAt, '2026-12-29');
+  assert.equal(list[1].done, false);
+  const back = SV.restoreItem(done, 's2');
+  assert.equal(back[1].done, false);
+  assert.equal(back[1].doneAt, null);
+  assert.equal(SV.toggleDone(done, 's2', '2026-12-30')[1].done, false);
+  assert.equal(SV.removeItem(list, 's1').map(i => i.id).join(','), 's2,s3');
+  assert.equal(SV.clearDone(done).map(i => i.id).join(','), 's1,s3');
+  assert.equal(SV.clearDone(list).length, 3);
+  const c = SV.counts(done);
+  assert.deepEqual({ total: c.total, open: c.open, done: c.done, link: c.byType.link, read: c.byType.read, watch: c.byType.watch, try: c.byType.try },
+    { total: 3, open: 2, done: 1, link: 0, read: 1, watch: 1, try: 1 });
+});
+
+test('saved: filter by status/type/text and sort newest, title, type', () => {
+  const list = SV.normalise([
+    { id: 's1', title: 'Charlie read', type: 'read', createdAt: '2026-12-20' },
+    { id: 's2', title: 'Alpha watch', type: 'watch', createdAt: '2026-12-22', done: true, doneAt: '2026-12-23' },
+    { id: 's3', title: 'Bravo link', type: 'link', url: 'https://example.com/a', note: 'cheap flights', createdAt: '2026-12-21' },
+    { id: 's4', title: '', type: 'try' },
+    { id: 's3', title: 'Delta try', type: 'try', createdAt: '2026-12-19' }
+  ]);
+  assert.equal(list.length, 4);
+  assert.equal(new Set(list.map(i => i.id)).size, 4);
+  assert.deepEqual(SV.visible(list, {}).map(i => i.title), ['Alpha watch', 'Bravo link', 'Charlie read', 'Delta try']);
+  assert.deepEqual(SV.visible(list, { status: 'open' }).map(i => i.title), ['Bravo link', 'Charlie read', 'Delta try']);
+  assert.deepEqual(SV.visible(list, { status: 'done' }).map(i => i.title), ['Alpha watch']);
+  assert.deepEqual(SV.visible(list, { type: 'read' }).map(i => i.title), ['Charlie read']);
+  assert.deepEqual(SV.visible(list, { type: 'try' }).map(i => i.title), ['Delta try']);
+  assert.deepEqual(SV.visible(list, { q: 'flights' }).map(i => i.title), ['Bravo link']);
+  assert.deepEqual(SV.visible(list, { sort: 'title' }).map(i => i.title), ['Alpha watch', 'Bravo link', 'Charlie read', 'Delta try']);
+  assert.deepEqual(SV.visible(list, { sort: 'type' }).map(i => i.title), ['Bravo link', 'Charlie read', 'Alpha watch', 'Delta try']);
+});
+
+test('saved: demo seed, normalise repair and backup round-trip', () => {
+  const seeded = SV.normalise(DEMO.saved);
+  assert.equal(seeded.length, 6);
+  assert.equal(SV.counts(seeded).done, 2);
+  assert.equal(SV.counts(seeded).open, 4);
+  assert.deepEqual(SV.visible(seeded, { sort: 'new' }).map(i => i.id), ['s4', 's3', 's2', 's1', 's5', 's6']);
+  assert.deepEqual(SV.visible(seeded, { status: 'open' }).map(i => i.type), ['read', 'watch', 'try', 'watch']);
+  const junk = SV.normalise([null, 3, { title: '  ' }, { title: '  A  ', type: 'x', url: 'ftp://nope' }, { title: 'A' }]);
+  assert.equal(junk.length, 2);
+  assert.equal(junk[0].type, 'link');
+  assert.equal(junk[0].url, '');
+  assert.equal(junk[0].title, 'A');
+  assert.equal(new Set(junk.map(i => i.id)).size, 2);
+  const state = baseState();
+  state.saved = seeded;
+  const doc = B.serialize(state, new Date('2026-12-29T22:00:00Z'));
+  assert.equal(doc.state.saved.length, 6);
+  const back = B.read(JSON.stringify(doc), baseState(), DEMO.TODAY);
+  assert.deepEqual(back.state.saved, seeded);
+});
+
