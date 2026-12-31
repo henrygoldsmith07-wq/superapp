@@ -6394,3 +6394,20 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .acct-msg.bad{color:var(--warn)}
 .acct-msg.good{color:var(--supps)}
 @media (prefers-reduced-motion:reduce){.acct-prov{transition:none}}
+/* ---------- Study reading card ---------- */
+.read-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.read-stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.read-k{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.read-v{font-family:var(--font);font-size:20px;font-weight:700;letter-spacing:-.03em;color:var(--t-strong);font-variant-numeric:tabular-nums;line-height:1}
+.read-book{margin-top:14px}
+.read-book-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.read-book-title{font-size:13px;font-weight:600;color:var(--t-title);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.read-book-pct{font-family:var(--mono);font-size:11px;color:var(--study);font-variant-numeric:tabular-nums}
+.read-track{height:6px;border-radius:3px;background:var(--w-2);overflow:hidden;margin-top:8px}
+.read-fill{display:block;height:100%;border-radius:3px;background:rgb(var(--study-rgb));transition:width .3s ease}
+.read-book-note{margin-top:6px;font-size:11.5px;color:var(--muted)}
+.read-row{display:flex;gap:8px;margin-top:12px}
+.read-input{flex:1;min-width:0;height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:15px;outline:none}
+.read-btn{appearance:none;flex:none;min-height:46px;padding:0 16px;border-radius:999px;border:0;background:var(--study);color:#221019;font-family:var(--font);font-size:13.5px;font-weight:700;cursor:pointer}
+.read-btn:active{transform:scale(.97)}
+.read-input:focus-visible,.read-btn:focus-visible{outline:2px solid var(--study);outline-offset:2px}

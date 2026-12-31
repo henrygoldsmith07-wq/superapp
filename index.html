@@ -982,6 +982,26 @@
           <div class="bars" id="studyBars" aria-label="Study minutes over the last 7 days"></div>
         </div>
 
+        <div class="card read-card" id="readCard">
+          <div class="card-head"><span class="card-title">Reading</span><span class="card-meta" id="readMeta">No pages yet</span></div>
+          <div class="read-stats">
+            <div class="read-stat"><span class="read-k">Pages today</span><span class="read-v" id="readToday">0</span></div>
+            <div class="read-stat"><span class="read-k">Time read</span><span class="read-v" id="readTime">0m</span></div>
+            <div class="read-stat"><span class="read-k">Streak</span><span class="read-v" id="readStreak">0d</span></div>
+            <div class="read-stat"><span class="read-k">Speed</span><span class="read-v" id="readSpeed">—</span></div>
+          </div>
+          <div class="read-book">
+            <div class="read-book-top"><span class="read-book-title" id="readBookTitle">No book set</span><span class="read-book-pct" id="readBookPct">0%</span></div>
+            <div class="read-track"><span class="read-fill" id="readBookFill" style="width:0%"></span></div>
+            <div class="read-book-note" id="readBookNote">Log pages below to start a streak.</div>
+          </div>
+          <div class="read-row">
+            <input class="read-input" id="readPages" type="number" inputmode="numeric" min="1" max="500" placeholder="Pages" aria-label="Pages read">
+            <button class="read-btn" id="readAdd" type="button">Log reading</button>
+          </div>
+          <div class="set-status" id="readNote" role="status"></div>
+        </div>
+
         <div class="card">
           <div class="card-head"><span class="card-title">Decks</span><span class="card-meta" id="deckMeta">Due today</span></div>
           <div class="list" id="deckList"></div>
@@ -2014,6 +2034,8 @@
 <script defer src="./src/lib/judges.js"></script>
 <script defer src="./src/lib/pending.js"></script>
 <script defer src="./src/app.js"></script>
+<script defer src="./src/lib/reading.js"></script>
+<script defer src="./src/reading-ui.js"></script>
 <script defer src="./src/install.js"></script>
 <script src="./src/offline.js"></script>
 </body>
