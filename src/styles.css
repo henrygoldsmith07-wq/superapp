@@ -6371,3 +6371,8 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic{position:relative}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+/* Mobile hardening: 16px inputs (no iOS zoom on focus) and safe-area clearance for the nav and bottom sheets */
+input,textarea,select{font-size:max(16px,1em) !important}
+.nav{height:calc(76px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+.flow-panel{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
