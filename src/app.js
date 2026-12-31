@@ -44,12 +44,9 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
-<<<<<<< HEAD
   var RM = window.DaywardReminders;
-=======
   var CRS = window.DaywardCourses;
   var CANON = window.CANON || [];
->>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;

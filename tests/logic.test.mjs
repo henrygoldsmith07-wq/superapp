@@ -3754,3 +3754,12 @@ test('fonts: every @font-face is display-safe and the fallback faces carry metri
   assert.match(css, /--font\s*:\s*'Bricolage Grotesque'\s*,\s*'Bricolage Fallback'/, 'display stack names its fallback');
   assert.match(css, /--mono\s*:\s*'DM Mono'\s*,\s*'DM Mono Fallback'/, 'mono stack names its fallback');
 });
+
+test('source files carry no merge conflict markers', async () => {
+  const { readdirSync } = await import('node:fs');
+  const libs = readdirSync(new URL('../src/lib', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => 'src/lib/' + f);
+  for (const f of ['index.html', 'src/app.js', 'src/styles.css', 'tests/logic.test.mjs', ...libs]) {
+    const txt = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.ok(!/^(<<<<<<<|=======|>>>>>>>)/m.test(txt), f + ' has merge conflict markers');
+  }
+});
