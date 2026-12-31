@@ -4523,35 +4523,109 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var sum = runner.summary, rec = sum.rec, tot = sum.totals;
     var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
     var sets = rec.sets != null ? rec.sets : tot.sets;
+    var recRows = (rec.exercises || []).filter(function (r) { return r && (r.sets || []).length; });
+    var others = (state.sessions || []).filter(function (s) { return s && s.id !== rec.id; });
+    var firstSession = others.length === 0;
+    var priorBest = SE.bestByExercise(others);
+    var prByEx = [], prCount = 0;
+    recRows.forEach(function (r) {
+      var best = null, n = 0;
+      (r.sets || []).forEach(function (s) {
+        if (!s || !s.pr) return;
+        n += 1;
+        var e = A.e1rm(s.kg, s.reps);
+        if (!best || e > best.e1rm) best = { kg: s.kg, reps: s.reps, e1rm: e };
+      });
+      if (n && best) { best.name = r.name; best.id = r.id; prByEx.push(best); prCount += n; }
+    });
+    if (!prCount && rec.prSets) prCount = rec.prSets;
     var html = '';
     html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
       '<span class="srep-top-title">Session complete</span>' +
       '<span class="srep-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
       '</header>';
-    html += '<section class="sr-sum">' +
-      '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + '</span>' +
-      '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
-      '<p class="srep-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
-      '</section>';
+    if (sets === 0) {
+      html += '<section class="sr-prcard sr-prcard-quiet">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Session complete</span>' +
+        '<p class="sr-pr-head">No sets logged</p>' +
+        '<p class="sr-pr-sub">The session ended before a set was logged, so there is nothing to score yet. Start again from Move.</p>' +
+        '</section>';
+    } else if (firstSession) {
+      var lifts = recRows.length;
+      var firstList = '';
+      recRows.forEach(function (r) {
+        var top = null;
+        (r.sets || []).forEach(function (s) {
+          if (!top || s.kg > top.kg || (s.kg === top.kg && s.reps > top.reps)) top = { kg: s.kg, reps: s.reps };
+        });
+        if (!top) return;
+        firstList += '<li><span class="sr-pr-lname">' + r.name + '</span><span class="sr-pr-lset">' + round1(top.kg) + ' <i>kg</i> × ' + top.reps + '</span></li>';
+      });
+      html += '<section class="sr-prcard">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>First session</span>' +
+        '<div class="sr-pr-numrow"><span class="sr-pr-num">' + lifts + '</span><span class="sr-pr-numunit">' + (lifts === 1 ? 'lift on the board' : 'lifts on the board') + '</span></div>' +
+        '<p class="sr-pr-sub">Baseline set. Every lift today is now your mark to beat.</p>' +
+        '<ul class="sr-pr-list">' + firstList + '</ul>' +
+        '</section>';
+    } else if (prCount > 0) {
+      var prList = '';
+      prByEx.forEach(function (p) {
+        var d = priorBest[p.id] ? round1(p.e1rm - priorBest[p.id]) : 0;
+        prList += '<li><span class="sr-pr-lname">' + p.name + '</span>' +
+          '<span class="sr-pr-lset">' + round1(p.kg) + ' <i>kg</i> × ' + p.reps + '</span>' +
+          (d > 0 ? '<span class="sr-pr-ldelta">+' + d + ' <i>e1RM</i></span>' : '') + '</li>';
+      });
+      html += '<section class="sr-prcard">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Personal records</span>' +
+        '<div class="sr-pr-numrow"><span class="sr-pr-num">' + prCount + '</span><span class="sr-pr-numunit">new PR' + (prCount === 1 ? '' : 's') + '</span></div>' +
+        '<p class="sr-pr-sub">' + (prByEx.length === 1 ? 'You beat your best on ' + prByEx[0].name + ' — that is your new mark.' : 'You beat your best on ' + prByEx.length + ' lifts — those are your new marks.') + '</p>' +
+        '<ul class="sr-pr-list">' + prList + '</ul>' +
+        '</section>';
+    } else {
+      var bestE = tot.bestE1rm || rec.bestE1rm || 0;
+      var bestName = tot.bestE1rmName || '';
+      html += '<section class="sr-prcard sr-prcard-quiet">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Personal records</span>' +
+        '<div class="sr-pr-numrow">' + (bestE > 0
+          ? '<span class="sr-pr-num">' + bestE.toFixed(1) + '</span><span class="sr-pr-numunit">kg best e1RM</span>'
+          : '<span class="sr-pr-num">' + sets + '</span><span class="sr-pr-numunit">' + (sets === 1 ? 'set done' : 'sets done') + '</span>') +
+        '</div>' +
+        '<p class="sr-pr-sub">No new PRs today' + (bestName ? ' — ' + bestName + ' still leads your board' : '') + '. Add a rep or a little weight next time.</p>' +
+        '</section>';
+    }
+    html += '<div class="sr-facts">' +
+      '<div class="sr-fact"><span class="sr-fact-k">Volume</span><span class="sr-fact-v">' + fmtKg(rec.volumeKg) + '<i>kg</i></span></div>' +
+      '<div class="sr-fact"><span class="sr-fact-k">Sets</span><span class="sr-fact-v">' + sets + '</span></div>' +
+      '<div class="sr-fact"><span class="sr-fact-k">Time</span><span class="sr-fact-v">' + mins + '<i>min</i></span></div>' +
+      '</div>';
     var dotsHtml = '';
     for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
     html += '<div class="sr-sum-dots" aria-hidden="true">' + dotsHtml + '</div>';
-    html += '<div class="sr-stat">' +
-      '<span class="sr-stat-k">Best e1RM</span>' +
-      '<span class="sr-stat-v">' + tot.bestE1rm.toFixed(1) + '<i>kg</i></span>' +
-      '<span class="sr-stat-n">' + (tot.bestE1rmName || '—') + '</span>' +
-      '</div>';
-    html += '<div class="sr-next"><div class="sr-next-head"><span>Next loads</span><span>+' + SE.INCREMENT_KG + ' kg next time</span></div>';
-    tot.rows.forEach(function (row) {
-      if (!row.sets) return;
-      var val;
+    var nextRows = tot.rows.filter(function (r) { return r.sets > 0; });
+    html += '<div class="sr-next"><div class="sr-next-head"><span>Next session</span><span>' + (nextRows.length ? 'Target weight' : '') + '</span></div>';
+    if (!nextRows.length) {
+      html += '<p class="sr-next-empty">Nothing was logged, so there is no next load to suggest yet.</p>';
+    }
+    nextRows.forEach(function (row, ri) {
+      var ex = DEMO.exercises[ri] || {};
+      var goal, delta, sub;
       if (row.next) {
-        val = '<b>' + row.next.loadKg + ' kg</b><i>' + (row.next.stack && row.next.stack.length ? row.next.stack.join(' + ') + ' / side' : 'per hand') + '</i>';
+        var d = round1(row.next.loadKg - row.next.fromKg);
+        goal = '<b>' + round1(row.next.loadKg) + '<i>kg</i></b>';
+        delta = '<span class="sr-next-delta">+' + d + ' kg</span>';
+        sub = 'from ' + round1(row.top.kg) + ' kg × ' + row.top.reps;
+        if (row.next.stack && row.next.stack.length) sub += ' · plates ' + row.next.stack.join(' + ') + ' / side';
+        else if (ex.equipment === 'dumbbell') sub += ' · each hand';
       } else {
-        val = '<b>bodyweight</b>';
+        goal = '<b>Bodyweight<i>× ' + (row.top.reps + 1) + '</i></b>';
+        delta = '<span class="sr-next-delta">+1 rep</span>';
+        sub = 'from ' + row.top.reps + ' reps, no weight added';
       }
-      html += '<div class="sr-next-row"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-val">' + val + '</span></div>';
+      html += '<div class="sr-next-row">' +
+        '<div class="sr-next-l"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-sub">' + sub + '</span></div>' +
+        '<div class="sr-next-r">' + goal + delta + '</div>' +
+        '</div>';
     });
     html += '</div>';
     var studySec = rec.studiedSec || 0;
@@ -4564,9 +4638,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       '</div>';
     if (sum.earned && sum.earned.length) {
       var em = sum.earned[0];
-      html += '<button class="sr-medal" id="srMedalOpen">' +
-        medalSvg(em, 'sum', 46) +
-        '<span class="sr-medal-txt"><b>New medal · ' + ML.kindLabel(em.kind) + '</b><span>' + ML.fmtValue(em) + (sum.earned.length > 1 ? ' · +' + (sum.earned.length - 1) + ' more' : '') + '</span></span>' +
+      html += '<button class="sr-medal" id="srMedalOpen" aria-label="Open the medal in Medals">' +
+        '<span class="sr-medal-disc">' + medalSvg(em, 'sum', 88) + '</span>' +
+        '<span class="sr-medal-txt">' +
+          '<span class="sr-medal-k">New medal</span>' +
+          '<span class="sr-medal-num">' + ML.rimTop(em) + '</span>' +
+          '<span class="sr-medal-date">' + ML.dateText(em.date) + (sum.earned.length > 1 ? ' · +' + (sum.earned.length - 1) + ' more' : '') + '</span>' +
+        '</span>' +
         '<svg class="ic sr-medal-go"><use href="#i-right"/></svg>' +
         '</button>';
     }
@@ -5185,35 +5263,109 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var sum = runner.summary, rec = sum.rec, tot = sum.totals;
     var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
     var sets = rec.sets != null ? rec.sets : tot.sets;
+    var recRows = (rec.exercises || []).filter(function (r) { return r && (r.sets || []).length; });
+    var others = (state.sessions || []).filter(function (s) { return s && s.id !== rec.id; });
+    var firstSession = others.length === 0;
+    var priorBest = SE.bestByExercise(others);
+    var prByEx = [], prCount = 0;
+    recRows.forEach(function (r) {
+      var best = null, n = 0;
+      (r.sets || []).forEach(function (s) {
+        if (!s || !s.pr) return;
+        n += 1;
+        var e = A.e1rm(s.kg, s.reps);
+        if (!best || e > best.e1rm) best = { kg: s.kg, reps: s.reps, e1rm: e };
+      });
+      if (n && best) { best.name = r.name; best.id = r.id; prByEx.push(best); prCount += n; }
+    });
+    if (!prCount && rec.prSets) prCount = rec.prSets;
     var html = '';
     html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
       '<span class="srep-top-title">Session complete</span>' +
       '<span class="srep-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
       '</header>';
-    html += '<section class="sr-sum">' +
-      '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + (rec.prSets ? ' · ' + rec.prSets + ' PR' : '') + '</span>' +
-      '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
-      '<p class="srep-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
-      '</section>';
+    if (sets === 0) {
+      html += '<section class="sr-prcard sr-prcard-quiet">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Session complete</span>' +
+        '<p class="sr-pr-head">No sets logged</p>' +
+        '<p class="sr-pr-sub">The session ended before a set was logged, so there is nothing to score yet. Start again from Move.</p>' +
+        '</section>';
+    } else if (firstSession) {
+      var lifts = recRows.length;
+      var firstList = '';
+      recRows.forEach(function (r) {
+        var top = null;
+        (r.sets || []).forEach(function (s) {
+          if (!top || s.kg > top.kg || (s.kg === top.kg && s.reps > top.reps)) top = { kg: s.kg, reps: s.reps };
+        });
+        if (!top) return;
+        firstList += '<li><span class="sr-pr-lname">' + r.name + '</span><span class="sr-pr-lset">' + round1(top.kg) + ' <i>kg</i> × ' + top.reps + '</span></li>';
+      });
+      html += '<section class="sr-prcard">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>First session</span>' +
+        '<div class="sr-pr-numrow"><span class="sr-pr-num">' + lifts + '</span><span class="sr-pr-numunit">' + (lifts === 1 ? 'lift on the board' : 'lifts on the board') + '</span></div>' +
+        '<p class="sr-pr-sub">Baseline set. Every lift today is now your mark to beat.</p>' +
+        '<ul class="sr-pr-list">' + firstList + '</ul>' +
+        '</section>';
+    } else if (prCount > 0) {
+      var prList = '';
+      prByEx.forEach(function (p) {
+        var d = priorBest[p.id] ? round1(p.e1rm - priorBest[p.id]) : 0;
+        prList += '<li><span class="sr-pr-lname">' + p.name + '</span>' +
+          '<span class="sr-pr-lset">' + round1(p.kg) + ' <i>kg</i> × ' + p.reps + '</span>' +
+          (d > 0 ? '<span class="sr-pr-ldelta">+' + d + ' <i>e1RM</i></span>' : '') + '</li>';
+      });
+      html += '<section class="sr-prcard">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Personal records</span>' +
+        '<div class="sr-pr-numrow"><span class="sr-pr-num">' + prCount + '</span><span class="sr-pr-numunit">new PR' + (prCount === 1 ? '' : 's') + '</span></div>' +
+        '<p class="sr-pr-sub">' + (prByEx.length === 1 ? 'You beat your best on ' + prByEx[0].name + ' — that is your new mark.' : 'You beat your best on ' + prByEx.length + ' lifts — those are your new marks.') + '</p>' +
+        '<ul class="sr-pr-list">' + prList + '</ul>' +
+        '</section>';
+    } else {
+      var bestE = tot.bestE1rm || rec.bestE1rm || 0;
+      var bestName = tot.bestE1rmName || '';
+      html += '<section class="sr-prcard sr-prcard-quiet">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Personal records</span>' +
+        '<div class="sr-pr-numrow">' + (bestE > 0
+          ? '<span class="sr-pr-num">' + bestE.toFixed(1) + '</span><span class="sr-pr-numunit">kg best e1RM</span>'
+          : '<span class="sr-pr-num">' + sets + '</span><span class="sr-pr-numunit">' + (sets === 1 ? 'set done' : 'sets done') + '</span>') +
+        '</div>' +
+        '<p class="sr-pr-sub">No new PRs today' + (bestName ? ' — ' + bestName + ' still leads your board' : '') + '. Add a rep or a little weight next time.</p>' +
+        '</section>';
+    }
+    html += '<div class="sr-facts">' +
+      '<div class="sr-fact"><span class="sr-fact-k">Volume</span><span class="sr-fact-v">' + fmtKg(rec.volumeKg) + '<i>kg</i></span></div>' +
+      '<div class="sr-fact"><span class="sr-fact-k">Sets</span><span class="sr-fact-v">' + sets + '</span></div>' +
+      '<div class="sr-fact"><span class="sr-fact-k">Time</span><span class="sr-fact-v">' + mins + '<i>min</i></span></div>' +
+      '</div>';
     var dotsHtml = '';
     for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
     html += '<div class="sr-sum-dots" aria-hidden="true">' + dotsHtml + '</div>';
-    html += '<div class="sr-stat">' +
-      '<span class="sr-stat-k">Best e1RM</span>' +
-      '<span class="sr-stat-v">' + tot.bestE1rm.toFixed(1) + '<i>kg</i></span>' +
-      '<span class="sr-stat-n">' + (tot.bestE1rmName || '—') + '</span>' +
-      '</div>';
-    html += '<div class="sr-next"><div class="sr-next-head"><span>Next loads</span><span>+' + SE.INCREMENT_KG + ' kg next time</span></div>';
-    tot.rows.forEach(function (row) {
-      if (!row.sets) return;
-      var val;
+    var nextRows = tot.rows.filter(function (r) { return r.sets > 0; });
+    html += '<div class="sr-next"><div class="sr-next-head"><span>Next session</span><span>' + (nextRows.length ? 'Target weight' : '') + '</span></div>';
+    if (!nextRows.length) {
+      html += '<p class="sr-next-empty">Nothing was logged, so there is no next load to suggest yet.</p>';
+    }
+    nextRows.forEach(function (row, ri) {
+      var ex = DEMO.exercises[ri] || {};
+      var goal, delta, sub;
       if (row.next) {
-        val = '<b>' + row.next.loadKg + ' kg</b><i>' + (row.next.stack && row.next.stack.length ? row.next.stack.join(' + ') + ' / side' : 'per hand') + '</i>';
+        var d = round1(row.next.loadKg - row.next.fromKg);
+        goal = '<b>' + round1(row.next.loadKg) + '<i>kg</i></b>';
+        delta = '<span class="sr-next-delta">+' + d + ' kg</span>';
+        sub = 'from ' + round1(row.top.kg) + ' kg × ' + row.top.reps;
+        if (row.next.stack && row.next.stack.length) sub += ' · plates ' + row.next.stack.join(' + ') + ' / side';
+        else if (ex.equipment === 'dumbbell') sub += ' · each hand';
       } else {
-        val = '<b>bodyweight</b>';
+        goal = '<b>Bodyweight<i>× ' + (row.top.reps + 1) + '</i></b>';
+        delta = '<span class="sr-next-delta">+1 rep</span>';
+        sub = 'from ' + row.top.reps + ' reps, no weight added';
       }
-      html += '<div class="sr-next-row"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-val">' + val + '</span></div>';
+      html += '<div class="sr-next-row">' +
+        '<div class="sr-next-l"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-sub">' + sub + '</span></div>' +
+        '<div class="sr-next-r">' + goal + delta + '</div>' +
+        '</div>';
     });
     html += '</div>';
     var studySec = rec.studiedSec || 0;
@@ -5915,35 +6067,109 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var sum = runner.summary, rec = sum.rec, tot = sum.totals;
     var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
     var sets = rec.sets != null ? rec.sets : tot.sets;
+    var recRows = (rec.exercises || []).filter(function (r) { return r && (r.sets || []).length; });
+    var others = (state.sessions || []).filter(function (s) { return s && s.id !== rec.id; });
+    var firstSession = others.length === 0;
+    var priorBest = SE.bestByExercise(others);
+    var prByEx = [], prCount = 0;
+    recRows.forEach(function (r) {
+      var best = null, n = 0;
+      (r.sets || []).forEach(function (s) {
+        if (!s || !s.pr) return;
+        n += 1;
+        var e = A.e1rm(s.kg, s.reps);
+        if (!best || e > best.e1rm) best = { kg: s.kg, reps: s.reps, e1rm: e };
+      });
+      if (n && best) { best.name = r.name; best.id = r.id; prByEx.push(best); prCount += n; }
+    });
+    if (!prCount && rec.prSets) prCount = rec.prSets;
     var html = '';
     html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
       '<span class="srep-top-title">Session complete</span>' +
       '<span class="srep-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
       '</header>';
-    html += '<section class="sr-sum">' +
-      '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + (rec.prSets ? ' · ' + rec.prSets + ' PR' : '') + '</span>' +
-      '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
-      '<p class="srep-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
-      '</section>';
+    if (sets === 0) {
+      html += '<section class="sr-prcard sr-prcard-quiet">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Session complete</span>' +
+        '<p class="sr-pr-head">No sets logged</p>' +
+        '<p class="sr-pr-sub">The session ended before a set was logged, so there is nothing to score yet. Start again from Move.</p>' +
+        '</section>';
+    } else if (firstSession) {
+      var lifts = recRows.length;
+      var firstList = '';
+      recRows.forEach(function (r) {
+        var top = null;
+        (r.sets || []).forEach(function (s) {
+          if (!top || s.kg > top.kg || (s.kg === top.kg && s.reps > top.reps)) top = { kg: s.kg, reps: s.reps };
+        });
+        if (!top) return;
+        firstList += '<li><span class="sr-pr-lname">' + r.name + '</span><span class="sr-pr-lset">' + round1(top.kg) + ' <i>kg</i> × ' + top.reps + '</span></li>';
+      });
+      html += '<section class="sr-prcard">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>First session</span>' +
+        '<div class="sr-pr-numrow"><span class="sr-pr-num">' + lifts + '</span><span class="sr-pr-numunit">' + (lifts === 1 ? 'lift on the board' : 'lifts on the board') + '</span></div>' +
+        '<p class="sr-pr-sub">Baseline set. Every lift today is now your mark to beat.</p>' +
+        '<ul class="sr-pr-list">' + firstList + '</ul>' +
+        '</section>';
+    } else if (prCount > 0) {
+      var prList = '';
+      prByEx.forEach(function (p) {
+        var d = priorBest[p.id] ? round1(p.e1rm - priorBest[p.id]) : 0;
+        prList += '<li><span class="sr-pr-lname">' + p.name + '</span>' +
+          '<span class="sr-pr-lset">' + round1(p.kg) + ' <i>kg</i> × ' + p.reps + '</span>' +
+          (d > 0 ? '<span class="sr-pr-ldelta">+' + d + ' <i>e1RM</i></span>' : '') + '</li>';
+      });
+      html += '<section class="sr-prcard">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Personal records</span>' +
+        '<div class="sr-pr-numrow"><span class="sr-pr-num">' + prCount + '</span><span class="sr-pr-numunit">new PR' + (prCount === 1 ? '' : 's') + '</span></div>' +
+        '<p class="sr-pr-sub">' + (prByEx.length === 1 ? 'You beat your best on ' + prByEx[0].name + ' — that is your new mark.' : 'You beat your best on ' + prByEx.length + ' lifts — those are your new marks.') + '</p>' +
+        '<ul class="sr-pr-list">' + prList + '</ul>' +
+        '</section>';
+    } else {
+      var bestE = tot.bestE1rm || rec.bestE1rm || 0;
+      var bestName = tot.bestE1rmName || '';
+      html += '<section class="sr-prcard sr-prcard-quiet">' +
+        '<span class="sr-pr-kicker"><i class="sr-dot"></i>Personal records</span>' +
+        '<div class="sr-pr-numrow">' + (bestE > 0
+          ? '<span class="sr-pr-num">' + bestE.toFixed(1) + '</span><span class="sr-pr-numunit">kg best e1RM</span>'
+          : '<span class="sr-pr-num">' + sets + '</span><span class="sr-pr-numunit">' + (sets === 1 ? 'set done' : 'sets done') + '</span>') +
+        '</div>' +
+        '<p class="sr-pr-sub">No new PRs today' + (bestName ? ' — ' + bestName + ' still leads your board' : '') + '. Add a rep or a little weight next time.</p>' +
+        '</section>';
+    }
+    html += '<div class="sr-facts">' +
+      '<div class="sr-fact"><span class="sr-fact-k">Volume</span><span class="sr-fact-v">' + fmtKg(rec.volumeKg) + '<i>kg</i></span></div>' +
+      '<div class="sr-fact"><span class="sr-fact-k">Sets</span><span class="sr-fact-v">' + sets + '</span></div>' +
+      '<div class="sr-fact"><span class="sr-fact-k">Time</span><span class="sr-fact-v">' + mins + '<i>min</i></span></div>' +
+      '</div>';
     var dotsHtml = '';
     for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
     html += '<div class="sr-sum-dots" aria-hidden="true">' + dotsHtml + '</div>';
-    html += '<div class="sr-stat">' +
-      '<span class="sr-stat-k">Best e1RM</span>' +
-      '<span class="sr-stat-v">' + tot.bestE1rm.toFixed(1) + '<i>kg</i></span>' +
-      '<span class="sr-stat-n">' + (tot.bestE1rmName || '—') + '</span>' +
-      '</div>';
-    html += '<div class="sr-next"><div class="sr-next-head"><span>Next loads</span><span>+' + SE.INCREMENT_KG + ' kg next time</span></div>';
-    tot.rows.forEach(function (row) {
-      if (!row.sets) return;
-      var val;
+    var nextRows = tot.rows.filter(function (r) { return r.sets > 0; });
+    html += '<div class="sr-next"><div class="sr-next-head"><span>Next session</span><span>' + (nextRows.length ? 'Target weight' : '') + '</span></div>';
+    if (!nextRows.length) {
+      html += '<p class="sr-next-empty">Nothing was logged, so there is no next load to suggest yet.</p>';
+    }
+    nextRows.forEach(function (row, ri) {
+      var ex = DEMO.exercises[ri] || {};
+      var goal, delta, sub;
       if (row.next) {
-        val = '<b>' + row.next.loadKg + ' kg</b><i>' + (row.next.stack && row.next.stack.length ? row.next.stack.join(' + ') + ' / side' : 'per hand') + '</i>';
+        var d = round1(row.next.loadKg - row.next.fromKg);
+        goal = '<b>' + round1(row.next.loadKg) + '<i>kg</i></b>';
+        delta = '<span class="sr-next-delta">+' + d + ' kg</span>';
+        sub = 'from ' + round1(row.top.kg) + ' kg × ' + row.top.reps;
+        if (row.next.stack && row.next.stack.length) sub += ' · plates ' + row.next.stack.join(' + ') + ' / side';
+        else if (ex.equipment === 'dumbbell') sub += ' · each hand';
       } else {
-        val = '<b>bodyweight</b>';
+        goal = '<b>Bodyweight<i>× ' + (row.top.reps + 1) + '</i></b>';
+        delta = '<span class="sr-next-delta">+1 rep</span>';
+        sub = 'from ' + row.top.reps + ' reps, no weight added';
       }
-      html += '<div class="sr-next-row"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-val">' + val + '</span></div>';
+      html += '<div class="sr-next-row">' +
+        '<div class="sr-next-l"><span class="sr-next-name">' + row.name + '</span><span class="sr-next-sub">' + sub + '</span></div>' +
+        '<div class="sr-next-r">' + goal + delta + '</div>' +
+        '</div>';
     });
     html += '</div>';
     var studySec = rec.studiedSec || 0;
