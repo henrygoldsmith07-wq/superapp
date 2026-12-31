@@ -370,6 +370,7 @@
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
       if (Array.isArray(saved.reviewLog)) next.reviewLog = saved.reviewLog;
       if (typeof saved.studyDone === 'boolean') next.studyDone = saved.studyDone;
+      if (saved.word && typeof saved.word === 'object' && saved.word.date) next.word = saved.word;
       if (saved.theme === 'dusk' || saved.theme === 'dawn' || saved.theme === 'forest') next.theme = saved.theme;
       if (Array.isArray(saved.sessions)) {
         next.sessions = saved.sessions.filter(function (x) {
@@ -3323,42 +3324,52 @@ function escapeHtml(v) {
     return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
 
-var studyState = { revealed: false, extra: [] };
+var studyState = { revealed: false, extra: [], focus: null };
   var studyFlash = null;
+
+  function focusReview(node) {
+    if (!node) return;
+    try { node.focus({ preventScroll: true }); } catch (e) { node.focus(); }
+  }
 
   function renderStudyReview(due) {
     var el = $('#studyReview');
-var reviewedToday = state.reviewLog.filter(function (e) { return e.at === TODAY; }).length;
+    var want = studyState.focus;
+    studyState.focus = null;
+    var reviewedToday = state.reviewLog.filter(function (e) { return e.at === TODAY; }).length;
     var extra = studyExtra();
     var total = reviewedToday + due.length + extra.length;
     if (!due.length && !extra.length) {
       var nd = S.nextDue(state.decks, TODAY);
-      var tail = studyFlash ? (' · last: ' + studyFlash.grade + ' → next in ' + studyFlash.interval + (studyFlash.interval === 1 ? ' day' : ' days')) : '';
+      var tail = studyFlash ? (' · last: ' + studyFlash.grade + ', ' + S.gradeOutcome(studyFlash.grade, studyFlash.interval)) : '';
       el.innerHTML = '<div class="rv-done">' +
         '<span class="rv-done-k">Queue clear</span>' +
         '<b class="rv-done-n">' + reviewedToday + '</b>' +
-        '<span class="rv-done-s">cards graded today' + tail + '</span>' +
+        '<span class="rv-done-s">' + (reviewedToday ? ('cards graded today' + tail) : 'Nothing due today.') + '</span>' +
         '<span class="rv-done-n2">Next due ' + (nd ? fmtDateShort(nd) : 'soon') + '</span>' +
         '</div>';
+      if (want) focusReview(el);
       return;
     }
-var card = due[0] || extra[0];
+    var card = due[0] || extra[0];
     var pv = S.preview(card, TODAY);
     var pct = total ? Math.round(reviewedToday / total * 100) : 0;
     var html = '<div class="rv-top"><span class="rv-deck">' + escapeHtml(card.deckName || card.deck || 'Deck') + '</span><span class="rv-count">' + (reviewedToday + 1) + ' / ' + total + '</span></div>' +
       '<div class="rv-progress"><i style="width:' + pct + '%"></i></div>' +
       '<div class="rv-q">' + escapeHtml(card.front) + '</div>';
     if (!studyState.revealed) {
-      html += '<button class="rv-reveal" id="studyReveal">Show answer</button>';
+      html += '<button class="rv-reveal" id="studyReveal" type="button">Show answer</button>';
     } else {
       html += '<div class="rv-a"><span class="rv-a-label">Answer</span><p>' + escapeHtml(card.back) + '</p></div>' +
         '<div class="rv-grades">' +
-        '<button class="rv-grade again" data-grade="again"><b>Again</b><span>' + pv.again + 'd</span></button>' +
-        '<button class="rv-grade good" data-grade="good"><b>Good</b><span>' + pv.good + 'd</span></button>' +
-        '<button class="rv-grade easy" data-grade="easy"><b>Easy</b><span>' + pv.easy + 'd</span></button>' +
+        '<button class="rv-grade again" data-grade="again" type="button" aria-keyshortcuts="1" aria-label="Again, ' + S.gradeOutcome('again', pv.again) + '"><b>Again</b><span>' + S.gradeShort('again', pv.again) + '</span></button>' +
+        '<button class="rv-grade good" data-grade="good" type="button" aria-keyshortcuts="2" aria-label="Good, ' + S.gradeOutcome('good', pv.good) + '"><b>Good</b><span>' + S.gradeShort('good', pv.good) + '</span></button>' +
+        '<button class="rv-grade easy" data-grade="easy" type="button" aria-keyshortcuts="3" aria-label="Easy, ' + S.gradeOutcome('easy', pv.easy) + '"><b>Easy</b><span>' + S.gradeShort('easy', pv.easy) + '</span></button>' +
         '</div>';
     }
     el.innerHTML = html;
+    if (want === 'grades') focusReview(el.querySelector('.rv-grade.good'));
+    else if (want === 'reveal') focusReview(el.querySelector('#studyReveal'));
   }
 
   function renderStudy() {
@@ -3378,6 +3389,7 @@ var due = S.dueQueue(state.decks, TODAY);
       $('#studyRecallLabel').textContent = 'Recall';
     }
     renderStudyReview(due);
+    renderWord();
 
     var mins = S.weekMinutes(DEMO.study.minutes, state.reviewLog, TODAY);
     $('#studyMinMeta').textContent = 'Today ' + mins[mins.length - 1] + 'm · target ' + DEMO.study.target + 'm';
@@ -3417,6 +3429,21 @@ function studyExtra() {
     return due.length ? due : studyExtra();
   }
 
+  /* Sound follows the outcome: a light tick per grade, a three-note rise when the queue clears. */
+  function studyCue(done) {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    if (done) {
+      playChime(ctx, t + 0.02, 523.25);
+      playChime(ctx, t + 0.18, 659.25);
+      playChime(ctx, t + 0.34, 783.99);
+    } else {
+      playTick(ctx, t + 0.01, 880);
+    }
+  }
+
   function gradeStudyCard(grade) {
     var queue = studyQueue();
     if (!queue.length) return;
@@ -3430,6 +3457,7 @@ function studyExtra() {
     restState.revealed = false;
     save();
     renderAll();
+    studyCue(!studyQueue().length);
   }
 
   /* ---------- year log calendar (date maths ported from solstice-calendar) ---------- */
@@ -4112,6 +4140,7 @@ function studyExtra() {
   var REST_SECONDS = 90;
   var restState = { running: false, total: REST_SECONDS, endsAt: 0, revealed: false };
   var restTimer = null;
+  var restFocus = null;
 
   function restLeft() {
     return restState.running ? Math.max(0, Math.ceil((restState.endsAt - Date.now()) / 1000)) : restState.total;
@@ -4150,6 +4179,11 @@ function studyExtra() {
         '</div>';
     }
     el.innerHTML = html;
+    if (restFocus) {
+      var rf = restFocus;
+      restFocus = null;
+      focusReview(el.querySelector(rf === 'grades' ? '.rc-grade.good' : '#restReveal'));
+    }
   }
 
   function paintRestRing() {
@@ -4201,6 +4235,7 @@ function studyExtra() {
 
   /* ---------- navigation ---------- */
   function setTab(name) {
+    studyState.focus = null;
     if (name === 'study') { studyState.revealed = false; }
     if (DIRTY[name]) renderScreen(name);
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === name); });
@@ -4718,9 +4753,9 @@ function studyExtra() {
     renderFood();
   });
 $('#studyReview').addEventListener('click', function (ev) {
-    if (ev.target.closest('#studyReveal')) { studyState.revealed = true; renderStudy(); return; }
+    if (ev.target.closest('#studyReveal')) { studyState.revealed = true; studyState.focus = 'grades'; renderStudy(); return; }
     var g = ev.target.closest('.rv-grade');
-    if (g) gradeStudyCard(g.getAttribute('data-grade'));
+    if (g) { studyState.focus = 'reveal'; gradeStudyCard(g.getAttribute('data-grade')); }
   });
   var coursesLinkEl = $('#coursesLink');
   if (coursesLinkEl) coursesLinkEl.addEventListener('click', openCourses);
@@ -4783,27 +4818,55 @@ $('#studyReview').addEventListener('click', function (ev) {
   });
   $('#restCta').addEventListener('click', function () { if (restState.running) endRest(); else startRest(); });
   $('#restCard').addEventListener('click', function (ev) {
-    if (ev.target.closest('#restReveal')) { restState.revealed = true; renderRestCard(); return; }
+    if (ev.target.closest('#restReveal')) { restState.revealed = true; restFocus = 'grades'; renderRestCard(); return; }
     var g = ev.target.closest('.rc-grade');
-    if (g) gradeStudyCard(g.getAttribute('data-grade'));
+    if (g) { restFocus = 'reveal'; gradeStudyCard(g.getAttribute('data-grade')); }
+  });
+  $('#studyWord').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.word-choice');
+    if (!b) return;
+    state.word = { date: TODAY, pick: b.getAttribute('data-word') };
+    save();
+    renderWord();
   });
 document.addEventListener('keydown', function (ev) {
-    if (ev.key !== ' ') return;
-    if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    var active = document.activeElement;
+    var tag = active ? active.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (active && active.isContentEditable)) return;
     var scr = $('.screen.active');
     if (!scr) return;
     if ($('#wrapped').classList.contains('open') || $('#onboard').classList.contains('open')) return;
     var name = scr.getAttribute('data-screen');
+    var gradeKey = ev.key === '1' ? 'again' : ev.key === '2' ? 'good' : ev.key === '3' ? 'easy' : null;
+    if (gradeKey && name === 'study' && studyState.revealed) {
+      if (!studyQueue().length) return;
+      ev.preventDefault();
+      studyState.focus = 'reveal';
+      gradeStudyCard(gradeKey);
+      return;
+    }
+    if (gradeKey && name === 'move' && restState.running && restState.revealed) {
+      if (!studyQueue().length) return;
+      ev.preventDefault();
+      restFocus = 'reveal';
+      gradeStudyCard(gradeKey);
+      return;
+    }
+    if (ev.key !== ' ') return;
+    if (tag === 'BUTTON') return;
     if (name === 'study') {
       var due = studyQueue();
       if (!due.length || studyState.revealed) return;
       ev.preventDefault();
       studyState.revealed = true;
+      studyState.focus = 'grades';
       renderStudy();
     } else if (name === 'move' && restState.running && !restState.revealed) {
       if (!studyQueue().length) return;
       ev.preventDefault();
       restState.revealed = true;
+      restFocus = 'grades';
       renderRestCard();
     }
   });
@@ -9835,6 +9898,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         (right ? 'Right: <b>' + escapeHtml(w.answer) + '</b>.' : 'Not quite — <b>' + escapeHtml(w.answer) + '</b>.') +
         '<span class="word-exfull">' + escapeHtml(w.example) + '</span></div>';
     }
+    el.hidden = false;
     el.innerHTML = html;
   }
 

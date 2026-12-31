@@ -4091,3 +4091,35 @@ test('palette: Reminders is a command and opens the schedule screen', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /a\.type === 'reminders'\)\s*openReminders\(\)/, 'the palette action opens the reminders screen');
 });
+
+test('study: grade buttons say what happens next, not a bare day count', () => {
+  assert.equal(S.intervalText(1), '1 day');
+  assert.equal(S.intervalText(6), '6 days');
+  assert.equal(S.intervalText(45), '1 month');
+  assert.equal(S.intervalText(120), '4 months');
+  assert.equal(S.gradeOutcome('again', 1), 'back this session');
+  assert.equal(S.gradeOutcome('good', 6), 'in 6 days');
+  assert.equal(S.gradeOutcome('easy', 3), 'in 3 days');
+  assert.equal(S.gradeShort('again', 1), 'later');
+  assert.equal(S.gradeShort('good', 6), 'in 6d');
+  assert.equal(S.gradeShort('easy', 36), 'in 1mo');
+  const pv = S.preview({ id: 'x', ease: 2.5, interval: 6, reps: 2, lapses: 0, due: '2026-12-29' }, '2026-12-29');
+  assert.equal(S.gradeShort('good', pv.good), 'in ' + pv.good + 'd');
+});
+
+test('study: reviewer restores focus and takes 1/2/3 grade keys; the rest card shares it', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function focusReview(node)'));
+  assert.ok(app.includes("studyState.focus = 'grades'"));
+  assert.ok(app.includes("studyState.focus = 'reveal'"));
+  assert.ok(app.includes("ev.key === '1' ? 'again' : ev.key === '2' ? 'good' : ev.key === '3' ? 'easy' : null"));
+  assert.ok(app.includes('aria-keyshortcuts="1"'));
+  assert.ok(app.includes("restFocus = 'grades'"));
+  assert.ok(app.includes("rf === 'grades' ? '.rc-grade.good' : '#restReveal'"));
+  assert.ok(app.includes("S.gradeOutcome('again', pv.again)"));
+  assert.ok(app.includes('function studyCue(done)'));
+  assert.ok(app.includes('studyCue(!studyQueue().length)'));
+  assert.ok(app.includes('if (!soundOn()) return;'));
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="studyReview" tabindex="-1"'));
+});
