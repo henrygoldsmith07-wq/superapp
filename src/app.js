@@ -4246,7 +4246,7 @@ function studyExtra() {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderRuns(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') { renderSleep(); renderRecovery(); }
     else if (name === 'supps') renderSupps();
@@ -7856,6 +7856,50 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       return '<div class="rw-row"><div class="rw-top"><span class="rw-name">' + r.name + '</span><span class="rw-e1">' + (r.bestE1rm ? r.bestE1rm.e1rm : '—') + ' kg e1RM</span></div><div class="rw-bands">' + bands + '</div></div>';
     }).join('');
   }
+
+  function renderRuns() {
+    var box = $('#runsList'), meta = $('#runsMeta');
+    if (!box || !window.DaywardRuns) return;
+    var R = window.DaywardRuns;
+    var list = (state.runs || []).filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; });
+    var sum = R.summary(list);
+    if (meta) meta.textContent = sum.count ? (sum.count + (sum.count === 1 ? ' run' : ' runs') + ' · ' + sum.bestKm.toFixed(1) + ' km best') : 'No runs yet';
+    if (!list.length) {
+      box.innerHTML = '<p class="run-empty">No runs yet. Add a distance and a time and Dayward works out the pace — your first run also counts toward the medal wall.</p>';
+      return;
+    }
+    box.innerHTML = list.slice(-5).reverse().map(function (r) {
+      var pace = r.paceSec != null ? R.paceText(r.paceSec) : (r.sec ? R.paceText(R.paceSec(r.km, r.sec)) : '—');
+      return '<div class="run-row">' +
+        '<span class="run-km">' + r.km.toFixed(1) + '<i>km</i></span>' +
+        '<span class="run-pace">' + pace + (r.sec ? ' · ' + R.fmtClock(r.sec) : '') + '</span>' +
+        '<span class="run-date">' + (r.date ? r.date.slice(5).replace('-', '/') : '') + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  (function initRuns() {
+    var form = $('#runForm');
+    if (!form) return;
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var R = window.DaywardRuns;
+      var status = $('#runStatus');
+      if (!R) return;
+      var run = R.makeRun({ km: $('#runKm').value, time: $('#runTime').value, date: TODAY });
+      if (!run) {
+        if (status) status.textContent = 'Enter a distance in km and a time like 24:10.';
+        return;
+      }
+      var prev = state.runs || [];
+      state.runs = prev.concat([run]).slice(-40);
+      save('run logged');
+      $('#runKm').value = '';
+      $('#runTime').value = '';
+      renderRuns();
+      if (status) status.textContent = run.km.toFixed(1) + ' km · ' + R.paceText(run.paceSec);
+    });
+  })();
 
   function renderHistory() {
     var el = $('#moveHistory');

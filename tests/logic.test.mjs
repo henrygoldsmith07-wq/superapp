@@ -4737,3 +4737,77 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
+
+
+test('runs: OpenTracks-style distance, moving time, pace and kilometre splits', () => {
+  const R = require('../src/lib/runs.js');
+  const a = { lat: 51.5, lon: -0.1 }, b = { lat: 51.5, lon: -0.09 };
+  const d = R.haversine(a, b);
+  assert.ok(d > 600 && d < 800, 'a degree-less 0.01 lon at 51.5N is about 695 m, got ' + d);
+  const pts = [{ lat: 51.5, lon: -0.1, t: 0 }, { lat: 51.5, lon: -0.09, t: 300 }, { lat: 51.51, lon: -0.08, t: 600 }];
+  const s = R.analyse(pts);
+  assert.equal(s.points, 3);
+  assert.ok(s.distanceM > 1900 && s.distanceM < 2100);
+  assert.equal(s.durationS, 600);
+  assert.equal(s.movingS, 600);
+  assert.equal(s.splits.length, 2);
+  assert.equal(s.splits[0].km, 1);
+  assert.equal(s.splits[1].km, 2);
+  assert.ok(s.splits[0].sec > 0 && s.splits[1].sec > 0);
+  assert.equal(s.splits[0].sec + s.splits[1].sec <= 600, true);
+});
+
+test('runs: idle segments are excluded from moving time, like TrackStatisticsUpdater', () => {
+  const R = require('../src/lib/runs.js');
+  const pts = [];
+  for (let i = 0; i < 20; i++) pts.push({ lat: 51.5, lon: -0.1 + i * 0.0003, t: i * 30 });
+  pts.push({ lat: 51.5, lon: -0.1 + 19 * 0.0003, t: 20 * 30 + 600 });
+  const s = R.analyse(pts);
+  assert.equal(s.durationS, 1200);
+  assert.ok(s.movingS < s.durationS, 'the standing 10 minutes are not moving time');
+  assert.ok(s.paceSec < s.durationS / (s.distanceM / 1000));
+});
+
+test('runs: polyline encode/decode round-trips and makeRun validates the input', () => {
+  const R = require('../src/lib/runs.js');
+  const pts = [{ lat: 51.5074, lon: -0.1278 }, { lat: 51.51, lon: -0.12 }, { lat: 51.5001, lon: -0.1101 }];
+  const enc = R.encodePolyline(pts);
+  assert.equal(typeof enc, 'string');
+  const back = R.decodePolyline(enc);
+  assert.equal(back.length, 3);
+  assert.ok(Math.abs(back[0].lat - 51.5074) < 1e-5);
+  assert.ok(Math.abs(back[2].lon + 0.1101) < 1e-5);
+  assert.equal(R.parseTime('24:10'), 1450);
+  assert.equal(R.parseTime('1:02:30'), 3750);
+  assert.equal(R.parseTime('30'), 1800);
+  assert.equal(R.parseKm('5.0'), 5);
+  assert.equal(R.parseKm('0'), null);
+  assert.equal(R.makeRun({ km: '0', time: '24:10' }), null);
+  const run = R.makeRun({ km: '5.0', time: '24:10', date: '2026-12-31' });
+  assert.equal(run.km, 5);
+  assert.equal(run.sec, 1450);
+  assert.equal(run.paceSec, 290);
+  assert.equal(R.paceText(run.paceSec), '4:50 /km');
+  assert.equal(R.fmtClock(1450), '24:10');
+  const sum = R.summary([run, R.makeRun({ km: '10', time: '50:00' })]);
+  assert.equal(sum.count, 2);
+  assert.equal(sum.totalKm, 15);
+  assert.equal(sum.bestKm, 10);
+  assert.equal(sum.fastestPaceSec, 290);
+});
+
+test('runs: the Move screen carries the capture entry with an honest empty state', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['runsCard', 'runsMeta', 'runsList', 'runForm', 'runKm', 'runTime', 'runSave', 'runStatus']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from index.html');
+  }
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function renderRuns\(\)/);
+  assert.match(app, /No runs yet\. Add a distance and a time/);
+  assert.match(app, /DaywardRuns/);
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes('./src/lib/runs.js'));
+  const doc = fs.readFileSync(new URL('../docs/SOURCES.md', import.meta.url), 'utf8');
+  assert.match(doc, /OpenTracks/);
+  assert.match(doc, /Apache-2\.0/);
+});

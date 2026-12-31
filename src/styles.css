@@ -7348,3 +7348,20 @@ html[data-theme="paper"] .mstack{opacity:1}
 /* ---------- Money: spend-by-month chart (Chart.js, MIT) ---------- */
 .chart-wrap{position:relative;height:190px;margin-top:4px}
 .chart-wrap canvas{display:block;width:100%!important;height:100%!important}
+
+/* === Runs: a run log and route recorder, OpenTracks-style === */
+.run-empty{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:var(--t-body)}
+.run-row{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.run-row:first-child{border-top:0}
+.run-km{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums;color:var(--text)}
+.run-km i{font-style:normal;font-size:9px;color:var(--muted);margin-left:2px}
+.run-pace{flex:1;font-family:var(--mono);font-size:11px;color:var(--t-body)}
+.run-date{font-family:var(--mono);font-size:9px;letter-spacing:.05em;color:var(--muted)}
+.run-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:10px}
+.run-field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:112px}
+.run-field span{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.run-field input{width:100%;min-height:42px;padding:0 10px;border-radius:12px;border:1px solid var(--line-strong);background:var(--card-top);color:var(--text);font-family:var(--mono);font-size:14px}
+.run-field{position:relative}
+.run-field em{position:absolute;right:10px;bottom:13px;font-style:normal;font-family:var(--mono);font-size:9px;color:var(--muted);pointer-events:none}
+.run-save{flex:none;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(255,255,255,.03);color:var(--text);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer}
+.run-save:active{transform:scale(.97)}

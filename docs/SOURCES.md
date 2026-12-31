@@ -96,3 +96,23 @@ Shown under Connections: one row per metric (Steps, Heart rate, Sleep, SpO2, Bat
 line names the active source or import, and un-fed metrics stay as an em dash - never a sample
 number. It renders from state.health via DaywardDevices.fromHealth and the same summarise()
 used for live samples.
+
+
+## Runs and routes (OpenTracks, Apache-2.0)
+
+The run log and route recorder follow [OpenTracks](https://github.com/OpenTracksApp/OpenTracks)
+(Apache-2.0), the open-source Android GPS tracker forked from MyTracks. No OpenTracks code is
+vendored: `src/lib/runs.js` is a clean JS rewrite of its track model, with attribution here.
+
+| OpenTracks source | What it does | Dayward (`src/lib/runs.js`) |
+|---|---|---|
+| data/models/TrackPoint.java (`distanceToPrevious`) | Distance between consecutive GPS points | `haversine(a, b)`; `analyse()` sums consecutive legs |
+| stats/TrackStatisticsUpdater.java | Moving time counts only segments faster than ~0.5 m/s; idle time is excluded | `MOVING_SPEED_MPS = 0.5`, `analyse().movingS` |
+| stats/TrackStatistics.java | `totalDistance`, `totalTime`, `movingTime`, `maxSpeed` per track | `analyse()` fields `distanceM`, `durationS`, `movingS`, `paceSec` |
+| data/models/Track.java, Marker.java | Route stored as ordered points; markers are points on the track | polyline storage: `encodePolyline` / `decodePolyline` |
+
+Splits: one entry per completed kilometre, the crossing time interpolated between the two
+points that bracket 1 km (`analyse().splits`).
+
+Capture: Move -> Runs. A distance in km and a time (`24:10`, `1:02:30`, or minutes) build a
+run through `makeRun()`; empty state stays a sentence, never sample numbers.

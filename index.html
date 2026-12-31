@@ -630,6 +630,17 @@
           <div id="moveHistory" aria-live="polite"></div>
         </div>
 
+        <div class="card" id="runsCard">
+          <div class="card-head"><span class="card-title">Runs</span><span class="card-meta" id="runsMeta">No runs yet</span></div>
+          <div id="runsList" aria-live="polite"></div>
+          <form class="run-form" id="runForm" novalidate>
+            <label class="run-field"><span>Distance</span><input id="runKm" type="text" inputmode="decimal" autocomplete="off" placeholder="5.0" aria-label="Run distance in kilometres"><em>km</em></label>
+            <label class="run-field"><span>Time</span><input id="runTime" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" aria-label="Run time, minutes and seconds"><em>mm:ss</em></label>
+            <button class="run-save" id="runSave" type="submit">Log run</button>
+          </form>
+          <div class="set-status" id="runStatus" role="status" aria-live="polite"></div>
+        </div>
+
         <div class="card miles-card">
           <div class="card-head"><span class="card-title" data-i18n="card.miles">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
           <div class="miles-bal"><span class="miles-num" id="milesWeek">0</span><span class="miles-unit">miles this week</span></div>
@@ -2344,6 +2355,7 @@
 <script defer src="./src/lib/miles.js"></script>
 <script defer src="./src/lib/ask.js"></script>
 <script defer src="./src/lib/sources.js"></script>
+<script defer src="./src/lib/runs.js"></script>
 <script defer src="./src/lib/sources-parse.js"></script>
 <script defer src="./src/lib/devices.js"></script>
 <script defer src="./src/weather-data.js"></script>
