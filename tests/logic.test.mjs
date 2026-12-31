@@ -27,6 +27,7 @@ const L = require('../src/lib/learn.js');
 const DEMO = require('../src/demo-data.js');
 const ID = require('../src/data/ideoglyph.js');
 const CANON = require('../src/data/canon-ideoglyph.js');
+const FO = require('../src/lib/focus.js');
 const K = require('../src/lib/keys.js');
 const GV = require('../src/lib/goalvideo.js');
 const CH = require('../src/lib/challenge.js');
@@ -3765,6 +3766,81 @@ test('ask sheet: 44px targets, focus rings, and no gradient on the send button',
   assert.match(css, /\.ask-send:focus-visible\{/, 'send has a focus ring');
   const askRules = css.split('\n').filter((l) => /\.ask-/.test(l)).join('\n');
   assert.ok(!/gradient/.test(askRules), 'no ask rule uses a gradient');
+});
+test('focus trap: Tab wraps at both ends and recovers when focus starts outside', () => {
+  assert.deepEqual(FO.tabTarget(0, 4, false), { index: 1, wrap: false });
+  assert.deepEqual(FO.tabTarget(3, 4, false), { index: 0, wrap: true });
+  assert.deepEqual(FO.tabTarget(0, 4, true), { index: 3, wrap: true });
+  assert.deepEqual(FO.tabTarget(1, 4, true), { index: 0, wrap: false });
+  assert.deepEqual(FO.tabTarget(-1, 4, false), { index: 0, wrap: true });
+  assert.deepEqual(FO.tabTarget(-1, 4, true), { index: 3, wrap: true });
+  assert.deepEqual(FO.tabTarget(0, 1, false), { index: 0, wrap: true });
+  assert.deepEqual(FO.tabTarget(0, 0, false), { index: -1, wrap: false });
+});
+
+test('focus trap: topmost layer is the highest tier, then the one opened last', () => {
+  const a = { id: 'sheet', z: FO.TIERS.sheet, order: 1 };
+  const b = { id: 'modal', z: FO.TIERS.modal, order: 2 };
+  const c = { id: 'sheet2', z: FO.TIERS.sheet, order: 3 };
+  assert.equal(FO.topmost([a, c]), c);
+  assert.equal(FO.topmost([b, c]), b);
+  assert.equal(FO.topmost([a, c, b]), b);
+  assert.equal(FO.topmost([]), null);
+  assert.deepEqual(FO.buried([a, c, b]).map((l) => l.id), ['sheet', 'sheet2']);
+  assert.deepEqual(FO.buried([a]).map((l) => l.id), []);
+});
+
+test('focus trap: layer scale puts toasts above modals above sheets, palette above what opened it', () => {
+  const z = FO.TIERS;
+  assert.ok(z.toast > z.modal && z.modal > z.sheet, 'toast > modal > sheet');
+  assert.ok(z.palette > z.modal, 'palette above the modal that opened it');
+  assert.ok(z.tooltip > z.toast, 'tooltip above toast');
+  assert.ok(FO.OVERLAYS.length >= 8);
+  assert.ok(FO.OVERLAYS.every((o) => typeof z[o.tier] === 'number'), 'every registered overlay sits on the scale');
+  assert.equal(FO.OVERLAYS.find((o) => o.sel === '#ask').tier, 'palette');
+  assert.equal(FO.OVERLAYS.find((o) => o.sel === '#onboard').tier, 'modal');
+});
+
+test('focus trap: open state accepts aria-hidden=false or the .open class', () => {
+  assert.equal(FO.isOpen('false', 'cook'), true);
+  assert.equal(FO.isOpen('true', 'cook'), false);
+  assert.equal(FO.isOpen(null, 'sheet-wrap open'), true);
+  assert.equal(FO.isOpen(null, 'sheet-wrap'), false);
+});
+
+test('overlay audit: styles.css uses the z-index token scale, not raw layer numbers', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const raw = [...css.matchAll(/z-index\s*:\s*-?\d/g)].map((m) => m[0]);
+  assert.deepEqual(raw, []);
+  assert.match(css, /--z-sheet:40/);
+  assert.match(css, /--z-modal:50/);
+  assert.match(css, /--z-palette:60/);
+  assert.match(css, /--z-toast:70/);
+  assert.match(css, /--z-tooltip:80/);
+});
+
+test('overlay audit: index.html has one of each overlay root and no duplicate ids', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert.deepEqual([...new Set(dup)], []);
+  for (const sel of ['cook', 'ask', 'noteSheet', 'runner', 'daySheet', 'routineSheet', 'medalScreen', 'wrapped', 'onboard', 'checkin']) {
+    assert.equal(ids.filter((id) => id === sel).length, 1, sel + ' appears once');
+  }
+  assert.ok(html.includes('./src/lib/focus.js'), 'the focus helper is loaded');
+});
+
+test('overlay audit: every dialog has an accessible name (aria-label or a resolving aria-labelledby)', () => {
+  const doc = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const ids = new Set([...doc.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  const dialogs = [...doc.matchAll(/<[^>]*role="dialog"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(dialogs.length >= 10, 'dialog roots found');
+  for (const tag of dialogs) {
+    const byId = /aria-labelledby="([^"]+)"/.exec(tag);
+    const label = /aria-label="([^"]+)"/.exec(tag);
+    if (byId) assert.ok(ids.has(byId[1]), 'aria-labelledby target missing: ' + byId[1]);
+    else assert.ok(label && label[1].trim().length > 0, 'dialog has no accessible name');
+  }
 });
 
 test('recovery: HRV, resting HR and sleep make a 0-100 score, and nothing else', () => {

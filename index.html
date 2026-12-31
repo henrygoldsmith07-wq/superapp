@@ -2189,7 +2189,7 @@
     </div>
 
     <!-- check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction -->
-    <div class="checkin" id="checkin" aria-hidden="true">
+    <div class="checkin" id="checkin" role="dialog" aria-modal="true" aria-label="Check-in" tabindex="-1" aria-hidden="true">
       <div class="ci-top">
         <button class="ob-back" id="ciBack" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
         <div class="ob-progress" id="ciProgress"></div>
@@ -2376,5 +2376,7 @@
         <p class="why-note" id="whyNote"></p>
       </div>
     </div>
+<script src="./src/lib/focus.js"></script>
+<script>if (window.DaywardFocus) window.DaywardFocus.install(document);</script>
 </body>
 </html>
