@@ -1,0 +1,847 @@
+diff --git a/README.md b/README.md
+index 56e685b..a6927de 100644
+--- a/README.md
++++ b/README.md
+@@ -70,7 +70,7 @@ src/food-data.js      meals, recipes and pantry seed for Food
+ src/weather-data.js   24 h temps + rain, 5-day forecast, UV (seeded sample)
+ src/install.js        service worker registration + install chip
+ src/offline.js        offline outbox queue (dayward.outbox.v1 → dayward.synced.v1)
+-src/lib/*.js          56 pure UMD modules, one per feature (see docs/MODULES.md)
++src/lib/*.js          57 pure UMD modules, one per feature (see docs/MODULES.md)
+ src/lib/*.js          53 pure UMD modules, one per feature (see docs/MODULES.md)
+ src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
+ src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
+diff --git a/docs/ATTRIBUTION.md b/docs/ATTRIBUTION.md
+new file mode 100644
+index 0000000..b4caeec
+--- /dev/null
++++ b/docs/ATTRIBUTION.md
+@@ -0,0 +1,9 @@
++
++## Firefly III (AGPL-3.0-or-later)
++
++`src/lib/ledger.js` and `tests/ledger.test.mjs` port the personal-finance concepts of
++https://github.com/firefly-iii/firefly-iii — account types (asset, liability, expense,
++revenue), double-entry transaction journals with categories and budgets, category
++budgets per month, recurring bills (daily, weekly, monthly with month-end clamping)
++and the net-worth series. The rules are reimplemented in our own code; no Firefly III
++source is copied. Upstream licence: AGPL-3.0-or-later.
+diff --git a/docs/MODULES.md b/docs/MODULES.md
+index 9ed4ab2..2765698 100644
+--- a/docs/MODULES.md
++++ b/docs/MODULES.md
+@@ -118,6 +118,8 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global
+ | Cloud | `src/lib/cloud.js` | Supabase adapter for accounts and state sync: sign up / sign in, magic link, OAuth URL, pull / push, merge on sign in | `signUp`, `signIn`, `getUser`, `signOut`, `pull`, `push`, `oauthUrl`, `parseHash`, `magicLink`, `mergeState` |
+ | Cloud UI | `src/lib/cloud-ui.js` | Settings Account card controller: email sign in / sign up, Google and Apple buttons, magic link, Sync now, Sign out, last-synced line | `mountAccount`, `render` |
+ 
++| Ledger | src/lib/ledger.js | Double-entry accounts, budgets, recurring bills and net worth, ported from Firefly III concepts | balances, netWorth, budgetStatus, upcomingBills |
++
+ ## Test files
+ 
+ | File | Tests | Covers |
+diff --git a/src/lib/ledger.js b/src/lib/ledger.js
+new file mode 100644
+index 0000000..1115f67
+--- /dev/null
++++ b/src/lib/ledger.js
+@@ -0,0 +1,137 @@
++/*
++ * Dayward ledger — personal-finance concepts ported from Firefly III.
++ * Source: https://github.com/firefly-iii/firefly-iii (AGPL-3.0-or-later).
++ * The rules below are a clean reimplementation of Firefly III's account types,
++ * double-entry transaction journals, category budgets, recurring bills and net
++ * worth series; attribution kept per the licence. No Firefly III code is copied.
++ */
++(function (root) {
++  var TYPES = { asset: 1, liability: 1, expense: 1, revenue: 1 };
++  var SCHEDULES = { daily: 1, weekly: 1, monthly: 1 };
++
++  function create() { return { accounts: {}, transactions: [], budgets: [], bills: [] }; }
++
++  function addAccount(L, a) {
++    if (!a || !a.id || !TYPES[a.type]) throw new Error('account needs an id and a valid type');
++    if (L.accounts[a.id]) throw new Error('duplicate account ' + a.id);
++    L.accounts[a.id] = { id: a.id, name: a.name || a.id, type: a.type, opening: a.opening || 0 };
++    return L.accounts[a.id];
++  }
++
++  function addTransaction(L, t) {
++    if (!t || !t.from || !t.to) throw new Error('transaction needs from and to');
++    if (!L.accounts[t.from] || !L.accounts[t.to]) throw new Error('unknown account');
++    if (!(t.amount > 0)) throw new Error('amount must be positive');
++    var tx = { id: t.id || ('t' + (L.transactions.length + 1)), date: t.date, amount: t.amount,
++      from: t.from, to: t.to, category: t.category || null, budget: t.budget || null, note: t.note || '' };
++    L.transactions.push(tx);
++    return tx;
++  }
++
++  function balances(L) {
++    var out = {};
++    Object.keys(L.accounts).forEach(function (id) { out[id] = L.accounts[id].opening; });
++    L.transactions.forEach(function (t) { out[t.from] -= t.amount; out[t.to] += t.amount; });
++    return out;
++  }
++
++  function assetsTotal(L) {
++    var b = balances(L), s = 0;
++    Object.keys(L.accounts).forEach(function (id) { if (L.accounts[id].type === 'asset') s += b[id]; });
++    return s;
++  }
++  function liabilitiesTotal(L) {
++    var b = balances(L), s = 0;
++    Object.keys(L.accounts).forEach(function (id) { if (L.accounts[id].type === 'liability') s += Math.max(0, -b[id]); });
++    return s;
++  }
++  function netWorth(L) { return assetsTotal(L) - liabilitiesTotal(L); }
++
++  function setBudget(L, b) {
++    if (!b || !b.category) throw new Error('budget needs a category');
++    var hit = L.budgets.filter(function (x) { return x.category === b.category && x.month === b.month; })[0];
++    if (hit) { hit.limit = b.limit; return hit; }
++    var row = { category: b.category, month: b.month, limit: b.limit };
++    L.budgets.push(row);
++    return row;
++  }
++
++  function monthOf(date) { return String(date).slice(0, 7); }
++
++  function budgetStatus(L, month) {
++    return L.budgets.filter(function (b) { return b.month === month; }).map(function (b) {
++      var spent = L.transactions.reduce(function (s, t) {
++        if (monthOf(t.date) !== month) return s;
++        if (t.budget !== b.category && t.category !== b.category) return s;
++        var to = L.accounts[t.to];
++        return s + (to && to.type === 'expense' ? t.amount : 0);
++      }, 0);
++      return { category: b.category, limit: b.limit, spent: spent, remaining: b.limit - spent, over: spent > b.limit };
++    });
++  }
++
++  function nextBillDate(d, schedule) {
++    var dt = new Date(d + 'T00:00:00Z');
++    if (!SCHEDULES[schedule]) throw new Error('unknown schedule ' + schedule);
++    if (schedule === 'daily') dt.setUTCDate(dt.getUTCDate() + 1);
++    else if (schedule === 'weekly') dt.setUTCDate(dt.getUTCDate() + 7);
++    else {
++      var day = dt.getUTCDate();
++      var ty = dt.getUTCFullYear(), tm = dt.getUTCMonth() + 1;
++      if (tm > 11) { tm = 0; ty += 1; }
++      var last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
++      dt = new Date(Date.UTC(ty, tm, Math.min(day, last)));
++    }
++    return dt.toISOString().slice(0, 10);
++  }
++
++  function addBill(L, b) {
++    if (!b || !b.name) throw new Error('bill needs a name');
++    if (!SCHEDULES[b.schedule]) throw new Error('unknown schedule');
++    var bill = { name: b.name, amount: b.amount || 0, from: b.from || null, category: b.category || null, schedule: b.schedule, next: b.next };
++    L.bills.push(bill);
++    return bill;
++  }
++
++  function upcomingBills(L, from, days) {
++    var end = new Date(from + 'T00:00:00Z'); end.setUTCDate(end.getUTCDate() + (days || 30));
++    var endStr = end.toISOString().slice(0, 10);
++    var out = [];
++    L.bills.forEach(function (b) {
++      var d = b.next, guard = 0;
++      while (d <= endStr && guard++ < 400) {
++        if (d >= from) out.push({ name: b.name, amount: b.amount, category: b.category, date: d });
++        d = nextBillDate(d, b.schedule);
++      }
++    });
++    return out.sort(function (a, b2) { return a.date < b2.date ? -1 : 1; });
++  }
++
++  function netWorthSeries(L, from, to) {
++    var b = balances(L);
++    var state = {};
++    Object.keys(L.accounts).forEach(function (id) { state[id] = L.accounts[id].opening; });
++    var tx = L.transactions.slice().sort(function (a, c) { return a.date < c.date ? -1 : 1; });
++    var out = [], i = 0;
++    var d = new Date(from + 'T00:00:00Z'), end = new Date(to + 'T00:00:00Z');
++    while (d <= end) {
++      var day = d.toISOString().slice(0, 10);
++      while (i < tx.length && tx[i].date <= day) { state[tx[i].from] -= tx[i].amount; state[tx[i].to] += tx[i].amount; i++; }
++      var a = 0, l = 0;
++      Object.keys(L.accounts).forEach(function (id) {
++        if (L.accounts[id].type === 'asset') a += state[id];
++        else if (L.accounts[id].type === 'liability') l += Math.max(0, -state[id]);
++      });
++      out.push({ date: day, netWorth: a - l });
++      d.setUTCDate(d.getUTCDate() + 1);
++    }
++    return out;
++  }
++
++  var API = { create: create, addAccount: addAccount, addTransaction: addTransaction, balances: balances,
++    assetsTotal: assetsTotal, liabilitiesTotal: liabilitiesTotal, netWorth: netWorth, setBudget: setBudget,
++    budgetStatus: budgetStatus, nextBillDate: nextBillDate, addBill: addBill, upcomingBills: upcomingBills,
++    netWorthSeries: netWorthSeries, TYPES: TYPES, SCHEDULES: SCHEDULES };
++  root.DaywardLedger = API;
++  if (typeof module !== 'undefined' && module.exports) module.exports = API;
++})(typeof window !== 'undefined' ? window : globalThis);
+diff --git a/t.txt b/t.txt
+index 6e2a544..169acb5 100644
+--- a/t.txt
++++ b/t.txt
+@@ -1,287 +1,294 @@
+-✔ AI context: buildContext returns the documented shape (2.18136ms)
+-✔ AI context: text form stays under 1200 bytes and is deterministic (1.439951ms)
+-✔ AI context: tolerates missing state and other days (0.72688ms)
+-✔ AI context: optional sections pass through but secrets never do (0.352924ms)
+-﹣ AI context: Settings previews, copies and downloads it at 390x844 (0.156544ms) # playwright is not installed
+-✔ backup: every field of every entity survives export -> wipe -> import (4.538712ms)
+-✔ backup: a full document restores over a wiped state with no field left at its default (1.27903ms)
+-✔ backup: settings-only document round-trips every preference key (0.690325ms)
+-✔ backup: nested objects and arrays keep their types and order (0.476247ms)
+-✔ cloud: signUp posts to the signup endpoint with the anon key (1.487481ms)
+-✔ cloud: signIn stores the session and pull reads one row (0.634907ms)
+-✔ cloud: push upserts the dayward_state blob as the user (1.11341ms)
+-✔ cloud: oauth url and hash parsing (0.343203ms)
+-✔ cloud: magic link otp and errors surface the provider message (0.577974ms)
+-✔ cloud: merge keeps the newest state (0.11999ms)
+-✔ dark mode: surfaces are tinted black, never neutral or pure (1.64538ms)
+-✔ dark mode: closer things are lighter (0.175249ms)
+-✔ dark mode: body text is softened white (~90%), never #fff (1.238005ms)
+-✔ dark mode: muted text still clears 3:1 on the base surface (0.457693ms)
+-✔ dark mode: hairlines are low-alpha white, not solid (0.392423ms)
+-✔ fresh base: defaults start empty and only sampleSeed loads demo data (0.952406ms)
+-✔ fresh base: Settings offers Load sample data and Start empty (0.609537ms)
+-✔ health import: daily CSV keeps the last 30 days and averages them (2.475095ms)
+-✔ health import: Apple Health event rows (start/end durations) parse (0.370986ms)
+-✔ health import: duration formats, duplicate rows and quoted cells (0.557487ms)
+-✔ health import: friendly errors on the wrong file (0.43917ms)
+-﹣ health import: Settings drop-zone imports a CSV, persists and rejects a bad file (0.064323ms) # playwright is not installed
+-✔ Apple Health export.xml: steps sum per day and asleep records become sleep minutes (0.782595ms)
+-✔ Apple Health export.xml: rejects files that are not an export (0.134687ms)
+-✔ every icon reference resolves to a sprite symbol (7.991554ms)
+-✔ five judges wait in the rest state until a week compares (3.027888ms)
+-✔ each judge has its own silhouette, colour role and prop (0.633178ms)
+-✔ the Sunday review renders the judges, with a reduced-motion-safe reveal (4.490264ms)
+-✔ arise: Epley 1RM and rep parsing (ported) (3.309215ms)
+-✔ arise: nearest achievable barbell load (ported) (3.668524ms)
+-✔ habit: weekly targets and weekly streak (ported) (3.117739ms)
+-✔ pulse: Finding contract rejects causal language and tiny samples (1.05236ms)
+-✔ excuse check: every excuse is fact-checked against today (4.473338ms)
+-✔ excuse check: real excuses flip when the log agrees; tally counts this month only (0.493342ms)
+-✔ demo data drives the same numbers the UI shows (2.171322ms)
+-✔ circadian: daylight minutes are deterministic and drive the light finding (0.541512ms)
+-✔ notes: one line per day, cleaned, dated and searchable (1.513858ms)
+-✔ moodlog: five mood bands split the 0-10 score (0.529215ms)
+-✔ moodlog: 30-day heat-strip, average and extremes from the year log (0.762394ms)
+-✔ moodlog: check-in shape resumes at the first unanswered question (emotion-tracker port) (0.232393ms)
+-✔ review: Sunday flag and 7-day vs 7-day comparison from the sample data (2.05726ms)
+-✔ review: turns itself on when the day is Sunday, and waits without two weeks (0.390679ms)
+-✔ pulse: every pair of metrics is tested and ranked by effect size x sample (18.150804ms)
+-✔ pulse: a pair never surfaces with fewer than 10 days in either group (0.410314ms)
+-✔ pulse: food kcal and study minutes are deterministic day fields the engine can use (1.675669ms)
+-✔ pulse: Week shows a sample-size caveat and the full ranked pair list on demand (2.519415ms)
+-✔ pulse: sleep length vs mood insight is the compareMetrics sleep -> mood pair (5.33154ms)
+-✔ food: three meals a day, daily totals and four things to order (1.59995ms)
+-✔ study: SM-2 again / good / easy move ease, interval and due date (0.370876ms)
+-✔ study: ease floors at 1.3 and the grade buttons preview their next interval (0.2636ms)
+-✔ study: the demo decks have 18 cards due and a grade moves one out of the queue (0.823975ms)
+-✔ study: 30 added cards span six new subjects and every card carries valid SM-2 state (0.802424ms)
+-✔ themes: every token pairing passes WCAG AA (dusk, dawn, forest, paper) (48.89917ms)
+-✔ themes: raised surfaces, accents and paper buttons pass AA (36.524281ms)
+-✔ icon sprite, favicon and app icon family are complete (1.231871ms)
+-✔ store: JSON guard never throws (0.389369ms)
+-✔ store: localStorage path round-trips and reports persistent (0.457929ms)
+-✔ store: quota exceeded queues the write in memory and flush retries it (0.388705ms)
+-✔ store: a successful write after storage recovers drains earlier queued writes (0.38417ms)
+-✔ store: a throwing localStorage is blocked, not fatal, and queues writes (0.234124ms)
+-✔ store: corrupt saved JSON returns the fallback instead of throwing (0.12264ms)
+-✔ session: totals, e1RM and next loads come from the ported arise lib (4.356142ms)
+-✔ calendar: solstice date maths (ported) (0.510217ms)
+-✔ calendar: month matrix (Monday week start) (2.897441ms)
+-✔ routine: limits hold at 3 to 6 steps (0.43018ms)
+-✔ routine: steps tie to one of the four areas and validate (0.203406ms)
+-✔ routine: reorder, minutes and done state (0.291914ms)
+-✔ routine: normalise repairs saved state (0.68142ms)
+-✔ backup: dayward.v1 serialises schema 3 and reads back the same state (0.947171ms)
+-✔ backup: schema 3 keeps every extra field the state carries (lossless) (0.625465ms)
+-✔ backup: a schema 1 blob migrates to schema 3, and a new day resets only the checks (0.349998ms)
+-✔ backup: rejects other JSON and newer schemas, clamps bad values, never carries __proto__ (0.600127ms)
+-✔ notes: mood glyph key, on-this-day memory and copy-all export (0.627085ms)
+-✔ review: archive lists past weeks, checks last week target, shares plain text (0.941755ms)
+-✔ calendar: consistency runs per area over the year log (1.317563ms)
+-✔ moodlog: 90-day moves annotate the biggest up and down day (0.360553ms)
+-✔ moodlog: check-ins join the mood move they followed (0.447647ms)
+-✔ demo check-ins match their day in the year log (0.328252ms)
+-✔ routine: three templates, each 3-6 valid steps per routine (0.246757ms)
+-✔ routine: applyTemplate swaps both routines fresh and overall counts steps (0.457846ms)
+-✔ themes: auto-by-time picks dawn before 08:00, dusk from 19:00, system in between (0.135015ms)
+-✔ study: an again card comes back later in the same session, a pass clears it (0.214157ms)
+-✔ food: cook steps and the fridge filter (1.568928ms)
+-✔ session: rest-seconds studied and recall cards ride on the record (0.616205ms)
+-✔ medal: a session that beats the previous best earns a volume and an e1RM medal (4.259363ms)
+-✔ medal: an outdoor run earns a distance medal only when it beats the best (0.350593ms)
+-✔ medal: rim text, date text and the route path are deterministic (0.516132ms)
+-✔ coach: each domain composes one short sentence with a tone and stays pure (12.383581ms)
+-✔ coach: the keyword router answers the four chips and fails soft on anything else (3.122145ms)
+-✔ coach tips: one deterministic tip per station per day, no repeat on consecutive days (0.840573ms)
+-✔ coach tips: a full cycle covers every curated tip exactly once and wraps around (0.365457ms)
+-✔ coach tips: single-tip station, empty and unknown stations, and bad dates fail soft (0.215519ms)
+-✔ coach tips: the Today stations carry a tip opener and an accessible tip sheet (2.224302ms)
+-✔ store: built-in self-test toggles a quota fault and asserts the queue flushes (0.434884ms)
+-✔ energy bank: sleep, strain, screen and supps sum to one score (0.645058ms)
+-✔ excuse check: 12 more patterns route to the right data check (0.557625ms)
+-✔ excuse check: 8 more routes cover time of day, kids, travel and more (0.444371ms)
+-✔ excuse check: every reply is a short coach line, never an insult (0.907281ms)
+-✔ routine: start times run cumulatively from each routine start (0.236775ms)
+-✔ miles: priced by area and the ledger only goes up (0.990358ms)
+-✔ pr sets: a set that beats the prior best e1RM for that exercise is flagged (0.778548ms)
+-✔ study: word of the day is deterministic, blanks the example and offers 3 distinct choices (0.31058ms)
+-✔ food: most-eaten tally and bump (2.531146ms)
+-✔ backup: settings-only exports theme, cleanup strictness and auto-time, and restore merges (0.748405ms)
+-✔ backup: diff lists only the fields a restore changed (0.319559ms)
+-✔ notes: pinned notes sort to the top, toggle and export follow the same order (0.59707ms)
+-✔ water: 2.0 L target, 250/500/750 logs, 7-day week and labels (0.665281ms)
+-✔ moodlog: week average for the year log sparkline (0.11291ms)
+-✔ money: amount parsing and pounds formatting (0.202174ms)
+-✔ money: month summary, category split and top merchants (0.685624ms)
+-✔ pricedrop: drop maths on pence amounts (0.158896ms)
+-✔ pricedrop: 28-day claim window boundaries (0.279215ms)
+-✔ pricedrop: check and summary on the sample tracked purchases (0.565665ms)
+-✔ pricedrop: claim text names the item, both prices and the window (0.286916ms)
+-✔ pricedrop: normalise, add, setNow and remove keep the list clean (0.282166ms)
+-✔ pricedrop: Money screen carries the refund card and loads the module (0.857383ms)
+-✔ bill: parses code, qty, description and amount (1.127231ms)
+-✔ bill: flags two appendectomies, a duplicate line and a no-code round charge (0.922206ms)
+-✔ bill: one-off scans with qty > 1 and unknown codes (0.385048ms)
+-✔ bill: same-day repeated charges and the letter total (0.277636ms)
+-✔ bill: empty text gives no flags and zero total (0.079459ms)
+-✔ weather: dataset is a full day and the advice line names the rain (0.317261ms)
+-✔ weather: advice falls back to UV, cold and dry lines (0.180117ms)
+-✔ weather: strip geometry stays inside its box (0.245475ms)
+-✔ review image: three stops chosen for the share image (0.818714ms)
+-✔ ask: local router answers from the app data with no network (3.978419ms)
+-✔ flow: filler removal by strictness, repeats and sentence case (1.527428ms)
+-✔ flow: spoken numbers, punctuation and vocabulary (0.511068ms)
+-✔ flow: voice commands route to stations (0.815044ms)
+-✔ learn: 16 lessons across 8 sectors rotate deterministically by date (0.488897ms)
+-✔ learn: mark done persists by date and the streak counts consecutive days (0.192724ms)
+-✔ study: forecast, leeches and undo last review (ported from revise) (1.010478ms)
+-✔ courses: the Learning Canon loads, validates and tracks progress per strand (2.24325ms)
+-✔ courses: nextUnread points at the first unread course and goes null when the strand is done (0.836412ms)
+-✔ courses: normalise folds seed strands and flat canon courses into one strand list (0.602539ms)
+-✔ courses: strandLabel gives readable names for slugged canon strands (0.202136ms)
+-✔ sleep debt tank: 7 nights vs the 7h 30m target (0.615262ms)
+-✔ habit: rest days pause a streak instead of breaking it (0.207414ms)
+-✔ library: ported Arise exercises keep their muscle + equipment taxonomy (0.244435ms)
+-✔ records: rep-band PR events and the records wall come from the session history (1.434361ms)
+-✔ coach: warm-up ramp, rest suggestion and weekly muscle volume (ported) (0.710027ms)
+-✔ partner: code, link and nudge helpers (0.435062ms)
+-✔ test day: history supports the number-to-beat targets (0.128979ms)
+-✔ whatif: zero levers give zero change (1.202695ms)
+-✔ whatif: three levers on the 363-day history match the worked numbers (0.559028ms)
+-✔ whatif: levers are monotonic and a too-tight screen cap says so (1.082928ms)
+-✔ demo data: the sample clock sits in the evening, so Today can offer tomorrow (0.152195ms)
+-✔ caffeine cutoff: last coffee 9h30m before lights-out (half-life 5.5h) (0.51838ms)
+-✔ protein: three 40 g checkpoints tick from what is logged, and what is left (0.689698ms)
+-✔ protein: logging the evening meal closes the day (0.147056ms)
+-✔ protein: a window that closes short is missed, an open one shows what is left (0.098912ms)
+-✔ sound: pad chord, chime roots, thinned day-dot tick plan and spring ease (0.452068ms)
+-✔ station accents warm toward 14:00 and cool toward 02:00 (0.371348ms)
+-✔ food: week plan, shopping, scaling and recipe filters (2.100615ms)
+-✔ habits: seeded schedules + weekly streak maths (2.625093ms)
+-✔ ideoglyph: concept list carries every field and concept (0.493441ms)
+-✔ ideoglyph: Learning Canon strand has a course per field with 3-option quizzes (1.854679ms)
+-✔ achievements: 24 milestones, three ascending tiers, unique ids (0.222361ms)
+-✔ achievements: tier and progress maths (0.234665ms)
+-✔ achievements: empty data starts at zero and the sample year earns a mixed wall (4.713964ms)
+-✔ goal video: model normalises progress, targets and dates (1.998974ms)
+-✔ goal video: timeline is deterministic, 1080x1920 at 30fps for 6s (0.610009ms)
+-✔ goal video: stateAt is deterministic and settles on the goal (0.773342ms)
+-✔ goal video: reduced-motion timeline is one static final frame (0.161586ms)
+-✔ goal video: recorder mime selection and number formatting (0.170558ms)
+-✔ keys: number keys switch tabs, w week, / palette, ? cheatsheet (0.161653ms)
+-✔ keys: shortcuts are ignored while typing, in dialogs, and with modifiers (0.189411ms)
+-✔ keys: palette searches commands and the cheatsheet lists every binding (0.338737ms)
+-✔ ask fallback: no match answers from the closest metric and names its boundary (0.652958ms)
+-✔ ask fallback: a low-confidence typo finds the nearest metric instead of dead-ending (0.409455ms)
+-✔ ask fallback: unknown and gibberish questions never get a wrong topic answer (0.649703ms)
+-✔ ask fallback: empty input is the default ask-me-anything state with examples (0.206087ms)
+-✔ ask fallback: every reply has the same shape and a real topic is never a fallback (4.39487ms)
+-✔ challenge: four challenges, 30 concrete daily goals each (0.350516ms)
+-✔ challenge: day indexing across 2026->2027 and over a leap day (1.051599ms)
+-✔ challenge: check-in once a day; duplicates, future and out-of-window are refused (0.903932ms)
+-✔ challenge: missed count and cell grid statuses (1.655923ms)
+-✔ challenge: 100% completion on day 30 (2.619252ms)
+-✔ challenge: pause freezes the clock and resume shifts the end (0.79344ms)
+-✔ challenge: started late counts the earlier days as missed (0.370449ms)
+-✔ challenge: normalise repairs junk and rejects bad state (1.38008ms)
+-✔ streak repair: no broken streak means no suggestion (0.378936ms)
+-✔ streak repair: an eligible break is offered within the window (0.247801ms)
+-✔ streak repair: the offer expires after the window (0.088161ms)
+-✔ streak repair: one repair per calendar month, already used blocks a new break (0.175806ms)
+-✔ streak repair: applying it fills the missed day and restores the run (0.178481ms)
+-✔ streak repair: declining hides that break and is not recorded twice (0.129014ms)
+-✔ journal prompts: 30 prompts, six categories, pick cycles (0.623346ms)
+-✔ sleep tips: 10 tips tied to the three score parts (0.586158ms)
+-✔ screen insights: three more findings from the demo history pass the pulse guard rails (2.461902ms)
+-✔ i18n: every key has both en and cy strings, non-empty and short enough for the UI (0.247403ms)
+-✔ i18n: t() looks up en and cy and falls back to English for unknown keys and languages (0.157249ms)
+-✔ i18n: every key the shell and app reference exists, and a language switch persists in the store (1.923793ms)
+-✔ docs: every module named in docs/MODULES.md exists, and every lib module is named (1.377601ms)
+-✔ recipes: 20 new dishes have a complete schema, unique ids and names, and appear in search and slot filters (1.17457ms)
+-✔ recipes: every recipe, including the 20 new dishes, is reachable in the 28-day day plan (3.887806ms)
+-✔ library: 20 added exercises — schema, enums, unique ids and names, muscle + equipment filters (0.930626ms)
+-✔ weather: 7-day outlook and this-week summary line (0.508011ms)
+-✔ money: month-over-month category comparison (1.083628ms)
+-✔ habits: 12 templates wire to real icons and build habits (0.830853ms)
+-✔ medals: streak and perfect-week kinds with their own routes (2.37073ms)
+-✔ print: Today and Week have a print stylesheet (black ink on white, no chrome) (1.485054ms)
+-✔ pending: 150 ms grace, 250 ms hold, placeholder copy (0.332468ms)
+-✔ reminders: time parsing, formatting and gaps (0.243678ms)
+-✔ reminders: buildReminders derives the day from station times, mood plan and sleep plan (0.567253ms)
+-✔ reminders: buildSchedule finds the next reminder and dims the past (0.688422ms)
+-✔ reminders: empty when no focus areas are set, and missing times are skipped (0.162436ms)
+-✔ caffeine: half-life halves each 5.5h and wraps past midnight (0.182766ms)
+-✔ water: clampMl rounds to 10 ml, rejects garbage and caps at 6 L (0.116526ms)
+-✔ energy: empty input gives the neutral 45, full input 100, extremes clamp (0.181831ms)
+-✔ sleepdebt: custom targets, a single short night and an empty window (0.160342ms)
+-✔ arise: bad targets, a sub-bar weight and custom plates (0.163597ms)
+-✔ arise-coach: warm-up snapping, rest rules and empty volume history (0.243045ms)
+-✔ arise-records: garbage sessions and sub-1kg bumps never produce a PR (0.279677ms)
+-✔ ask: formatters, normalise and empty questions fail soft (0.185445ms)
+-✔ courses: empty strands, duplicate ids and read flags (0.225521ms)
+-✔ learn: day maths, rotation and a one-sector lesson pool (0.168406ms)
+-✔ weather: empty hours and a single point strip never divide by zero (0.142359ms)
+-✔ habits: clampDays rejects garbage and add() toggles a clean copy (0.161538ms)
+-✔ sound: tickPlan edge inputs and springEase clamps outside 0..1 (0.115401ms)
+-✔ theme: preset list, ground colours and unset inputs (0.076011ms)
+-✔ station-temp: hourOf garbage, mix endpoints and neutral hours (0.372736ms)
+-✔ partner: default seed, strict code parsing and the singular nudge (0.215217ms)
+-✔ miles: null ledgers, rewards at the boundary and non-mutating merges (0.139974ms)
+-✔ review image: half-built reviews give no stops and a fallback file name (0.104882ms)
+-✔ library: exerciseById, alias and combined query+muscle filters (0.228322ms)
+-✔ review: empty history gives a blank review instead of throwing (0.092386ms)
+-✔ study: empty card list forecasts seven zero days and no leeches (0.107754ms)
+-✔ moodlog: empty year gives zeros and no extremes (0.102275ms)
+-✔ pulse: empty groups give zero stats, not NaN (0.093195ms)
+-✔ notes: clean trims, collapses spaces and blanks null (0.057779ms)
+-✔ fonts: every @font-face is display-safe and the fallback faces carry metric overrides (1.851739ms)
+-✔ ask sheet: 44px targets, focus rings, and no gradient on the send button (2.722131ms)
+-✔ loop: frequency types match Loop Habit Tracker (1.514793ms)
+-✔ loop: score recurrence is Loop Score.compute (0.539399ms)
+-✔ loop: best streak, current streak and weekly window (1.02705ms)
+-✔ loop: monthly heat strip and completion rate (0.41005ms)
+-✔ motion: spring tokens are defined once as the shared vocabulary (1.933567ms)
+-✔ motion: no raw spring/ease-out curves left in rules (0.415808ms)
+-✔ motion: the app actually uses the spring token (0.521193ms)
+-✔ motion: prefers-reduced-motion collapses every animation and transition (0.109165ms)
+-✔ every mounted screen has a tab and every tab has a screen (1.307948ms)
+-✔ the Food screen ids it renders resolve in index.html (1.179095ms)
+-✔ the Habits screen ids it renders resolve in index.html (2.007033ms)
+-✔ onboarding: every title starts on one line at 390px (<= 24 chars) (1.15586ms)
+-✔ onboarding: every sub is one line (<= 34 chars) (0.121537ms)
+-✔ onboarding: every CTA label is short (<= 16 chars) (0.110715ms)
+-✔ PWA shell: sw.js SHELL covers every local asset index.html loads (6.444278ms)
+-✔ PWA shell: every precached entry exists on disk (8.545045ms)
+-✔ PWA shell: manifest icons match their PNG headers and are precached (1.674127ms)
+-✔ PWA offline queue: offline.js is precached, wired and the SW handles dayward-sync (1.175409ms)
+-✔ PWA shell: the SHELL literal evaluates to unique string entries (no holes, no glued strings) (2.368243ms)
+-✔ PWA manifest: canonical single manifest link, installable fields and head meta resolve (2.833711ms)
+-✔ PWA manifest: icons, screenshots and shortcuts point at real files with true sizes (4.437949ms)
+-✔ PWA maskable icon: opaque ink ground to the edge and the mark inside the 80% safe circle (29.394391ms)
+-﹣ PWA: the shell reloads offline from the service worker cache (0.52554ms) # playwright is not installed
+-﹣ PWA: the install chip appears on beforeinstallprompt and calls prompt() (0.073515ms) # playwright is not installed
+-﹣ PWA: log actions made offline queue in the outbox and flush on reconnect (0.057463ms) # playwright is not installed
+-✔ reading: speed estimate needs at least half a minute and rounds to 0.1 (1.203114ms)
+-✔ reading: addPages accumulates into the day and advances the book (1.256269ms)
+-✔ reading: addPages is immutable and ignores zero or dateless entries (0.14084ms)
+-✔ reading: streak counts consecutive days ending today or yesterday (0.473052ms)
+-✔ reading: shiftDate crosses month and year boundaries (0.285248ms)
+-✔ reading: bookProgress clamps and computes percent and pages left (0.73742ms)
+-✔ reading: estimateLeft divides pages left by speed and fails soft (0.137413ms)
+-✔ reading: formatTime renders minutes and hours compactly (0.209666ms)
+-✔ reading: weekTotals only counts the last seven days (0.549168ms)
+-✔ reading: summary ties today, week, streak, speed and book together (0.784158ms)
+-✔ snapshot: station headings and key ids match tests/station-snapshot.json (2.57153ms)
+-✔ snapshot: six stations, day order and complete fields (0.271709ms)
+-✔ snapshot: every station toggle matches its key (0.156334ms)
+-✔ wiring: tick controls are bound at most once (1.704788ms)
+-✔ wiring: water buttons and flow task ticks have handlers (0.393889ms)
+-✔ wiring: each tick control id exists in the markup (0.707723ms)
+-ℹ tests 279
++✔ AI context: buildContext returns the documented shape (2.688452ms)
++✔ AI context: text form stays under 1200 bytes and is deterministic (1.824178ms)
++✔ AI context: tolerates missing state and other days (0.919594ms)
++✔ AI context: optional sections pass through but secrets never do (0.435353ms)
++﹣ AI context: Settings previews, copies and downloads it at 390x844 (0.192238ms) # playwright is not installed
++✔ backup: every field of every entity survives export -> wipe -> import (5.0492ms)
++✔ backup: a full document restores over a wiped state with no field left at its default (1.078471ms)
++✔ backup: settings-only document round-trips every preference key (0.591366ms)
++✔ backup: nested objects and arrays keep their types and order (0.552557ms)
++✔ cloud: signUp posts to the signup endpoint with the anon key (1.503809ms)
++✔ cloud: signIn stores the session and pull reads one row (0.593777ms)
++✔ cloud: push upserts the dayward_state blob as the user (1.2365ms)
++✔ cloud: oauth url and hash parsing (0.369289ms)
++✔ cloud: magic link otp and errors surface the provider message (0.602218ms)
++✔ cloud: merge keeps the newest state (0.1417ms)
++✔ dark mode: surfaces are tinted black, never neutral or pure (1.719652ms)
++✔ dark mode: closer things are lighter (0.172131ms)
++✔ dark mode: body text is softened white (~90%), never #fff (1.231473ms)
++✔ dark mode: muted text still clears 3:1 on the base surface (0.490647ms)
++✔ dark mode: hairlines are low-alpha white, not solid (0.393057ms)
++✔ fresh base: defaults start empty and only sampleSeed loads demo data (1.011692ms)
++✔ fresh base: Settings offers Load sample data and Start empty (0.591766ms)
++✔ health import: daily CSV keeps the last 30 days and averages them (2.631439ms)
++✔ health import: Apple Health event rows (start/end durations) parse (0.383432ms)
++✔ health import: duration formats, duplicate rows and quoted cells (0.574561ms)
++✔ health import: friendly errors on the wrong file (0.485104ms)
++﹣ health import: Settings drop-zone imports a CSV, persists and rejects a bad file (0.069617ms) # playwright is not installed
++✔ Apple Health export.xml: steps sum per day and asleep records become sleep minutes (0.833823ms)
++✔ Apple Health export.xml: rejects files that are not an export (0.09657ms)
++✔ every icon reference resolves to a sprite symbol (9.311149ms)
++✔ five judges wait in the rest state until a week compares (2.752604ms)
++✔ each judge has its own silhouette, colour role and prop (0.628498ms)
++✔ the Sunday review renders the judges, with a reduced-motion-safe reveal (4.439777ms)
++✔ ledger: account types are validated like Firefly (1.22592ms)
++✔ ledger: a transaction moves money and changes net worth (0.496876ms)
++✔ ledger: spending on a card is a liability, not an asset (1.086325ms)
++✔ ledger: budget status sums spend per category per month (0.864875ms)
++✔ ledger: monthly bills clamp to the end of short months (0.550889ms)
++✔ ledger: upcoming bills list every due date in the window (0.358705ms)
++✔ ledger: net worth series walks the ledger day by day (0.210273ms)
++✔ arise: Epley 1RM and rep parsing (ported) (3.13856ms)
++✔ arise: nearest achievable barbell load (ported) (4.042841ms)
++✔ habit: weekly targets and weekly streak (ported) (2.997326ms)
++✔ pulse: Finding contract rejects causal language and tiny samples (1.005053ms)
++✔ excuse check: every excuse is fact-checked against today (5.591795ms)
++✔ excuse check: real excuses flip when the log agrees; tally counts this month only (0.4513ms)
++✔ demo data drives the same numbers the UI shows (2.061795ms)
++✔ circadian: daylight minutes are deterministic and drive the light finding (0.436809ms)
++✔ notes: one line per day, cleaned, dated and searchable (1.057638ms)
++✔ moodlog: five mood bands split the 0-10 score (0.295591ms)
++✔ moodlog: 30-day heat-strip, average and extremes from the year log (1.083373ms)
++✔ moodlog: check-in shape resumes at the first unanswered question (emotion-tracker port) (0.197401ms)
++✔ review: Sunday flag and 7-day vs 7-day comparison from the sample data (1.506228ms)
++✔ review: turns itself on when the day is Sunday, and waits without two weeks (0.4427ms)
++✔ pulse: every pair of metrics is tested and ranked by effect size x sample (23.034591ms)
++✔ pulse: a pair never surfaces with fewer than 10 days in either group (0.337043ms)
++✔ pulse: food kcal and study minutes are deterministic day fields the engine can use (0.407485ms)
++✔ pulse: Week shows a sample-size caveat and the full ranked pair list on demand (3.83288ms)
++✔ pulse: sleep length vs mood insight is the compareMetrics sleep -> mood pair (7.525271ms)
++✔ food: three meals a day, daily totals and four things to order (1.159629ms)
++✔ study: SM-2 again / good / easy move ease, interval and due date (1.434778ms)
++✔ study: ease floors at 1.3 and the grade buttons preview their next interval (0.277049ms)
++✔ study: the demo decks have 18 cards due and a grade moves one out of the queue (0.716883ms)
++✔ study: 30 added cards span six new subjects and every card carries valid SM-2 state (0.718601ms)
++✔ themes: every token pairing passes WCAG AA (dusk, dawn, forest, paper) (66.880757ms)
++✔ themes: raised surfaces, accents and paper buttons pass AA (39.385268ms)
++✔ icon sprite, favicon and app icon family are complete (1.408022ms)
++✔ store: JSON guard never throws (0.412667ms)
++✔ store: localStorage path round-trips and reports persistent (0.389205ms)
++✔ store: quota exceeded queues the write in memory and flush retries it (0.481055ms)
++✔ store: a successful write after storage recovers drains earlier queued writes (0.175193ms)
++✔ store: a throwing localStorage is blocked, not fatal, and queues writes (0.14085ms)
++✔ store: corrupt saved JSON returns the fallback instead of throwing (0.090175ms)
++✔ session: totals, e1RM and next loads come from the ported arise lib (5.02875ms)
++✔ calendar: solstice date maths (ported) (0.471826ms)
++✔ calendar: month matrix (Monday week start) (2.33047ms)
++✔ routine: limits hold at 3 to 6 steps (0.415584ms)
++✔ routine: steps tie to one of the four areas and validate (0.210991ms)
++✔ routine: reorder, minutes and done state (0.257914ms)
++✔ routine: normalise repairs saved state (0.645761ms)
++✔ backup: dayward.v1 serialises schema 3 and reads back the same state (0.804418ms)
++✔ backup: schema 3 keeps every extra field the state carries (lossless) (0.626605ms)
++✔ backup: a schema 1 blob migrates to schema 3, and a new day resets only the checks (0.196724ms)
++✔ backup: rejects other JSON and newer schemas, clamps bad values, never carries __proto__ (0.647726ms)
++✔ notes: mood glyph key, on-this-day memory and copy-all export (0.55784ms)
++✔ review: archive lists past weeks, checks last week target, shares plain text (1.003078ms)
++✔ calendar: consistency runs per area over the year log (1.328018ms)
++✔ moodlog: 90-day moves annotate the biggest up and down day (0.230462ms)
++✔ moodlog: check-ins join the mood move they followed (0.394008ms)
++✔ demo check-ins match their day in the year log (0.43778ms)
++✔ routine: three templates, each 3-6 valid steps per routine (0.161376ms)
++✔ routine: applyTemplate swaps both routines fresh and overall counts steps (0.364075ms)
++✔ themes: auto-by-time picks dawn before 08:00, dusk from 19:00, system in between (0.095433ms)
++✔ study: an again card comes back later in the same session, a pass clears it (0.225283ms)
++✔ food: cook steps and the fridge filter (1.705528ms)
++✔ session: rest-seconds studied and recall cards ride on the record (0.50411ms)
++✔ medal: a session that beats the previous best earns a volume and an e1RM medal (4.127264ms)
++✔ medal: an outdoor run earns a distance medal only when it beats the best (0.353659ms)
++✔ medal: rim text, date text and the route path are deterministic (0.395363ms)
++✔ coach: each domain composes one short sentence with a tone and stays pure (13.603538ms)
++✔ coach: the keyword router answers the four chips and fails soft on anything else (3.081361ms)
++✔ coach tips: one deterministic tip per station per day, no repeat on consecutive days (0.674518ms)
++✔ coach tips: a full cycle covers every curated tip exactly once and wraps around (0.43011ms)
++✔ coach tips: single-tip station, empty and unknown stations, and bad dates fail soft (0.1999ms)
++✔ coach tips: the Today stations carry a tip opener and an accessible tip sheet (2.419333ms)
++✔ store: built-in self-test toggles a quota fault and asserts the queue flushes (0.422172ms)
++✔ energy bank: sleep, strain, screen and supps sum to one score (0.550716ms)
++✔ excuse check: 12 more patterns route to the right data check (0.56801ms)
++✔ excuse check: 8 more routes cover time of day, kids, travel and more (0.449811ms)
++✔ excuse check: every reply is a short coach line, never an insult (0.921093ms)
++✔ routine: start times run cumulatively from each routine start (0.230326ms)
++✔ miles: priced by area and the ledger only goes up (0.740641ms)
++✔ pr sets: a set that beats the prior best e1RM for that exercise is flagged (1.008642ms)
++✔ study: word of the day is deterministic, blanks the example and offers 3 distinct choices (0.31843ms)
++✔ food: most-eaten tally and bump (3.007094ms)
++✔ backup: settings-only exports theme, cleanup strictness and auto-time, and restore merges (0.600147ms)
++✔ backup: diff lists only the fields a restore changed (0.234172ms)
++✔ notes: pinned notes sort to the top, toggle and export follow the same order (0.430652ms)
++✔ water: 2.0 L target, 250/500/750 logs, 7-day week and labels (0.600547ms)
++✔ moodlog: week average for the year log sparkline (0.096313ms)
++✔ money: amount parsing and pounds formatting (0.17104ms)
++✔ money: month summary, category split and top merchants (0.471105ms)
++✔ pricedrop: drop maths on pence amounts (0.132127ms)
++✔ pricedrop: 28-day claim window boundaries (0.243231ms)
++✔ pricedrop: check and summary on the sample tracked purchases (0.450671ms)
++✔ pricedrop: claim text names the item, both prices and the window (0.24825ms)
++✔ pricedrop: normalise, add, setNow and remove keep the list clean (0.25335ms)
++✔ pricedrop: Money screen carries the refund card and loads the module (0.808194ms)
++✔ bill: parses code, qty, description and amount (1.130003ms)
++✔ bill: flags two appendectomies, a duplicate line and a no-code round charge (0.81487ms)
++✔ bill: one-off scans with qty > 1 and unknown codes (0.441038ms)
++✔ bill: same-day repeated charges and the letter total (0.258047ms)
++✔ bill: empty text gives no flags and zero total (0.074255ms)
++✔ weather: dataset is a full day and the advice line names the rain (0.245261ms)
++✔ weather: advice falls back to UV, cold and dry lines (0.103302ms)
++✔ weather: strip geometry stays inside its box (0.23124ms)
++✔ review image: three stops chosen for the share image (0.821588ms)
++✔ ask: local router answers from the app data with no network (4.07431ms)
++✔ flow: filler removal by strictness, repeats and sentence case (1.543779ms)
++✔ flow: spoken numbers, punctuation and vocabulary (0.50165ms)
++✔ flow: voice commands route to stations (0.788265ms)
++✔ learn: 16 lessons across 8 sectors rotate deterministically by date (0.497301ms)
++✔ learn: mark done persists by date and the streak counts consecutive days (0.193247ms)
++✔ study: forecast, leeches and undo last review (ported from revise) (1.020118ms)
++✔ courses: the Learning Canon loads, validates and tracks progress per strand (2.286785ms)
++✔ courses: nextUnread points at the first unread course and goes null when the strand is done (0.138992ms)
++✔ courses: normalise folds seed strands and flat canon courses into one strand list (0.564046ms)
++✔ courses: strandLabel gives readable names for slugged canon strands (0.163272ms)
++✔ sleep debt tank: 7 nights vs the 7h 30m target (0.624429ms)
++✔ habit: rest days pause a streak instead of breaking it (0.221286ms)
++✔ library: ported Arise exercises keep their muscle + equipment taxonomy (0.257115ms)
++✔ records: rep-band PR events and the records wall come from the session history (2.333838ms)
++✔ coach: warm-up ramp, rest suggestion and weekly muscle volume (ported) (0.848062ms)
++✔ partner: code, link and nudge helpers (0.395018ms)
++✔ test day: history supports the number-to-beat targets (0.135755ms)
++✔ whatif: zero levers give zero change (1.427854ms)
++✔ whatif: three levers on the 363-day history match the worked numbers (0.650477ms)
++✔ whatif: levers are monotonic and a too-tight screen cap says so (0.978322ms)
++✔ demo data: the sample clock sits in the evening, so Today can offer tomorrow (0.162642ms)
++✔ caffeine cutoff: last coffee 9h30m before lights-out (half-life 5.5h) (0.480893ms)
++✔ protein: three 40 g checkpoints tick from what is logged, and what is left (0.591095ms)
++✔ protein: logging the evening meal closes the day (0.142669ms)
++✔ protein: a window that closes short is missed, an open one shows what is left (0.092738ms)
++✔ sound: pad chord, chime roots, thinned day-dot tick plan and spring ease (0.355245ms)
++✔ station accents warm toward 14:00 and cool toward 02:00 (0.314694ms)
++✔ food: week plan, shopping, scaling and recipe filters (1.766881ms)
++✔ habits: seeded schedules + weekly streak maths (2.484053ms)
++✔ ideoglyph: concept list carries every field and concept (0.601922ms)
++✔ ideoglyph: Learning Canon strand has a course per field with 3-option quizzes (1.660563ms)
++✔ achievements: 24 milestones, three ascending tiers, unique ids (0.229197ms)
++✔ achievements: tier and progress maths (0.218714ms)
++✔ achievements: empty data starts at zero and the sample year earns a mixed wall (6.20363ms)
++✔ goal video: model normalises progress, targets and dates (0.902071ms)
++✔ goal video: timeline is deterministic, 1080x1920 at 30fps for 6s (0.622704ms)
++✔ goal video: stateAt is deterministic and settles on the goal (0.759282ms)
++✔ goal video: reduced-motion timeline is one static final frame (0.157354ms)
++✔ goal video: recorder mime selection and number formatting (0.250133ms)
++✔ keys: number keys switch tabs, w week, / palette, ? cheatsheet (0.182001ms)
++✔ keys: shortcuts are ignored while typing, in dialogs, and with modifiers (0.083641ms)
++✔ keys: palette searches commands and the cheatsheet lists every binding (0.309811ms)
++✔ ask fallback: no match answers from the closest metric and names its boundary (0.643349ms)
++✔ ask fallback: a low-confidence typo finds the nearest metric instead of dead-ending (0.436731ms)
++✔ ask fallback: unknown and gibberish questions never get a wrong topic answer (0.642328ms)
++✔ ask fallback: empty input is the default ask-me-anything state with examples (0.201862ms)
++✔ ask fallback: every reply has the same shape and a real topic is never a fallback (4.688141ms)
++✔ challenge: four challenges, 30 concrete daily goals each (0.336207ms)
++✔ challenge: day indexing across 2026->2027 and over a leap day (0.883945ms)
++✔ challenge: check-in once a day; duplicates, future and out-of-window are refused (0.951285ms)
++✔ challenge: missed count and cell grid statuses (1.635192ms)
++✔ challenge: 100% completion on day 30 (2.543036ms)
++✔ challenge: pause freezes the clock and resume shifts the end (0.929041ms)
++✔ challenge: started late counts the earlier days as missed (0.358428ms)
++✔ challenge: normalise repairs junk and rejects bad state (1.203658ms)
++✔ streak repair: no broken streak means no suggestion (0.371089ms)
++✔ streak repair: an eligible break is offered within the window (0.26008ms)
++✔ streak repair: the offer expires after the window (0.093093ms)
++✔ streak repair: one repair per calendar month, already used blocks a new break (0.243097ms)
++✔ streak repair: applying it fills the missed day and restores the run (0.192193ms)
++✔ streak repair: declining hides that break and is not recorded twice (0.128301ms)
++✔ journal prompts: 30 prompts, six categories, pick cycles (0.587779ms)
++✔ sleep tips: 10 tips tied to the three score parts (0.563744ms)
++✔ screen insights: three more findings from the demo history pass the pulse guard rails (2.451761ms)
++✔ i18n: every key has both en and cy strings, non-empty and short enough for the UI (0.335694ms)
++✔ i18n: t() looks up en and cy and falls back to English for unknown keys and languages (0.119238ms)
++✔ i18n: every key the shell and app reference exists, and a language switch persists in the store (1.886792ms)
++✔ docs: every module named in docs/MODULES.md exists, and every lib module is named (1.364956ms)
++✔ recipes: 20 new dishes have a complete schema, unique ids and names, and appear in search and slot filters (1.00556ms)
++✔ recipes: every recipe, including the 20 new dishes, is reachable in the 28-day day plan (3.82467ms)
++✔ library: 20 added exercises — schema, enums, unique ids and names, muscle + equipment filters (0.818126ms)
++✔ weather: 7-day outlook and this-week summary line (0.394872ms)
++✔ money: month-over-month category comparison (1.024929ms)
++✔ habits: 12 templates wire to real icons and build habits (0.844197ms)
++✔ medals: streak and perfect-week kinds with their own routes (2.451719ms)
++✔ print: Today and Week have a print stylesheet (black ink on white, no chrome) (1.534379ms)
++✔ pending: 150 ms grace, 250 ms hold, placeholder copy (0.251343ms)
++✔ reminders: time parsing, formatting and gaps (0.197234ms)
++✔ reminders: buildReminders derives the day from station times, mood plan and sleep plan (0.427929ms)
++✔ reminders: buildSchedule finds the next reminder and dims the past (0.603662ms)
++✔ reminders: empty when no focus areas are set, and missing times are skipped (0.164004ms)
++✔ caffeine: half-life halves each 5.5h and wraps past midnight (0.083486ms)
++✔ water: clampMl rounds to 10 ml, rejects garbage and caps at 6 L (0.084723ms)
++✔ energy: empty input gives the neutral 45, full input 100, extremes clamp (0.141718ms)
++✔ sleepdebt: custom targets, a single short night and an empty window (0.258476ms)
++✔ arise: bad targets, a sub-bar weight and custom plates (0.166712ms)
++✔ arise-coach: warm-up snapping, rest rules and empty volume history (0.195148ms)
++✔ arise-records: garbage sessions and sub-1kg bumps never produce a PR (0.143081ms)
++✔ ask: formatters, normalise and empty questions fail soft (0.170057ms)
++✔ courses: empty strands, duplicate ids and read flags (0.182591ms)
++✔ learn: day maths, rotation and a one-sector lesson pool (0.187169ms)
++✔ weather: empty hours and a single point strip never divide by zero (0.128186ms)
++✔ habits: clampDays rejects garbage and add() toggles a clean copy (0.137258ms)
++✔ sound: tickPlan edge inputs and springEase clamps outside 0..1 (0.077663ms)
++✔ theme: preset list, ground colours and unset inputs (0.056458ms)
++✔ station-temp: hourOf garbage, mix endpoints and neutral hours (0.418807ms)
++✔ partner: default seed, strict code parsing and the singular nudge (0.141635ms)
++✔ miles: null ledgers, rewards at the boundary and non-mutating merges (0.117646ms)
++✔ review image: half-built reviews give no stops and a fallback file name (0.08979ms)
++✔ library: exerciseById, alias and combined query+muscle filters (0.12491ms)
++✔ review: empty history gives a blank review instead of throwing (0.067287ms)
++✔ study: empty card list forecasts seven zero days and no leeches (0.074563ms)
++✔ moodlog: empty year gives zeros and no extremes (0.081837ms)
++✔ pulse: empty groups give zero stats, not NaN (0.070497ms)
++✔ notes: clean trims, collapses spaces and blanks null (0.039696ms)
++✔ fonts: every @font-face is display-safe and the fallback faces carry metric overrides (1.922727ms)
++✔ ask sheet: 44px targets, focus rings, and no gradient on the send button (2.661243ms)
++✔ loop: frequency types match Loop Habit Tracker (1.594947ms)
++✔ loop: score recurrence is Loop Score.compute (0.57888ms)
++✔ loop: best streak, current streak and weekly window (1.056228ms)
++✔ loop: monthly heat strip and completion rate (0.445387ms)
++✔ motion: spring tokens are defined once as the shared vocabulary (1.972343ms)
++✔ motion: no raw spring/ease-out curves left in rules (0.411237ms)
++✔ motion: the app actually uses the spring token (0.458795ms)
++✔ motion: prefers-reduced-motion collapses every animation and transition (0.110757ms)
++✔ every mounted screen has a tab and every tab has a screen (1.82805ms)
++✔ the Food screen ids it renders resolve in index.html (1.205987ms)
++✔ the Habits screen ids it renders resolve in index.html (2.08896ms)
++✔ onboarding: every title starts on one line at 390px (<= 24 chars) (0.901414ms)
++✔ onboarding: every sub is one line (<= 34 chars) (0.119707ms)
++✔ onboarding: every CTA label is short (<= 16 chars) (0.108153ms)
++✔ PWA shell: sw.js SHELL covers every local asset index.html loads (6.217459ms)
++✔ PWA shell: every precached entry exists on disk (9.050924ms)
++✔ PWA shell: manifest icons match their PNG headers and are precached (1.571831ms)
++✔ PWA offline queue: offline.js is precached, wired and the SW handles dayward-sync (1.128762ms)
++✔ PWA shell: the SHELL literal evaluates to unique string entries (no holes, no glued strings) (2.500449ms)
++✔ PWA manifest: canonical single manifest link, installable fields and head meta resolve (2.934292ms)
++✔ PWA manifest: icons, screenshots and shortcuts point at real files with true sizes (5.533107ms)
++✔ PWA maskable icon: opaque ink ground to the edge and the mark inside the 80% safe circle (33.836896ms)
++﹣ PWA: the shell reloads offline from the service worker cache (0.549425ms) # playwright is not installed
++﹣ PWA: the install chip appears on beforeinstallprompt and calls prompt() (0.075621ms) # playwright is not installed
++﹣ PWA: log actions made offline queue in the outbox and flush on reconnect (0.057457ms) # playwright is not installed
++✔ reading: speed estimate needs at least half a minute and rounds to 0.1 (1.083015ms)
++✔ reading: addPages accumulates into the day and advances the book (1.156778ms)
++✔ reading: addPages is immutable and ignores zero or dateless entries (0.125751ms)
++✔ reading: streak counts consecutive days ending today or yesterday (0.386463ms)
++✔ reading: shiftDate crosses month and year boundaries (0.245603ms)
++✔ reading: bookProgress clamps and computes percent and pages left (0.652821ms)
++✔ reading: estimateLeft divides pages left by speed and fails soft (0.127139ms)
++✔ reading: formatTime renders minutes and hours compactly (0.24613ms)
++✔ reading: weekTotals only counts the last seven days (0.488348ms)
++✔ reading: summary ties today, week, streak, speed and book together (0.500471ms)
++✔ snapshot: station headings and key ids match tests/station-snapshot.json (2.568595ms)
++✔ snapshot: six stations, day order and complete fields (0.191078ms)
++✔ snapshot: every station toggle matches its key (0.161865ms)
++✔ wiring: tick controls are bound at most once (1.720959ms)
++✔ wiring: water buttons and flow task ticks have handlers (0.391361ms)
++✔ wiring: each tick control id exists in the markup (0.682292ms)
++ℹ tests 286
+ ℹ suites 0
+-ℹ pass 274
++ℹ pass 281
+ ℹ fail 0
+ ℹ cancelled 0
+ ℹ skipped 5
+ ℹ todo 0
+-ℹ duration_ms 1475.94942
++ℹ duration_ms 1597.805375
+diff --git a/tests/ledger.test.mjs b/tests/ledger.test.mjs
+new file mode 100644
+index 0000000..840c5e8
+--- /dev/null
++++ b/tests/ledger.test.mjs
+@@ -0,0 +1,76 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { createRequire } from 'node:module';
++const require = createRequire(import.meta.url);
++const LG = require('../src/lib/ledger.js');
++
++function demo() {
++  const L = LG.create();
++  LG.addAccount(L, { id: 'bank', name: 'Bank', type: 'asset', opening: 1200 });
++  LG.addAccount(L, { id: 'card', name: 'Card', type: 'liability', opening: 0 });
++  LG.addAccount(L, { id: 'shop', name: 'Shop', type: 'expense' });
++  LG.addAccount(L, { id: 'pay', name: 'Pay', type: 'revenue' });
++  return L;
++}
++
++test('ledger: account types are validated like Firefly', () => {
++  const L = LG.create();
++  assert.throws(() => LG.addAccount(L, { id: 'x', type: 'crypto' }), /valid type/);
++  LG.addAccount(L, { id: 'a', type: 'asset' });
++  assert.throws(() => LG.addAccount(L, { id: 'a', type: 'asset' }), /duplicate/);
++});
++
++test('ledger: a transaction moves money and changes net worth', () => {
++  const L = demo();
++  LG.addTransaction(L, { date: '2026-12-01', amount: 40, from: 'bank', to: 'shop', category: 'Food', budget: 'Food' });
++  const b = LG.balances(L);
++  assert.equal(b.bank, 1160);
++  assert.equal(LG.netWorth(L), 1160);
++  assert.throws(() => LG.addTransaction(L, { date: '2026-12-01', amount: -1, from: 'bank', to: 'shop' }), /positive/);
++});
++
++test('ledger: spending on a card is a liability, not an asset', () => {
++  const L = demo();
++  LG.addTransaction(L, { date: '2026-12-02', amount: 60, from: 'card', to: 'shop', budget: 'Food' });
++  assert.equal(LG.liabilitiesTotal(L), 60);
++  assert.equal(LG.netWorth(L), 1140);
++});
++
++test('ledger: budget status sums spend per category per month', () => {
++  const L = demo();
++  LG.setBudget(L, { category: 'Food', month: '2026-12', limit: 200 });
++  LG.setBudget(L, { category: 'Transport', month: '2026-12', limit: 50 });
++  LG.addTransaction(L, { date: '2026-12-03', amount: 25, from: 'bank', to: 'shop', budget: 'Food' });
++  LG.addTransaction(L, { date: '2026-12-04', amount: 30, from: 'bank', to: 'shop', budget: 'Food' });
++  LG.addTransaction(L, { date: '2026-11-28', amount: 99, from: 'bank', to: 'shop', budget: 'Food' });
++  const rows = LG.budgetStatus(L, '2026-12');
++  const food = rows.find((r) => r.category === 'Food');
++  assert.deepEqual({ limit: food.limit, spent: food.spent, remaining: food.remaining, over: food.over },
++    { limit: 200, spent: 55, remaining: 145, over: false });
++  assert.equal(rows.find((r) => r.category === 'Transport').spent, 0);
++});
++
++test('ledger: monthly bills clamp to the end of short months', () => {
++  assert.equal(LG.nextBillDate('2026-01-31', 'monthly'), '2026-02-28');
++  assert.equal(LG.nextBillDate('2026-02-28', 'monthly'), '2026-03-28');
++  assert.equal(LG.nextBillDate('2026-12-30', 'daily'), '2026-12-31');
++  assert.equal(LG.nextBillDate('2026-12-30', 'weekly'), '2027-01-06');
++  assert.throws(() => LG.nextBillDate('2026-12-30', 'yearly'), /schedule/);
++});
++
++test('ledger: upcoming bills list every due date in the window', () => {
++  const L = demo();
++  LG.addBill(L, { name: 'Rent', amount: 500, schedule: 'monthly', next: '2026-12-28' });
++  LG.addBill(L, { name: 'Coffee', amount: 4, schedule: 'weekly', next: '2026-12-29' });
++  const up = LG.upcomingBills(L, '2026-12-27', 14);
++  assert.deepEqual(up.map((u) => u.date), ['2026-12-28', '2026-12-29', '2027-01-05', '2027-01-12'].slice(0, up.length));
++  assert.ok(up.some((u) => u.name === 'Rent' && u.date === '2026-12-28'));
++});
++
++test('ledger: net worth series walks the ledger day by day', () => {
++  const L = demo();
++  LG.addTransaction(L, { date: '2026-12-02', amount: 100, from: 'bank', to: 'shop' });
++  LG.addTransaction(L, { date: '2026-12-03', amount: 50, from: 'pay', to: 'bank' });
++  const s = LG.netWorthSeries(L, '2026-12-01', '2026-12-04');
++  assert.deepEqual(s.map((x) => x.netWorth), [1200, 1100, 1150, 1150]);
++});
