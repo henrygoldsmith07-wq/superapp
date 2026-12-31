@@ -5651,3 +5651,34 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+test('fresh data: freshDefaults seeds no demo arrays, and demo data is only served through state.sample', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const fresh = app.slice(app.indexOf('function freshDefaults()'), app.indexOf('function sampleSeed('));
+  assert.match(fresh, /exercises: \[\]/, 'fresh state has no demo exercises');
+  assert.match(fresh, /foodPantry: \[\]/, 'fresh state has no seeded pantry');
+  assert.match(fresh, /notes: \{\}/);
+  assert.doesNotMatch(fresh, /DEMO\./, 'fresh defaults never read demo data');
+  const loadIdx = app.indexOf('var state = loadState();');
+  assert.ok(loadIdx > 0, 'state load marker exists');
+  const after = app.slice(loadIdx);
+  const demoReads = after.match(/\bDEMO\./g) || [];
+  assert.ok(demoReads.length <= 8, 'render paths resolve data through D, not DEMO directly: ' + demoReads.length);
+  assert.match(app, /function blankData\(\)/);
+  assert.match(app, /function demoOnly\(list\) \{ return state\.sample \? list : \[\]; \}/);
+  assert.match(app, /D = state\.sample \? DEMO : blankData\(\)/);
+});
+
+test('fresh data: empty exercises, supplements and health samples cannot crash the screens', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(bench\) \{/, 'Move guards the empty exercise list');
+  assert.match(app, /if \(D\.supps\[3\]\) \{/, 'Supps guards the empty supplement list');
+  assert.match(app, /state\.sample \? RC\.recovery\(/, 'Recovery uses sample health data only when sample is loaded');
+  assert.match(app, /if \(!state\.sample\) \{ big\.textContent = '—'/, 'Strain shows an empty state without sample data');
+});
+
+test('medals: opening the medals wall toggles every screen element (querySelectorAll)', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(!/\$\('\.screen'\)\.forEach/.test(app), 'no forEach on a single element');
+  assert.match(app, /document\.querySelectorAll\('\.screen'\)\.forEach\(function \(s\) \{ s\.classList\.toggle\('active', s\.getAttribute\('data-screen'\) === 'medals'\)/);
+});

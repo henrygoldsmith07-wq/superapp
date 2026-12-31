@@ -193,7 +193,6 @@
       foodCanMake: false,
       foodBought: {},
       foodPantry: [],
-      foodPantry: (F.FRIDGE || []).slice(),
       foodGrocery: { budget: F.GROCERY_WEEK, spends: [] },
       foodQuick: {},
       rests: [],
@@ -10137,7 +10136,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!$('#moneyBig')) return;
     var month = TODAY.slice(0, 7);
     var monthName = FM.monthName(TODAY);
-    var s = FM.summary(state.spend, DEMO.spend.budget, month, TODAY);
     var s = FM.summary(state.spend, D.spend.budget, month, TODAY);
     $('#moneyBig').textContent = FM.fmtGBP(s.total);
     $('#moneyCount').textContent = s.count + (s.count === 1 ? ' entry' : ' entries');
