@@ -1772,6 +1772,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     ov.setAttribute('aria-hidden', 'true');
   }
 
+  var quietBtnEl = $('#quietBtn'); if (quietBtnEl) quietBtnEl.addEventListener('click', openQuiet);
+  var quietExitEl = $('#quietExit'); if (quietExitEl) quietExitEl.addEventListener('click', closeQuiet);
+  var quietBackEl = $('#quietBack'); if (quietBackEl) quietBackEl.addEventListener('click', closeQuiet);
+
+
   /* ---------- hydration: the water glass ---------- */
   function renderWater() {
     var week = state.water, todayMl = week[6], t = W.TARGET;
