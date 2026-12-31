@@ -170,3 +170,29 @@ test('health import: Settings drop-zone imports a CSV, persists and rejects a ba
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('Apple Health export.xml: steps sum per day and asleep records become sleep minutes', () => {
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<HealthData locale="en_GB">',
+    '  <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone" unit="count" startDate="2026-12-28 08:00:00 +0000" endDate="2026-12-28 08:05:00 +0000" value="1200"/>',
+    '  <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Watch" unit="count" startDate="2026-12-28 12:00:00 +0000" endDate="2026-12-28 12:10:00 +0000" value="3400"/>',
+    '  <Record type="HKCategoryTypeIdentifierSleepAnalysis" value="HKCategoryValueSleepAnalysisAsleepCore" startDate="2026-12-27 23:00:00 +0000" endDate="2026-12-28 06:30:00 +0000"/>',
+    '  <Record type="HKCategoryTypeIdentifierSleepAnalysis" value="HKCategoryValueSleepAnalysisInBed" startDate="2026-12-28 22:30:00 +0000" endDate="2026-12-29 06:00:00 +0000"/>',
+    '  <Record type="HKQuantityTypeIdentifierStepCount" startDate="2026-01-02 08:00:00 +0000" endDate="2026-01-02 08:05:00 +0000" value="9999"/>',
+    '</HealthData>'
+  ].join('\n');
+  const res = H.parseAppleHealthXml(xml, TODAY);
+  assert.ok(res.ok, res.error);
+  const d28 = res.days.find(d => d.date === '2026-12-28');
+  assert.equal(d28.steps, 4600);
+  assert.equal(d28.sleepMin, 450);
+  assert.equal(res.days.length, 1, 'an old record outside the 30-day window is ignored');
+  assert.ok(res.warnings.some(w => /screen time/i.test(w)));
+});
+
+test('Apple Health export.xml: rejects files that are not an export', () => {
+  const res = H.parseAppleHealthXml('hello world', TODAY);
+  assert.equal(res.ok, false);
+  assert.match(res.error, /Apple Health/);
+});

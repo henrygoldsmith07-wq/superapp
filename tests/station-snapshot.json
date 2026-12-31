@@ -138,6 +138,10 @@
         "Automatic theme",
         "Theme",
         "Open the 2026 year log calendar",
+        "What-if simulator",
+        "Extra sleep each night",
+        "Daily screen cap",
+        "Mornings trained per week",
         "On this day",
         "Day notes",
         "Search day notes",
@@ -147,6 +151,7 @@
         "Open the 30-day challenge",
         "Medals wall",
         "Year log",
+        "Mood this week",
         "Mood heat-strip for the last 30 days",
         "2026 year log calendar",
         "Previous month",
@@ -158,6 +163,8 @@
         "Language / Iaith",
         "Backup JSON",
         "Your AI key (optional)",
+        "Accountability partner",
+        "Partner code",
         "Reminders",
         "Today's reminders",
         "Money",
@@ -175,6 +182,12 @@
         "One fewer day",
         "One more day",
         "Icon",
+        "Bill check",
+        "Bill text",
+        "Hold to dictate",
+        "Close Flow setup",
+        "Flow dictation",
+        "Clean-up level",
         "Close coach tip",
         "Close cook timer",
         "Close cook timer",
@@ -186,10 +199,13 @@
         "Suggested questions",
         "Ask me anything",
         "Send question",
+        "Close tomorrow plan",
+        "One priority for tomorrow",
         "Main",
         "Close lesson",
         "Close note",
         "Prompt category",
+        "Dictate note",
         "Move session",
         "Close day detail",
         "Routine builder",
@@ -197,8 +213,11 @@
         "Routine",
         "Routine templates",
         "Medals",
+        "Close settings",
+        "Choose an Apple Health or Google Fit CSV",
         "2026 wrapped",
         "Close wrapped",
+        "Save wrapped card",
         "Mute wrapped sound",
         "Dayward setup",
         "Back",
@@ -208,7 +227,8 @@
         "Search screens and actions",
         "Matches",
         "Keyboard shortcuts",
-        "Close shortcuts"
+        "Close shortcuts",
+        "Quiet hour"
       ]
     }
   ],
@@ -294,6 +314,11 @@
       "text": "0 of 5"
     },
     {
+      "tag": "h2",
+      "id": null,
+      "text": "Check a bill"
+    },
+    {
       "tag": "h3",
       "id": "cookName",
       "text": "Recipe"
@@ -307,6 +332,16 @@
       "tag": "h3",
       "id": "sheetTitle",
       "text": "29 December"
+    },
+    {
+      "tag": "h2",
+      "id": "settingsTitle",
+      "text": "AI context"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Health import"
     }
   ]
 }
