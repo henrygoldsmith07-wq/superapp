@@ -952,6 +952,7 @@
           </div>
           <div class="wd-body" id="wordBody" aria-live="polite"></div>
         </section>
+        <button class="teacher-card" id="openTeacher" type="button"><span class="tc-body"><span class="tc-kicker">Teacher mode</span><span class="tc-title">Quiz first. Then the why.</span><span class="tc-sub" id="teacherSub">4 questions from your courses</span></span><span class="tc-go" aria-hidden="true"><svg class="ic"><use href="#i-right"/></svg></span></button>
 
         <div class="card">
           <div class="card-head"><span class="card-title">Study minutes</span><span class="card-meta" id="studyMinMeta">Last 7 days · target 30m</span></div>
@@ -967,6 +968,27 @@
           <span class="insight-dot" style="background:var(--study);box-shadow:0 0 8px rgba(var(--study-rgb),.6)"></span>
           <span class="insight-text" id="studyInsight">SM-2 · easy raises ease, again drops it 0.20</span>
         </div>
+      </section>
+
+      <!-- ================= TEACHER MODE ================= -->
+      <section class="screen teacher" data-screen="teacher" aria-label="Teacher mode" style="--ac:255,143,168;--acrgb:255,143,168">
+        <header class="area-top">
+          <button class="back-btn" id="teacherBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Study</button>
+          <span class="area-kicker">Teacher mode</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2 id="teacherBig">Quiz first.</h2>
+            <span class="area-source" id="teacherSource">Question 1 of 4</span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label" id="teacherAnchorLabel">Question</div>
+            <div class="anchor-num"><span class="big" id="teacherAnchor">1</span><span class="unit" id="teacherAnchorUnit">/ 4</span></div>
+          </div>
+        </div>
+
+        <div id="teacherBody"></div>
       </section>
 
       <!-- ================= WEEK / INSIGHTS ================= -->
@@ -1581,6 +1603,7 @@
 <script src="./src/lib/whatif.js"></script>
 <script src="./src/lib/keys.js"></script>
 <script src="./src/lib/lineage.js"></script>
+<script src="./src/lib/teacher.js"></script>
 <script src="./src/app.js"></script>
 <script src="./src/install.js"></script>
 <script src="./src/offline.js"></script>

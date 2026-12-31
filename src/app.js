@@ -44,6 +44,7 @@
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
   var LN = window.DaywardLineage;
+  var TC = window.DaywardTeacher;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -174,6 +175,9 @@
       water: (W && W.normaliseWeek ? W.normaliseWeek(DEMO.water) : []),
       quietMin: 0,
       courses: {},
+      teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
+      teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
+      teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
       tomorrow: null,
       aiKey: ''
     };
@@ -2701,6 +2705,156 @@ var due = S.dueQueue(state.decks, TODAY);
     $('#studyInsight').innerHTML = 'SM-2 · again −0.20 ease, easy +0.15' + (nd2 ? ' · next due ' + fmtDateShort(nd2) : '');
     renderSeries();
     renderWordWidget();
+    renderTeacherEntry();
+  }
+
+  /* ---------- Teacher mode: quiz first, then the why ---------- */
+  var TEACHER_N = 4;
+  var teacherState = null;
+  var teacherReturnFocus = null;
+
+  function teacherBank() { return TC.extract(window.CANON || []); }
+
+  function teacherSound(kind) {
+    if (!soundOn()) return;
+    if (mqReduce && mqReduce.matches) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    function tone(freq, at, dur, gain, type) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(gain, at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(at); o.stop(at + dur + 0.03);
+    }
+    if (kind === 'answer') {
+      tone(1240, t, 0.055, 0.035, 'triangle');
+    } else if (kind === 'finish') {
+      [392, 523.25, 659.25].forEach(function (hz, n) {
+        tone(hz, t + n * 0.11, 0.5, 0.06, 'sine');
+      });
+    }
+  }
+
+  function renderTeacherEntry() {
+    var el = $('#teacherSub');
+    if (!el) return;
+    var t = state.teacher || {};
+    el.textContent = t.runs
+      ? (TEACHER_N + ' questions · best ' + t.best + ' of ' + TEACHER_N)
+      : (TEACHER_N + ' questions from your courses');
+  }
+
+  function openTeacher() {
+    var bank = teacherBank();
+    if (!bank.length) return;
+    var runs = state.teacher && state.teacher.runs ? state.teacher.runs : 0;
+    teacherState = { items: TC.pick(bank, TODAY, TEACHER_N, runs), i: 0, picks: {}, done: false };
+    teacherReturnFocus = document.activeElement;
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'teacher'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderTeacher();
+    var scr = $('.screen[data-screen="teacher"]');
+    if (scr) scr.scrollTop = 0;
+    var back = $('#teacherBack');
+    if (back) back.focus();
+  }
+
+  function closeTeacher() {
+    teacherState = null;
+    setTab('study');
+    if (teacherReturnFocus && teacherReturnFocus.focus) teacherReturnFocus.focus();
+    teacherReturnFocus = null;
+  }
+
+  function finishTeacher() {
+    teacherState.done = true;
+    var sc = TC.score(teacherState.items, teacherState.picks);
+    var t = state.teacher || (state.teacher = { runs: 0, best: 0, answered: 0, correct: 0 });
+    t.runs = (t.runs || 0) + 1;
+    t.answered = (t.answered || 0) + sc.answered;
+    t.correct = (t.correct || 0) + sc.correct;
+    t.best = Math.max(t.best || 0, sc.correct);
+    save();
+    renderTeacherEntry();
+    teacherSound('finish');
+    renderTeacher();
+    var scr = $('.screen[data-screen="teacher"]');
+    if (scr) scr.scrollTop = 0;
+  }
+
+  function renderTeacher() {
+    if (!teacherState) return;
+    var body = $('#teacherBody');
+    var items = teacherState.items;
+    var total = items.length;
+    var sc = TC.score(items, teacherState.picks);
+
+    if (teacherState.done) {
+      $('#teacherBig').textContent = sc.correct === total ? 'Four for four.' : 'Run complete.';
+      $('#teacherSource').textContent = total + ' questions';
+      $('#teacherAnchorLabel').textContent = 'Score';
+      $('#teacherAnchor').textContent = String(sc.correct);
+      $('#teacherAnchorUnit').textContent = '/ ' + total;
+      var best = state.teacher && state.teacher.best ? state.teacher.best : sc.correct;
+      var rows = items.map(function (it) {
+        var ok = teacherState.picks[it.id] === it.answer;
+        return '<li class="' + (ok ? 'ok' : 'miss') + '">' +
+          '<span class="tq-li-mark" aria-hidden="true">' + (ok ? '✓' : '✕') + '</span>' +
+          '<span class="tq-li-body"><span class="tq-li-title">' + escapeHtml(it.title || it.question) + '</span>' +
+          '<span class="tq-li-strand">' + escapeHtml(it.strand) + ' · ' + (ok ? 'right' : 'answer: ' + escapeHtml(it.options[it.answer])) + '</span></span></li>';
+      }).join('');
+      body.innerHTML = '<div class="tq-finish">' +
+        '<p class="tq-fin-line">You got <b>' + sc.correct + ' of ' + total + '</b> right. Best so far: ' + best + '.</p>' +
+        '<ol class="tq-list">' + rows + '</ol>' +
+        '<div class="tq-fin-actions">' +
+        '<button class="tq-next" id="teacherAgain" type="button">Teach me ' + total + ' more</button>' +
+        '<button class="tq-ghost" id="teacherDone" type="button">Back to Study</button>' +
+        '</div></div>';
+      return;
+    }
+
+    var item = items[teacherState.i];
+    var pick = teacherState.picks[item.id];
+    var answered = pick != null;
+    var right = answered && pick === item.answer;
+    $('#teacherBig').textContent = item.title || item.strand || 'Teacher mode';
+    $('#teacherSource').textContent = 'Question ' + (teacherState.i + 1) + ' of ' + total;
+    $('#teacherAnchorLabel').textContent = 'Question';
+    $('#teacherAnchor').textContent = String(teacherState.i + 1);
+    $('#teacherAnchorUnit').textContent = '/ ' + total;
+
+    var keys = ['A', 'B', 'C'];
+    var opts = item.options.map(function (o, i) {
+      var cls = 'tq-opt';
+      if (answered) {
+        if (i === item.answer) cls += ' right';
+        else if (i === pick) cls += ' wrong';
+      }
+      return '<button class="' + cls + '" type="button" data-opt="' + i + '"' + (answered ? ' disabled' : '') + '>' +
+        '<span class="tq-key" aria-hidden="true">' + (answered && i === item.answer ? '✓' : keys[i]) + '</span>' +
+        '<span class="tq-text">' + escapeHtml(o) + '</span></button>';
+    }).join('');
+    var html = '<div class="tq-card">' +
+      '<div class="tq-top"><span class="tq-strand">' + escapeHtml(item.strand) + '</span><span class="tq-count">' + (teacherState.i + 1) + ' / ' + total + '</span></div>' +
+      '<p class="tq-q" id="tqQ">' + escapeHtml(item.question) + '</p>' +
+      '<div class="tq-opts" role="group" aria-labelledby="tqQ">' + opts + '</div></div>';
+    if (answered) {
+      html += '<div class="tq-why" role="status">' +
+        '<span class="tq-verdict ' + (right ? 'right' : 'wrong') + '">' + (right ? '✓ Correct' : 'Not quite — the answer is ' + escapeHtml(item.options[item.answer])) + '</span>' +
+        '<span class="tq-why-k">The why</span>' +
+        '<div class="tq-why-title">' + escapeHtml(item.title || item.strand) + '</div>' +
+        '<p class="tq-why-body">' + escapeHtml(item.body) + '</p>' +
+        '<button class="tq-next" id="teacherNext" type="button">' +
+        (teacherState.i === total - 1 ? 'See my score' : 'Next question') + ' <svg class="ic"><use href="#i-right"/></svg></button>' +
+        '</div>';
+    }
+    body.innerHTML = html;
   }
 
 function studyExtra() {
@@ -3803,6 +3957,39 @@ $('#studyReview').addEventListener('click', function (ev) {
       return;
     }
     if (ev.target.closest('#seriesNext')) seriesNextPress();
+  });
+  $('#openTeacher').addEventListener('click', openTeacher);
+  $('#teacherBack').addEventListener('click', closeTeacher);
+  $('#teacherBody').addEventListener('click', function (ev) {
+    if (!teacherState) return;
+    var opt = ev.target.closest('.tq-opt');
+    if (opt) {
+      var item = teacherState.items[teacherState.i];
+      if (teacherState.picks[item.id] != null) return;
+      teacherState.picks[item.id] = Number(opt.getAttribute('data-opt'));
+      teacherSound('answer');
+      renderTeacher();
+      var next = $('#teacherNext');
+      if (next) next.focus();
+      return;
+    }
+    if (ev.target.closest('#teacherNext')) {
+      if (teacherState.i >= teacherState.items.length - 1) finishTeacher();
+      else {
+        teacherState.i += 1;
+        renderTeacher();
+        var scr = $('.screen[data-screen="teacher"]');
+        if (scr) scr.scrollTop = 0;
+      }
+      return;
+    }
+    if (ev.target.closest('#teacherAgain')) { openTeacher(); return; }
+    if (ev.target.closest('#teacherDone')) closeTeacher();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var scr = $('.screen.active');
+    if (scr && scr.getAttribute('data-screen') === 'teacher') closeTeacher();
   });
   $('#restCta').addEventListener('click', function () { if (restState.running) endRest(); else startRest(); });
   $('#restCard').addEventListener('click', function (ev) {

@@ -1,5 +1,5 @@
 /* Dayward service worker — precaches the app shell and serves it cache-first, so a reload works offline. */
-const VERSION = 'dayward-shell-v11';
+const VERSION = 'dayward-shell-v12';
 const SHELL = [
   './',
   './index.html',
@@ -35,6 +35,7 @@ const SHELL = [
   './src/lib/store.js',
   './src/lib/study.js',
   './src/lib/dailyword.js',
+  './src/lib/teacher.js',
   './src/fonts/bricolage.woff2',
   './src/fonts/dmmono-400.woff2',
   './src/fonts/dmmono-500.woff2',

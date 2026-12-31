@@ -2596,3 +2596,66 @@ test('daily word: sound tiers match the weight of the action', () => {
   assert.ok(learned.notes[learned.notes.length - 1].freq > learned.notes[0].freq, 'learned rises');
   assert.equal(DW.cue('nope'), null);
 });
+
+// Teacher mode: quiz first, then the why
+const TC = require('../src/lib/teacher.js');
+
+test('teacher: extracts quiz items from both canon shapes and validates', () => {
+  const canon = [
+    { id: 'seed', name: 'Money and markets', courses: [
+      { id: 'c1', title: 'Compound returns', body: 'Interest earns interest.', quiz: { q: 'At 5% a year, 100 pounds doubles in roughly...', options: ['14 years', '5 years', '40 years'], answer: 0 } },
+      { id: 'c2', title: 'No quiz', body: 'Skipped.' }
+    ] },
+    { id: 'ideo', strand: 'Ideoglyph', field: 'Physics', title: 'Ideoglyph - Physics', courses: [
+      { id: 'p1', title: 'Ideoglyph - Physics', lessons: [
+        { id: 'l1', title: 'Inertia', body: 'Motion needs no push to continue.', quiz: { question: 'Which one-liner is Inertia?', options: ['a', 'b', 'c'], answer: 1 } }
+      ] }
+    ] },
+    { id: 'direct', strand: 'Thinking', title: 'Thinking', lessons: [
+      { id: 'l2', title: 'First principles', body: 'Strip it back.', quiz: { q: 'What is first principles?', options: ['x', 'y', 'z'], a: 2 } }
+    ] }
+  ];
+  const items = TC.extract(canon);
+  assert.equal(items.length, 3);
+  assert.deepEqual(TC.validate(items), []);
+  assert.equal(items[1].strand, 'Physics');
+  assert.equal(items[1].question, 'Which one-liner is Inertia?');
+  assert.equal(items[2].answer, 2);
+  const bad = TC.extract([{ id: 'b', name: 'B', courses: [{ id: 'x', title: 'X', body: 'b', quiz: { q: 'q', options: ['a', 'b'], answer: 5 } }] }]);
+  assert.equal(bad.length, 0);
+});
+
+test('teacher: pick is deterministic, spread across strands, and scoring is right', () => {
+  const bank = [];
+  ['move', 'sleep', 'food', 'money'].forEach((st) => {
+    for (let i = 0; i < 3; i++) bank.push({ id: st + i, strand: st, title: st + i, body: 'why ' + i, question: 'q ' + i, options: ['a', 'b', 'c'], answer: i % 3 });
+  });
+  const a = TC.pick(bank, '2026-12-29', 4, 0);
+  const b = TC.pick(bank, '2026-12-29', 4, 0);
+  assert.deepEqual(a.map(x => x.id), b.map(x => x.id));
+  assert.equal(a.length, 4);
+  assert.equal(new Set(a.map(x => x.strand)).size, 4);
+  const c = TC.pick(bank, '2026-12-29', 4, 1);
+  assert.notDeepEqual(a.map(x => x.id), c.map(x => x.id));
+  const picks = {};
+  picks[a[0].id] = a[0].answer; picks[a[1].id] = (a[1].answer + 1) % 3;
+  assert.equal(TC.grade(a[0], a[0].answer).correct, true);
+  assert.equal(TC.grade(a[1], picks[a[1].id]).correct, false);
+  const sc = TC.score(a, picks);
+  assert.equal(sc.answered, 2);
+  assert.equal(sc.correct, 1);
+  assert.equal(sc.pct, 25);
+});
+
+test('teacher: real Learning Canon files give valid questions', () => {
+  const ideo = require('../src/data/canon-ideoglyph.js');
+  const ideoItems = TC.extract(Array.isArray(ideo) ? ideo : [ideo]);
+  assert.ok(ideoItems.length > 50);
+  assert.deepEqual(TC.validate(ideoItems), []);
+  const sandbox = { window: { CANON: [] } };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(new URL('../src/data/canon-seed.js', import.meta.url), 'utf8'), sandbox);
+  const seedItems = TC.extract(sandbox.window.CANON);
+  assert.ok(seedItems.length >= 10);
+  assert.deepEqual(TC.validate(seedItems), []);
+});
