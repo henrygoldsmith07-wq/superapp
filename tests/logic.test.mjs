@@ -3913,3 +3913,49 @@ test('connections: the card keeps Dayward design rules — no gradients, 44px ta
   assert.match(app, /renderSources\(\);/, 'renderSettings calls renderSources');
   assert.match(app, /if \(SRC\) next\.connections = SRC\.normalise\(saved\.connections\);/, 'stored connections are normalised on load');
 });
+
+const SL = require('../src/lib/savelater.js');
+
+test('savelater: reading time, hosts and duplicate-free adds', () => {
+  assert.equal(SL.readingMinutes(''), 0);
+  assert.equal(SL.readingMinutes('one two three'), 1);
+  const words = Array.from({ length: 600 }, (_, i) => 'w' + i).join(' ');
+  assert.equal(SL.readingMinutes(words), 3);
+  assert.equal(SL.readingLabel(3), '3 min read');
+  assert.equal(SL.hostOf('https://www.example.com/a/b'), 'example.com');
+  let st = SL.add([], { url: 'https://example.com/a', title: 'A', text: 'hello world' }, 1000);
+  assert.equal(st.added, true);
+  st = SL.add(st.items, { url: 'https://example.com/a', title: 'dup' }, 2000);
+  assert.equal(st.added, false);
+  assert.equal(st.reason, 'duplicate');
+  st = SL.add(st.items, { url: 'ftp://x' }, 3000);
+  assert.equal(st.added, false);
+  assert.equal(st.reason, 'bad-url');
+  assert.equal(st.items[0].title, 'A');
+});
+
+test('savelater: inbox, archive, starred and tag filters with sort orders', () => {
+  let items = SL.normalise([
+    { uuid: 'a', url: 'https://one.test/1', title: 'One', text: 'short piece', createdAt: 100, tags: ['Reading', '#long'] },
+    { uuid: 'b', url: 'https://two.test/2', title: 'Two', text: 'word '.repeat(500), createdAt: 200 },
+    { uuid: 'c', url: 'https://three.test/3', title: 'Three', text: 'tiny', createdAt: 300, starred: true }
+  ]);
+  assert.deepEqual(items.map(i => i.uuid), ['a', 'b', 'c']);
+  assert.deepEqual(SL.list(items).map(i => i.uuid), ['c', 'b', 'a']);
+  assert.deepEqual(SL.list(items, { sort: 'oldest' }).map(i => i.uuid), ['a', 'b', 'c']);
+  assert.deepEqual(SL.list(items, { sort: 'short' }).map(i => i.uuid), ['c', 'a', 'b']);
+  assert.deepEqual(SL.list(items, { filter: 'starred' }).map(i => i.uuid), ['c']);
+  assert.deepEqual(SL.list(items, { tag: 'reading' }).map(i => i.uuid), ['a']);
+  items = SL.archive(items, 'a');
+  assert.equal(SL.counts(items).archived, 1);
+  assert.equal(SL.counts(items).unread, 2);
+  const un = SL.unarchive(items, 'a');
+  assert.equal(SL.counts(un).archived, 0);
+  const toggled = SL.toggleRead(items, 'b');
+  assert.equal(toggled.find(i => i.uuid === 'b').read, true);
+  const starred = SL.toggleStar(items, 'a');
+  assert.equal(starred.find(i => i.uuid === 'a').starred, true);
+  assert.deepEqual(SL.remove(items, 'b').map(i => i.uuid), ['a', 'c']);
+  assert.deepEqual(SL.tags(items), [{ tag: 'long', count: 1 }, { tag: 'reading', count: 1 }]);
+  assert.equal(SL.list([], {}).length, 0);
+});
