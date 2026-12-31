@@ -4191,12 +4191,6 @@ document.addEventListener('keydown', function (ev) {
       renderFoodShop();
     }
   });
-  $('#habitList').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.hb-tick');
-    if (!b) return;
-    var row = b.closest('.habit');
-    if (row) toggleHabit(row.getAttribute('data-id'));
-  });
   $('#habitsAdd').addEventListener('click', function () {
     if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm();
   });
@@ -4220,6 +4214,26 @@ document.addEventListener('keydown', function (ev) {
     save('habit');
     closeHabitForm();
     renderHabits();
+  });
+  $$('.wt-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ml = +b.getAttribute('data-ml');
+      if (!ml) return;
+      state.water = state.water.slice();
+      state.water[6] = W.add(state.water[6], ml);
+      save('water');
+      renderWater();
+    });
+  });
+  var flowTaskList = $('#taskList');
+  if (flowTaskList) flowTaskList.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.flow-tick');
+    if (!b) return;
+    var i = +b.getAttribute('data-task');
+    if (!state.tasks || !state.tasks[i]) return;
+    state.tasks[i].done = !state.tasks[i].done;
+    save('task');
+    renderFlow();
   });
   $('#openWeek').addEventListener('click', openWeek);
   $('#openWeek2').addEventListener('click', openWeek);
