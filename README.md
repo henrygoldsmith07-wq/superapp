@@ -24,7 +24,7 @@ Themes: `dusk` (default), `dawn`, `forest` and `paper` (light), picked in Week �
 
 ```bash
 node --test tests/logic.test.mjs
-# 114 tests, 114 pass (node 24.23.0, 2026-12-30) — pure logic, demo data, WCAG AA tokens, icons
+# 212 tests, 212 pass (node 24.19.0, 2026-12-31) — pure logic, demo data, WCAG AA tokens, icons
 
 node --test tests/icons.test.mjs tests/pwa.test.mjs tests/aicontext.test.mjs tests/healthimport.test.mjs
 # 14 tests: 9 pass, 5 skipped without Playwright
@@ -51,7 +51,7 @@ The five skipped tests are the browser ones (3 in `tests/pwa.test.mjs`, 1 in `te
 | **Courses** | The Learning Canon: 18 data files under `src/data/` (`window.CANON`) plus the Ideoglyph concept list; per-strand progress, read marks, 3-option quizzes | `courses.js`, `src/data/*.js` |
 | **Week** | Weave, Pulse findings (28 metric pairs, top 3 ranked, all pairs on demand, sample-size caveat), Sunday review and share-as-image, day notes, year card, Wrapped entry, theme picker, onboarding re-open, settings entry | `pulse.js`, `review.js`, `review-image.js`, `notes.js` |
 | **Year log** | 30-day mood heat-strip and 90-day line on a 0–10 axis, five mood bands, check-in flow (QuickReflection port), biggest mood moves | `moodlog.js` |
-| **Calendar** | 2026 month grid with a four-tick weave per day, month strip, day detail sheet | `calendar.js` |
+| **Calendar** | Events tab (month grid + week agenda, all-day events, quick add, recurring events) and the Year log tab (2026 month grid with a four-tick weave per day, month strip, day detail sheet) | `calendar.js`, `calviews.js` |
 | **Weather** | Hourly temperature and rain strip, 5-day forecast, UV, the one-line Dayward weather line (seeded sample) | `weather.js`, `src/weather-data.js` |
 | **Bill check** | Parses an itemised bill and flags duplicate lines, qty > 1 on one-off procedures, same-day repeats and unknown/round codes; one-line disputes, a copyable letter, a saved-this-year counter | `bill.js` |
 | **What-if** | Effect estimates from the 363-day history — sleep, screen and morning levers; monotonic, observational | `whatif.js` |
@@ -70,7 +70,11 @@ src/food-data.js      meals, recipes and pantry seed for Food
 src/weather-data.js   24 h temps + rain, 5-day forecast, UV (seeded sample)
 src/install.js        service worker registration + install chip
 src/offline.js        offline outbox queue (dayward.outbox.v1 → dayward.synced.v1)
-src/lib/*.js          63 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          68 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
 src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
 src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)

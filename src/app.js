@@ -13,6 +13,7 @@
   var F = window.DaywardFood;
   var S = window.DaywardStudy;
   var CAL = window.DaywardCalendar;
+  var CVE = window.DaywardCalviews;
   var R = window.DaywardRoutine;
   var DEMO = window.DaywardDemo;
  var I18n = window.DaywardI18n;
@@ -33,6 +34,7 @@
   var BRIEF_NAMES = { move: 'training', suppsAM: 'morning stack', screen: 'screen log', suppsPM: 'magnesium', sleep: 'wind-down' };
   var CO = window.DaywardCoach;
   var HB = window.DaywardHabits;
+  var LOOP = window.DaywardLoop;
   var L = window.DaywardLearn;
   var LIB = window.DaywardLibrary;
   var REC = window.DaywardRecords;
@@ -147,6 +149,7 @@
       challenge: null,
       connections: {},
       sourceDays: {},
+      events: [],
       spend: [],
       pricedrops: [],
       decks: [],
@@ -177,7 +180,6 @@
       streakDeclines: [],
       habits: [],
       health: null,
-      recLog: {},
       word: { date: '', pick: null },
       learned: {},
       flow: { enabled: true, strictness: 'full', vocab: [] },
@@ -347,6 +349,7 @@
       if (saved.challenge) next.challenge = CH ? CH.normalise(saved.challenge) : null;
       if (SRC) next.connections = SRC.normalise(saved.connections);
       if (SRCP) next.sourceDays = SRCP.normalise(saved.sourceDays);
+      if (Array.isArray(saved.events)) next.events = CVE ? CVE.normaliseEvents(saved.events) : [];
       if (Number.isFinite(saved.foodVariant)) next.foodVariant = Math.max(0, Math.min(F.VARIANTS - 1, Math.round(saved.foodVariant)));
       if (typeof saved.foodOrderOpen === 'boolean') next.foodOrderOpen = saved.foodOrderOpen;
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
@@ -368,18 +371,6 @@
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
-      if (saved.recLog && typeof saved.recLog === 'object' && !Array.isArray(saved.recLog)) {
-        var rl = {};
-        Object.keys(saved.recLog).forEach(function (k) {
-          var e = saved.recLog[k];
-          if (!e || typeof e !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
-          var o = {};
-          if (Number.isFinite(e.hrvMs) && e.hrvMs >= 5 && e.hrvMs <= 300) o.hrvMs = Math.round(e.hrvMs);
-          if (Number.isFinite(e.restingHr) && e.restingHr >= 25 && e.restingHr <= 220) o.restingHr = Math.round(e.restingHr);
-          if (o.hrvMs || o.restingHr) rl[k] = o;
-        });
-        next.recLog = rl;
-      }
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
       return next;
     } catch (e) { return base; }
@@ -3175,7 +3166,7 @@ function studyExtra() {
     $('#calMonths').innerHTML = html;
   }
 
-  function renderCalendar() {
+  function renderYearLog() {
     var d = derive();
     var ym = CAL_MONTH;
     var m = CAL.monthMatrix(ym + '-01', 1);
@@ -3221,7 +3212,7 @@ function studyExtra() {
     var areasHtml = '';
     tot.areas.forEach(function (n, k) {
       var pct = tot.days ? Math.round(n / tot.days * 100) : 0;
-      areasHtml += '<div class="ct-row" data-a="' + AREAS[k] + '"><span class="ct-name">' + AREA_NAMES[k] + '</span>' +
+      areasHtml += '<div class="ct-row" data-a="' + AREAS[k] + '"><span class="ct-name">' + AREA_NAMES[AREAS[k]] + '</span>' +
         '<span class="ct-track"><i style="width:' + pct + '%"></i></span>' +
         '<span class="ct-val">' + n + '/' + tot.days + '</span></div>';
     });
@@ -3235,7 +3226,7 @@ function studyExtra() {
       HISTORY.forEach(function (day, di) {
         if (dayTicks(day, di === HISTORY.length - 1, d)[ci]) dates.push(day.date);
       });
-      cons += '<div class="cr-row" data-a="' + AREAS[ci] + '"><span class="cr-name">' + AREA_NAMES[ci] + '</span>' +
+      cons += '<div class="cr-row" data-a="' + AREAS[ci] + '"><span class="cr-name">' + AREA_NAMES[AREAS[ci]] + '</span>' +
         '<span class="cr-run">now <b>' + H.currentStreak(dates, TODAY) + '</b></span>' +
         '<span class="cr-best">best <b>' + H.bestStreak(dates) + '</b></span></div>';
     }
@@ -3258,16 +3249,190 @@ function studyExtra() {
     var next = CAL.addMonths(CAL_MONTH + '-01', dir).slice(0, 7);
     if (next < '2026-01' || next > '2026-12') return;
     CAL_MONTH = next;
-    renderCalendar();
+    renderYearLog();
   }
 
   function openCalendar() {
     CAL_MONTH = TODAY.slice(0, 7);
+    EV_VIEW = 'month';
+    EV_MONTH = TODAY.slice(0, 7);
+    EV_SELECTED = TODAY;
+    EV_WEEK = TODAY;
+    CAL_TAB = 'events';
     renderCalendar();
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'calendar'); });
     $('#nav').classList.add('hidden');
+    var fp = $('#flowMic');
+    if (fp) fp.classList.remove('on');
+    var ln = $('#lightNudge');
+    if (ln) { ln.classList.remove('show'); ln.setAttribute('aria-hidden', 'true'); ln.tabIndex = -1; }
     var scr = $('.screen[data-screen="calendar"]');
     if (scr) scr.scrollTop = 0;
+  }
+
+  /* ---------- calendar: events (month + week agenda; logic in src/lib/calviews.js) ---------- */
+  var EV_VIEW = 'month';
+  var EV_MONTH = TODAY.slice(0, 7);
+  var EV_SELECTED = TODAY;
+  var EV_WEEK = TODAY;
+  var CAL_TAB = 'events';
+
+  function evState() { return Array.isArray(state.events) ? state.events : []; }
+
+  function evTimeText(o) {
+    if (o.allDay) return 'All day';
+    return o.end && o.end > o.start ? o.start + '\u2013' + o.end : o.start;
+  }
+
+  function evItemHtml(o, cls) {
+    return '<div class="' + cls + (o.allDay ? ' allday' : '') + '">' +
+      '<span class="ec-time">' + evTimeText(o) + '</span>' +
+      '<span class="ec-name"><span class="ec-title">' + escHtml(o.title) + '</span>' +
+        (o.recurring ? '<span class="ec-rep">' + escHtml(CVE.repeatLabel(o.rrule)) + '</span>' : '') +
+      '</span>' +
+    '</div>';
+  }
+
+  function evEmptyHtml() {
+    return '<div class="ec-empty"><p class="ec-empty-t">No events yet</p>' +
+      '<p class="ec-empty-c">Add your first one above — try “Dentist tomorrow 9:30” or “Gym every Mon, Wed 18:00”.</p></div>';
+  }
+
+  function renderEvents() {
+    if (!CVE || !$('#calEvents')) return;
+    var events = evState();
+    var isMonth = EV_VIEW === 'month';
+    var sel = EV_SELECTED;
+    var dots = CVE.monthDots(events, EV_MONTH);
+    var monthCount = 0;
+    Object.keys(dots).forEach(function (k) { monthCount += dots[k]; });
+    var weekDays = CVE.weekAgenda(events, EV_WEEK, TODAY);
+    var weekCount = weekDays.reduce(function (n, d) { return n + d.allDay.length + d.timed.length; }, 0);
+
+    $('#evTitle').textContent = isMonth ? CVE.monthName(EV_MONTH) : (weekDays[0].date <= TODAY && TODAY <= weekDays[6].date ? 'This week' : CVE.weekRangeLabel(EV_WEEK));
+    $('#evMeta').innerHTML = isMonth
+      ? (monthCount ? monthCount + ' event' + (monthCount === 1 ? '' : 's') + '<br>this month' : 'No events<br>this month')
+      : (weekCount ? weekCount + ' event' + (weekCount === 1 ? '' : 's') + '<br>this week' : 'No events<br>this week');
+    $('#evRange').textContent = isMonth ? EV_MONTH.slice(0, 4) : CVE.weekRangeLabel(EV_WEEK);
+
+    $('#evDows').hidden = !isMonth;
+    $('#evGrid').hidden = !isMonth;
+    $('#evDayCap').hidden = !isMonth;
+    $('#evList').hidden = !isMonth;
+    $('#evWeek').hidden = isMonth;
+
+    if (isMonth) {
+      var dows = '';
+      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (s) { dows += '<span>' + s.slice(0, 1) + '</span>'; });
+      $('#evDows').innerHTML = dows;
+      var m = CVE.monthMatrix(EV_MONTH + '-01', 1);
+      var html = '';
+      m.days.forEach(function (iso) {
+        var n = dots[iso] || 0;
+        var cls = 'ec-daycell' + (iso.slice(0, 7) === EV_MONTH ? '' : ' out') + (iso === TODAY ? ' today' : '') + (iso === sel ? ' sel' : '');
+        var d = '';
+        for (var k = 0; k < Math.min(3, n); k++) d += '<i></i>';
+        html += '<button class="' + cls + '" type="button" data-date="' + iso + '" aria-pressed="' + (iso === sel) + '" aria-label="' +
+          CVE.dayLabel(iso, TODAY) + (n ? ', ' + n + ' event' + (n === 1 ? '' : 's') : ', no events') + '">' +
+          '<span class="ec-num">' + Number(iso.slice(8)) + '</span><span class="ec-dots">' + d + '</span></button>';
+      });
+      $('#evGrid').innerHTML = html;
+
+      var day = CVE.dayAgenda(events, sel);
+      var dayCount = day.allDay.length + day.timed.length;
+      $('#evDayTitle').textContent = CVE.dayLabel(sel, TODAY);
+      $('#evDayMeta').textContent = dayCount ? dayCount + ' event' + (dayCount === 1 ? '' : 's') : 'Free';
+      if (dayCount) {
+        $('#evList').innerHTML = day.allDay.map(function (o) { return evItemHtml(o, 'ec-item'); }).join('') +
+          day.timed.map(function (o) { return evItemHtml(o, 'ec-item'); }).join('');
+      } else if (!events.length) {
+        $('#evList').innerHTML = evEmptyHtml();
+      } else {
+        $('#evList').innerHTML = '<p class="ec-none">Nothing on this day.</p>';
+      }
+    } else if (!events.length) {
+      $('#evWeek').innerHTML = evEmptyHtml();
+    } else {
+      $('#evWeek').innerHTML = weekDays.map(function (d) {
+        var items = d.allDay.map(function (o) { return evItemHtml(o, 'ec-witem'); }).join('') +
+          d.timed.map(function (o) { return evItemHtml(o, 'ec-witem'); }).join('');
+        return '<div class="ec-wday' + (d.isToday ? ' today' : '') + '">' +
+          '<div class="ec-wd"><span class="ec-wd-dow">' + d.dow + '</span><span class="ec-wd-num">' + d.dayNum + '</span></div>' +
+          '<div class="ec-wd-items">' + (items || '<span class="ec-wfree" aria-hidden="true">\u2014</span>') + '</div></div>';
+      }).join('');
+    }
+
+    $$('#evViews .fseg-btn').forEach(function (b) {
+      var on = b.getAttribute('data-ev-view') === EV_VIEW;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('#evPrev').setAttribute('aria-label', isMonth ? 'Previous month' : 'Previous week');
+    $('#evNext').setAttribute('aria-label', isMonth ? 'Next month' : 'Next week');
+    var dateInput = $('#evDate');
+    if (dateInput && dateInput.value !== sel) dateInput.value = sel;
+  }
+
+  function renderCalTabs() {
+    $$('#calTabs [data-cal-tab]').forEach(function (b) {
+      var on = b.getAttribute('data-cal-tab') === CAL_TAB;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if ($('#calEvents')) $('#calEvents').hidden = CAL_TAB !== 'events';
+    if ($('#calLog')) $('#calLog').hidden = CAL_TAB !== 'log';
+  }
+
+  function renderCalendar() {
+    renderCalTabs();
+    if (CAL_TAB === 'log') renderYearLog();
+    else renderEvents();
+  }
+
+  function evStep(dir) {
+    if (EV_VIEW === 'month') {
+      EV_MONTH = CVE.addMonths(EV_MONTH + '-01', dir).slice(0, 7);
+      EV_SELECTED = EV_MONTH === TODAY.slice(0, 7) ? TODAY : EV_MONTH + '-01';
+    } else {
+      EV_WEEK = CVE.addDays(EV_WEEK, dir * 7);
+      EV_SELECTED = EV_WEEK;
+    }
+    renderEvents();
+  }
+
+  function evSelect(iso) {
+    if (!CVE.isDate(iso)) return;
+    EV_SELECTED = iso;
+    EV_MONTH = iso.slice(0, 7);
+    EV_WEEK = iso;
+    renderEvents();
+  }
+
+  function submitQuickAdd(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var input = $('#evInput'), hint = $('#evHint');
+    var dateVal = $('#evDate').value;
+    var anchor = CVE.isDate(dateVal) ? dateVal : TODAY;
+    var parsed = CVE.parseQuickAdd(input.value, anchor);
+    if (!parsed) {
+      hint.textContent = 'Give it a name first — e.g. “Dentist tomorrow 9:30”.';
+      hint.classList.remove('ok');
+      input.focus();
+      return;
+    }
+    var rrule = parsed.rrule || CVE.repeatRule($('#evRepeat').value, parsed.date);
+    var ev = CVE.makeEvent({ title: parsed.title, date: parsed.date, start: parsed.start, end: parsed.end, rrule: rrule });
+    if (!ev) return;
+    state.events = CVE.addEvent(evState(), ev);
+    save('event');
+    EV_MONTH = ev.date.slice(0, 7);
+    EV_SELECTED = ev.date;
+    EV_WEEK = ev.date;
+    input.value = '';
+    $('#evRepeat').value = 'none';
+    renderEvents();
+    hint.textContent = 'Added ' + ev.title + ' · ' + CVE.dayLabel(ev.date, TODAY) + (ev.rrule ? ' · ' + CVE.repeatLabel(ev.rrule) : '') + '.';
+    hint.classList.add('ok');
   }
 
   function renderYearCard() {
@@ -3368,7 +3533,7 @@ function studyExtra() {
 
     var body = '<div class="sh-weave">';
     ticks.forEach(function (v, k) {
-      body += '<span class="sh-tick' + (v ? ' on' : ' off') + '" data-a="' + AREAS[k] + '"><i></i>' + AREA_NAMES[k] + '</span>';
+      body += '<span class="sh-tick' + (v ? ' on' : ' off') + '" data-a="' + AREAS[k] + '"><i></i>' + AREA_NAMES[AREAS[k]] + '</span>';
     });
     body += '</div><div class="sh-rows">';
     rows.forEach(function (r) {
@@ -4687,13 +4852,37 @@ document.addEventListener('keydown', function (ev) {
 
 $('#openCalendar').addEventListener('click', openCalendar);
 $('#closeCalendar').addEventListener('click', openWeek);
+$('#calTabs').addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-cal-tab]');
+  if (!b) return;
+  CAL_TAB = b.getAttribute('data-cal-tab') === 'log' ? 'log' : 'events';
+  renderCalendar();
+});
+$('#evViews').addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-ev-view]');
+  if (!b) return;
+  var v = b.getAttribute('data-ev-view') === 'week' ? 'week' : 'month';
+  if (v === EV_VIEW) return;
+  EV_VIEW = v;
+  if (v === 'week') EV_WEEK = EV_SELECTED;
+  else EV_MONTH = EV_SELECTED.slice(0, 7);
+  renderEvents();
+});
+$('#evPrev').addEventListener('click', function () { evStep(-1); });
+$('#evNext').addEventListener('click', function () { evStep(1); });
+$('#evGrid').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.ec-daycell');
+  if (!b) return;
+  evSelect(b.getAttribute('data-date'));
+});
+$('#evForm').addEventListener('submit', submitQuickAdd);
 $('#calPrev').addEventListener('click', function () { calStep(-1); });
 $('#calNext').addEventListener('click', function () { calStep(1); });
 $('#calMonths').addEventListener('click', function (ev) {
   var b = ev.target.closest('.cal-m');
   if (!b) return;
   CAL_MONTH = b.getAttribute('data-m');
-  renderCalendar();
+  renderYearLog();
 });
 $('#calGrid').addEventListener('click', function (ev) {
   var b = ev.target.closest('.cal-day');
@@ -4725,7 +4914,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     ev.preventDefault();
     var mk = next.slice(0, 7);
     if (mk < '2026-01' || mk > '2026-12') return;
-    if (mk !== CAL_MONTH) { CAL_MONTH = mk; renderCalendar(); }
+    if (mk !== CAL_MONTH) { CAL_MONTH = mk; renderYearLog(); }
     focusCalDay(next);
   });
 
@@ -7506,6 +7695,56 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     OB.aiApplied = true;
   }
 
+  var OB_KEY_BY_TEXT = {
+  "Your day, in one place.": "ob.welcome.title",
+  "Your week at a glance.": "ob.value.title",
+  "What do you want to fix?": "ob.wish.title",
+  "What should we track?": "ob.focus.title",
+  "When do you sleep?": "ob.sleep.title",
+  "What do you train?": "ob.move.title",
+  "What do you feel like?": "ob.mood.title",
+  "Nothing leaves your phone.": "ob.welcome.sub",
+  "Every check-in adds a tick.": "ob.value.sub",
+  "Say it your way. Edit every chip.": "ob.wish.sub",
+  "Pick one or more.": "ob.focus.sub",
+  "Rough is fine. Edit it anytime.": "ob.sleep.sub",
+  "Sets your first station.": "ob.move.sub",
+  "Edit any station in Today.": "ob.ready.sub",
+  "What you get": "ob.kicker.value",
+  "Plan with AI": "ob.kicker.ai",
+  "Areas": "ob.kicker.areas",
+  "Sleep": "ob.kicker.sleep",
+  "Move": "ob.kicker.move",
+  "Right now": "ob.kicker.now",
+  "Your route": "ob.kicker.route",
+  "Set up my route": "ob.cta.start",
+  "Continue": "ob.cta.continue",
+  "Build my route": "ob.cta.build",
+  "Open my day": "ob.cta.open",
+  "Skip": "ob.skip",
+  "Your goal": "ob.ai.goal",
+  "Suggest with AI": "ob.ai.go",
+  "Thinking...": "ob.ai.thinking",
+  "Use the selected suggestions": "ob.ai.apply",
+  "Added to your setup. You can still change it in the next steps.": "ob.ai.added",
+  "The AI did not answer in time - here is a plain keyword guess you can edit.": "ob.ai.failed"
+};
+  function translateOb() {
+    if (currentLang() !== 'cy') return;
+    var stage = $('#obStage');
+    if (stage) {
+      Array.prototype.slice.call(stage.querySelectorAll('.ob-kicker, .ob-title, .ob-sub, .ai-lab, .ai-go, .ai-apply, .ai-note, .ai-msg')).forEach(function (el) {
+        var k = OB_KEY_BY_TEXT[el.textContent.trim()];
+        if (k) el.textContent = I18n.t(k, 'cy');
+      });
+    }
+    ['#obCta', '#obSkip'].forEach(function (sel) {
+      var el = $(sel); if (!el) return;
+      var k = OB_KEY_BY_TEXT[el.textContent.trim()];
+      if (k) el.textContent = I18n.t(k, 'cy');
+    });
+  }
+
   function renderOb() {
     var id = OB.steps[OB.step];
     var prog = '';
@@ -7633,6 +7872,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       cta.textContent = 'Open my day'; cta.disabled = false;
     }
     $('#obStage').innerHTML = html;
+    translateOb();
   }
 
   function obStep(delta) {
@@ -7908,6 +8148,73 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   renderHealth();
 
   // expose for the "set up again" button in Week
+
+  /* ---------- healthmaxxing widget + coach plan ---------- */
+  function coachInputs() {
+    var log = state.recLog || {};
+    var today = log[TODAY] || {};
+    var h = state.health && state.health.summary ? state.health.summary : null;
+    var dates = Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; });
+    var hrvVals = dates.map(function (d) { return log[d].hrvMs; }).filter(function (v) { return Number.isFinite(v); });
+    var rhrVals = dates.map(function (d) { return log[d].restingHr; }).filter(function (v) { return Number.isFinite(v); });
+    var avg = function (arr) { return arr.length ? arr.reduce(function (s, v) { return s + v; }, 0) / arr.length : null; };
+    return {
+      hrvMs: today.hrvMs || null, hrvBaseMs: avg(hrvVals),
+      restingHr: today.restingHr || null, restingHrBase: avg(rhrVals),
+      sleepMin: h && h.sleepAvgMin != null ? h.sleepAvgMin : null, sleepNeedMin: 480,
+      sleepDays: h && h.days ? h.days : 0, hrvDays: hrvVals.length, stepsDays: h && h.days ? h.days : 0,
+      weightKg: null, busyMin: 0, today: TODAY
+    };
+  }
+  function renderHealthWidget() {
+    var CP = window.DaywardCoachPlan;
+    var why = $('#hwWhy');
+    if (!CP || !why) return;
+    var inp = coachInputs();
+    var r = CP.todayPlan(inp, TODAY);
+    var rec = r.recovery;
+    $('#hwScore').textContent = rec ? String(rec.score) : '\u2014';
+    $('#hwBand').textContent = rec ? rec.band : '';
+    why.textContent = r.why;
+    var h = state.health && state.health.summary ? state.health.summary : null;
+    var bits = [];
+    if (h && h.sleepAvgMin != null) bits.push(fmtMin(h.sleepAvgMin) + ' sleep');
+    if (h && h.stepsAvg != null) bits.push(fmtKg(h.stepsAvg) + ' steps');
+    if (inp.hrvMs) bits.push(inp.hrvMs + ' ms HRV');
+    if (inp.restingHr) bits.push(inp.restingHr + ' bpm resting');
+    $('#hwVitals').innerHTML = bits.map(function (b) { return '<span class="hw-vital">' + b + '</span>'; }).join('');
+  }
+  function renderPlan() {
+    var CP = window.DaywardCoachPlan;
+    var weekEl = $('#planWeek');
+    if (!CP || !weekEl) return;
+    var w = CP.weeklyPlan(coachInputs());
+    var empty = $('#planEmpty');
+    if (!w.ok) {
+      weekEl.innerHTML = '';
+      if (empty) empty.hidden = false;
+      $('#planFocus').textContent = 'Not enough data yet';
+      $('#planMins').textContent = '';
+      $('#planDetail').textContent = '';
+      $('#planWhy').textContent = w.reason;
+      $('#planProtein').textContent = '';
+      return;
+    }
+    if (empty) empty.hidden = true;
+    weekEl.innerHTML = w.days.map(function (d) {
+      return '<div class="plan-row"><span class="plan-day">' + d.day + '</span><b class="plan-focus">' + d.focus + '</b><span class="plan-det">' + d.detail + '</span></div>';
+    }).join('');
+    var t = w.today;
+    $('#planFocus').textContent = t.workout.focus;
+    $('#planMins').textContent = t.workout.minutes + ' min';
+    $('#planDetail').textContent = t.workout.detail;
+    $('#planWhy').textContent = t.why;
+    $('#planProtein').textContent = t.protein.text;
+  }
+  var planBackEl = $('#planBack');
+  if (planBackEl) planBackEl.addEventListener('click', function () { setTab('today'); });
+  renderHealthWidget();
+  renderPlan();
   window.__daywardOpenOnboarding = openOb;
 
   applyTheme();
@@ -8292,81 +8599,33 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     sessions: [{ minutes: 45, avgHr: 135 }]
   };
 
-  function recLogDates() {
-    var log = state.recLog || {};
-    return Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
-  }
-  function recToday() {
-    var log = state.recLog || {};
-    return log[TODAY] || null;
-  }
-  function recBaseline(key) {
-    var RC = window.DaywardRecovery;
-    var log = state.recLog || {};
-    var vals = recLogDates().filter(function (d) { return d !== TODAY && Number.isFinite(log[d][key]); }).slice(-7).map(function (d) { return log[d][key]; });
-    if (vals.length < 3) return null;
-    return RC.baseline(vals, 7);
-  }
-  function recStrainToday() {
-    var RC = window.DaywardRecovery;
-    if (!RC) return null;
-    return RC.strain(REC_SAMPLE.sessions.map(function (s) {
-      return { minutes: s.minutes, avgHr: s.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 };
-    }));
-  }
-  var REC_LABEL = 'computed from your inputs';
   function renderRecovery() {
     var RC = window.DaywardRecovery;
     var big = $('#recBig');
     if (!RC || !big) return;
-    var r = recToday();
-    if (r && r.hrvMs) $('#recHrv').value = r.hrvMs;
-    if (r && r.restingHr) $('#recRhr').value = r.restingHr;
-    var rec = r ? RC.recovery({
-      hrvMs: r.hrvMs || null,
-      hrvBase: recBaseline('hrvMs'),
-      restingHr: r.restingHr || null,
-      restingHrBase: recBaseline('restingHr'),
+    var rec = RC.recovery({
+      hrvMs: REC_SAMPLE.hrvMs,
+      hrvBase: RC.baseline(REC_SAMPLE.hrv, 7),
+      restingHr: REC_SAMPLE.restingHr,
+      restingHrBase: RC.baseline(REC_SAMPLE.rhr, 7),
       sleepScore: sleepScore().score
-    }) : null;
-    if (!rec || !rec.score) {
+    });
+    if (!rec) {
       big.textContent = '\u2014';
       $('#recBand').textContent = '';
       $('#recParts').innerHTML = '';
-      $('#recBasis').textContent = 'No HRV or resting HR logged today \u00b7 enter them below to score recovery \u00b7 ' + REC_LABEL;
+      $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
       $('#devLine').textContent = RC.deviceLine(null).text;
-    } else {
-      big.textContent = String(rec.score);
-      $('#recBand').textContent = rec.band;
-      $('#recParts').innerHTML = rec.parts.map(function (p) {
-        return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
-      }).join('');
-      $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_LABEL;
-      $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
+      return;
     }
-    var loadEl = $('#recLoadLine');
-    if (loadEl) {
-      var st = recStrainToday();
-      loadEl.textContent = st && st.strain != null
-        ? 'Load so far \u00b7 strain ' + st.strain.toFixed(1) + ' of 21 \u00b7 ' + REC_LABEL
-        : '';
-    }
+    big.textContent = String(rec.score);
+    $('#recBand').textContent = rec.band;
+    $('#recParts').innerHTML = rec.parts.map(function (p) {
+      return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
+    }).join('');
+    $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session logged';
+    $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
   }
-  function saveRecInputs() {
-    var stEl = $('#recLogStatus');
-    var h = parseInt($('#recHrv').value, 10), r = parseInt($('#recRhr').value, 10);
-    var okH = Number.isFinite(h) && h >= 5 && h <= 300;
-    var okR = Number.isFinite(r) && r >= 25 && r <= 220;
-    if (!okH && !okR) { if (stEl) stEl.textContent = 'Enter HRV in ms or resting HR in bpm \u2014 one is enough.'; return; }
-    if (!state.recLog || typeof state.recLog !== 'object') state.recLog = {};
-    var cur = state.recLog[TODAY] || {};
-    state.recLog[TODAY] = { hrvMs: okH ? h : (cur.hrvMs || null), restingHr: okR ? r : (cur.restingHr || null) };
-    save('recovery inputs');
-    if (stEl) stEl.textContent = 'Saved today\u2019s inputs \u00b7 stays on this device';
-    renderRecovery();
-  }
-  var recSaveEl = $('#recSave');
-  if (recSaveEl) recSaveEl.addEventListener('click', saveRecInputs);
 
   function renderStrain() {
     var RC = window.DaywardRecovery;
@@ -8614,6 +8873,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var onToday = !!(h.done && h.done[TODAY]);
       if (onToday) doneTodayN++;
       var info = habitWeekInfo(h);
+      var marks = h.done ? Object.keys(h.done).filter(function (k) { return h.done[k]; }).sort() : [];
+      var lfreq = LOOP ? LOOP.frequency('weekly', Math.max(1, Math.min(7, h.days || 7))) : null;
+      var lscore = lfreq ? Math.round(LOOP.score(lfreq, marks, TODAY) * 100) : 0;
+      var lbest = lfreq ? LOOP.bestStreak(lfreq, marks) : 0;
+      var lheat = '';
+      if (LOOP) {
+        for (var hi = 29; hi >= 0; hi--) {
+          var hIso = H.addDays(TODAY, -hi);
+          lheat += '<i class="' + ((h.done && h.done[hIso]) ? 'on' : '') + '"></i>';
+        }
+      }
       var cells = '';
       for (var i = 0; i < 7; i++) {
         var iso = H.addDays(info.weekStart, i);
@@ -8625,7 +8895,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<div class="hb-body">' +
           '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
           '<div class="hb-dots" aria-hidden="true">' + cells + '</div>' +
-          '<div class="hb-meta">now <b>' + info.ws.current + '</b> · best <b>' + info.ws.best + '</b> wk</div>' +
+          '<div class="hb-meta">score <b>' + lscore + '</b> · best <b>' + lbest + '</b> d · now <b>' + info.ws.current + '</b> wk</div>' +
+          '<div class="hb-heat" aria-hidden="true">' + lheat + '</div>' +
         '</div>' +
         '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
       '</div>';

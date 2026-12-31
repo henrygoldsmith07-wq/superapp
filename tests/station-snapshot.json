@@ -117,8 +117,6 @@
         "Screens off curfew",
         "Daily screen time over the last 7 days",
         "Sleep",
-        "HRV today in milliseconds",
-        "Resting heart rate today in beats per minute",
         "Daylight minutes over the last 7 mornings",
         "Bedtime 15 minutes earlier",
         "Bedtime 15 minutes later",
@@ -156,7 +154,14 @@
         "Year log",
         "Mood this week",
         "Mood heat-strip for the last 30 days",
-        "2026 year log calendar",
+        "Calendar",
+        "Calendar view",
+        "Events calendar",
+        "Month or week",
+        "Previous month",
+        "Next month",
+        "Days of the month",
+        "Year log",
         "Previous month",
         "Jump to month",
         "Next month",
@@ -196,6 +201,7 @@
         "Close Flow setup",
         "Flow dictation",
         "Clean-up level",
+        "My plan",
         "Close coach tip",
         "Close cook timer",
         "Close cook timer",
@@ -299,6 +305,11 @@
     },
     {
       "tag": "h2",
+      "id": "evTitle",
+      "text": "December"
+    },
+    {
+      "tag": "h2",
       "id": "calTitle",
       "text": "December"
     },
@@ -331,6 +342,11 @@
       "tag": "h2",
       "id": null,
       "text": "Check a bill"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Today"
     },
     {
       "tag": "h3",

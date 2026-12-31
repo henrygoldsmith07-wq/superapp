@@ -128,10 +128,27 @@
     return out;
   }
 
+  function forecast(L, from, days) {
+    var b = balances(L), start = 0;
+    Object.keys(L.accounts).forEach(function (id) { if (L.accounts[id].type === 'asset') start += b[id]; });
+    var bills = upcomingBills(L, from, days || 30);
+    var out = [{ date: from, balance: start }];
+    var running = start, i = 0;
+    var d = new Date(from + 'T00:00:00Z');
+    var end = new Date(d); end.setUTCDate(end.getUTCDate() + (days || 30));
+    while (d < end) {
+      d.setUTCDate(d.getUTCDate() + 1);
+      var day = d.toISOString().slice(0, 10);
+      while (i < bills.length && bills[i].date === day) { running -= bills[i].amount; i++; }
+      out.push({ date: day, balance: running });
+    }
+    return out;
+  }
+
   var API = { create: create, addAccount: addAccount, addTransaction: addTransaction, balances: balances,
     assetsTotal: assetsTotal, liabilitiesTotal: liabilitiesTotal, netWorth: netWorth, setBudget: setBudget,
     budgetStatus: budgetStatus, nextBillDate: nextBillDate, addBill: addBill, upcomingBills: upcomingBills,
-    netWorthSeries: netWorthSeries, TYPES: TYPES, SCHEDULES: SCHEDULES };
+    netWorthSeries: netWorthSeries, forecast: forecast, TYPES: TYPES, SCHEDULES: SCHEDULES };
   root.DaywardLedger = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

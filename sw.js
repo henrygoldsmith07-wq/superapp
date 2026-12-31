@@ -28,6 +28,7 @@ const SHELL = [
   './src/demo-data.js',
   './src/lib/backup.js',
   './src/lib/calendar.js',
+  './src/lib/calviews.js',
   './src/lib/excuse.js',
   './src/lib/food.js',
   './src/lib/moodlog.js',
@@ -46,6 +47,7 @@ const SHELL = [
   './src/lib/session.js',
   './src/lib/store.js',
   './src/lib/study.js',
+  './src/lib/fsrs.js',
   './src/lib/reminders.js',
   './src/fonts/bricolage.woff2',
   './src/fonts/dmmono-400.woff2',
@@ -100,6 +102,7 @@ const SHELL = [
   './src/lib/reading.js',
   './src/reading-ui.js',
   './src/lib/weather-live.js',
+  './src/lib/coachplan.js',
 ];
 
 self.addEventListener('install', (event) => {

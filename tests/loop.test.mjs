@@ -48,3 +48,16 @@ test('loop: monthly heat strip and completion rate', () => {
   assert.ok(Math.abs(L.completionRate(marks, cells.map(c => c.date)) - 3 / 31) < 1e-12);
   assert.equal(L.heatStrip(2026, 2, []).length, 28);
 });
+
+test('loop: the Habits screen wires DaywardLoop score, best streak and 30-day heat strip', () => {
+  const fs = require('node:fs');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /src="\.\/src\/lib\/loop\.js"/);
+  assert.match(app, /window\.DaywardLoop/);
+  assert.match(app, /LOOP\.score\(lfreq, marks, TODAY\)/);
+  assert.match(app, /LOOP\.bestStreak\(lfreq, marks\)/);
+  assert.match(app, /class="hb-heat"/);
+  assert.match(css, /\.hb-heat i\.on/);
+});

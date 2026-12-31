@@ -224,6 +224,13 @@
 
       <!-- ================= TODAY ================= -->
       <section class="screen active" data-screen="today" aria-label="Today">
+        <div class="card hw-card" id="hwWidget">
+          <div class="card-head"><span class="card-title">Health</span><span class="card-meta" id="hwMeta">today · computed from your inputs</span></div>
+          <div class="hw-top"><b class="hw-big" id="hwScore">—</b><span class="hw-unit">/ 100</span><span class="hw-band" id="hwBand"></span></div>
+          <p class="hw-why" id="hwWhy">No health data yet · import a CSV or log HRV to fill this in</p>
+          <div class="hw-vitals" id="hwVitals"></div>
+          <button class="hw-open" id="hwOpen" type="button" data-goto="plan">Open my plan</button>
+        </div>
         <div class="print-head" aria-hidden="true"><span class="ph-brand">Dayward</span><span class="ph-title">Today</span><span class="ph-date" id="printTodayDate">Tue 29 Dec</span></div>
         <header class="topbar">
           <div class="brand">
@@ -736,23 +743,10 @@
         </div>
 
         <div class="card" id="recoveryCard">
-          <div class="card-head"><span class="card-title">Recovery</span><span class="card-meta">computed from your inputs</span></div>
+          <div class="card-head"><span class="card-title">Recovery</span><span class="card-meta">Computed from your inputs</span></div>
           <div class="rec-top"><b class="rec-big" id="recBig">—</b><span class="rec-unit">%</span><span class="rec-band" id="recBand"></span></div>
           <div class="score-rows" id="recParts"></div>
           <p class="rec-note" id="recBasis"></p>
-                    <div class="rec-log" id="recLog">
-            <div class="rec-log-row">
-              <label class="rec-log-lbl" for="recHrv">HRV today <span>ms</span></label>
-              <input class="rec-log-in" id="recHrv" type="number" inputmode="numeric" min="5" max="300" step="1" placeholder="e.g. 62" aria-label="HRV today in milliseconds">
-            </div>
-            <div class="rec-log-row">
-              <label class="rec-log-lbl" for="recRhr">Resting HR <span>bpm</span></label>
-              <input class="rec-log-in" id="recRhr" type="number" inputmode="numeric" min="25" max="220" step="1" placeholder="e.g. 52" aria-label="Resting heart rate today in beats per minute">
-            </div>
-            <button class="rec-log-save" id="recSave" type="button">Save today's inputs</button>
-            <p class="rec-log-note" id="recLogStatus" aria-live="polite"></p>
-          </div>
-          <p class="rec-note rec-load" id="recLoadLine"></p>
           <p class="rec-note rec-dev" id="devLine"></p>
         </div>
 
@@ -1278,30 +1272,81 @@
         </div>
       </section>
       <!-- ================= YEAR LOG / CALENDAR ================= -->
-      <section class="screen cal" data-screen="calendar" aria-label="2026 year log calendar" style="--ac:255,209,102;--acrgb:255,209,102">
+      <section class="screen cal" data-screen="calendar" aria-label="Calendar" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
-          <button class="back-btn" id="closeCalendar"><svg class="ic"><use href="#i-left"/></svg>Last 7 days</button>
-          <span class="area-kicker">Year log � 2026</span>
+          <button class="back-btn" id="closeCalendar"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker">Calendar</span>
         </header>
-        <div class="area-head">
-          <div class="area-title"><h2 id="calTitle">December</h2><span class="area-source" id="calMeta"></span></div>
+        <div class="fseg cal-tabs" id="calTabs" role="tablist" aria-label="Calendar view">
+          <button class="fseg-btn on" type="button" data-cal-tab="events" role="tab" aria-selected="true">Events</button>
+          <button class="fseg-btn" type="button" data-cal-tab="log" role="tab" aria-selected="false">Year log</button>
         </div>
-        <div class="cal-nav">
-          <button class="icon-btn" id="calPrev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
-          <div class="cal-months" id="calMonths" role="group" aria-label="Jump to month"></div>
-          <button class="icon-btn" id="calNext" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+
+        <div class="cal-events" id="calEvents" role="tabpanel" aria-label="Events calendar">
+          <div class="area-head">
+            <div class="area-title"><h2 id="evTitle">December</h2><span class="area-source" id="evMeta"></span></div>
+          </div>
+          <div class="fseg ev-views" id="evViews" role="group" aria-label="Month or week">
+            <button class="fseg-btn on" type="button" data-ev-view="month" aria-pressed="true">Month</button>
+            <button class="fseg-btn" type="button" data-ev-view="week" aria-pressed="false">Week</button>
+          </div>
+          <div class="ec-nav">
+            <button class="icon-btn" id="evPrev" type="button" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+            <span class="ec-range" id="evRange"></span>
+            <button class="icon-btn" id="evNext" type="button" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+          </div>
+          <div class="ec-dows" id="evDows" aria-hidden="true"></div>
+          <div class="ec-grid" id="evGrid" role="group" aria-label="Days of the month"></div>
+          <div class="ec-day-cap" id="evDayCap">
+            <span class="ec-day-title" id="evDayTitle"></span>
+            <span class="ec-day-meta" id="evDayMeta"></span>
+          </div>
+          <div class="ec-list" id="evList"></div>
+          <div class="ec-week" id="evWeek" hidden></div>
+
+          <form class="ec-add" id="evForm" autocomplete="off">
+            <label class="ec-add-label" for="evInput">Quick add</label>
+            <div class="ec-add-row">
+              <input class="ec-input" id="evInput" maxlength="80" type="text" placeholder="Dentist tomorrow 9:30" aria-describedby="evHint" />
+              <button class="ec-submit" id="evAdd" type="submit">Add</button>
+            </div>
+            <div class="ec-add-opts">
+              <label class="ec-opt"><span class="ec-opt-l">Date</span><input class="ec-date" id="evDate" type="date" /></label>
+              <label class="ec-opt"><span class="ec-opt-l">Repeats</span>
+                <select class="ec-repeat" id="evRepeat">
+                  <option value="none">Once</option>
+                  <option value="daily">Every day</option>
+                  <option value="weekly">Every week</option>
+                  <option value="weekdays">Weekdays</option>
+                  <option value="monthly">Every month</option>
+                </select>
+              </label>
+            </div>
+            <p class="ec-hint" id="evHint" role="status" aria-live="polite">Try “Dentist tomorrow 9:30” or “Gym every Mon, Wed 18:00”.</p>
+          </form>
         </div>
-        <div class="cal-dows" id="calDows" aria-hidden="true"></div>
-        <div class="cal-grid" id="calGrid" role="group" aria-label="Days of the month"></div>
-        <div class="weave-key cal-key">
-          <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
-          <span class="wk-item"><i style="background:var(--screen)"></i>Screen</span>
-          <span class="wk-item"><i style="background:var(--sleep)"></i>Sleep</span>
-          <span class="wk-item"><i style="background:var(--supps)"></i>Supps</span>
+
+        <div class="cal-log" id="calLog" role="tabpanel" aria-label="Year log" hidden>
+          <div class="area-head">
+            <div class="area-title"><h2 id="calTitle">December</h2><span class="area-source" id="calMeta"></span></div>
+          </div>
+          <div class="cal-nav">
+            <button class="icon-btn" id="calPrev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+            <div class="cal-months" id="calMonths" role="group" aria-label="Jump to month"></div>
+            <button class="icon-btn" id="calNext" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+          </div>
+          <div class="cal-dows" id="calDows" aria-hidden="true"></div>
+          <div class="cal-grid" id="calGrid" role="group" aria-label="Days of the month"></div>
+          <div class="weave-key cal-key">
+            <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
+            <span class="wk-item"><i style="background:var(--screen)"></i>Screen</span>
+            <span class="wk-item"><i style="background:var(--sleep)"></i>Sleep</span>
+            <span class="wk-item"><i style="background:var(--supps)"></i>Supps</span>
+          </div>
+          <div class="cal-areas" id="calAreas"></div>
+          <div class="cal-cons" id="calCons"></div>
+          <div class="cal-foot" id="calFoot"></div>
         </div>
-        <div class="cal-areas" id="calAreas"></div>
-        <div class="cal-cons" id="calCons"></div>
-        <div class="cal-foot" id="calFoot"></div>
       </section>
 
       <!-- ================= 30-DAY CHALLENGE ================= -->
@@ -1646,7 +1691,28 @@
         </div>
         <p class="fp-fallback" id="flowFallback" hidden>Voice needs Chrome or Safari. Type in the test field, or use the day note.</p>
       </div>
-    </main><!-- /screens -->
+          <section class="screen" data-screen="plan" aria-label="My plan" style="--ac:154,151,255;--acrgb:154,151,255">
+        <header class="area-top">
+          <button class="back-btn" id="planBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Coach plan</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>Today</h2><span class="area-source">coach<br>plan</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title" id="planFocus">Walk</span><span class="card-meta" id="planMins"></span></div>
+          <p class="rec-note" id="planDetail"></p>
+          <p class="rec-note" id="planWhy"></p>
+          <p class="rec-note" id="planProtein"></p>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">This week</span><span class="card-meta">computed from your inputs</span></div>
+          <div class="plan-list" id="planWeek"></div>
+          <p class="plan-empty" id="planEmpty" hidden>Not enough data yet — log sleep, steps or HRV for 3 days and the week fills in.</p>
+        </div>
+      </section>
+
+</main><!-- /screens -->
 
     <!-- coach tip sheet: today's rotating tip for one station, opened from its time on the Dayline -->
     <div class="tip-sheet" id="tipSheet" aria-hidden="true">
@@ -2013,6 +2079,7 @@
 <script defer src="./src/lib/excuse.js"></script>
 <script defer src="./src/lib/notes.js"></script>
 <script defer src="./src/lib/recovery.js"></script>
+<script defer src="./src/lib/coachplan.js"></script>
 <script defer src="./src/lib/challenge.js"></script>
 <script defer src="./src/lib/sleep-tips.js"></script>
 <script defer src="./src/lib/screen-insights.js"></script>
@@ -2021,8 +2088,10 @@
 <script defer src="./src/lib/review.js"></script>
 <script defer src="./src/lib/food.js"></script>
 <script defer src="./src/lib/study.js"></script>
+<script defer src="./src/lib/fsrs.js"></script>
 <script defer src="./src/lib/session.js"></script>
 <script defer src="./src/lib/calendar.js"></script>
+<script defer src="./src/lib/calviews.js"></script>
 <script defer src="./src/lib/routine.js"></script>
 <script defer src="./src/lib/theme.js"></script>
 <script defer src="./src/lib/i18n.js"></script>
@@ -2073,6 +2142,7 @@
 <script defer src="./src/lib/bill.js"></script>
 <script defer src="./src/lib/caffeine.js"></script>
 <script defer src="./src/lib/courses.js"></script>
+<script defer src="./src/lib/loop.js"></script>
 <script defer src="./src/lib/habits.js"></script>
 <script defer src="./src/lib/healthimport.js"></script>
 <script defer src="./src/lib/learn.js"></script>
