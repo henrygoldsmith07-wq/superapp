@@ -41,6 +41,7 @@
   var W = window.DaywardWater;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
+  var LN = window.DaywardLineage;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -2312,6 +2313,71 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (scr) scr.scrollTop = 0;
   }
 
+  /* Data lineage: one line per number — source, how it is computed, when it changed, the decision it informs */
+  function openLineage() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'lineage'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderLineage();
+    var scr = $('.screen[data-screen="lineage"]');
+    if (scr) scr.scrollTop = 0;
+    var close = $('#closeLineage');
+    if (close) close.focus();
+  }
+
+  function renderLineage() {
+    var rail = $('#linRail');
+    if (!rail) return;
+    var d = derive();
+    var band = M.bandFor(TODAY_DATA.mood);
+    var m = MOODS[state.mood] || MOODS.steady;
+    var taken = state.supps.filter(Boolean).length;
+    var bank = E.bank({
+      sleepMin: TODAY_DATA.sleepMin, volumeKg: d.volumeToday, avgVolumeKg: AVG_VOLUME7,
+      screenMin: state.screenTodayMin, screenCapMin: m.capMin,
+      suppsTaken: taken, suppsTotal: DEMO.supps.length
+    });
+    var spent = FM.summary(state.spend, DEMO.spend.budget, TODAY.slice(0, 7), TODAY);
+    var top = topFindings && topFindings.length ? topFindings[0] : null;
+    var out = LN.build({
+      today: TODAY,
+      todayLabel: fmtDateShort(TODAY),
+      clock: fmtClock(DEMO.nowMin),
+      mood: { score: TODAY_DATA.mood, label: band.label, icon: band.icon },
+      sleep: { bedMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin },
+      screen: { min: state.screenTodayMin, capMin: m.capMin, capLabel: m.capLabel, capFor: m.label },
+      supps: DEMO.supps.map(function (x, i) { return { name: x.name, on: !!state.supps[i] }; }),
+      exercises: DEMO.exercises.map(function (x, i) { return { sets: x.sets, reps: x.reps, weightKg: x.weightKg, perHand: x.perHand, on: !!state.exercises[i] }; }),
+      cards: { due: S.dueCount(state.decks, TODAY), total: S.allCards(state.decks).length },
+      spend: { total: spent.total, budget: spent.budget, entries: spent.count },
+      mood30: HISTORY.slice(-30).map(function (x) { return x.mood; }),
+      finding: top ? { effectSize: top.effectSize, title: top.title, pairs: allFindings.length } : null,
+      historyDays: HISTORY.length,
+      energy: { score: bank.score }
+    });
+    $('#linZero').textContent = out.anchor.value;
+    $('#linZeroUnit').textContent = out.anchor.unit;
+    $('#linZeroLabel').textContent = out.anchor.label;
+    $('#linSub').textContent = out.anchor.sub;
+    var live = out.rows.filter(function (r) { return r.updated.indexOf('Today') === 0; }).length;
+    $('#linMeta').innerHTML = out.rows.length + ' metrics<br>' + live + ' live · ' + (out.rows.length - live) + ' sample';
+    rail.innerHTML = out.rows.map(function (r) {
+      return '<li class="lin-row" data-lin="' + r.id + '">' +
+        '<span class="lin-node" aria-hidden="true"><svg class="ic"><use href="#' + r.icon + '"/></svg></span>' +
+        '<div class="lin-body">' +
+          '<div class="lin-top"><span class="lin-name">' + escapeHtml(r.name) + '</span>' +
+          '<span class="lin-val">' + escapeHtml(r.value) + (r.unit ? ' <i>' + escapeHtml(r.unit) + '</i>' : '') + '</span></div>' +
+          '<dl class="lin-meta">' +
+            '<div class="lin-m"><dt>Source</dt><dd>' + escapeHtml(r.source) + '</dd></div>' +
+            '<div class="lin-m"><dt>How</dt><dd>' + escapeHtml(r.how) + '</dd></div>' +
+            '<div class="lin-m"><dt>Updated</dt><dd>' + escapeHtml(r.updated) + '</dd></div>' +
+            '<div class="lin-m"><dt>Informs</dt><dd>' + escapeHtml(r.informs) + '</dd></div>' +
+          '</dl>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+  }
+
   /* check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction */
   var CI_STEPS = M.CHECKIN;
   var CI = { step: 0, happened: '', assuming: '', alternative: '', next: '', prediction: '', probability: 60, showAlt: false };
@@ -2940,7 +3006,7 @@ function studyExtra() {
     renderAiKey();
   }
 
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'food') renderFoodScreen();
@@ -2954,6 +3020,7 @@ function studyExtra() {
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
     else if (name === 'medals') renderMedals();
+    else if (name === 'lineage') renderLineage();
     else if (name === 'settings') renderSettings();
     DIRTY[name] = false;
   }
@@ -3644,6 +3711,8 @@ document.addEventListener('keydown', function (ev) {
   });
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
+  $('#openLineage').addEventListener('click', openLineage);
+  $('#closeLineage').addEventListener('click', openWeek);
   $('#ciCta').addEventListener('click', function () {
     if (CI.step < 3) { CI.step += 1; renderCi(); return; }
     ciFinish(false);

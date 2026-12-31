@@ -2451,3 +2451,45 @@ test('keys: palette searches commands and the cheatsheet lists every binding', (
   assert.ok(K.SHORTCUTS.length >= 5);
   assert.ok(K.SHORTCUTS.every(s => Array.isArray(s.keys) && s.keys.length && s.label));
 });
+
+const LN = require('../src/lib/lineage.js');
+
+test('lineage: every row names a source, how, when and the decision it informs', () => {
+  const snap = {
+    today: '2026-12-29', todayLabel: '29 Dec', clock: '21:30',
+    mood: { score: 7.4, label: 'Wired', icon: 'i-bolt' },
+    sleep: { bedMin: 1392, wakeMin: 392 },
+    screen: { min: 138, capMin: 180, capLabel: '3h', capFor: 'Steady' },
+    supps: [{ name: 'Creatine', on: true }, { name: 'Vitamin D3', on: true }, { name: 'Omega-3', on: true }, { name: 'Magnesium', on: false }],
+    exercises: [{ sets: 4, reps: 8, weightKg: 70, on: true }, { sets: 3, reps: 10, weightKg: 24, perHand: true, on: true }, { sets: 3, reps: 10, weightKg: 75, on: true }, { sets: 3, reps: 15, weightKg: 10, perHand: true, on: true }],
+    cards: { due: 18, total: 26 },
+    spend: { total: 39497, budget: 60000, entries: 26 },
+    mood30: Array(30).fill(6.37),
+    finding: { effectSize: 0.62, pairs: 28, title: 'Mornings you train -> mood' },
+    historyDays: 363, energy: { score: 59 }
+  };
+  const out = LN.build(snap);
+  assert.equal(out.rows.length, 10);
+  for (const r of out.rows) for (const k of ['name', 'value', 'source', 'how', 'updated', 'informs']) assert.ok(String(r[k]).length > 0, r.id + ' missing ' + k);
+  const byId = Object.fromEntries(out.rows.map((r) => [r.id, r]));
+  assert.equal(byId.mood.value, '7.4');
+  assert.equal(byId.sleep.value, '7h 20m');
+  assert.equal(byId.screen.value, '2.3');
+  assert.equal(byId.supps.value, '3');
+  assert.equal(byId.move.value, '6,830');
+  assert.equal(byId.study.value, '18');
+  assert.equal(byId.money.value, '£394.97');
+  assert.equal(byId.mood30.value, '6.4');
+  assert.equal(byId.pulse.value, '0.62');
+  assert.equal(byId.energy.value, '59');
+  assert.equal(out.anchor.value, '0');
+  const bare = LN.build({ ...snap, supps: snap.supps.map((s) => ({ ...s, on: false })), exercises: snap.exercises.map((e) => ({ ...e, on: false })) });
+  const b = Object.fromEntries(bare.rows.map((r) => [r.id, r]));
+  assert.equal(b.move.value, '0');
+  assert.equal(b.supps.value, '0');
+});
+
+test('lineage: exercise volume counts both hands and only ticked exercises', () => {
+  assert.equal(LN.exerciseVolume([{ sets: 4, reps: 8, weightKg: 70, on: true }, { sets: 3, reps: 10, weightKg: 24, perHand: true, on: true }, { sets: 3, reps: 10, weightKg: 75, on: false }]), 4 * 8 * 70 + 3 * 10 * 24 * 2);
+  assert.equal(LN.exerciseVolume([]), 0);
+});

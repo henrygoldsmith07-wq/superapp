@@ -1030,7 +1030,7 @@
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot"></span>
-          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button> <button class="text-btn" id="openRoutines">Edit routines</button> <button class="text-btn" id="openSettings">Settings</button></span>
+          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button> <button class="text-btn" id="openRoutines">Edit routines</button> <button class="text-btn" id="openLineage">Data lineage</button> <button class="text-btn" id="openSettings">Settings</button></span>
         </div>
 
       </section>
@@ -1125,6 +1125,31 @@
         <div class="cal-areas" id="calAreas"></div>
         <div class="cal-cons" id="calCons"></div>
         <div class="cal-foot" id="calFoot"></div>
+      </section>
+
+      <!-- ================= DATA LINEAGE ================= -->
+      <section class="screen lineage" data-screen="lineage" aria-label="Data lineage" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeLineage"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker">Data lineage</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title"><h2>Where numbers come from</h2><span class="area-source" id="linMeta"></span></div>
+        </div>
+
+        <div class="anchor lin-anchor">
+          <div class="anchor-label" id="linZeroLabel">Sent off this phone</div>
+          <div class="anchor-num"><span class="big" id="linZero">0</span><span class="unit" id="linZeroUnit">bytes</span></div>
+          <div class="anchor-sub" id="linSub"></div>
+        </div>
+
+        <ol class="lin-rail" id="linRail"></ol>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot"></span>
+          <span class="insight-text">No account, no network. Every install starts on the same 363-day sample year; your taps and logs sit on top of it.</span>
+        </div>
       </section>
 
       <!-- ================= SETTINGS / BACKUP ================= -->
@@ -1525,6 +1550,7 @@
 <script src="./src/lib/station-temp.js"></script>
 <script src="./src/lib/whatif.js"></script>
 <script src="./src/lib/keys.js"></script>
+<script src="./src/lib/lineage.js"></script>
 <script src="./src/app.js"></script>
 <script src="./src/install.js"></script>
 <script src="./src/offline.js"></script>

@@ -1,5 +1,5 @@
 /* Dayward service worker — precaches the app shell and serves it cache-first, so a reload works offline. */
-const VERSION = 'dayward-shell-v8';
+const VERSION = 'dayward-shell-v9';
 const SHELL = [
   './',
   './index.html',
@@ -45,6 +45,7 @@ const SHELL = [
   './favicon.ico',
   './favicon.svg',
   './src/lib/theme.js',
+  './src/lib/lineage.js',
   './src/lib/coach.js',
   ,
   './apple-touch-icon-120.png',

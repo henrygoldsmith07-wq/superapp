@@ -430,6 +430,24 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .anchor-num .unit{font-size:16px;font-weight:500;color:var(--muted);letter-spacing:-.01em}
 .anchor-sub{margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.35}
 .anchor-sub b{color:var(--t-title);font-weight:500}
+/* ---------- data lineage ---------- */
+.lineage .area-title h2{font-size:25px;letter-spacing:-.03em;max-width:220px}
+.lin-anchor{margin-top:14px}
+.lin-anchor .big{font-size:54px}
+.lin-rail{list-style:none;margin:22px 0 0;padding:0;position:relative}
+.lin-rail::before{content:"";position:absolute;left:15px;top:18px;bottom:6px;width:2px;border-radius:2px;background:var(--w-3)}
+.lin-row{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding-bottom:14px}
+.lin-node{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgb(var(--ac));color:var(--ink);box-shadow:0 0 0 4px var(--bg)}
+.lin-node .ic{width:16px;height:16px}
+.lin-body{min-width:0;border-radius:14px;background:var(--card-top);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--w-2);padding:11px 13px 12px}
+.lin-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lin-name{font-size:13px;font-weight:650;letter-spacing:-.01em;color:var(--t-strong)}
+.lin-val{font-family:var(--mono);font-size:17px;font-weight:500;letter-spacing:-.02em;color:var(--t-strong);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lin-val i{font-style:normal;font-size:10.5px;font-weight:400;color:var(--muted);letter-spacing:.02em}
+.lin-meta{margin:9px 0 0;display:grid;gap:5px}
+.lin-m{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;align-items:baseline}
+.lin-m dt{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim)}
+.lin-m dd{margin:0;font-size:12px;line-height:1.4;color:var(--t-body)}
 
 /* ---------- cards ---------- */
 .card{
@@ -2852,7 +2870,7 @@ html[data-theme="paper"]{
   }
 }
 /* light ground: the selected mood disc keeps a readable icon on the amber fill */
-html[data-theme="paper"] .mood-btn.sel .disc{background:linear-gradient(180deg,#8F5710,var(--sun));color:#FFF6E3}
+html[data-theme="paper"] .mood-btn.sel .disc{background:#8F5710;color:#FFF6E3}
 html[data-theme="paper"] .cta{background:linear-gradient(180deg,#A84814,#AC3F17);color:#FFF8F0}
 html[data-theme="paper"] .cta.done{background:rgba(var(--move-rgb),.1);color:var(--move)}
 html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,var(--sun));color:#FFF6E3}
