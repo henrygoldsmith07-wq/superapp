@@ -3479,7 +3479,7 @@ function studyExtra() {
     }
     if (lead) {
       lead.textContent = h
-        ? 'From your last import (' + h.from + ' to ' + h.to + '). Steps and sleep come from the file; heart rate, SpO2 and battery only appear when a device or export carries them.'
+        ? 'From your last import (' + h.from + ' to ' + h.to + '). Steps and sleep come from the file; heart rate, SpO2 and battery show when the file or a device carries them.'
         : 'A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.';
     }
     var cells = [

@@ -104,7 +104,9 @@
       to: health.to || rows[rows.length - 1].date,
       stepsAvg: sum.stepsAvg != null ? sum.stepsAvg : null,
       sleepAvgMin: sum.sleepAvgMin != null ? sum.sleepAvgMin : null,
-      hrAvg: null, spo2Avg: null, battery: null
+      hrAvg: sum.hrAvg != null ? sum.hrAvg : null,
+      spo2Avg: sum.spo2Avg != null ? sum.spo2Avg : null,
+      battery: sum.battery != null ? sum.battery : null
     };
   }
 

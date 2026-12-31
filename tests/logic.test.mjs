@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
+const BS_N = String.fromCharCode(10);
 const A = require('../src/lib/arise.js');
 const H = require('../src/lib/habit.js');
 const P = require('../src/lib/pulse.js');
@@ -3867,4 +3868,26 @@ test('devices: the Device status card reads only what a source really delivered'
   assert.match(doc, /ActivityKind/);
   assert.match(doc, /BatteryState/);
   assert.match(doc, /Health Connect/);
+});
+
+
+test('health import: optional heart rate, SpO2 and battery columns fill the device card', () => {
+  const H = require('../src/lib/healthimport.js');
+  const D = require('../src/lib/devices.js');
+  const csv = ['Date,Steps,Sleep (minutes),Heart rate,SpO2,Battery', '2026-12-28,9000,430,58,97,80', '2026-12-29,8100,445,62,96,70'].join(BS_N);
+  const r = H.parseHealthCsv(csv, '2026-12-29');
+  assert.equal(r.ok, true);
+  assert.equal(r.summary.hrAvg, 60);
+  assert.equal(r.summary.spo2Avg, 97);
+  assert.equal(r.summary.battery, 70);
+  assert.equal(r.days[0].hrAvg, 58);
+  assert.equal(r.days[0].spo2Avg, 97);
+  assert.equal(r.columns.hr >= 0, true);
+  const h = D.fromHealth({ source: 'device.csv', importedAt: '2026-12-29', days: r.summary.days, from: r.summary.from, to: r.summary.to, summary: r.summary, rows: r.days });
+  assert.equal(h.hrAvg, 60);
+  assert.equal(h.spo2Avg, 97);
+  assert.equal(h.battery, 70);
+  const plain = H.parseHealthCsv(['Date,Steps,Sleep (minutes)', '2026-12-29,8100,445'].join(BS_N), '2026-12-29');
+  assert.equal(plain.summary.hrAvg, null);
+  assert.equal(plain.summary.spo2Avg, null);
 });
