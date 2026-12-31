@@ -2215,6 +2215,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var first = LAST7[0].date, last = LAST7[LAST7.length - 1].date;
     var f1 = first.split('-'), f2 = last.split('-');
     $('#weekRange').textContent = fmtDateShort(first).split(' ').slice(0, 2).join(' ') + ' – ' + fmtDateShort(last);
+    var pwd = $('#printWeekDate'); if (pwd) pwd.textContent = $('#weekRange').textContent;
 
     var big = $('#weaveBig');
     big.innerHTML = '';
@@ -5074,15 +5075,31 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var input = ev.target;
     var file = input.files && input.files[0];
     if (!file) return;
+    var pend = DaywardPending.begin('import', {
+      onShow: function (c) {
+        var st = $('#importStatus');
+        if (st) { st.innerHTML = DaywardPending.bars(2) + '<span>' + c.busy + '</span>'; st.classList.add('is-busy'); }
+        var box = $('#backupJson');
+        if (box) box.setAttribute('aria-busy', 'true');
+      },
+      onHide: function () {
+        var st = $('#importStatus');
+        if (st) st.classList.remove('is-busy');
+        var box = $('#backupJson');
+        if (box) box.setAttribute('aria-busy', 'false');
+      }
+    });
     var reader = new FileReader();
     reader.onload = function () {
       var text = String(reader.result || '');
       $('#backupJson').value = text;
       restoreBackup(text);
+      pend.finish();
       input.value = '';
     };
     reader.onerror = function () {
       setStatus($('#importStatus'), 'Could not read that file.', 'err');
+      pend.finish();
       input.value = '';
     };
     reader.readAsText(file);
@@ -5895,15 +5912,31 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var input = ev.target;
     var file = input.files && input.files[0];
     if (!file) return;
+    var pend = DaywardPending.begin('import', {
+      onShow: function (c) {
+        var st = $('#importStatus');
+        if (st) { st.innerHTML = DaywardPending.bars(2) + '<span>' + c.busy + '</span>'; st.classList.add('is-busy'); }
+        var box = $('#backupJson');
+        if (box) box.setAttribute('aria-busy', 'true');
+      },
+      onHide: function () {
+        var st = $('#importStatus');
+        if (st) st.classList.remove('is-busy');
+        var box = $('#backupJson');
+        if (box) box.setAttribute('aria-busy', 'false');
+      }
+    });
     var reader = new FileReader();
     reader.onload = function () {
       var text = String(reader.result || '');
       $('#backupJson').value = text;
       restoreBackup(text);
+      pend.finish();
       input.value = '';
     };
     reader.onerror = function () {
       setStatus($('#importStatus'), 'Could not read that file.', 'err');
+      pend.finish();
       input.value = '';
     };
     reader.readAsText(file);
@@ -6813,15 +6846,31 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var input = ev.target;
     var file = input.files && input.files[0];
     if (!file) return;
+    var pend = DaywardPending.begin('import', {
+      onShow: function (c) {
+        var st = $('#importStatus');
+        if (st) { st.innerHTML = DaywardPending.bars(2) + '<span>' + c.busy + '</span>'; st.classList.add('is-busy'); }
+        var box = $('#backupJson');
+        if (box) box.setAttribute('aria-busy', 'true');
+      },
+      onHide: function () {
+        var st = $('#importStatus');
+        if (st) st.classList.remove('is-busy');
+        var box = $('#backupJson');
+        if (box) box.setAttribute('aria-busy', 'false');
+      }
+    });
     var reader = new FileReader();
     reader.onload = function () {
       var text = String(reader.result || '');
       $('#backupJson').value = text;
       restoreBackup(text);
+      pend.finish();
       input.value = '';
     };
     reader.onerror = function () {
       setStatus($('#importStatus'), 'Could not read that file.', 'err');
+      pend.finish();
       input.value = '';
     };
     reader.readAsText(file);

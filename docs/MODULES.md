@@ -2,7 +2,7 @@
 
 Docs last verified against 7fa0c6f on 2026-12-30.
 
-Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **49** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
+Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **50** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
 
 ## Library modules
 
@@ -38,6 +38,7 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | Money | `src/lib/money.js` | Month total, category split, top merchants, days left, quick add; amounts in pence | `parseAmount`, `fmtGBP`, `summary`, `byCategory`, `topMerchants`, `addEntry`, `daysLeft`, `CATEGORIES` | `spend` | #74, #75 |
 | Mood log | `src/lib/moodlog.js` | Five mood bands on the 0–10 score, 30-day strip, average, extremes, moves, the check-in shape (emotion-tracker port) | `bandFor`, `BANDS`, `strip`, `average`, `counts`, `extremes`, `summary`, `checkinStep`, `checkDate`, `moves`, `checkinMoves` | `checkins` | #10–#12, #45, #46, #73 |
 | Notes | `src/lib/notes.js` | One line per day: clean, date, search, pin, on-this-day, copy-all export | `clean`, `setEntry`, `list`, `search`, `label`, `onThisDay`, `exportText`, `togglePin`, `normalisePins`, `count` | `notes`, `dayNote` | #9, #42, #71 |
+| Pending | `src/lib/pending.js` | One timing rule behind every placeholder: 150 ms grace, 250 ms hold, aria-busy helper, skeleton bars and busy copy | `SHOW_AFTER_MS`, `HOLD_MS`, `shouldShow`, `holdLeft`, `plan`, `copy`, `busy`, `bars`, `COPY` | — | `tests/logic.test.mjs` |
 | Partner | `src/lib/partner.js` | One-friend accountability code, link and nudge helpers | `makeCode`, `normalizeCode`, `sharedStreak`, `nudge` | `partner` | #98 |
 | Price-drop refunds | `src/lib/pricedrop.js` | What a price drop is worth (pence), whether a retailer price-promise window (28 days) is open, and the claim message | `WINDOW_DAYS`, `MAX_PENCE`, `fmtGBP`, `drop`, `windowOpen`, `check`, `claimText`, `summary`, `normalise` | `pricedrops` | `tests/logic.test.mjs` |
 | Protein | `src/lib/protein.js` | Three 40 g checkpoints against a 120 g target: what is ticked and what is left | `windowOf`, `pace`, `TARGET`, `STEP`, `WINDOWS` | — | #105–#107 |

@@ -3211,3 +3211,49 @@ test('medals: streak and perfect-week kinds with their own routes', () => {
   assert.equal(MD.perfectWeekMedal([]), null);
   assert.equal(MD.perfectWeekMedal([{ date: '2026-12-01', logged: true }, { date: '2026-12-02', logged: true }]), null);
 });
+
+test('print: Today and Week have a print stylesheet (black ink on white, no chrome)', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const at = css.indexOf('@media print');
+  assert.ok(at > 0, 'print block exists');
+  const print = css.slice(at);
+  assert.match(print, /color-scheme:light/);
+  assert.match(print, /print-color-adjust:exact/);
+  for (const theme of ['dusk', 'dawn', 'forest', 'paper']) assert.ok(print.includes('html[data-theme="' + theme + '"]'), theme + ' forced to light ink in print');
+  assert.match(print, /--bg:#FFFFFF/);
+  assert.match(print, /--text:#0B0E14/);
+  assert.match(print, /background-image:none/);
+  assert.match(print, /box-shadow:none/);
+  assert.match(print, /\.nav,/);
+  assert.match(print, /\.topbar/);
+  assert.match(print, /\.fab/);
+  assert.match(print, /\.toast/);
+  assert.match(print, /\.print-head\{/);
+  assert.match(print, /break-inside:avoid/);
+  assert.match(print, /\.phone\{position:static/);
+  assert.match(css, /@page\{margin:/);
+  assert.equal((page.match(/class="print-head"/g) || []).length, 2);
+  assert.ok(page.includes('id="printTodayDate"') && page.includes('id="printWeekDate"'));
+});
+
+const PEND = require('../src/lib/pending.js');
+
+test('pending: 150 ms grace, 250 ms hold, placeholder copy', () => {
+  assert.equal(PEND.SHOW_AFTER_MS, 150);
+  assert.equal(PEND.HOLD_MS, 250);
+  assert.equal(PEND.shouldShow(149), false);
+  assert.equal(PEND.shouldShow(150), true);
+  assert.deepEqual(PEND.plan(80), { shows: false, holdMs: 0 });
+  assert.deepEqual(PEND.plan(200), { shows: true, holdMs: 200 });
+  assert.deepEqual(PEND.plan(400), { shows: true, holdMs: 0 });
+  assert.equal(PEND.holdLeft(0), 250);
+  assert.equal(PEND.busy(true), 'true');
+  assert.equal(PEND.busy(false), 'false');
+  assert.equal(PEND.copy('import').busy, 'Reading the file…');
+  assert.equal(PEND.copy('nope').label, 'Loading');
+  const html = PEND.bars(3);
+  assert.equal((html.match(/skel-bar/g) || []).length, 3);
+  assert.match(html, /aria-hidden="true"/);
+  assert.equal((PEND.bars(9).match(/skel-bar/g) || []).length, 6);
+});

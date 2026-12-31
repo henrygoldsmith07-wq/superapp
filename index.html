@@ -233,6 +233,7 @@
 
       <!-- ================= TODAY ================= -->
       <section class="screen active" data-screen="today" aria-label="Today">
+        <div class="print-head" aria-hidden="true"><span class="ph-brand">Dayward</span><span class="ph-title">Today</span><span class="ph-date" id="printTodayDate">Tue 29 Dec</span></div>
         <header class="topbar">
           <div class="brand">
             <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
@@ -956,6 +957,7 @@
 
       <!-- ================= WEEK / INSIGHTS ================= -->
       <section class="screen week" data-screen="week" aria-label="Last 7 days insights" style="--ac:108,203,255;--acrgb:108,203,255">
+        <div class="print-head" aria-hidden="true"><span class="ph-brand">Dayward</span><span class="ph-title">Last 7 days</span><span class="ph-date" id="printWeekDate">Wed 23 – Tue 29 Dec</span></div>
         <header class="area-top">
           <button class="back-btn" id="closeWeek"><svg class="ic"><use href="#i-left"/></svg><span data-i18n="nav.today">Today</span></button>
           <span class="area-kicker">Pulse · 363 days</span>
@@ -1532,6 +1534,12 @@
       <span class="ln-act">Log light</span>
     </button>
 
+    <!-- update bar: sits above the nav while a new shell installs, then asks for Refresh -->
+    <button class="update-bar" id="updateChip" type="button" hidden aria-live="polite">
+      <span class="ub-dot" aria-hidden="true"></span>
+      <span id="updateLabel">Update ready · Refresh</span>
+    </button>
+
     <!-- Medal screen: earned PBs, engraved with the route -->
     <div class="medal-screen" id="medalScreen" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Medals">
       <div class="medal-inner" id="medalInner"></div>
@@ -1606,79 +1614,80 @@
 </div>
 <div class="caption">Dayward · super-app concept · tap a mood, check a station, switch tabs</div>
 
-<script src="./src/lib/arise.js"></script>
-<script src="./src/lib/habit.js"></script>
-<script src="./src/lib/pulse.js"></script>
-<script src="./src/lib/excuse.js"></script>
-<script src="./src/lib/notes.js"></script>
-<script src="./src/lib/challenge.js"></script>
-<script src="./src/lib/sleep-tips.js"></script>
-<script src="./src/lib/screen-insights.js"></script>
-<script src="./src/data/journal-prompts.js"></script>
-<script src="./src/lib/moodlog.js"></script>
-<script src="./src/lib/review.js"></script>
-<script src="./src/lib/food.js"></script>
-<script src="./src/lib/study.js"></script>
-<script src="./src/lib/session.js"></script>
-<script src="./src/lib/calendar.js"></script>
-<script src="./src/lib/routine.js"></script>
-<script src="./src/lib/theme.js"></script>
-<script src="./src/lib/i18n.js"></script>
+<script defer src="./src/lib/arise.js"></script>
+<script defer src="./src/lib/habit.js"></script>
+<script defer src="./src/lib/pulse.js"></script>
+<script defer src="./src/lib/excuse.js"></script>
+<script defer src="./src/lib/notes.js"></script>
+<script defer src="./src/lib/challenge.js"></script>
+<script defer src="./src/lib/sleep-tips.js"></script>
+<script defer src="./src/lib/screen-insights.js"></script>
+<script defer src="./src/data/journal-prompts.js"></script>
+<script defer src="./src/lib/moodlog.js"></script>
+<script defer src="./src/lib/review.js"></script>
+<script defer src="./src/lib/food.js"></script>
+<script defer src="./src/lib/study.js"></script>
+<script defer src="./src/lib/session.js"></script>
+<script defer src="./src/lib/calendar.js"></script>
+<script defer src="./src/lib/routine.js"></script>
+<script defer src="./src/lib/theme.js"></script>
+<script defer src="./src/lib/i18n.js"></script>
 <script src="./src/lib/coach.js"></script>
 <script>window.__daywardCoachLegacy = window.DaywardCoach;</script>
 
-<script src="./src/lib/medal.js"></script>
-<script src="./src/lib/achievements.js"></script>
-<script src="./src/demo-data.js"></script>
-<script src="./src/lib/store.js"></script>
-<script src="./src/lib/backup.js"></script>
-<script src="./src/lib/energy.js"></script>
-<script src="./src/lib/water.js"></script>
-<script src="./src/lib/flow.js"></script>
-<script src="./src/lib/sound.js"></script>
-<script src="./src/lib/miles.js"></script>
-<script src="./src/lib/ask.js"></script>
-<script src="./src/weather-data.js"></script>
-<script src="./src/lib/weather.js"></script>
-<script src="./src/lib/money.js"></script>
+<script defer src="./src/lib/medal.js"></script>
+<script defer src="./src/lib/achievements.js"></script>
+<script defer src="./src/demo-data.js"></script>
+<script defer src="./src/lib/store.js"></script>
+<script defer src="./src/lib/backup.js"></script>
+<script defer src="./src/lib/energy.js"></script>
+<script defer src="./src/lib/water.js"></script>
+<script defer src="./src/lib/flow.js"></script>
+<script defer src="./src/lib/sound.js"></script>
+<script defer src="./src/lib/miles.js"></script>
+<script defer src="./src/lib/ask.js"></script>
+<script defer src="./src/weather-data.js"></script>
+<script defer src="./src/lib/weather.js"></script>
+<script defer src="./src/lib/money.js"></script>
 <script src="./src/lib/pricedrop.js"></script>
-<script src="./src/food-data.js"></script>
-<script src="./src/data/canon-careers.js"></script>
-<script src="./src/data/canon-extra-23.js"></script>
-<script src="./src/data/canon-extra-25.js"></script>
-<script src="./src/data/canon-extra-26.js"></script>
-<script src="./src/data/canon-extra-33.js"></script>
-<script src="./src/data/canon-extra-39.js"></script>
-<script src="./src/data/canon-health-and-self-improvement.js"></script>
-<script src="./src/data/canon-history-meaning.js"></script>
-<script src="./src/data/canon-ideoglyph.js"></script>
-<script src="./src/data/canon-maths-science-computing.js"></script>
-<script src="./src/data/canon-money-and-risk.js"></script>
-<script src="./src/data/canon-people-and-society.js"></script>
-<script src="./src/data/canon-reading-roadmaps.js"></script>
-<script src="./src/data/canon-seed.js"></script>
-<script src="./src/data/canon-thinking.js"></script>
-<script src="./src/data/canon-wjec-as-languages.js"></script>
-<script src="./src/data/ideoglyph.js"></script>
-<script src="./src/lib/aicontext.js"></script>
-<script src="./src/lib/arise-library.js"></script>
-<script src="./src/lib/arise-records.js"></script>
-<script src="./src/lib/arise-coach.js"></script>
-<script src="./src/lib/bill.js"></script>
-<script src="./src/lib/caffeine.js"></script>
-<script src="./src/lib/courses.js"></script>
-<script src="./src/lib/habits.js"></script>
-<script src="./src/lib/healthimport.js"></script>
-<script src="./src/lib/learn.js"></script>
-<script src="./src/lib/partner.js"></script>
-<script src="./src/lib/protein.js"></script>
-<script src="./src/lib/review-image.js"></script>
-<script src="./src/lib/sleepdebt.js"></script>
-<script src="./src/lib/station-temp.js"></script>
-<script src="./src/lib/whatif.js"></script>
-<script src="./src/lib/keys.js"></script>
-<script src="./src/app.js"></script>
-<script src="./src/install.js"></script>
+<script defer src="./src/food-data.js"></script>
+<script defer src="./src/data/canon-careers.js"></script>
+<script defer src="./src/data/canon-extra-23.js"></script>
+<script defer src="./src/data/canon-extra-25.js"></script>
+<script defer src="./src/data/canon-extra-26.js"></script>
+<script defer src="./src/data/canon-extra-33.js"></script>
+<script defer src="./src/data/canon-extra-39.js"></script>
+<script defer src="./src/data/canon-health-and-self-improvement.js"></script>
+<script defer src="./src/data/canon-history-meaning.js"></script>
+<script defer src="./src/data/canon-ideoglyph.js"></script>
+<script defer src="./src/data/canon-maths-science-computing.js"></script>
+<script defer src="./src/data/canon-money-and-risk.js"></script>
+<script defer src="./src/data/canon-people-and-society.js"></script>
+<script defer src="./src/data/canon-reading-roadmaps.js"></script>
+<script defer src="./src/data/canon-seed.js"></script>
+<script defer src="./src/data/canon-thinking.js"></script>
+<script defer src="./src/data/canon-wjec-as-languages.js"></script>
+<script defer src="./src/data/ideoglyph.js"></script>
+<script defer src="./src/lib/aicontext.js"></script>
+<script defer src="./src/lib/arise-library.js"></script>
+<script defer src="./src/lib/arise-records.js"></script>
+<script defer src="./src/lib/arise-coach.js"></script>
+<script defer src="./src/lib/bill.js"></script>
+<script defer src="./src/lib/caffeine.js"></script>
+<script defer src="./src/lib/courses.js"></script>
+<script defer src="./src/lib/habits.js"></script>
+<script defer src="./src/lib/healthimport.js"></script>
+<script defer src="./src/lib/learn.js"></script>
+<script defer src="./src/lib/partner.js"></script>
+<script defer src="./src/lib/protein.js"></script>
+<script defer src="./src/lib/review-image.js"></script>
+<script defer src="./src/lib/sleepdebt.js"></script>
+<script defer src="./src/lib/station-temp.js"></script>
+<script defer src="./src/lib/whatif.js"></script>
+<script defer src="./src/lib/keys.js"></script>
+<script defer src="./src/lib/pending.js"></script>
+<script defer src="./src/app.js"></script>
+<script defer src="./src/install.js"></script>
 <script src="./src/offline.js"></script>
 </body>
 </html>
