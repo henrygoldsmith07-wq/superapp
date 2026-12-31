@@ -6371,3 +6371,23 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic{position:relative}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+/* ---------- Account & sync (Settings) ---------- */
+.acct-card .acct-note{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.acct-fields{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.acct-input{height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:15px;outline:none}
+.acct-input::placeholder{color:var(--dim)}
+.acct-actions{display:flex;gap:8px;margin-top:2px}
+.acct-btn{appearance:none;flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;cursor:pointer;transition:transform .14s,background .18s,border-color .18s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-btn:hover{background:var(--w-2)}
+.acct-btn:active{transform:scale(.97)}
+.acct-btn.primary{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+.acct-btn.ghost{background:none;margin-top:10px;width:100%}
+.acct-btn:focus-visible,.acct-oauth:focus-visible,.acct-input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.acct-social{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.acct-oauth{appearance:none;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;transition:background .18s,transform .14s}
+.acct-oauth:hover{background:var(--w-2)}
+.acct-oauth:active{transform:scale(.97)}
+.acct-brand{width:15px;height:15px;flex:none;display:block}
+.acct-who{margin:12px 0 8px;font-size:13.5px;font-weight:600;color:var(--t-title);overflow-wrap:anywhere}
+.acct-signed .acct-actions{margin-top:0}
