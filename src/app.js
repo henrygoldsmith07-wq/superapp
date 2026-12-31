@@ -7491,7 +7491,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var rawHealth = String(reader.result || '');
       var rawHi = window.DaywardHealthImport;
       var rawIsXml = rawHealth.indexOf('<Record') !== -1;
-      var res = rawHi ? (rawIsXml ? rawHi.parseAppleHealthXml(rawHealth, TODAY) : rawHi.parseHealthCsv(rawHealth, TODAY)) : { ok: false, error: 'Health import is not available.' };
+      var rawIsJson = /^\s*[\[{]/.test(rawHealth);
+      var res = rawHi ? (rawIsXml ? rawHi.parseAppleHealthXml(rawHealth, TODAY) : (rawIsJson ? rawHi.parseGoogleFitJson(rawHealth, TODAY) : rawHi.parseHealthCsv(rawHealth, TODAY))) : { ok: false, error: 'Health import is not available.' };
       if (!res.ok) { if (errEl) errEl.textContent = res.error; return; }
       state.health = {
         source: file.name || 'health.csv',

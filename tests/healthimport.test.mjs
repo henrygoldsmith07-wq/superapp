@@ -196,3 +196,45 @@ test('Apple Health export.xml: rejects files that are not an export', () => {
   assert.equal(res.ok, false);
   assert.match(res.error, /Apple Health/);
 });
+
+test('Google Fit JSON: daily rows map steps, sleep and screen', () => {
+  const rows = JSON.stringify([
+    { date: '2026-12-28', steps: 8100, sleepMin: 445, screenMin: 90 },
+    { date: '2026-12-27', steps: 7000 },
+    { date: '2026-01-01', steps: 9999 }
+  ]);
+  const res = H.parseGoogleFitJson(rows, TODAY);
+  assert.ok(res.ok, res.error);
+  assert.equal(res.days.length, 2, 'old rows are ignored');
+  assert.equal(res.summary.stepsAvg, 7550);
+  assert.equal(res.summary.sleepAvgMin, 445);
+  assert.equal(res.summary.screenAvgMin, 90);
+});
+
+test('Google Fit JSON: aggregate buckets read step totals and sleep segments', () => {
+  const day = Date.parse('2026-12-28T00:00:00Z');
+  const sleepStart = Date.parse('2026-12-28T00:00:00Z') * 1e6;
+  const sleepEnd = sleepStart + 450 * 60 * 1e9;
+  const bucket = JSON.stringify({
+    bucket: [{
+      startTimeMillis: String(day),
+      dataset: [
+        { dataSourceId: 'derived:com.google.step_count.delta:com.google.android.gms:aggregated', point: [{ value: [{ intVal: 4200 }] }, { value: [{ intVal: 1500 }] }] },
+        { dataSourceId: 'derived:com.google.sleep.segment:com.google.android.gms:sleep', point: [{ startTimeNanos: String(sleepStart), endTimeNanos: String(sleepEnd), value: [{ intVal: 2 }] }] }
+      ]
+    }]
+  });
+  const res = H.parseGoogleFitJson(bucket, TODAY);
+  assert.ok(res.ok, res.error);
+  assert.equal(res.days[0].date, '2026-12-28');
+  assert.equal(res.days[0].steps, 5700);
+  assert.equal(res.days[0].sleepMin, 450);
+});
+
+test('Google Fit JSON: rejects files that are not a Fit export', () => {
+  const res = H.parseGoogleFitJson('{"hello":"world"}', TODAY);
+  assert.equal(res.ok, false);
+  assert.match(res.error, /Google Fit|bucket/i);
+  const bad = H.parseGoogleFitJson('not json at all', TODAY);
+  assert.equal(bad.ok, false);
+});

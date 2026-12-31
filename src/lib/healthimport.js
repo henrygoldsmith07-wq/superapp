@@ -290,5 +290,90 @@
     return { ok: true, days: days, summary: summary, warnings: warnings, columns: { source: 'apple-health' } };
   }
 
-  return { parseHealthCsv: parseHealthCsv, parseAppleHealthXml: parseAppleHealthXml, parseDate: parseDate, parseDurationMin: parseDurationMin, MAX_DAYS: MAX_DAYS, MIN_DAYS: MIN_DAYS };
+  function parseGoogleFitJson(text, today) {
+    today = parseDate(today) || '2026-12-29';
+    if (typeof text !== 'string') return fail('type', 'That is not a Google Fit JSON export. Export it from Google Takeout or the Fit REST aggregate API.');
+    var data;
+    try { data = JSON.parse(text.replace(/^\uFEFF/, '')); }
+    catch (e) { return fail('json', 'This file is not valid JSON. Export Google Fit from Takeout or the Fit REST API and try again.'); }
+    var endMs = Date.parse(today + 'T00:00:00Z');
+    var fromIso = new Date(endMs - (MAX_DAYS - 1) * 86400000).toISOString().slice(0, 10);
+    var byDate = {};
+    function add(d, key, val) {
+      if (!(val > 0) || !isFinite(val)) return;
+      if (!byDate[d]) byDate[d] = { sleepMin: 0, steps: 0, screenMin: 0 };
+      byDate[d][key] += val;
+    }
+    function isoOfMs(ms) { return new Date(ms).toISOString().slice(0, 10); }
+    function pick(obj) {
+      var low = {};
+      Object.keys(obj || {}).forEach(function (k) { low[k.toLowerCase().replace(/[^a-z]/g, '')] = obj[k]; });
+      return {
+        date: low.date || low.day || low.starttime || low.timestamp || '',
+        steps: low.steps || low.stepcount || low.stepscount || 0,
+        sleep: low.sleepmin || low.sleepminutes || low.sleepdurationmin || low.minutesasleep || 0,
+        screen: low.screenmin || low.screentimemin || low.screentime || 0
+      };
+    }
+    if (Array.isArray(data)) {
+      data.forEach(function (row) {
+        var r = pick(row);
+        var d = parseDate(String(r.date).slice(0, 10));
+        if (!d || d > today || d < fromIso) return;
+        add(d, 'steps', parseNum(r.steps));
+        add(d, 'sleepMin', parseNum(r.sleep));
+        add(d, 'screenMin', parseNum(r.screen));
+      });
+    } else if (data && Array.isArray(data.bucket)) {
+      data.bucket.forEach(function (b) {
+        var d = isoOfMs(Number(b.startTimeMillis));
+        if (!d || d > today || d < fromIso) return;
+        (b.dataset || []).forEach(function (ds) {
+          var id = String(ds.dataSourceId || '');
+          (ds.point || []).forEach(function (pt) {
+            var v = (pt.value && pt.value[0] && Number(pt.value[0].intVal ?? pt.value[0].fpVal)) || 0;
+            if (/step/i.test(id)) add(d, 'steps', v);
+            else if (/sleep/i.test(id)) {
+              var a = Number(pt.startTimeNanos) / 1e6, z = Number(pt.endTimeNanos) / 1e6;
+              if (!(a > 0) || !(z > a)) { var s = Number(pt.startTimeMillis), e = Number(pt.endTimeMillis); a = s; z = e; }
+              if (z > a) add(d, 'sleepMin', (z - a) / 60000);
+            } else if (/screen|app_usage/i.test(id)) add(d, 'screenMin', v / 60000);
+          });
+        });
+      });
+    } else {
+      return fail('shape', 'This JSON has no Google Fit buckets or daily rows. Use the Fit aggregate export (bucket[]) or daily JSON rows.');
+    }
+    var days = Object.keys(byDate).sort().map(function (k) {
+      var x = byDate[k];
+      return {
+        date: k,
+        sleepMin: Math.min(1440, Math.round(x.sleepMin)),
+        steps: Math.min(200000, Math.round(x.steps)),
+        screenMin: Math.min(1440, Math.round(x.screenMin))
+      };
+    });
+    if (!days.length) return fail('nodata', 'No Google Fit days fell in the last 30 days. Check the export covers recent dates.');
+    var sums = { sleepMin: 0, steps: 0, screenMin: 0 };
+    var counts = { sleepMin: 0, steps: 0, screenMin: 0 };
+    days.forEach(function (x) {
+      ['sleepMin', 'steps', 'screenMin'].forEach(function (k) {
+        if (x[k] > 0) { sums[k] += x[k]; counts[k]++; }
+      });
+    });
+    var summary = {
+      days: days.length,
+      from: days[0].date,
+      to: days[days.length - 1].date,
+      sleepAvgMin: counts.sleepMin ? Math.round(sums.sleepMin / counts.sleepMin) : null,
+      stepsAvg: counts.steps ? Math.round(sums.steps / counts.steps) : null,
+      screenAvgMin: counts.screenMin ? Math.round(sums.screenMin / counts.screenMin) : null,
+      totals: sums
+    };
+    var warnings = [];
+    if (days.length < MIN_DAYS) warnings.push('Only ' + days.length + ' day' + (days.length === 1 ? '' : 's') + ' in the last 30. Import at least 7 for useful averages.');
+    return { ok: true, days: days, summary: summary, warnings: warnings, columns: { source: 'google-fit' } };
+  }
+
+  return { parseHealthCsv: parseHealthCsv, parseGoogleFitJson: parseGoogleFitJson, parseAppleHealthXml: parseAppleHealthXml, parseDate: parseDate, parseDurationMin: parseDurationMin, MAX_DAYS: MAX_DAYS, MIN_DAYS: MIN_DAYS };
 });
