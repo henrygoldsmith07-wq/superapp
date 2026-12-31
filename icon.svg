@@ -1,20 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <title>Dayward</title>
-  <defs>
-    <linearGradient id="route" gradientUnits="userSpaceOnUse" x1="512" y1="154" x2="512" y2="870">
-      <stop stop-color="#FF9560"/>
-      <stop offset=".5" stop-color="#6CCBFF"/>
-      <stop offset="1" stop-color="#9A97FF"/>
-    </linearGradient>
-    <radialGradient id="haze" cx=".5" cy=".46" r=".62">
-      <stop stop-color="#151F30"/>
-      <stop offset="1" stop-color="#0B0E14"/>
-    </radialGradient>
-  </defs>
-  <rect width="1024" height="1024" rx="224" fill="url(#haze)"/>
+  <rect width="1024" height="1024" rx="224" fill="#0B0E14"/>
   <rect x="5" y="5" width="1014" height="1014" rx="220" fill="none" stroke="#FFFFFF" stroke-opacity=".08" stroke-width="10"/>
-  <path d="M512 154v716" stroke="url(#route)" stroke-width="112" stroke-linecap="round"/>
-  <circle cx="512" cy="240" r="100" fill="#FF9560"/>
-  <circle cx="512" cy="512" r="100" fill="#6CCBFF"/>
-  <circle cx="512" cy="784" r="100" fill="#9A97FF"/>
+  <path d="M512 240v544" stroke="#34425C" stroke-width="52" stroke-linecap="round"/>
+  <circle cx="512" cy="240" r="104" fill="#FF9560"/>
+  <circle cx="512" cy="512" r="104" fill="#6CCBFF"/>
+  <circle cx="512" cy="784" r="104" fill="#9A97FF"/>
 </svg>

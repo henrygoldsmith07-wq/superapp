@@ -545,7 +545,8 @@ test('icon sprite, favicon and app icon family are complete', () => {
   for (const id of ['profile', 'bell', 'timer', 'food', 'book', 'note', 'cook', 'study', 'calendar', 'search', 'coach', 'cal', 'share', 'settings', 'money']) assert.ok(ids.includes(id), 'missing i-' + id);
   assert.match(html, /<link rel="icon" href="\.\/favicon\.ico" sizes="any">/);
   assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\.\/apple-touch-icon\.png">/);
-  assert.match(html, /<link rel="manifest" href="\.\/site\.webmanifest">/);
+  assert.match(html, /<link rel="manifest" href="\.\/manifest\.webmanifest">/);
+  assert.equal((html.match(/rel="manifest"/g) || []).length, 1);
   const ico = readFileSync(new URL('../favicon.ico', import.meta.url));
   assert.equal(ico.readUInt16LE(2), 1);
   assert.equal(ico.readUInt16LE(4), 3);
@@ -553,14 +554,14 @@ test('icon sprite, favicon and app icon family are complete', () => {
   const pngSize = (f) => { const b = readFileSync(new URL('../' + f, import.meta.url)); return b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); };
   assert.equal(pngSize('apple-touch-icon.png'), '180x180');
   assert.equal(pngSize('apple-touch-icon-120.png'), '120x120');
-  assert.equal(pngSize('icon-192.png'), '192x192');
-  assert.equal(pngSize('icon-512.png'), '512x512');
-  assert.equal(pngSize('icon-1024.png'), '1024x1024');
-  const manifest = JSON.parse(readFileSync(new URL('../site.webmanifest', import.meta.url), 'utf8'));
+  assert.equal(pngSize('icons/icon-192.png'), '192x192');
+  assert.equal(pngSize('icons/icon-512.png'), '512x512');
+  assert.equal(pngSize('icons/icon-maskable-512.png'), '512x512');
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   const icons = Object.fromEntries(manifest.icons.map(i => [i.sizes, i]));
   assert.equal(icons['192x192'].purpose, 'any');
-  assert.equal(icons['512x512'].purpose, 'any');
-  assert.equal(icons['1024x1024'].purpose, 'maskable');
+  assert.ok(manifest.icons.some(i => i.sizes === '512x512' && i.purpose === 'any'));
+  assert.ok(manifest.icons.some(i => i.sizes === '512x512' && i.purpose === 'maskable'));
   assert.equal(manifest.theme_color, '#0B0E14');
 });
 
@@ -3326,3 +3327,385 @@ test('reminders: empty when no focus areas are set, and missing times are skippe
   assert.equal(partial.length, 1);
 });
 
+
+// --- coverage pass (tests-coverage, 30 Dec 2026): pure-lib edge cases for the thinnest modules ---
+
+test('caffeine: half-life halves each 5.5h and wraps past midnight', () => {
+  const C = require('../src/lib/caffeine.js');
+  assert.equal(C.fractionAt(1380, 810), 1);
+  assert.ok(Math.abs(C.fractionAt(1380, 1140) - 0.5) < 1e-9);
+  assert.ok(Math.abs(C.fractionAt(1380, 1470) - 0.25) < 1e-9);
+  assert.equal(C.fmtClock(1440), '00:00');
+  assert.equal(C.fmtClock(-60), '23:00');
+  assert.equal(C.fmtClock(815.4), '13:35');
+  assert.equal(C.cutoffMin(0), 870);
+  assert.equal(C.label(0), 'Last coffee 14:30');
+});
+
+test('water: clampMl rounds to 10 ml, rejects garbage and caps at 6 L', () => {
+  const W = require('../src/lib/water.js');
+  assert.equal(W.clampMl('garbage'), 0);
+  assert.equal(W.clampMl(NaN), 0);
+  assert.equal(W.clampMl(Infinity), 0);
+  assert.equal(W.clampMl(-50), 0);
+  assert.equal(W.clampMl(1004), 1000);
+  assert.equal(W.clampMl(1005), 1010);
+  assert.equal(W.clampMl(9999), 6000);
+  assert.deepEqual(W.normaliseWeek(['250', null, 9000, undefined, 400, -10, NaN]), [250, 0, 6000, 0, 400, 0, 0]);
+  assert.equal(W.add(500, '250'), 750);
+  assert.equal(W.add(500, 'x'), 500);
+  assert.equal(W.left(500, 300), 0);
+  assert.equal(W.frac(500, 0), 1);
+  assert.equal(W.leftLabel(750, 0), '0.75 L over');
+});
+
+test('energy: empty input gives the neutral 45, full input 100, extremes clamp', () => {
+  const E = require('../src/lib/energy.js');
+  assert.equal(E.bank().score, 45);
+  assert.equal(E.bank(null).score, 45);
+  assert.equal(E.bank({}).score, 45);
+  const full = E.bank({ sleepMin: 900, volumeKg: 0, avgVolumeKg: 0, screenMin: 0, suppsTaken: 4, suppsTotal: 4 });
+  assert.equal(full.score, 100);
+  const zero = E.bank({ sleepMin: -60, volumeKg: 20000, avgVolumeKg: 2000, screenMin: 999, screenCapMin: 180, suppsTaken: 0, suppsTotal: 4 });
+  assert.equal(zero.score, 0);
+  assert.ok(full.parts.every(p => p.value >= 0 && p.value <= 100));
+  const noAvg = E.parts({ volumeKg: 100, avgVolumeKg: 0 }).find(p => p.id === 'strain');
+  assert.equal(noAvg.value, 50);
+});
+
+test('sleepdebt: custom targets, a single short night and an empty window', () => {
+  const S = require('../src/lib/sleepdebt.js');
+  const empty = S.tank([]);
+  assert.equal(empty.totalMin, 0);
+  assert.equal(empty.nightsToClear, 0);
+  assert.equal(empty.fillPct, 0);
+  assert.deepEqual(S.perNight([{ date: '2026-12-29', sleepMin: 400 }], 480), [{ date: '2026-12-29', sleepMin: 400, owed: 80 }]);
+  const one = S.tank([{ date: '2026-12-29', sleepMin: 400 }], { targetMin: 480, recoverMin: 60 });
+  assert.equal(one.totalMin, 80);
+  assert.equal(one.afterRecoverMin, 20);
+  assert.equal(one.nightsToClear, 2);
+  assert.equal(one.fillPct, 27);
+  const big = S.tank(Array.from({ length: 10 }, (_, i) => ({ date: '2026-12-' + String(i + 1).padStart(2, '0'), sleepMin: 0 })));
+  assert.equal(big.totalMin, 4500);
+  assert.equal(big.fillPct, 100);
+  assert.equal(big.nightsToClear, 150);
+  assert.equal(big.shortNights, 10);
+});
+
+test('arise: bad targets, a sub-bar weight and custom plates', () => {
+  assert.equal(A.nearestAchievableLoad(-5), null);
+  assert.equal(A.nearestAchievableLoad('nope'), null);
+  assert.equal(A.nearestAchievableLoad(Infinity), null);
+  assert.deepEqual(A.nearestLoadToPlates(5), { loadKg: 20, stack: [], deltaKg: 15 });
+  const custom = A.nearestLoadToPlates(60, { barWeightKg: 15, platesKg: [10, 5] });
+  assert.equal(custom.loadKg, 55);
+  assert.deepEqual(custom.stack, [10, 10]);
+  assert.equal(custom.deltaKg, -5);
+  assert.equal(A.nearestDumbbellLoad(13, { dumbbellsKg: [10, 12, 15] }).loadKg, 12);
+  assert.equal(A.nearestDumbbellLoad(13, { dumbbellsKg: [] }), null);
+  assert.equal(A.parseReps(null), 0);
+  assert.equal(A.parseReps(''), 0);
+  assert.equal(A.parseReps(-5), 0);
+  assert.equal(A.e1rm(0, 5), 0);
+  assert.equal(A.e1rm(100, 'nope'), 0);
+  assert.equal(A.epleyToLoad(100, 0), 0);
+});
+
+test('arise-coach: warm-up snapping, rest rules and empty volume history', () => {
+  assert.equal(ACO.snapWarmup(17.4), 17);
+  assert.equal(ACO.snapWarmup(42), 42.5);
+  assert.equal(ACO.snapWarmup(67), 65);
+  const body = ACO.warmupSets({});
+  assert.equal(body.length, 2);
+  assert.ok(body.every(s => s.weightKg === ''));
+  assert.deepEqual(ACO.warmupSets({ targetLoad: 100 }).map(s => s.weightKg), ['50', '70', '85']);
+  assert.equal(ACO.recommendedRest({ load: 80, exerciseId: 'squat', rpe: 9, setIndex: 0, totalSets: 3 }), 180);
+  assert.equal(ACO.recommendedRest({ load: 80, exerciseId: 'squat', rpe: 9, setIndex: 2, totalSets: 3 }), 165);
+  assert.equal(ACO.recommendedRest({ load: 20, exerciseId: 'curl', setIndex: 0, totalSets: 2 }), 60);
+  assert.equal(ACO.recommendedRest({ load: 50, exerciseId: 'row', setIndex: 0, totalSets: 2 }), 90);
+  assert.equal(ACO.mondayKeyISO('2026-12-30'), '2026-12-28');
+  assert.equal(ACO.mondayKeyISO('2026-12-28'), '2026-12-28');
+  assert.equal(ACO.mondayKeyISO('nope'), '');
+  assert.deepEqual(ACO.weeklyMuscleVolume(null, {}), []);
+  const rows = ACO.weeklyMuscleVolume([{ date: '2026-12-29', exercises: [{ id: 'nope' }, null] }], { todayISO: '2026-12-29', weeks: 3 });
+  assert.equal(rows.length, 3);
+  assert.equal(rows[2].weekISO, '2026-12-28');
+  assert.equal(rows[2].current, true);
+  assert.equal(rows.reduce((a, r) => a + r.total, 0), 0);
+});
+
+test('arise-records: garbage sessions and sub-1kg bumps never produce a PR', () => {
+  assert.deepEqual(REC.prEvents([]), []);
+  assert.deepEqual(REC.prEvents(null), []);
+  assert.equal(REC.bandLabel(1), '1 rep');
+  assert.equal(REC.bandLabel(5), '5+ reps');
+  const tiny = REC.prEvents([
+    { id: 'a', date: '2026-12-01', exercises: [{ id: 'bench-press', sets: [{ kg: 70, reps: 5 }] }] },
+    { id: 'b', date: '2026-12-02', exercises: [{ id: 'bench-press', sets: [{ kg: 70.5, reps: 5 }] }] }
+  ]);
+  assert.equal(tiny.length, 0);
+  const pr = REC.prEvents([
+    { id: 'a', date: '2026-12-01', exercises: [{ id: 'bench-press', sets: [{ kg: 70, reps: 5 }] }] },
+    { id: 'b', date: '2026-12-02', exercises: [{ id: 'bench-press', sets: [{ kg: 71, reps: 5 }] }] }
+  ]);
+  assert.deepEqual(pr.map(e => e.band), [1, 3, 5]);
+  assert.ok(pr.every(e => e.kg === 71));
+});
+
+test('ask: formatters, normalise and empty questions fail soft', () => {
+  const A = require('../src/lib/ask.js');
+  assert.equal(A.fmtMin(0), '0m');
+  assert.equal(A.fmtMin(65), '1h 05m');
+  assert.equal(A.fmtMin(-5), '0m');
+  assert.equal(A.fmtMin(59.6), '1h 00m');
+  assert.equal(A.normalise(null), '');
+  assert.equal(A.normalise('  What\u2019S   UP '), "what's up");
+  assert.equal(A.answer('', {}).intent, 'empty');
+  assert.equal(A.answer(null, {}).intent, 'empty');
+  assert.equal(A.answer('HELLO', {}).intent, 'greeting');
+  assert.ok(A.answer('   ', {}).text.startsWith('Ask me anything about today'));
+});
+
+test('courses: empty strands, duplicate ids and read flags', () => {
+  assert.deepEqual(COU.totals([], {}), { read: 0, total: 0, pct: 0 });
+  assert.deepEqual(COU.totals(null, null), { read: 0, total: 0, pct: 0 });
+  assert.deepEqual(COU.strandProgress(null, {}), { read: 0, total: 0, pct: 0 });
+  assert.deepEqual(COU.validate([]), []);
+  assert.deepEqual(COU.validate(null), []);
+  assert.equal(COU.findStrand(null, 'x'), null);
+  assert.equal(COU.findCourse([], 'x'), null);
+  const dup = COU.validate([
+    { id: 's1', name: 'One', courses: [{ id: 'c1', title: 'T', body: 'B', quiz: { q: 'Q', options: ['a', 'b'], answer: 0 } }] },
+    { id: 's2', name: 'Two', courses: [{ id: 'c1', title: 'T', body: 'B', quiz: { q: 'Q', options: ['a', 'b'], answer: 0 } }] }
+  ]);
+  assert.ok(dup.some(p => p.includes('duplicate course id c1')));
+  assert.ok(COU.validate([{ id: 'empty', name: 'Empty', courses: [] }]).some(p => p.includes('has no courses')));
+  const before = {};
+  const after = COU.markRead(before, 'c1');
+  assert.equal(after.c1, true);
+  assert.deepEqual(before, {});
+  assert.equal(COU.isRead(after, 'c1'), true);
+  assert.equal(COU.isRead(null, 'c1'), false);
+});
+
+test('learn: day maths, rotation and a one-sector lesson pool', () => {
+  assert.equal(L.dayOfYear('2026-01-01'), 1);
+  assert.equal(L.dayOfYear('2026-12-31'), 365);
+  assert.equal(L.dayOfYear('2024-12-31'), 366);
+  assert.equal(L.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(L.addDays('2026-03-01', -1), '2026-02-28');
+  assert.equal(L.dayIndex('2024-01-01'), 0);
+  assert.equal(L.dayIndex('2024-01-02'), 1);
+  const l1 = L.lessonFor('2026-12-29');
+  assert.ok(l1 && l1.id && l1.sector);
+  assert.equal(L.lessonFor('2026-12-29').id, l1.id);
+  assert.equal(l1.sector, L.SECTORS[((L.dayIndex('2026-12-29') % 8) + 8) % 8]);
+  assert.equal(L.lessonFor('2026-12-29', []), null);
+  const only = [{ id: 'x-1', sector: 'nope', title: 'X', body: 'body' }];
+  assert.equal(L.lessonFor('2026-12-29', only).id, 'x-1');
+  assert.equal(L.streak({ '2026-12-27': 'a', '2026-12-29': 'b' }, '2026-12-29'), 1);
+  assert.equal(L.streak(null, '2026-12-29'), 0);
+});
+
+test('weather: empty hours and a single point strip never divide by zero', () => {
+  assert.deepEqual(WL.hiLo([]), { hi: -Infinity, lo: Infinity });
+  assert.equal(WL.firstRain([]), -1);
+  assert.equal(WL.firstRain([{ t: 1, rain: 0 }, { t: 2, rain: 0.2 }]), 1);
+  assert.equal(WL.fmtHour(5), '05:00');
+  assert.equal(WL.fmtHour(12), '12:00');
+  assert.equal(WL.dayLine({ hours: [], hi: 10, lo: 5 }), 'Dry all day \u2014 take the walk outside.');
+  const none = WL.stripGeom([], {});
+  assert.deepEqual(none.pts, []);
+  assert.equal(none.maxRain, 0);
+  const one = WL.stripGeom([{ t: 12, rain: 0 }], { w: 100, h: 40, pad: 5 });
+  assert.deepEqual(one.pts, [{ x: 50, y: 35, t: 12 }]);
+  assert.equal(one.bars[0].frac, 0);
+});
+
+test('habits: clampDays rejects garbage and add() toggles a clean copy', () => {
+  assert.equal(HB.clampDays('abc'), 3);
+  assert.equal(HB.clampDays(undefined), 3);
+  assert.equal(HB.clampDays(0), 1);
+  assert.equal(HB.clampDays(-4), 1);
+  assert.equal(HB.clampDays(8.4), 7);
+  assert.equal(HB.clampDays(4.6), 5);
+  assert.equal(HB.clampDays('5'), 5);
+  const h = { done: { '2026-12-28': true } };
+  const on = HB.add(h, '2026-12-29');
+  assert.deepEqual(on, { '2026-12-28': true, '2026-12-29': true });
+  assert.deepEqual(h, { done: { '2026-12-28': true } });
+  assert.deepEqual(HB.add({ done: on }, '2026-12-29'), { '2026-12-28': true });
+  assert.deepEqual(HB.doneDates({ done: { b: false, a: true } }), ['a']);
+  assert.equal(HB.normalise('nope'), null);
+  assert.equal(HB.normalise([]), null);
+  const n = HB.normalise([{ name: '  Read  ', days: 0 }]);
+  assert.equal(n.length, 1);
+  assert.equal(n[0].name, 'Read');
+  assert.equal(n[0].days, 1);
+  assert.equal(n[0].icon, 'i-spark');
+  assert.equal(n[0].a, 'sun');
+  assert.equal(n[0].created, '2026-01-01');
+  assert.equal(HB.newHabit({ name: 'Stretch', days: 9, icon: 'i-move' }, '2026-12-29', 2).id, 'hab-3-stretch');
+});
+
+test('sound: tickPlan edge inputs and springEase clamps outside 0..1', () => {
+  assert.deepEqual(SND.tickPlan([]), []);
+  assert.deepEqual(SND.tickPlan([0.5]), [{ delay: 0.5, freq: 1150 }]);
+  const two = SND.tickPlan([1, 2, 3, 4, 5], 2);
+  assert.deepEqual(two.map(t => t.delay), [1, 3]);
+  assert.equal(SND.springEase(-0.2), 0);
+  assert.equal(SND.springEase(1.5), 1);
+  assert.equal(SND.padChord(-1)[0], 98);
+  assert.equal(SND.chimeFreq(-1), 392);
+});
+
+test('theme: preset list, ground colours and unset inputs', () => {
+  assert.deepEqual(TH.PRESETS, ['dusk', 'dawn', 'forest']);
+  assert.deepEqual(Object.keys(TH.GROUND).sort(), ['dawn', 'dusk', 'forest', 'paper']);
+  assert.equal(TH.isPreset('dusk'), true);
+  assert.equal(TH.isPreset('paper'), false);
+  assert.equal(TH.isPreset(null), false);
+  assert.equal(TH.pickTheme(undefined, undefined, undefined, undefined), 'dusk');
+  assert.equal(TH.timeTheme(7.99), 'dawn');
+  assert.equal(TH.timeTheme(8), null);
+  assert.equal(TH.timeTheme(18.99), null);
+  assert.equal(TH.timeTheme(19), 'dusk');
+});
+
+test('station-temp: hourOf garbage, mix endpoints and neutral hours', () => {
+  assert.equal(STT.hourOf(null), 12);
+  assert.equal(STT.hourOf(''), 12);
+  assert.equal(STT.hourOf('12'), 12);
+  assert.equal(STT.hourOf('7:xx'), 12);
+  assert.equal(STT.hourOf('07:30'), 7.5);
+  assert.deepEqual(STT.mix([0, 0, 0], [255, 255, 255], 0), [0, 0, 0]);
+  assert.deepEqual(STT.mix([0, 0, 0], [255, 255, 255], 1), [255, 255, 255]);
+  assert.deepEqual(STT.mix([0, 0, 0], [255, 255, 255], 0.5), [128, 128, 128]);
+  assert.deepEqual(STT.accentFor('nope', 14).rgb, STT.mix(STT.AREA_RGB.move, STT.WARM, 0.5));
+});
+
+test('partner: default seed, strict code parsing and the singular nudge', () => {
+  assert.equal(PT.makeCode(), PT.makeCode('dayward'));
+  assert.equal(PT.makeCode(null), PT.makeCode('dayward'));
+  assert.equal(PT.normalizeCode(null), null);
+  assert.equal(PT.normalizeCode('DAY-4M2'), null);
+  assert.equal(PT.normalizeCode('DAY-4M2P'), 'DAY-4M2P');
+  assert.equal(PT.normalizeCode(' 4m2p '), 'DAY-4M2P');
+  assert.equal(PT.normalizeCode('4444'), 'DAY-4444');
+  assert.equal(PT.nudge(1, null), 'Our Dayward streak is 1 day. Log today and keep it going.');
+  assert.equal(PT.nudge(2, 'DAY-4M2P'), 'Our Dayward streak is 2 days. Log today and keep it going. Partner DAY-4M2P.');
+});
+
+test('miles: null ledgers, rewards at the boundary and non-mutating merges', () => {
+  assert.equal(MM.milesForTicks(null), 0);
+  assert.equal(MM.milesForTicks([1, 1, 1, 1, 1, 1]), 80);
+  assert.equal(MM.sum({}), 0);
+  assert.equal(MM.rangeTotal({}, ['a', 'b']), 0);
+  const prev = { '2026-12-29': 30 };
+  const merged = MM.mergeLedger(prev, { '2026-12-29': 10, '2026-12-28': 50 });
+  assert.deepEqual(merged, { '2026-12-29': 30, '2026-12-28': 50 });
+  assert.deepEqual(prev, { '2026-12-29': 30 });
+  assert.deepEqual(MM.mergeLedger(null, { a: 30 }), { a: 30 });
+  assert.deepEqual(MM.mergeLedger({ a: 30 }, null), { a: 30 });
+  assert.deepEqual(MM.rewardProgress(0), { pct: 0, ready: false, left: 120 });
+  assert.deepEqual(MM.rewardProgress(-50), { pct: 0, ready: false, left: 120 });
+  assert.deepEqual(MM.rewardProgress(120), { pct: 100, ready: true, left: 0 });
+  assert.equal(MM.milesForDay({}), 0);
+});
+
+test('review image: half-built reviews give no stops and a fallback file name', () => {
+  const I = require('../src/lib/review-image.js');
+  assert.deepEqual(I.stopsFrom({ hasCompare: true }), []);
+  assert.deepEqual(I.stopsFrom(null), []);
+  assert.equal(I.stopsFrom({ hasCompare: true, moved: [{ area: 'move', headline: 'H', detail: 'D' }], slipped: [], target: null }).length, 1);
+  assert.equal(I.fileName({}), 'dayward-review-week.png');
+  assert.equal(I.fileName(null), 'dayward-review-week.png');
+  assert.equal(I.fileName({ range: { end: '2026-12-29' } }), 'dayward-review-2026-12-29.png');
+});
+
+test('library: exerciseById, alias and combined query+muscle filters', () => {
+  assert.equal(LIB.EXERCISES[0].id, 'push-up');
+  assert.equal(LIB.exerciseById('push-up').id, 'push-up');
+  assert.equal(LIB.muscleFor('push-up'), 'Chest');
+  assert.equal(Object.keys(LIB.ALIAS).length, 4);
+  assert.equal(LIB.filterExercises({ query: 'bench', muscle: 'Chest' }).length, 2);
+  assert.equal(LIB.filterExercises({ query: 'bench', muscle: 'Legs' }).length, 0);
+  assert.equal(LIB.filterExercises({ query: 'BENCH' }).length, 3);
+  const legsN = LIB.EXERCISES.filter(e => e.muscle === 'Legs').length;
+  assert.equal(LIB.filterExercises({ muscle: 'Legs' }).length, legsN);
+  assert.ok(legsN >= 7);
+  assert.equal(LIB.filterExercises({}).length, LIB.EXERCISES.length);
+  assert.equal(LIB.filterExercises({ query: 'zzzz' }).length, 0);
+});
+
+test('review: empty history gives a blank review instead of throwing', () => {
+  const R = require('../src/lib/review.js');
+  const rv = R.buildReview([], '2026-12-29');
+  assert.equal(rv.hasCompare, false);
+  assert.equal(rv.days, 0);
+  assert.deepEqual(rv.moved, []);
+  assert.deepEqual(rv.slipped, []);
+  assert.equal(rv.target, null);
+  assert.equal(rv.lead, null);
+});
+
+test('study: empty card list forecasts seven zero days and no leeches', () => {
+  const S = require('../src/lib/study.js');
+  const fc = S.forecast([], '2026-12-29');
+  assert.equal(fc.length, 7);
+  assert.equal(fc[0].date, '2026-12-29');
+  assert.equal(fc[6].date, '2027-01-04');
+  assert.ok(fc.every(d => d.count === 0));
+  assert.deepEqual(S.leeches([]), []);
+});
+
+test('moodlog: empty year gives zeros and no extremes', () => {
+  const M = require('../src/lib/moodlog.js');
+  assert.equal(M.mean([]), 0);
+  assert.deepEqual(M.strip([], '2026-12-29'), []);
+  const s = M.summary([]);
+  assert.equal(s.days, 0);
+  assert.equal(s.avg, null);
+  assert.equal(s.hi, null);
+  assert.equal(s.lo, null);
+  assert.ok(Object.values(s.counts).every(v => v === 0));
+});
+
+test('pulse: empty groups give zero stats, not NaN', () => {
+  const P = require('../src/lib/pulse.js');
+  assert.equal(P.median([]), 0);
+  assert.equal(P.mean([]), 0);
+  assert.equal(P.cohensD([], []), 0);
+});
+
+test('notes: clean trims, collapses spaces and blanks null', () => {
+  const N = require('../src/lib/notes.js');
+  assert.equal(N.clean(null), '');
+  assert.equal(N.clean(undefined), '');
+  assert.equal(N.clean('  a   b  '), 'a b');
+});
+
+test('fonts: every @font-face is display-safe and the fallback faces carry metric overrides', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  assert.ok(faces.length >= 5, 'expected 3 webfont faces plus 2 metric-matched fallbacks, got ' + faces.length);
+  for (const body of faces) {
+    assert.match(body, /font-display\s*:\s*(swap|optional|fallback)/, 'every @font-face needs a display strategy: ' + body.slice(0, 70));
+    const src = (body.match(/src\s*:\s*([^;]+)/) || [])[1] || '';
+    if (/\.woff2/.test(src)) {
+      const file = src.match(/url\(([^)]+\.woff2)\)/)[1].replace(/^\.\//, '');
+      assert.ok(fs.existsSync(new URL('../src/' + file, import.meta.url)), file + ' is missing from src/');
+    }
+  }
+  const fallbacks = faces.filter((b) => /font-family\s*:\s*['"]?[^;]*Fallback/i.test(b));
+  assert.equal(fallbacks.length, 2, 'one metric-matched fallback face per family');
+  for (const body of fallbacks) {
+    assert.match(body, /src\s*:\s*local\(/, 'fallback faces resolve a local font');
+    assert.match(body, /size-adjust\s*:\s*\d/, 'fallback face needs size-adjust');
+    assert.match(body, /ascent-override\s*:\s*\d/, 'fallback face needs ascent-override');
+    assert.match(body, /descent-override\s*:\s*\d/, 'fallback face needs descent-override');
+    assert.match(body, /line-gap-override\s*:\s*\d/, 'fallback face needs line-gap-override');
+  }
+  assert.match(css, /--font\s*:\s*'Bricolage Grotesque'\s*,\s*'Bricolage Fallback'/, 'display stack names its fallback');
+  assert.match(css, /--mono\s*:\s*'DM Mono'\s*,\s*'DM Mono Fallback'/, 'mono stack names its fallback');
+});

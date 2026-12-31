@@ -3916,6 +3916,12 @@ function studyExtra() {
   $$('.tab').forEach(function (t) {
     t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
   });
+  var HASH_TABS = { today: 1, move: 1, screen: 1, sleep: 1, supps: 1, study: 1, money: 1 };
+  function hashTab() {
+    var h = String(location.hash || '').replace(/^#/, '');
+    return HASH_TABS[h] ? h : null;
+  }
+  window.addEventListener('hashchange', function () { var t = hashTab(); if (t) setTab(t); });
   $('#noteBtn').addEventListener('click', openNoteSheet);
   $('#noteScrim').addEventListener('click', closeNoteSheet);
   $('#noteClose').addEventListener('click', closeNoteSheet);
@@ -7437,6 +7443,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   var nsShuffle = $('#nsShuffle');
   if (nsShuffle) nsShuffle.addEventListener('click', function () { nsIdx += 1; renderNsPrompt(); });
   if (!state.onboarded) openOb();
+  var bootHashTab = hashTab();
+  if (bootHashTab && state.onboarded) setTab(bootHashTab);
   var spendCat = 'groceries';
 
   function renderEvening() {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Regenerates the raster icon set from the SVG masters:
+// Regenerates the raster icon set from the three SVG masters:
 //   favicon.svg        -> favicon.ico (16, 32, 48)
-//   icon-maskable.svg  -> apple-touch-icon.png (180), apple-touch-icon-120.png (120), icon-1024.png (1024, maskable)
-//   icon.svg           -> icon-192.png, icon-512.png (any)
+//   icon-maskable.svg  -> apple-touch-icon.png (180), apple-touch-icon-120.png (120), icons/icon-maskable-512.png (512)
+//   icon.svg           -> icons/icon-192.png, icons/icon-512.png, icons/icon.svg (copy)
 // Dev-only: needs Playwright's Chromium (npm i -D playwright && npx playwright install chromium),
 // or point CHROME_PATH at an existing Chromium binary (CHROME_NO_SANDBOX=1 when running as root).
 import fs from 'node:fs';
@@ -63,13 +63,15 @@ const icoImages = [];
 for (const size of [16, 32, 48]) icoImages.push({ size, png: await raster(fav, size) });
 fs.writeFileSync(path.join(root, 'favicon.ico'), ico(icoImages));
 
+fs.mkdirSync(path.join(root, 'icons'), { recursive: true });
 for (const [file, source, size] of [
   ['apple-touch-icon.png', maskable, 180],
   ['apple-touch-icon-120.png', maskable, 120],
-  ['icon-1024.png', maskable, 1024],
-  ['icon-512.png', icon, 512],
-  ['icon-192.png', icon, 192]
+  ['icons/icon-maskable-512.png', maskable, 512],
+  ['icons/icon-512.png', icon, 512],
+  ['icons/icon-192.png', icon, 192]
 ]) fs.writeFileSync(path.join(root, file), await raster(source, size));
+fs.writeFileSync(path.join(root, 'icons/icon.svg'), icon);
 
 await browser.close();
-console.log('wrote favicon.ico (16/32/48), apple-touch-icon 180/120, icon 1024 maskable, icon 512/192');
+console.log('wrote favicon.ico (16/32/48), apple-touch-icon 180/120, icons/icon-maskable-512.png, icons/icon-512.png, icons/icon-192.png, icons/icon.svg');

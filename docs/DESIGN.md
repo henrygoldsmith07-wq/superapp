@@ -65,11 +65,20 @@ Four themes, set on `html[data-theme]` and saved as `state.theme` in `dayward.v1
 
 ## Motion
 
-- `--spring: cubic-bezier(.34,1.56,.64,1)` for nodes, checks, mood discs, cards, moon phase, Wrapped dots and slide swaps (`.wrapped-stage.swap` 0.58s spring).
+ `--spring: cubic-bezier(.34,1.56,.64,1)` for nodes, checks, mood discs, cards, moon phase, Wrapped dots and slide swaps (`.wrapped-stage.swap` 0.58s spring).
 - Screen enter: `.screen.active` 0.26s `cubic-bezier(.2,.7,.2,1)`, 8px rise; Week slides in 0.3s from 18px right.
 - Object-first: the Dayline is a grooved track with a light traveller running wake → now; the Moon is the Sleep object (drag horizontally to shift bedtime 15m per 14px, clamped 4–10h, saved on release); Wrapped dots land one by one.
 - One thing still moves at rest: the Now node pulses and the traveller loops every 7.5s; the moon glow breathes every 5.5s.
 - `prefers-reduced-motion`: one global rule (`@media (prefers-reduced-motion:reduce)`) sets `animation-duration:.001ms`, `animation-iteration-count:1` and `transition-duration:.001ms` on everything.
+
+
+## Icons and install surface
+
+- `favicon.svg` — 32-grid ink tile (radius 7) → `favicon.ico` (16/32/48 PNG entries) + `<link rel="icon">`.
+- `icon-maskable.svg` — 1024 full-bleed ink `#0B0E14` square; the flat mark (slate `#34425C` route spine, three accent dots) sits inside the 40% maskable safe circle (measured max radius 0.276 of the width) → `icons/icon-maskable-512.png` (manifest `maskable`), `apple-touch-icon.png` (180) and `apple-touch-icon-120.png` (120).
+- `icon.svg` — 1024 rounded tile (radius 224) with a 1% top light edge → `icons/icon-192.png`, `icons/icon-512.png` (manifest `any`) and `icons/icon.svg` (vector copy).
+
+One canonical manifest, `manifest.webmanifest` (`lang` en-GB, `id`/`scope` `./`, `display` standalone + `display_override`, theme/background `#0B0E14`, five 780×1688 `narrow` screenshots from `docs/screenshots/`, four shortcuts deep-linking `#today/#move/#screen/#sleep`). No gradients in the icons — flat ink ground, flat spine, flat Move/Screen/Sleep dots. Icon sheet: `docs/icon-sheet.png`.
 
 ## Sound hierarchy (AGENTS.md)
 

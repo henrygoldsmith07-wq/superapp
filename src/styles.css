@@ -1,6 +1,8 @@
 @font-face{font-family:'Bricolage Grotesque';src:url(./fonts/bricolage.woff2) format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
 @font-face{font-family:'DM Mono';src:url(./fonts/dmmono-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'DM Mono';src:url(./fonts/dmmono-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Bricolage Fallback';src:local('Arial'),local('Liberation Sans'),local('Roboto'),local('Helvetica Neue'),local('Helvetica');size-adjust:105.3%;ascent-override:88.32%;descent-override:25.64%;line-gap-override:0%;font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Mono Fallback';src:local('Courier New'),local('Liberation Mono'),local('DejaVu Sans Mono'),local('Roboto Mono');size-adjust:100%;ascent-override:99.2%;descent-override:31%;line-gap-override:0%;font-weight:400 500;font-style:normal;font-display:swap}
 
 :root{
   --bg:#0B0E14;
@@ -30,8 +32,8 @@
   --ink:#0B0E14;
   --r-card:18px;
   --r-inner:12px;
-  --font:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --mono:'DM Mono',ui-monospace,'SF Mono',Consolas,monospace;
+  --font:'Bricolage Grotesque','Bricolage Fallback',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'DM Mono','DM Mono Fallback',ui-monospace,'SF Mono',Consolas,monospace;
   --t-strong:#F4F6FA;
   --t-title:#DCE1EB;
   --t-body:#BCC5D6;
@@ -389,9 +391,6 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
   background:var(--card-top);border:1px solid var(--line);
   box-shadow:inset 0 1px 0 var(--w-2);
 
-  margin-top:12px;display:block;padding:13px;border-radius:var(--r-card);
-  background:#131A28;border:1px solid var(--line);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
   transition:border-color .2s,transform .14s;
 }
 .week-card:hover{border-color:var(--line-strong)}
