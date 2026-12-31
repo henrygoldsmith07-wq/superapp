@@ -22,6 +22,7 @@
     'nav.study': { en: 'Study', cy: 'Astudio' },
     'nav.food': { en: 'Food', cy: 'Bwyd' },
     'nav.money': { en: 'Money', cy: 'Arian' },
+    'nav.habits': { en: 'Habits', cy: 'Arferion' },
 
     'area.supps': { en: 'Supps', cy: 'Atchwan.' },
     'sleep.last7Nights': { en: 'Last 7 nights', cy: '7 noson olaf' },

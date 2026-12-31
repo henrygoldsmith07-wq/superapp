@@ -5097,6 +5097,12 @@ html[data-theme="paper"] .test-date{color-scheme:light}
 .hf-save{appearance:none;flex:1;height:40px;border-radius:11px;border:0;background:var(--sun);color:#0E1218;font-family:var(--font);font-weight:700;font-size:13px;letter-spacing:-.01em;cursor:pointer}
 .hf-save:active{transform:scale(.99)}
 .habit-foot{margin-top:16px;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;line-height:1.6;color:var(--dim);text-transform:uppercase}
+.hf-stepper{display:flex;align-items:center;gap:10px}
+.hf-step{width:34px;height:34px;border-radius:10px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-size:16px;line-height:1;cursor:pointer}
+.hf-step:disabled{opacity:.4;cursor:default}
+.hf-stepper b{min-width:18px;text-align:center;font-family:var(--mono);font-size:12px}
+html[data-theme="paper"] .habit,html[data-theme="paper"] .habit-form{background:var(--surface)}
+html[data-theme="paper"] .hb-name{color:var(--t-strong)}
 
 /* consistency habits + day sheet habits */
 .cc-habits{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}

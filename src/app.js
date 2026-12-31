@@ -3218,10 +3218,11 @@ function studyExtra() {
     renderLangToggle();
   }
 
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true };
+  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'food') renderFoodScreen();
+    else if (name === 'habits') renderHabits();
     else if (name === 'move') renderMove();
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') renderSleep();
@@ -3927,6 +3928,36 @@ document.addEventListener('keydown', function (ev) {
       save();
       renderFoodShop();
     }
+  });
+  $('#habitList').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.hb-tick');
+    if (!b) return;
+    var row = b.closest('.habit');
+    if (row) toggleHabit(row.getAttribute('data-id'));
+  });
+  $('#habitsAdd').addEventListener('click', function () {
+    if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm();
+  });
+  $('#habitDaysMinus').addEventListener('click', function () { hfDays = Math.max(1, hfDays - 1); syncHabitForm(); });
+  $('#habitDaysPlus').addEventListener('click', function () { hfDays = Math.min(7, hfDays + 1); syncHabitForm(); });
+  $('#habitIcons').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.hf-ic');
+    if (!b) return;
+    hfIcon = b.getAttribute('data-icon');
+    syncHabitForm();
+  });
+  $('#habitCancel').addEventListener('click', closeHabitForm);
+  $('#habitForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var input = $('#habitName');
+    var name = input.value.trim();
+    if (!name) { input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+    state.habits = state.habits || [];
+    var h = HB.newHabit({ name: name, days: hfDays, icon: hfIcon }, TODAY, state.habits.length);
+    if (h) state.habits.push(h);
+    save('habit');
+    closeHabitForm();
+    renderHabits();
   });
   $('#openWeek').addEventListener('click', openWeek);
   $('#openWeek2').addEventListener('click', openWeek);
@@ -7471,6 +7502,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#habitIcons').innerHTML = html;
   }
 
+  var hfDays = 3;
+  var hfIcon = HB.ICONS[0].icon;
+
   function syncHabitForm() {
     $('#habitDays').textContent = hfDays;
     $$('#habitIcons .hf-ic').forEach(function (b) {
@@ -7489,6 +7523,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#habitName').removeAttribute('aria-invalid');
     hfDays = 3;
     hfIcon = HB.ICONS[0].icon;
+    renderHabitIcons();
     syncHabitForm();
     $('#habitName').focus();
   }
