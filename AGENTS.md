@@ -59,3 +59,8 @@ This is not a one-shot job. Every thread runs a continuous improvement loop:
 - Nothing is pushed, merged or deployed by a subagent — patches go to the thread, the thread applies, tests, and pushes to `superapp-v1` (PR #1 stays open; Henry merges).
 - Free compute only: Blaxel sandboxes for heavy work; the desktop runs the light part. No paid tools or credits.
 - Never print secrets or personal data. Never claim a check you didn't run.
+
+
+## Shop-floor check — run before every push
+
+`node scripts/check.mjs` is the one scripted gate for the recurring miss classes: ids that `app.js` reaches but that are never mounted in `index.html`, duplicate ids, icon refs with no sprite symbol, contrast pairings below AA, and failing logic tests. Run it and read pass/fail instead of re-reviewing by hand. Add a new check here whenever a new miss class ships twice.
