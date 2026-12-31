@@ -7404,6 +7404,56 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     OB.aiApplied = true;
   }
 
+  var OB_KEY_BY_TEXT = {
+  "Your day, in one place.": "ob.welcome.title",
+  "Your week at a glance.": "ob.value.title",
+  "What do you want to fix?": "ob.wish.title",
+  "What should we track?": "ob.focus.title",
+  "When do you sleep?": "ob.sleep.title",
+  "What do you train?": "ob.move.title",
+  "What do you feel like?": "ob.mood.title",
+  "Nothing leaves your phone.": "ob.welcome.sub",
+  "Every check-in adds a tick.": "ob.value.sub",
+  "Say it your way. Edit every chip.": "ob.wish.sub",
+  "Pick one or more.": "ob.focus.sub",
+  "Rough is fine. Edit it anytime.": "ob.sleep.sub",
+  "Sets your first station.": "ob.move.sub",
+  "Edit any station in Today.": "ob.ready.sub",
+  "What you get": "ob.kicker.value",
+  "Plan with AI": "ob.kicker.ai",
+  "Areas": "ob.kicker.areas",
+  "Sleep": "ob.kicker.sleep",
+  "Move": "ob.kicker.move",
+  "Right now": "ob.kicker.now",
+  "Your route": "ob.kicker.route",
+  "Set up my route": "ob.cta.start",
+  "Continue": "ob.cta.continue",
+  "Build my route": "ob.cta.build",
+  "Open my day": "ob.cta.open",
+  "Skip": "ob.skip",
+  "Your goal": "ob.ai.goal",
+  "Suggest with AI": "ob.ai.go",
+  "Thinking...": "ob.ai.thinking",
+  "Use the selected suggestions": "ob.ai.apply",
+  "Added to your setup. You can still change it in the next steps.": "ob.ai.added",
+  "The AI did not answer in time - here is a plain keyword guess you can edit.": "ob.ai.failed"
+};
+  function translateOb() {
+    if (currentLang() !== 'cy') return;
+    var stage = $('#obStage');
+    if (stage) {
+      Array.prototype.slice.call(stage.querySelectorAll('.ob-kicker, .ob-title, .ob-sub, .ai-lab, .ai-go, .ai-apply, .ai-note, .ai-msg')).forEach(function (el) {
+        var k = OB_KEY_BY_TEXT[el.textContent.trim()];
+        if (k) el.textContent = I18n.t(k, 'cy');
+      });
+    }
+    ['#obCta', '#obSkip'].forEach(function (sel) {
+      var el = $(sel); if (!el) return;
+      var k = OB_KEY_BY_TEXT[el.textContent.trim()];
+      if (k) el.textContent = I18n.t(k, 'cy');
+    });
+  }
+
   function renderOb() {
     var id = OB.steps[OB.step];
     var prog = '';
@@ -7531,6 +7581,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       cta.textContent = 'Open my day'; cta.disabled = false;
     }
     $('#obStage').innerHTML = html;
+    translateOb();
   }
 
   function obStep(delta) {
