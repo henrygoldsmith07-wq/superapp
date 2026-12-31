@@ -24,7 +24,7 @@ Themes: `dusk` (default), `dawn`, `forest` and `paper` (light), picked in Week �
 
 ```bash
 node --test tests/logic.test.mjs
-# 212 tests, 212 pass (node 24.19.0, 2026-12-31) — pure logic, demo data, WCAG AA tokens, icons
+# 245 tests, 245 pass (node 24.19.0, 2026-12-31) — pure logic, demo data, WCAG AA tokens, icons, markdown sanitisation, habit reorder
 
 node --test tests/icons.test.mjs tests/pwa.test.mjs tests/aicontext.test.mjs tests/healthimport.test.mjs
 # 14 tests: 9 pass, 5 skipped without Playwright

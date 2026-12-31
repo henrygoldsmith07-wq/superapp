@@ -4307,3 +4307,98 @@ test('chart: Chart.js is vendored and licensed, and the Money chart is mounted',
   const js = readFileSync(new URL('../src/lib/chart.js', import.meta.url), 'utf8');
   assert.ok(js.includes('DaywardChart'));
 });
+
+test('markdown: marked renders, DOMPurify sanitises, and the safe config blocks scripts, on* handlers and javascript: URLs', () => {
+  const MD = require('../src/lib/markdown.js');
+  const marked = require('../vendor/marked.min.js');
+  const cfg = MD.SANITIZE_CONFIG;
+  for (const tag of ['script', 'style', 'iframe', 'object', 'embed', 'form']) assert.ok(cfg.FORBID_TAGS.includes(tag), 'FORBID_TAGS must include ' + tag);
+  assert.ok(cfg.ALLOWED_ATTR.every((a) => !/^on/i.test(a)), 'no event-handler attributes are allowed');
+  assert.equal(cfg.ALLOW_DATA_ATTR, false);
+  assert.ok(!cfg.ALLOWED_ATTR.includes('style'), 'inline styles are not allowed');
+  assert.equal(cfg.ALLOWED_URI_REGEXP.test('https://example.com'), true);
+  assert.equal(cfg.ALLOWED_URI_REGEXP.test('mailto:a@b.co'), true);
+  assert.equal(cfg.ALLOWED_URI_REGEXP.test('#today'), true);
+  assert.equal(cfg.ALLOWED_URI_REGEXP.test('javascript:alert(1)'), false);
+  assert.equal(cfg.ALLOWED_URI_REGEXP.test('data:text/html,<script>'), false);
+
+  const calls = [];
+  const DOMPurify = {
+    sanitize(html, config) {
+      calls.push({ html, config });
+      return String(html)
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/href="javascript:[^"]*"/gi, '');
+    }
+  };
+  const out = MD.renderInline('**bold** and [x](javascript:alert(1)) <img src=x onerror=alert(1)> <script>alert(2)</script>', { marked, DOMPurify });
+  assert.equal(calls.length, 1, 'DOMPurify.sanitize runs once per render');
+  assert.equal(calls[0].config, MD.SANITIZE_CONFIG, 'the safe config is passed through');
+  assert.match(calls[0].html, /<strong>bold<\/strong>/, 'marked did the rendering before sanitising');
+  assert.match(calls[0].html, /<script>alert\(2\)<\/script>/, 'marked handed the raw HTML to the sanitiser');
+  assert.match(out, /<strong>bold<\/strong>/);
+  assert.ok(!/<script/i.test(out), 'script tags are stripped');
+  assert.ok(!/onerror/i.test(out), 'on* handlers are stripped');
+  assert.ok(!/javascript:/i.test(out), 'javascript: URLs are stripped');
+});
+
+test('markdown: fails closed to escaped text when DOMPurify (or marked) is unavailable', () => {
+  const MD = require('../src/lib/markdown.js');
+  const marked = require('../vendor/marked.min.js');
+  const out = MD.renderInline('<img src=x onerror=alert(1)> **bold**', { marked, DOMPurify: null });
+  assert.ok(!/<img/i.test(out) && !/<strong>/i.test(out), 'no HTML is emitted without a sanitiser');
+  assert.match(out, /&lt;img src=x onerror=alert\(1\)&gt; \*\*bold\*\*/);
+  assert.equal(MD.render('<script>alert(1)</script>', {}), '&lt;script&gt;alert(1)&lt;/script&gt;');
+  assert.equal(MD.renderInline('<b>x</b>'), '&lt;b&gt;x&lt;/b&gt;');
+  assert.equal(MD.render(''), '');
+  assert.equal(MD.renderInline(null), '');
+});
+
+test('markdown: block render wraps in <p>, inline render does not, and both go through the sanitiser', () => {
+  const MD = require('../src/lib/markdown.js');
+  const marked = require('../vendor/marked.min.js');
+  let n = 0;
+  const DOMPurify = { sanitize(html, cfg) { n++; assert.equal(cfg, MD.SANITIZE_CONFIG); return html; } };
+  assert.equal(MD.render('**bold**', { marked, DOMPurify }), '<p><strong>bold</strong></p>\n');
+  assert.equal(MD.renderInline('**bold**', { marked, DOMPurify }), '<strong>bold</strong>');
+  assert.equal(n, 2);
+});
+
+test('reorder: move, moveBy, moveUp and moveDown never mutate the input and clamp at the ends', () => {
+  const R = require('../src/lib/reorder.js');
+  const list = ['a', 'b', 'c', 'd'];
+  assert.deepEqual(R.move(list, 3, 0), ['d', 'a', 'b', 'c']);
+  assert.deepEqual(R.move(list, 0, 3), ['b', 'c', 'd', 'a']);
+  assert.deepEqual(R.move(list, 1, 2), ['a', 'c', 'b', 'd']);
+  assert.deepEqual(list, ['a', 'b', 'c', 'd'], 'input is untouched');
+  assert.deepEqual(R.move(list, 1, 99), ['a', 'c', 'd', 'b'], 'to is clamped to the last slot');
+  assert.deepEqual(R.move(list, 1, -5), ['b', 'a', 'c', 'd'], 'to is clamped to the first slot');
+  assert.deepEqual(R.move(list, -1, 0), list, 'bad from is a no-op copy');
+  assert.deepEqual(R.move(list, 9, 0), list);
+  assert.deepEqual(R.move(list, 'x', 1), list);
+  assert.deepEqual(R.move([], 0, 1), []);
+  assert.deepEqual(R.move(null, 0, 1), []);
+  assert.notEqual(R.move(list, 0, 1), list, 'always returns a fresh array');
+  assert.deepEqual(R.moveUp(list, 0), list, 'moving the first row up is a no-op');
+  assert.deepEqual(R.moveDown(list, 3), list, 'moving the last row down is a no-op');
+  assert.deepEqual(R.moveUp(list, 2), ['a', 'c', 'b', 'd']);
+  assert.deepEqual(R.moveDown(list, 1), ['a', 'c', 'b', 'd']);
+  assert.deepEqual(R.moveBy(list, 1, 2), ['a', 'c', 'd', 'b']);
+  assert.deepEqual(R.moveBy(list, 1, -1), ['b', 'a', 'c', 'd']);
+});
+
+test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', () => {
+  const R = require('../src/lib/reorder.js');
+  const habits = [{ id: 'move-3', name: 'Move 3x a week' }, { id: 'lights-out', name: 'Lights out by 23:00' }, { id: 'magnesium', name: 'Magnesium' }];
+  assert.equal(R.indexById(habits, 'lights-out'), 1);
+  assert.equal(R.indexById(habits, 'nope'), -1);
+  assert.equal(R.indexById(null, 'x'), -1);
+  const up = R.moveIdBy(habits, 'magnesium', -1);
+  assert.deepEqual(up.map((h) => h.id), ['move-3', 'magnesium', 'lights-out']);
+  assert.deepEqual(habits.map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'habits untouched');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', 1).map((h) => h.id), ['lights-out', 'move-3', 'magnesium']);
+  assert.deepEqual(R.moveIdBy(habits, 'magnesium', 1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'bottom row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
+});
