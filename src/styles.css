@@ -1245,58 +1245,6 @@ button:focus:not(:focus-visible){outline:none}
 .ow-days .ow-day{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--dim);text-align:center;text-transform:uppercase}
 .ow-days .ow-day.today{color:var(--text)}
 
-/* ============ Rest & recall: the rest ring on Move serves the next due card ============ */
-.rest{
-  margin-top:12px;padding:14px;border-radius:var(--r-card);
-  background:#131A28;border:1px solid var(--line);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
-}
-.rest-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.rest-body{display:flex;align-items:center;gap:14px}
-.ring-wrap{position:relative;width:108px;height:108px;flex:none}
-.ring{width:108px;height:108px;display:block}
-.ring-track{fill:none;stroke:var(--w-4);stroke-width:6}
-.ring-arc{fill:none;stroke:var(--study);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
-.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-mid b{font-size:27px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
-.ring-mid span{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.rest-card{flex:1;min-width:0}
-.rc-kicker{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--study)}
-.rc-q{margin:6px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--t-strong)}
-.rc-a{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.rc-reveal{
-  appearance:none;margin-top:10px;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;border:0;
-  background:#FFA6BA;color:#221019;
-  font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:-.01em;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s;
-}
-.rc-reveal:hover{filter:brightness(1.05)}
-.rc-reveal:active{transform:scale(.96)}
-.rc-grades{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.rc-grade{
-  appearance:none;height:44px;border-radius:11px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  font-family:var(--font);border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s;
-}
-.rc-grade b{font-size:12px;font-weight:600;letter-spacing:-.01em}
-.rc-grade span{font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--muted)}
-.rc-grade:active{transform:scale(.95)}
-.rc-grade.good{background:rgba(var(--study-rgb),.2);border-color:rgba(var(--study-rgb),.55);color:var(--text)}
-.rc-grade.good span{color:var(--muted)}
-.rc-grade.easy{border-color:rgba(var(--supps-rgb),.4);color:var(--text)}
-.rc-grade.easy span{color:var(--muted)}
-.rc-grade.again:hover,.rc-grade.good:hover{background:rgba(var(--study-rgb),.28)}
-.rest-cta{
-  appearance:none;width:100%;height:44px;margin-top:12px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(var(--study-rgb),.32);background:rgba(var(--study-rgb),.1);
-  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s;
-}
-.rest-cta:hover{background:rgba(var(--study-rgb),.18);border-color:rgba(var(--study-rgb),.5)}
-.rest-cta:active{transform:scale(.98)}
-html[data-theme="paper"] .rest .ring-arc{stroke:#B8325B}
-html[data-theme="paper"] .rest .rc-kicker{color:#9B2C50}
 
 /* ============ Study: SM-2 reviewer (ported from revise) ============ */
 .review{
@@ -1395,56 +1343,6 @@ html[data-theme="paper"] .rest .rc-kicker{color:#9B2C50}
 .word-res.wrong b{color:var(--warn)}
 .word-exfull{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}
 
-/* ============ Rest & recall: the rest ring on Move serves the next due card ============ */
-.rest{
-  margin-top:12px;padding:14px;border-radius:var(--r-card);
-  background:#131A28;border:1px solid var(--line);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
-}
-.rest-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.rest-body{display:flex;align-items:center;gap:14px}
-.ring-wrap{position:relative;width:108px;height:108px;flex:none}
-.ring{width:108px;height:108px;display:block}
-.ring-track{fill:none;stroke:var(--w-4);stroke-width:6}
-.ring-arc{fill:none;stroke:var(--study);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
-.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-mid b{font-size:27px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
-.ring-mid span{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.rest-card{flex:1;min-width:0}
-.rc-kicker{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--study)}
-.rc-q{margin:6px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--t-strong)}
-.rc-a{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.rc-reveal{
-  appearance:none;margin-top:10px;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;border:0;
-  background:#FFA6BA;color:#221019;
-  font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:-.01em;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s;
-}
-.rc-reveal:hover{filter:brightness(1.05)}
-.rc-reveal:active{transform:scale(.96)}
-.rc-grades{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.rc-grade{
-  appearance:none;height:44px;border-radius:11px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  font-family:var(--font);border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s;
-}
-.rc-grade b{font-size:12px;font-weight:600;letter-spacing:-.01em}
-.rc-grade span{font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--muted)}
-.rc-grade:active{transform:scale(.95)}
-.rc-grade.good{background:rgba(var(--study-rgb),.2);border-color:rgba(var(--study-rgb),.55);color:var(--text)}
-.rc-grade.good span{color:var(--muted)}
-.rc-grade.easy{border-color:rgba(var(--supps-rgb),.4);color:var(--text)}
-.rc-grade.easy span{color:var(--muted)}
-.rc-grade.again:hover,.rc-grade.good:hover{background:rgba(var(--study-rgb),.28)}
-.rest-cta{
-  appearance:none;width:100%;height:44px;margin-top:12px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(var(--study-rgb),.32);background:rgba(var(--study-rgb),.1);
-  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s;
-}
-.rest-cta:hover{background:rgba(var(--study-rgb),.18);border-color:rgba(var(--study-rgb),.5)}
-.rest-cta:active{transform:scale(.98)}
 
 /* ============ Study: SM-2 reviewer (ported from revise) ============ */
 .review{
@@ -1714,56 +1612,6 @@ html[data-theme="paper"] .rest .rc-kicker{color:#9B2C50}
 .word-res.wrong b{color:var(--warn)}
 .word-exfull{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}
 
-/* ============ Rest & recall: the rest ring on Move serves the next due card ============ */
-.rest{
-  margin-top:12px;padding:14px;border-radius:var(--r-card);
-  background:var(--card-top);border:1px solid var(--line);
-  box-shadow:inset 0 1px 0 var(--w-2),0 16px 30px -24px rgba(0,0,0,.9);
-}
-.rest-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.rest-body{display:flex;align-items:center;gap:14px}
-.ring-wrap{position:relative;width:108px;height:108px;flex:none}
-.ring{width:108px;height:108px;display:block}
-.ring-track{fill:none;stroke:var(--w-4);stroke-width:6}
-.ring-arc{fill:none;stroke:var(--study);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
-.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-mid b{font-size:27px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
-.ring-mid span{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.rest-card{flex:1;min-width:0}
-.rc-kicker{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--study)}
-.rc-q{margin:6px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--t-strong)}
-.rc-a{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.rc-reveal{
-  appearance:none;margin-top:10px;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;border:0;
-  background:linear-gradient(180deg,#FFA6BA,#FF7E9C);color:#221019;
-  font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:-.01em;
-  box-shadow:0 10px 20px -12px rgba(var(--study-rgb),.7),inset 0 1px 0 rgba(255,255,255,.4);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s;
-}
-.rc-reveal:hover{filter:brightness(1.05)}
-.rc-reveal:active{transform:scale(.96)}
-.rc-grades{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.rc-grade{
-  appearance:none;height:44px;border-radius:11px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  font-family:var(--font);border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s;
-}
-.rc-grade b{font-size:12px;font-weight:600;letter-spacing:-.01em}
-.rc-grade span{font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--muted)}
-.rc-grade:active{transform:scale(.95)}
-.rc-grade.good{background:rgba(var(--study-rgb),.2);border-color:rgba(var(--study-rgb),.55);color:var(--text)}
-.rc-grade.good span{color:var(--muted)}
-.rc-grade.easy{border-color:rgba(var(--supps-rgb),.4);color:var(--text)}
-.rc-grade.easy span{color:var(--muted)}
-.rc-grade.again:hover,.rc-grade.good:hover{background:rgba(var(--study-rgb),.28)}
-.rest-cta{
-  appearance:none;width:100%;height:44px;margin-top:12px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(var(--study-rgb),.32);background:rgba(var(--study-rgb),.1);
-  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s;
-}
-.rest-cta:hover{background:rgba(var(--study-rgb),.18);border-color:rgba(var(--study-rgb),.5)}
-.rest-cta:active{transform:scale(.98)}
 
 /* ============ Study: SM-2 reviewer (ported from revise) ============ */
 .review{
@@ -1910,56 +1758,6 @@ html[data-theme="paper"] .rest .rc-kicker{color:#9B2C50}
 .word-res.wrong b{color:var(--warn)}
 .word-exfull{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}
 
-/* ============ Rest & recall: the rest ring on Move serves the next due card ============ */
-.rest{
-  margin-top:12px;padding:14px;border-radius:var(--r-card);
-  background:var(--card-top);border:1px solid var(--line);
-  box-shadow:inset 0 1px 0 var(--w-2),0 16px 30px -24px rgba(0,0,0,.9);
-}
-.rest-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.rest-body{display:flex;align-items:center;gap:14px}
-.ring-wrap{position:relative;width:108px;height:108px;flex:none}
-.ring{width:108px;height:108px;display:block}
-.ring-track{fill:none;stroke:var(--w-4);stroke-width:6}
-.ring-arc{fill:none;stroke:var(--study);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
-.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-mid b{font-size:27px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
-.ring-mid span{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.rest-card{flex:1;min-width:0}
-.rc-kicker{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--study)}
-.rc-q{margin:6px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--t-strong)}
-.rc-a{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.rc-reveal{
-  appearance:none;margin-top:10px;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;border:0;
-  background:linear-gradient(180deg,#FFA6BA,#FF7E9C);color:#221019;
-  font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:-.01em;
-  box-shadow:0 10px 20px -12px rgba(var(--study-rgb),.7),inset 0 1px 0 rgba(255,255,255,.4);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s;
-}
-.rc-reveal:hover{filter:brightness(1.05)}
-.rc-reveal:active{transform:scale(.96)}
-.rc-grades{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.rc-grade{
-  appearance:none;height:44px;border-radius:11px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  font-family:var(--font);border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s;
-}
-.rc-grade b{font-size:12px;font-weight:600;letter-spacing:-.01em}
-.rc-grade span{font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--muted)}
-.rc-grade:active{transform:scale(.95)}
-.rc-grade.good{background:rgba(var(--study-rgb),.2);border-color:rgba(var(--study-rgb),.55);color:var(--text)}
-.rc-grade.good span{color:var(--muted)}
-.rc-grade.easy{border-color:rgba(var(--supps-rgb),.4);color:var(--text)}
-.rc-grade.easy span{color:var(--muted)}
-.rc-grade.again:hover,.rc-grade.good:hover{background:rgba(var(--study-rgb),.28)}
-.rest-cta{
-  appearance:none;width:100%;height:44px;margin-top:12px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(var(--study-rgb),.32);background:rgba(var(--study-rgb),.1);
-  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s;
-}
-.rest-cta:hover{background:rgba(var(--study-rgb),.18);border-color:rgba(var(--study-rgb),.5)}
-.rest-cta:active{transform:scale(.98)}
 
 /* ============ Study: SM-2 reviewer (ported from revise) ============ */
 .review{
@@ -3000,56 +2798,6 @@ html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,#9456
 .word-res.wrong b{color:var(--warn)}
 .word-exfull{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}
 
-/* ============ Rest & recall: the rest ring on Move serves the next due card ============ */
-.rest{
-  margin-top:12px;padding:14px;border-radius:var(--r-card);
-  background:var(--card-top);border:1px solid var(--line);
-  box-shadow:inset 0 1px 0 var(--w-2),0 16px 30px -24px rgba(0,0,0,.9);
-}
-.rest-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.rest-body{display:flex;align-items:center;gap:14px}
-.ring-wrap{position:relative;width:108px;height:108px;flex:none}
-.ring{width:108px;height:108px;display:block}
-.ring-track{fill:none;stroke:var(--w-4);stroke-width:6}
-.ring-arc{fill:none;stroke:var(--study);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
-.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-mid b{font-size:27px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
-.ring-mid span{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.rest-card{flex:1;min-width:0}
-.rc-kicker{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--study)}
-.rc-q{margin:6px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--t-strong)}
-.rc-a{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.rc-reveal{
-  appearance:none;margin-top:10px;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;border:0;
-  background:linear-gradient(180deg,#FFA6BA,#FF7E9C);color:#221019;
-  font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:-.01em;
-  box-shadow:0 10px 20px -12px rgba(var(--study-rgb),.7),inset 0 1px 0 rgba(255,255,255,.4);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s;
-}
-.rc-reveal:hover{filter:brightness(1.05)}
-.rc-reveal:active{transform:scale(.96)}
-.rc-grades{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.rc-grade{
-  appearance:none;height:44px;border-radius:11px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  font-family:var(--font);border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s;
-}
-.rc-grade b{font-size:12px;font-weight:600;letter-spacing:-.01em}
-.rc-grade span{font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--muted)}
-.rc-grade:active{transform:scale(.95)}
-.rc-grade.good{background:rgba(var(--study-rgb),.2);border-color:rgba(var(--study-rgb),.55);color:var(--text)}
-.rc-grade.good span{color:var(--muted)}
-.rc-grade.easy{border-color:rgba(var(--supps-rgb),.4);color:var(--text)}
-.rc-grade.easy span{color:var(--muted)}
-.rc-grade.again:hover,.rc-grade.good:hover{background:rgba(var(--study-rgb),.28)}
-.rest-cta{
-  appearance:none;width:100%;height:44px;margin-top:12px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(var(--study-rgb),.32);background:rgba(var(--study-rgb),.1);
-  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--text);
-  transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s;
-}
-.rest-cta:hover{background:rgba(var(--study-rgb),.18);border-color:rgba(var(--study-rgb),.5)}
-.rest-cta:active{transform:scale(.98)}
 
 /* ============ Study: SM-2 reviewer (ported from revise) ============ */
 .review{
@@ -4121,54 +3869,66 @@ html[data-theme="paper"] .test-date{color-scheme:light}
 
 /* ============ Rest & recall: the rest ring on Move serves the next due card ============ */
 .rest{
-  margin-top:12px;padding:14px;border-radius:var(--r-card);
+  margin-top:12px;padding:14px 14px 12px;border-radius:var(--r-card);
   background:var(--card-top);border:1px solid var(--line);
-  box-shadow:inset 0 1px 0 var(--w-2),0 16px 30px -24px rgba(0,0,0,.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 16px 30px -24px rgba(0,0,0,.9);
 }
-.rest-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.rest-body{display:flex;align-items:center;gap:14px}
-.ring-wrap{position:relative;width:108px;height:108px;flex:none}
-.ring{width:108px;height:108px;display:block}
-.ring-track{fill:none;stroke:var(--w-4);stroke-width:6}
-.ring-arc{fill:none;stroke:var(--study);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.rest-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.rest-body{display:flex;align-items:center;gap:16px}
+.ring-wrap{position:relative;width:112px;height:112px;flex:none}
+.ring{width:112px;height:112px;display:block}
+.ring-track{fill:none;stroke:var(--w-3);stroke-width:5}
+.ring-arc{fill:none;stroke:var(--study);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
 .ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring-mid b{font-size:27px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
-.ring-mid span{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.ring-mid b{font-size:35px;font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.ring-mid span{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--t-quiet);margin-top:5px}
+.rest[data-mode="running"] .ring-mid span{color:var(--study)}
 .rest-card{flex:1;min-width:0}
-.rc-kicker{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--study)}
-.rc-q{margin:6px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--t-strong)}
-.rc-a{margin:6px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.rc-kicker{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--study);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-q{margin:6px 0 0;font-size:16.5px;font-weight:600;letter-spacing:-.015em;line-height:1.28;color:var(--t-strong);overflow-wrap:anywhere}
+.rc-a{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--t-body);overflow-wrap:anywhere}
+.rc-a-label{display:block;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-quiet)}
+.rc-a-label + .rc-a{margin-top:4px}
+.rest-card[data-state="idle"] .rc-a,.rest-card[data-state="empty"] .rc-a{font-size:12.5px;color:var(--t-quiet)}
+.rest-card[data-state="empty"] .rc-q{color:var(--t-title)}
 .rc-reveal{
-  appearance:none;margin-top:10px;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;border:0;
-  background:linear-gradient(180deg,#FFA6BA,#FF7E9C);color:#221019;
-  font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:-.01em;
-  box-shadow:0 10px 20px -12px rgba(var(--study-rgb),.7),inset 0 1px 0 rgba(255,255,255,.4);
+  appearance:none;margin-top:12px;height:40px;padding:0 18px;border-radius:999px;cursor:pointer;border:0;
+  background:var(--study);color:#221019;
+  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
   transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s;
 }
-.rc-reveal:hover{filter:brightness(1.05)}
+.rc-reveal:hover{filter:brightness(1.06)}
 .rc-reveal:active{transform:scale(.96)}
 .rc-grades{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .rc-grade{
-  appearance:none;height:44px;border-radius:11px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  font-family:var(--font);border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);
+  appearance:none;height:48px;border-radius:12px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-family:var(--font);border:1px solid var(--line-strong);background:var(--w-2);color:var(--t-title);
   transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s;
 }
-.rc-grade b{font-size:12px;font-weight:600;letter-spacing:-.01em}
-.rc-grade span{font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--muted)}
+.rc-grade b{font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+.rc-grade span{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--t-quiet)}
 .rc-grade:active{transform:scale(.95)}
-.rc-grade.good{background:rgba(var(--study-rgb),.2);border-color:rgba(var(--study-rgb),.55);color:var(--text)}
-.rc-grade.good span{color:var(--muted)}
-.rc-grade.easy{border-color:rgba(var(--supps-rgb),.4);color:var(--text)}
-.rc-grade.easy span{color:var(--muted)}
-.rc-grade.again:hover,.rc-grade.good:hover{background:rgba(var(--study-rgb),.28)}
+.rc-grade.good{background:rgba(var(--study-rgb),.16);border-color:rgba(var(--study-rgb),.5);color:var(--t-strong)}
+.rc-grade.good span{color:var(--study)}
+.rc-grade.again:hover{background:var(--w-3)}
+.rc-grade.good:hover{background:rgba(var(--study-rgb),.24)}
+.rc-grade.easy:hover{background:var(--w-3)}
 .rest-cta{
-  appearance:none;width:100%;height:44px;margin-top:12px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(var(--study-rgb),.32);background:rgba(var(--study-rgb),.1);
-  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--text);
+  appearance:none;width:100%;height:46px;margin-top:12px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(var(--study-rgb),.4);background:rgba(var(--study-rgb),.06);
+  font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--study);
   transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s;
 }
-.rest-cta:hover{background:rgba(var(--study-rgb),.18);border-color:rgba(var(--study-rgb),.5)}
+.rest-cta:hover{background:rgba(var(--study-rgb),.14);border-color:rgba(var(--study-rgb),.6)}
 .rest-cta:active{transform:scale(.98)}
+html[data-theme="paper"] .rest .rc-kicker,
+html[data-theme="paper"] .rest .rc-grade.good span,
+html[data-theme="paper"] .rest .rest-cta,
+html[data-theme="paper"] .rest[data-mode="running"] .ring-mid span{color:#B02B4F}
+html[data-theme="paper"] .rest .rc-reveal{background:#C23A61;color:#FFFFFF}
+html[data-theme="paper"] .rest .rest-cta{border-color:rgba(176,43,79,.4);background:rgba(176,43,79,.05)}
+html[data-theme="paper"] .rest .rc-grade.good{background:rgba(194,58,97,.1);border-color:rgba(194,58,97,.45)}
 
 /* ============ Study: SM-2 reviewer (ported from revise) ============ */
 .review{

@@ -3270,9 +3270,10 @@ function studyExtra() {
     if (!el) return;
     var queue = studyQueue();
     var card = queue[0] || null;
+    el.setAttribute('data-state', restState.running ? (card ? (restState.revealed ? 'answered' : 'prompt') : 'empty') : 'idle');
     if (!restState.running) {
       el.innerHTML = '<span class="rc-kicker">Rest ring</span>' +
-        '<p class="rc-q">' + REST_SECONDS + ' seconds between sets. One card while you recover.</p>' +
+        '<p class="rc-q">One card while you recover.</p>' +
         '<p class="rc-a">' + queue.length + ' card' + (queue.length === 1 ? '' : 's') + ' waiting' + (card ? ' · ' + escapeHtml(card.deckName || card.deck || '') : '') + '</p>';
       return;
     }
@@ -3288,7 +3289,8 @@ function studyExtra() {
     if (!restState.revealed) {
       html += '<button class="rc-reveal" id="restReveal" type="button">Show answer</button>';
     } else {
-      html += '<p class="rc-a">' + escapeHtml(card.back) + '</p>' +
+      html += '<span class="rc-a-label">Answer</span>' +
+        '<p class="rc-a">' + escapeHtml(card.back) + '</p>' +
         '<div class="rc-grades">' +
         '<button class="rc-grade again" data-grade="again" type="button"><b>Again</b><span>' + pv.again + 'd</span></button>' +
         '<button class="rc-grade good" data-grade="good" type="button"><b>Good</b><span>' + pv.good + 'd</span></button>' +
@@ -3303,6 +3305,8 @@ function studyExtra() {
     if (!arc) return;
     var C = 2 * Math.PI * 52;
     var left = restLeft();
+    var root = $('#moveRest');
+    if (root) root.setAttribute('data-mode', restState.running ? 'running' : 'idle');
     var frac = restState.total ? Math.max(0, Math.min(1, left / restState.total)) : 0;
     arc.style.strokeDasharray = C.toFixed(1);
     arc.style.strokeDashoffset = (C * (1 - frac)).toFixed(1);
