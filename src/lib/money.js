@@ -28,14 +28,42 @@
     return '£' + parts.join('.');
   }
 
-  function parseAmount(str) {
-    var m = String(str == null ? '' : str).trim().match(/^(\d+)(?:[.,](\d{1,2}))?$/);
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function monthName(iso) {
+    var m = parseInt(String(iso || '').slice(5, 7), 10);
+    return MONTHS[m - 1] || '';
+  }
+
+  function dayLabel(iso) {
+    var p = String(iso || '').split('-');
+    var m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+    if (!m || !d || m > 12) return '';
+    return d + ' ' + MONTHS[m - 1].slice(0, 3);
+  }
+
+  var AMOUNT_MAX = 100000;
+
+  function penceOf(str) {
+    var m = String(str == null ? '' : str).trim().replace(/^£\s*/, '').match(/^(\d+)(?:[.,](\d{1,2}))?$/);
     if (!m) return null;
     var whole = parseInt(m[1], 10);
     var frac = m[2] ? parseInt((m[2] + '0').slice(0, 2), 10) : 0;
-    var p = whole * 100 + frac;
-    if (p <= 0 || p > 100000) return null;
+    return whole * 100 + frac;
+  }
+
+  function parseAmount(str) {
+    var p = penceOf(str);
+    if (p == null || p <= 0 || p > AMOUNT_MAX) return null;
     return p;
+  }
+
+  function amountError(str) {
+    var p = penceOf(str);
+    if (p == null) return 'Enter pounds and pence, like 12.50.';
+    if (p <= 0) return 'Add an amount above £0.';
+    if (p > AMOUNT_MAX) return 'One entry maxes at ' + fmtGBP(AMOUNT_MAX).replace(/\.00$/, '') + '.';
+    return '';
   }
 
   function inMonth(entries, month) {
@@ -111,6 +139,7 @@
     var spent = list.reduce(function (s, e) { return s + e.amount; }, 0);
     var left = budget - spent;
     var dleft = today ? daysLeft(today) : 0;
+    var scaleMax = Math.max(budget, spent) || 1;
     return {
       total: spent,
       budget: budget,
@@ -119,6 +148,10 @@
       count: list.length,
       daysLeft: dleft,
       perDay: dleft > 0 && left > 0 ? Math.round(left / (dleft + 1)) : Math.max(0, left),
+      over: left < 0,
+      barPct: Math.min(100, Math.round(spent / scaleMax * 100)),
+      scaleMax: scaleMax,
+      markPct: Math.round(budget / scaleMax * 100),
       categories: byCategory(entries, month),
       merchants: topMerchants(entries, 3, month)
     };
@@ -131,7 +164,7 @@
   }
 
   return {
-    CATEGORIES: CATEGORIES, catByKey: catByKey, fmtGBP: fmtGBP, parseAmount: parseAmount,
+    CATEGORIES: CATEGORIES, catByKey: catByKey, fmtGBP: fmtGBP, monthName: monthName, dayLabel: dayLabel, parseAmount: parseAmount, amountError: amountError, AMOUNT_MAX: AMOUNT_MAX,
     inMonth: inMonth, total: total, byCategory: byCategory, topMerchants: topMerchants,
     daysLeft: daysLeft, summary: summary, addEntry: addEntry,
     prevMonthOf: prevMonthOf, compareMonths: compareMonths

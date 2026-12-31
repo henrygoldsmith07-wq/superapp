@@ -1181,29 +1181,42 @@ const COACH_CTX = {
   mood: { weekAvg: 6.4, topMover: 'sleep' }
 };
 
-test('coach: each domain composes one short sentence with a tone and stays pure', () => {
+test('coach: each domain composes one short coach line with a tone and stays pure', () => {
   const names = ['moveCoach', 'foodCoach', 'studyCoach', 'sleepCoach', 'screenCoach', 'moneyCoach', 'moodCoach', 'weatherCoach', 'hydraCoach'];
   for (const n of names) {
     const res = CO[n](COACH_CTX[n.replace('Coach', '')]);
     if (res === null) { assert.ok(['moneyCoach', 'weatherCoach', 'hydraCoach'].includes(n), n + ' returned null'); continue; }
     assert.equal(typeof res.text, 'string');
-    assert.ok(res.text.length > 0 && res.text.length <= 60, n + ' text too long: ' + res.text);
+    assert.ok(res.text.length > 0 && res.text.length <= 90, n + ' text too long: ' + res.text);
     assert.ok(!/\n/.test(res.text));
     assert.ok(['good', 'nudge', 'warn'].includes(res.tone), n + ' tone');
   }
-  assert.equal(CO.moveCoach(COACH_CTX.move).text, '4 of 5 sessions · 18,520 kg · 2 PRs');
-  assert.equal(CO.foodCoach(COACH_CTX.food).text, '1,430 of 2,100 kcal · 102 g protein');
-  assert.equal(CO.studyCoach(COACH_CTX.study).text, '18 cards due · 84% recall');
-  assert.equal(CO.sleepCoach(COACH_CTX.sleep).text, '7h 21m avg · −9m vs target · light 24m');
-  assert.equal(CO.screenCoach(COACH_CTX.screen).text, '2h 18m used · 42m left of 3h 00m · Instagram');
-  assert.equal(CO.moodCoach(COACH_CTX.mood).text, 'Week avg 6.4 · sleep moved it most');
+  assert.equal(CO.moveCoach(COACH_CTX.move).text, '4 of 5 sessions this week · 18,520 kg · 2 PRs');
+  assert.equal(CO.moveCoach({ ...COACH_CTX.move, done: false }).text, '4 of 5 sessions — 1 more to go · 18,520 kg · 2 PRs');
+  assert.equal(CO.moveCoach({ ...COACH_CTX.move, done: false }).tone, 'nudge');
+  assert.equal(CO.foodCoach(COACH_CTX.food).text, '1,430 of 2,100 kcal · 102 g protein — 8 g short, top up next meal');
+  assert.equal(CO.foodCoach(COACH_CTX.food).tone, 'nudge');
+  assert.equal(CO.studyCoach(COACH_CTX.study).text, '18 cards due · 84% recall — clear them today');
+  assert.equal(CO.sleepCoach(COACH_CTX.sleep).text, '7h 21m average · 9m short of 7h 30m · 24m light');
+  assert.equal(CO.sleepCoach({ avgMin: 390, targetMin: 450, lightAvgMin: 24 }).text, '6h 30m average · 1h 00m short of 7h 30m · 24m light — lights out 1h 00m earlier');
+  assert.equal(CO.sleepCoach({ avgMin: 390, targetMin: 450, lightAvgMin: 24 }).tone, 'warn');
+  assert.equal(CO.screenCoach(COACH_CTX.screen).text, '2h 18m used · 42m left of your 3h 00m cap · Instagram — put the phone down');
+  assert.equal(CO.screenCoach(COACH_CTX.screen).tone, 'nudge');
+  assert.equal(CO.screenCoach({ usedMin: 60, capMin: 180, topApp: 'Instagram' }).tone, 'good');
+  assert.equal(CO.moodCoach(COACH_CTX.mood).text, 'Mood 6.4 this week · sleep moves it most — start there');
+  assert.equal(CO.foodCoach({ kcal: 2400, targetKcal: 2100, protein: 90 }).text, '300 kcal over your 2,100 target — keep the next meal light');
   assert.equal(CO.foodCoach({ kcal: 2400, targetKcal: 2100, protein: 90 }).tone, 'warn');
   assert.equal(CO.screenCoach({ usedMin: 210, capMin: 180 }).tone, 'warn');
+  assert.equal(CO.studyCoach({ due: 0, retentionPct: 84 }).text, 'Nothing due today · 84% recall');
   assert.equal(CO.studyCoach({ due: 0, retentionPct: 84 }).tone, 'good');
   // money and water are guarded: they read a plain object or nothing at all
-  assert.equal(CO.moneyCoach({ budgetLeft: 24, topCategory: 'Eating out' }).text, '£24 left · top: Eating out');
-  assert.equal(CO.hydraCoach({ leftMl: 600, targetMl: 2000 }).text, '600 ml to go of 2,000 ml');
+  assert.equal(CO.moneyCoach({ budgetLeft: 24, topCategory: 'Eating out' }).text, '£24 left · Eating out is your top spend');
+  assert.equal(CO.moneyCoach({ budgetLeft: 0, topCategory: 'Eating out' }).text, '£0 left · Eating out is your top spend — pause spending today');
+  assert.equal(CO.moneyCoach({ budgetLeft: 0, topCategory: 'Eating out' }).tone, 'warn');
+  assert.equal(CO.hydraCoach({ leftMl: 600, targetMl: 2000 }).text, '600 ml to go of 2,000 ml — have a glass now');
+  assert.equal(CO.hydraCoach({ leftMl: 0, targetMl: 2000 }).text, 'Water target hit · 2,000 ml');
   assert.equal(CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 24 }).text, '6°C clear · 24m daylight');
+  assert.equal(CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 8 }).tone, 'nudge');
   assert.equal(CO.moneyCoach(null), null);
   assert.equal(CO.hydraCoach(undefined), null);
   assert.equal(CO.weatherCoach({}), null);
@@ -1219,14 +1232,20 @@ test('coach: the keyword router answers the four chips and fails soft on anythin
   assert.equal(CO.route('Kcal left?', COACH_CTX).topic, 'food');
   const energy = CO.route('Why is my energy 59?', COACH_CTX);
   assert.equal(energy.topic, 'energy');
-  assert.match(energy.text, /^Energy \d+: mood 6\.4\/10/);
-  assert.equal(CO.route("How's my sleep?", COACH_CTX).text, '7h 21m avg · −9m vs target · light 24m');
+  assert.equal(energy.text, 'Energy 63 — mood 6.4, sleep 9m short.');
+  assert.equal(energy.tone, 'nudge');
+  assert.equal(CO.route('Why is my energy?', { mood: { weekAvg: 7.4 }, sleep: { avgMin: 480, targetMin: 450 }, screen: { usedMin: 60, capMin: 180 } }).text, 'Energy 76 — mood 7.4, all else on target.');
+  assert.equal(CO.route("How's my sleep?", COACH_CTX).text, '7h 21m average · 9m short of 7h 30m · 24m light');
   const unknown = CO.route('Who won the match?', COACH_CTX);
   assert.equal(unknown.topic, 'unknown');
-  assert.match(unknown.text, /I can only read your day so far/);
+  assert.match(unknown.text, /I only read your own log/);
   assert.equal(CO.route('', COACH_CTX).topic, 'empty');
-  assert.equal(CO.route('money please', COACH_CTX).text, 'No money log in Dayward yet — nothing to read.');
+  assert.equal(CO.route('', COACH_CTX).text, 'Ask about today — sleep, study, food, screen or move.');
+  assert.equal(CO.route('money please', COACH_CTX).text, "You haven't logged any money yet — nothing to read.");
+  assert.equal(CO.route('water?', COACH_CTX).text, "You haven't logged any water yet — nothing to read.");
+  assert.equal(CO.route('weather?', COACH_CTX).text, 'Dayward has no weather yet — I only read your log.');
   assert.equal(CO.route('screen', { ...COACH_CTX, screen: null }).topic, 'screen');
+  assert.equal(CO.route('screen', { ...COACH_CTX, screen: null }).text, 'Nothing logged for that yet — log it and ask again.');
   assert.deepEqual(CO.route('Kcal left?', COACH_CTX), CO.route('Kcal left?', COACH_CTX));
 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -1314,6 +1333,62 @@ test('coach tips: the Today stations carry a tip opener and an accessible tip sh
   assert.ok(!/gradient/.test(tipCss), 'the tip sheet must not use gradients');
   assert.match(tipCss, /min-height:44px/);
   assert.match(tipCss, /prefers-reduced-motion/);
+});
+
+test('coach: voice — plain lines, no hype, no exclamation, under 90 chars, nudges name the next step', () => {
+  const lines = [];
+  const cases = [
+    CO.moveCoach({ done: true, sessions: 5, targetSessions: 5, weekVolumeKg: 18520, prs: 2 }),
+    CO.moveCoach({ done: false, sessions: 4, targetSessions: 5, weekVolumeKg: 18520, prs: 2 }),
+    CO.moveCoach({ done: false, sessions: 0, targetSessions: 5 }),
+    CO.moveCoach({ sessions: 3 }),
+    CO.foodCoach({ kcal: 1430, targetKcal: 2100, protein: 102, targetProtein: 110 }),
+    CO.foodCoach({ kcal: 2400, targetKcal: 2100, protein: 90 }),
+    CO.foodCoach({ kcal: 2100, targetKcal: 2100, protein: 120, targetProtein: 110 }),
+    CO.foodCoach({ kcal: 500 }),
+    CO.studyCoach({ due: 18, retentionPct: 84 }),
+    CO.studyCoach({ due: 1 }),
+    CO.studyCoach({ due: 0, retentionPct: 84 }),
+    CO.sleepCoach({ avgMin: 441, targetMin: 450, lightAvgMin: 24 }),
+    CO.sleepCoach({ avgMin: 420, targetMin: 450, lightAvgMin: 24 }),
+    CO.sleepCoach({ avgMin: 240, targetMin: 450, lightAvgMin: 24 }),
+    CO.sleepCoach({ avgMin: 470, targetMin: 450 }),
+    CO.screenCoach({ usedMin: 60, capMin: 180, topApp: 'Instagram' }),
+    CO.screenCoach({ usedMin: 138, capMin: 180, topApp: 'Instagram' }),
+    CO.screenCoach({ usedMin: 210, capMin: 180, topApp: 'Instagram' }),
+    CO.moneyCoach({ budgetLeft: 24, topCategory: 'Eating out' }),
+    CO.moneyCoach({ budgetLeft: 0, topCategory: 'Eating out' }),
+    CO.moneyCoach({ budgetLeft: -12, topCategory: 'Eating out' }),
+    CO.moodCoach({ weekAvg: 7.1, topMover: 'sleep' }),
+    CO.moodCoach({ weekAvg: 6.4, topMover: 'sleep' }),
+    CO.moodCoach({ weekAvg: 5.1, topMover: 'screen time' }),
+    CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 24 }),
+    CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 8 }),
+    CO.hydraCoach({ leftMl: 600, targetMl: 2000 }),
+    CO.hydraCoach({ leftMl: 0, targetMl: 2000 }),
+    CO.energyAnswer(COACH_CTX),
+    CO.energyAnswer({ mood: { weekAvg: 7.2 }, sleep: { avgMin: 470, targetMin: 450 }, screen: { usedMin: 90, capMin: 180 }, food: { kcal: 1800, targetKcal: 2100 } }),
+    CO.energyAnswer({ mood: { weekAvg: 5.0 }, sleep: { avgMin: 360, targetMin: 450 }, screen: { usedMin: 300, capMin: 180 }, food: { kcal: 2700, targetKcal: 2100 } }),
+    CO.route('', COACH_CTX), CO.route('who won', COACH_CTX),
+    CO.route('money please', COACH_CTX), CO.route('water?', COACH_CTX), CO.route('weather?', COACH_CTX),
+    CO.route('screen', { ...COACH_CTX, screen: null })
+  ];
+  for (const r of cases) {
+    assert.ok(r && typeof r.text === 'string' && r.text.length > 0, 'empty reply');
+    lines.push(r);
+  }
+  for (const r of lines) {
+    assert.ok(r.text.length <= 90, 'over 90 chars (' + r.text.length + '): ' + r.text);
+    assert.ok(!/[\n\r]/.test(r.text), 'must be one line: ' + r.text);
+    assert.ok(!/!/.test(r.text), 'no exclamation: ' + r.text);
+    assert.ok(!/\b(amazing|awesome|crush|smash|let's go|you got this|great job|well done|keep it up|nailed it|boom|hustle|grind)\b/i.test(r.text), 'no hype: ' + r.text);
+    assert.ok(!/\s{2,}/.test(r.text), 'no double space: ' + r.text);
+    assert.ok(['good', 'nudge', 'warn'].includes(r.tone), 'tone: ' + r.text);
+    assert.ok(!/\b(I|me|my|mine)\b/.test(r.text) || /only read your (own )?log/.test(r.text), 'second person, not first: ' + r.text);
+  }
+  for (const r of lines.filter((x) => x.tone === 'nudge' || x.tone === 'warn')) {
+    assert.ok(/ — /.test(r.text), 'nudge without a next step: ' + r.text);
+  }
 });
 
 test('store: built-in self-test toggles a quota fault and asserts the queue flushes', () => {
@@ -1758,6 +1833,35 @@ test('pricedrop: Money screen carries the refund card and loads the module', () 
   for (const id of ['pdMeta', 'pdBig', 'pdLbl', 'pdList', 'pdMerchant', 'pdItem', 'pdPaid', 'pdNow', 'pdAdd']) {
     assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
   }
+});
+
+test('money: month and day labels, pound-sign input', () => {
+  assert.equal(MO.monthName('2026-12-29'), 'December');
+  assert.equal(MO.monthName('2027-01-01'), 'January');
+  assert.equal(MO.monthName(''), '');
+  assert.equal(MO.monthName('2026-13-01'), '');
+  assert.equal(MO.dayLabel('2026-12-29'), '29 Dec');
+  assert.equal(MO.dayLabel('nope'), '');
+  assert.equal(MO.parseAmount('£12.50'), 1250);
+  assert.equal(MO.parseAmount(' £ 4 '), 400);
+  assert.equal(MO.parseAmount('£0'), null);
+  assert.equal(MO.parseAmount('£1000.01'), null);
+});
+
+test('money: per-day left, over-budget and empty-month edge cases', () => {
+  const s = MO.summary(DEMO.spend.entries, DEMO.spend.budget, '2026-12', DEMO.TODAY);
+  assert.equal(s.perDay, 6834);
+  const over = MO.summary(DEMO.spend.entries, 30000, '2026-12', DEMO.TODAY);
+  assert.equal(over.left, -9497);
+  assert.equal(over.perDay, 0);
+  assert.equal(over.pct, 132);
+  const zero = MO.summary(DEMO.spend.entries, 0, '2026-12', DEMO.TODAY);
+  assert.equal(zero.pct, 0);
+  assert.equal(zero.left, -39497);
+  const empty = MO.summary([], DEMO.spend.budget, '2026-12', DEMO.TODAY);
+  assert.equal(empty.count, 0);
+  assert.equal(empty.merchants.length, 0);
+  assert.ok(empty.categories.every(c => c.amount === 0 && c.pct === 0));
 });
 
 test('bill: parses code, qty, description and amount', () => {
@@ -4061,4 +4165,145 @@ test('palette: Reminders is a command and opens the schedule screen', () => {
   assert.equal(hits[0].group, 'Screens');
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /a\.type === 'reminders'\)\s*openReminders\(\)/, 'the palette action opens the reminders screen');
+});
+
+test('study: grade buttons say what happens next, not a bare day count', () => {
+  assert.equal(S.intervalText(1), '1 day');
+  assert.equal(S.intervalText(6), '6 days');
+  assert.equal(S.intervalText(45), '1 month');
+  assert.equal(S.intervalText(120), '4 months');
+  assert.equal(S.gradeOutcome('again', 1), 'back this session');
+  assert.equal(S.gradeOutcome('good', 6), 'in 6 days');
+  assert.equal(S.gradeOutcome('easy', 3), 'in 3 days');
+  assert.equal(S.gradeShort('again', 1), 'later');
+  assert.equal(S.gradeShort('good', 6), 'in 6d');
+  assert.equal(S.gradeShort('easy', 36), 'in 1mo');
+  const pv = S.preview({ id: 'x', ease: 2.5, interval: 6, reps: 2, lapses: 0, due: '2026-12-29' }, '2026-12-29');
+  assert.equal(S.gradeShort('good', pv.good), 'in ' + pv.good + 'd');
+});
+
+test('study: reviewer restores focus and takes 1/2/3 grade keys; the rest card shares it', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function focusReview(node)'));
+  assert.ok(app.includes("studyState.focus = 'grades'"));
+  assert.ok(app.includes("studyState.focus = 'reveal'"));
+  assert.ok(app.includes("ev.key === '1' ? 'again' : ev.key === '2' ? 'good' : ev.key === '3' ? 'easy' : null"));
+  assert.ok(app.includes('aria-keyshortcuts="1"'));
+  assert.ok(app.includes("restFocus = 'grades'"));
+  assert.ok(app.includes("rf === 'grades' ? '.rc-grade.good' : '#restReveal'"));
+  assert.ok(app.includes("S.gradeOutcome('again', pv.again)"));
+  assert.ok(app.includes('function studyCue(done)'));
+  assert.ok(app.includes('studyCue(!studyQueue().length)'));
+  assert.ok(app.includes('if (!soundOn()) return;'));
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="studyReview" tabindex="-1"'));
+});
+
+/* ---------- Money: envelope budgets ported from Actual Budget (MIT) ---------- */
+const BG = require('../src/lib/envelopes.js');
+
+test('budget: envelope rolls leftover like Actual (un-carried keeps only the positive, carried keeps both)', () => {
+  const entries = [
+    { date: '2026-10-05', category: 'groceries', amount: 4000 },
+    { date: '2026-10-20', category: 'eating', amount: 6500 }
+  ];
+  const plan = {
+    '2026-10': { groceries: 6000, eating: 5000 },
+    '2026-11': { groceries: 6000, eating: 5000 }
+  };
+  const nov = BG.envelope(entries, plan, '2026-11', { categories: ['groceries', 'eating'], carryover: { groceries: true } });
+  const g = nov.rows.find((r) => r.key === 'groceries');
+  const e = nov.rows.find((r) => r.key === 'eating');
+  assert.equal(g.carried, 2000);
+  assert.equal(g.balance, 8000);
+  assert.equal(e.carried, 0);
+  assert.equal(e.balance, 5000);
+  assert.equal(nov.totalBudgeted, 11000);
+  assert.equal(nov.totalBalance, 13000);
+});
+
+test('budget: a carried overspend is deducted next month, an un-carried one is dropped', () => {
+  const entries = [{ date: '2026-10-20', category: 'eating', amount: 6500 }];
+  const plan = { '2026-10': { eating: 5000 }, '2026-11': { eating: 5000 } };
+  const dropped = BG.envelope(entries, plan, '2026-11', { categories: ['eating'] });
+  assert.equal(dropped.rows[0].carried, 0);
+  assert.equal(dropped.rows[0].balance, 5000);
+  const carried = BG.envelope(entries, plan, '2026-11', { categories: ['eating'], carryover: { eating: true } });
+  assert.equal(carried.rows[0].carried, -1500);
+  assert.equal(carried.rows[0].balance, 3500);
+});
+
+test('budget: report summarises the month and the envelopes sum to the monthly budget', () => {
+  const opts = { carryover: BG.DEFAULT_CARRYOVER };
+  const rep = BG.report(DEMO.spend.entries, BG.DEFAULT_PLAN, '2026-12', opts);
+  assert.equal(rep.total, 39497);
+  assert.equal(rep.count, 26);
+  assert.ok(rep.top && rep.top.key === 'groceries');
+  assert.equal(rep.budgetedCategories, 5);
+  assert.ok(rep.withinBudget >= 0 && rep.withinBudget <= 5);
+  const env = BG.envelope(DEMO.spend.entries, BG.DEFAULT_PLAN, '2026-12', opts);
+  assert.equal(env.totalBudgeted, 60000);
+  assert.equal(env.totalSpent, 39497);
+  assert.equal(env.totalBalance, 60000 - 39497);
+  assert.equal(env.rows.reduce((s, r) => s + r.budgeted, 0), 60000);
+  assert.ok(env.rows.every((r) => r.barPct >= 0 && r.barPct <= 100));
+});
+
+test('budget: empty month, bad entries, month helpers and the Actual attribution', () => {
+  const env = BG.envelope([], { '2026-12': { groceries: 1000 } }, '2026-12', { categories: ['groceries'] });
+  assert.equal(env.totalSpent, 0);
+  assert.equal(env.rows[0].balance, 1000);
+  const rep = BG.report([null, { date: '2026-12-01', category: 'groceries', amount: NaN }], BG.DEFAULT_PLAN, '2026-12');
+  assert.equal(rep.count, 0);
+  assert.equal(rep.top, null);
+  assert.equal(BG.ATTRIBUTION.licence, 'MIT');
+  assert.match(BG.ATTRIBUTION.url, /actualbudget\/actual/);
+  assert.equal(BG.prevMonth('2026-01'), '2025-12');
+  assert.equal(BG.monthOf('2026-12-29'), '2026-12');
+});
+
+test('budget: the Money screen carries the envelope card and loads the module', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<script defer src="\.\/src\/lib\/envelopes\.js"><\/script>/);
+  for (const id of ['envList', 'envMeta', 'envReport']) assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
+});
+
+/* ---------- Charts: Chart.js v4 (MIT) wrapper for Money ---------- */
+const CG = require('../src/lib/chart.js');
+
+test('chart: series stacks spend per category over the last months', () => {
+  assert.equal(CG.shiftMonth('2026-01', -1), '2025-12');
+  assert.equal(CG.shiftMonth('2026-12', 1), '2027-01');
+  assert.deepEqual(CG.lastMonths('2026-12', 3), ['2026-10', '2026-11', '2026-12']);
+  const cats = [
+    { key: 'groceries', label: 'Groceries', rgb: '1,2,3' },
+    { key: 'eating', label: 'Eating out', rgb: '4,5,6' },
+    { key: 'transport', label: 'Transport', rgb: '7,8,9' },
+    { key: 'supplements', label: 'Supplements', rgb: '9,9,9' },
+    { key: 'other', label: 'Other', rgb: '0,0,0' }
+  ];
+  const s = CG.series(DEMO.spend.entries, '2026-12', 3, cats);
+  assert.deepEqual(s.labels, ['Oct', 'Nov', 'Dec']);
+  assert.equal(s.datasets.length, 5);
+  assert.equal(s.totals[0], 0);
+  const decSpend = DEMO.spend.entries.filter((e) => e.date.indexOf('2026-12') === 0).reduce((a, e) => a + e.amount, 0);
+  assert.equal(s.totals[2], decSpend);
+  assert.equal(s.datasets.reduce((t, d) => t + d.data[2], 0), decSpend);
+  assert.ok(s.datasets.every((d) => d.data.length === 3));
+});
+
+test('chart: Chart.js is vendored and licensed, and the Money chart is mounted', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('./vendor/chart.umd.min.js') < html.indexOf('./src/lib/chart.js'));
+  assert.ok(html.indexOf('./src/lib/chart.js') < html.indexOf('./src/app.js'));
+  assert.match(html, /id="moneyChart"/);
+  assert.match(html, /id="moneyChartMeta"/);
+  const head = readFileSync(new URL('../vendor/chart.umd.min.js', import.meta.url), 'utf8').slice(0, 600);
+  assert.match(head, /Chart\.js v4/);
+  assert.match(head, /MIT/);
+  assert.equal(CG.ATTRIBUTION.licence, 'MIT');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes('./vendor/chart.umd.min.js') && sw.includes('./src/lib/chart.js'));
+  const js = readFileSync(new URL('../src/lib/chart.js', import.meta.url), 'utf8');
+  assert.ok(js.includes('DaywardChart'));
 });

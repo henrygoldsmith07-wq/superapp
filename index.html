@@ -1062,7 +1062,7 @@
           </div>
         </div>
 
-        <div class="review" id="studyReview"></div>
+        <div class="review" id="studyReview" tabindex="-1"></div>
 
         <button class="learn-card" id="learnCard" type="button">
           <span class="lc-top"><span class="lc-kicker" id="learnKicker">Learn</span><span class="lc-streak" id="learnStreak">First lesson</span></span>
@@ -1649,7 +1649,7 @@
           <div class="anchor-num money-hero-num">
             <h2 class="big" id="moneyBig">£394.97</h2>
 <script src="./src/lib/why.js"></script>
-            <span class="area-source">December<br><span id="moneyCount">26 entries</span></span>
+            <span class="area-source"><span id="moneyMonth">December</span><br><span id="moneyCount">26 entries</span></span>
           </div>
           <div class="anchor-sub" id="moneySub">of the £600.00 budget · 2 days to go</div>
         </div>
@@ -1663,8 +1663,19 @@
           </div>
         </div>
 
+        <div class="card money-env">
+          <div class="card-head"><span class="card-title">Category envelopes</span><span class="card-meta" id="envMeta">£600.00 a month</span></div>
+          <div class="env-list" id="envList"></div>
+          <p class="m-note" id="envReport"></p>
+        </div>
+
+        <div class="card money-chart-card">
+          <div class="card-head"><span class="card-title">Spend by month</span><span class="card-meta" id="moneyChartMeta">last 6 months</span></div>
+          <div class="chart-wrap"><canvas id="moneyChart" aria-label="Spend by category over the last six months"></canvas></div>
+        </div>
+
         <div class="card money-went">
-          <div class="card-head"><span class="card-title" data-i18n="card.whereWent">Where it went</span><span class="card-meta">5 categories</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.whereWent">Where it went</span><span class="card-meta" id="moneyCatsMeta">5 categories</span></div>
           <div class="mstack" id="moneyStack" role="img" aria-label="Spending by category"></div>
           <div class="mkey-list" id="moneyKey"></div>
         </div>
@@ -1702,13 +1713,14 @@
         </div>
 
         <div class="card money-add">
-          <div class="card-head"><span class="card-title" data-i18n="card.addSpend">Add spend</span><span class="card-meta">Today · 29 Dec</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.addSpend">Add spend</span><span class="card-meta" id="addDateMeta">Today · 29 Dec</span></div>
           <div class="add-row">
             <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
             <input id="spendMerchant" class="merchant-input" autocomplete="off" placeholder="Merchant (optional)" aria-label="Merchant, optional">
           </div>
           <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
           <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
+          <div class="add-ack" id="spendAck" role="status" aria-live="polite"></div>
         </div>
       </section>
 
@@ -2068,12 +2080,10 @@
         </div>
       </div>
     </div>
-
     <!-- Move session runner: full-screen focus mode -->
     <div class="runner" id="runner" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Move session">
       <div class="runner-inner" id="runnerInner"></div>
     </div>
-
     <!-- day detail sheet (calendar) -->
     <div class="sheet-wrap" id="daySheet" aria-hidden="true">
       <div class="sheet-scrim" id="sheetScrim"></div>
@@ -2087,7 +2097,7 @@
           <button class="sheet-close" id="sheetClose" aria-label="Close day detail"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
         <div class="sh-body" id="sheetBody"></div>
-      </div>
+    </div>
     </div>
 
     <!-- routine builder sheet -->
@@ -2193,7 +2203,7 @@
       <div class="ci-top">
         <button class="ob-back" id="ciBack" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
         <div class="ob-progress" id="ciProgress"></div>
-        <button class="ob-skip" id="ciSkip">Skip</button>
+        <button class="ob-skip" id="ciSkip">Close</button>
       </div>
       <div class="ci-stage" id="ciStage"></div>
       <div class="ci-foot">
@@ -2301,6 +2311,8 @@
 <script defer src="./src/lib/moodweather.js"></script>
 <script defer src="./src/lib/body.js"></script>
 <script defer src="./src/lib/budget.js"></script>
+<script defer src="./src/lib/envelopes.js"></script>
+<script defer src="./src/lib/envelopes.js"></script>
 <script defer src="./src/lib/money.js"></script>
 <script defer src="./src/lib/bestday.js"></script>
 <script src="./src/lib/pricedrop.js"></script>
@@ -2351,6 +2363,8 @@
 <script defer src="./src/lib/markdown.js"></script>
 <script defer src="./src/lib/reorder.js"></script>
 <script defer src="./src/lib/tasks.js"></script>
+<script defer src="./vendor/chart.umd.min.js"></script>
+<script defer src="./src/lib/chart.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/lib/openreads.js"></script>

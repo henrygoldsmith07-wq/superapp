@@ -8,6 +8,8 @@
   var E = window.DaywardEnergy;
   var BD = window.DaywardBestDay;
   var FM = window.DaywardMoney;
+  var BG = window.DaywardEnvelopes;
+  var CG = window.DaywardChart;
   var PD = window.DaywardPriceDrop;
   var X = window.DaywardExcuse;
   var M = window.DaywardMoodlog;
@@ -370,6 +372,7 @@
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
       if (Array.isArray(saved.reviewLog)) next.reviewLog = saved.reviewLog;
       if (typeof saved.studyDone === 'boolean') next.studyDone = saved.studyDone;
+      if (saved.word && typeof saved.word === 'object' && saved.word.date) next.word = saved.word;
       if (saved.theme === 'dusk' || saved.theme === 'dawn' || saved.theme === 'forest') next.theme = saved.theme;
       if (Array.isArray(saved.sessions)) {
         next.sessions = saved.sessions.filter(function (x) {
@@ -2991,6 +2994,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   }
 
   function moodLine90Svg(strip, avg, mv) {
+    var tag = function (i, yPos, txt) {
+      var tx = +(((i + 0.5) / (strip.length || 1)) * 322).toFixed(1), over = tx + 44 > 322;
+      return '<text class="m90-tag" x="' + (over ? tx - 9 : tx + 9).toFixed(1) + '" y="' + yPos + '"' + (over ? ' text-anchor="end"' : '') + '>' + txt + '</text>';
+    };
     var W = 322, H = 122, top = 8, bot = 110;
     var n = strip.length || 1;
     var x = function (i) { return ((i + 0.5) / n * W).toFixed(1); };
@@ -3005,19 +3012,22 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
     var ya = y(avg);
     parts.push('<line class="ml-avg" x1="0" y1="' + ya + '" x2="' + W + '" y2="' + ya + '"/>');
-    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + (top + 6) + '" text-anchor="end">avg ' + avg.toFixed(1) + '</text>');
+    var avgY = Math.max(top + 9, +ya - 6);
+    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + avgY.toFixed(1) + '" text-anchor="end">avg ' + avg.toFixed(1) + '</text>');
     parts.push('<polyline class="ml-line m90-line" points="' + strip.map(function (d, i) { return x(i) + ',' + y(d.mood); }).join(' ') + '"/>');
     var last = strip[strip.length - 1];
     parts.push('<circle cx="' + x(strip.length - 1) + '" cy="' + y(last.mood) + '" r="3.1" fill="rgb(' + M.bandFor(last.mood).rgb + ')" class="ml-today"/>');
     if (mv && mv.up) {
       var bu = M.bandFor(mv.up.to);
-      parts.push('<use href="#' + bu.icon + '" x="' + (+x(mv.up.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.up.to) - 17).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + bu.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-      parts.push('<text class="m90-tag" x="' + (+x(mv.up.index) + 9).toFixed(1) + '" y="' + (+y(mv.up.to) - 6).toFixed(1) + '">+' + mv.up.delta.toFixed(1) + '</text>');
+      var upTop = +y(mv.up.to) - 17 < top;
+      parts.push('<use href="#' + bu.icon + '" x="' + (+x(mv.up.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.up.to) + (upTop ? 6 : -17)) + '" width="13" height="13" fill="none" stroke="rgb(' + bu.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      parts.push(tag(mv.up.index, (+y(mv.up.to) + (upTop ? 19 : -6)).toFixed(1), '+' + mv.up.delta.toFixed(1)));
     }
     if (mv && mv.down) {
       var bd = M.bandFor(mv.down.to);
-      parts.push('<use href="#' + bd.icon + '" x="' + (+x(mv.down.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.down.to) + 5).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + bd.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-      parts.push('<text class="m90-tag" x="' + (+x(mv.down.index) + 9).toFixed(1) + '" y="' + (+y(mv.down.to) + 17).toFixed(1) + '">\u2212' + Math.abs(mv.down.delta).toFixed(1) + '</text>');
+      var dnBot = +y(mv.down.to) + 22 > bot;
+      parts.push('<use href="#' + bd.icon + '" x="' + (+x(mv.down.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.down.to) + (dnBot ? -17 : 5)) + '" width="13" height="13" fill="none" stroke="rgb(' + bd.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      parts.push(tag(mv.down.index, (+y(mv.down.to) + (dnBot ? -6 : 19)).toFixed(1), '\u2212' + Math.abs(mv.down.delta).toFixed(1)));
     }
     parts.push('<text class="ml-axis" x="0" y="' + (top + 6) + '">10</text>');
     parts.push('<text class="ml-axis" x="0" y="' + (bot - 2) + '">0</text>');
@@ -3031,16 +3041,16 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!strip.length) return;
     var first = fmtDateShort(strip[0].date).split(' ').slice(1).join(' ');
     var last = fmtDateShort(strip[strip.length - 1].date).split(' ').slice(1).join(' ');
-    $('#m90Meta').textContent = first + ' – ' + last + ' · avg ' + avg.toFixed(1);
+    $('#m90Meta').textContent = first + ' – ' + last;
     $('#moodLine90').innerHTML = moodLine90Svg(strip, avg, mv);
     var notes = '';
     if (mv.up) {
-      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.up.to).rgb + ')"><use href="#i-bolt"/></svg>Biggest up</span>' +
+      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.up.to).rgb + ')"><use href="#' + M.bandFor(mv.up.to).icon + '"/></svg>Biggest up</span>' +
         '<span class="m90-date">' + fmtDateShort(mv.up.date) + '</span>' +
         '<span class="m90-val">' + mv.up.from.toFixed(1) + ' → ' + mv.up.to.toFixed(1) + ' (+' + mv.up.delta.toFixed(1) + ')</span></div>';
     }
     if (mv.down) {
-      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.down.to).rgb + ')"><use href="#i-fog"/></svg>Biggest down</span>' +
+      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.down.to).rgb + ')"><use href="#' + M.bandFor(mv.down.to).icon + '"/></svg>Biggest down</span>' +
         '<span class="m90-date">' + fmtDateShort(mv.down.date) + '</span>' +
         '<span class="m90-val">' + mv.down.from.toFixed(1) + ' → ' + mv.down.to.toFixed(1) + ' (−' + Math.abs(mv.down.delta).toFixed(1) + ')</span></div>';
     }
@@ -3049,7 +3059,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function renderMovers() {
     var rows = M.checkinMoves(state.checkins, HISTORY, 90);
-    $('#moversMeta').textContent = rows.length + ' check-in' + (rows.length === 1 ? '' : 's') + ' · 90 days';
+    $('#moversMeta').textContent = rows.length > 5 ? 'Top 5 of ' + rows.length + ' check-ins' : (rows.length ? rows.length + ' check-in' + (rows.length === 1 ? '' : 's') + ' · 90 days' : 'None yet · 90 days');
     if (!rows.length) {
       $('#moversList').innerHTML = '<p class="ci-blurb">Check in on a day and your words show up here beside the move in your mood.</p>';
       return;
@@ -3097,6 +3107,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     return '<span class="ci-chip" style="--mrgb:' + b.rgb + '"><svg class="ic"><use href="#' + b.icon + '"/></svg>' + b.label + '</span>';
   }
 
+  function probWord(p) {
+    return p < 35 ? 'Unlikely' : p < 65 ? 'Even odds' : p < 85 ? 'Likely' : 'Very likely';
+  }
+
   function renderCi() {
     var prog = '';
     for (var i = 0; i < 4; i++) prog += '<i class="' + (i <= CI.step ? 'on' : '') + '"></i>';
@@ -3121,8 +3135,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       html += '<p class="ci-sub">Optional — but a prediction you can be wrong about is where the learning comes from.</p>';
       html += '<textarea class="ci-input" id="ciPred" rows="3" placeholder="e.g. I will finish the session on Thursday." aria-labelledby="ciTitle">' + esc(CI.prediction) + '</textarea>';
       html += '<div class="ci-prob"><label class="ci-prob-l" for="ciProb">How likely?</label>' +
-        '<input class="ci-prob-r" type="range" id="ciProb" min="0" max="100" step="5" value="' + CI.probability + '">' +
-        '<span class="ci-prob-v" id="ciProbVal">' + CI.probability + '%</span></div>';
+        '<input class="ci-prob-r" type="range" id="ciProb" min="0" max="100" step="10" value="' + CI.probability + '">' +
+        '<span class="ci-prob-v" id="ciProbVal">' + CI.probability + '%<em class="ci-prob-w">' + probWord(CI.probability) + '</em></span></div>';
       html += '<p class="ci-note">You compare this with what happens on ' + fmtDateShort(M.checkDate(TODAY)) + '. The prediction locks when you finish.</p>';
       cta.textContent = String(CI.prediction).trim() ? 'Finish & lock prediction' : 'Finish';
       cta.disabled = false;
@@ -3140,7 +3154,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var alt = $('#ciAlt');
     if (alt) alt.addEventListener('input', function () { CI.alternative = alt.value; ciDraft(); });
     var altBtn = $('#ciAltBtn');
-    if (altBtn) altBtn.addEventListener('click', function () { CI.showAlt = !CI.showAlt; renderCi(); });
+    if (altBtn) altBtn.addEventListener('click', function () { uiTick(); CI.showAlt = !CI.showAlt; renderCi(); });
     var pred = $('#ciPred');
     if (pred) pred.addEventListener('input', function () {
       CI.prediction = pred.value;
@@ -3148,11 +3162,20 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       cta.textContent = pred.value.trim() ? 'Finish & lock prediction' : 'Finish';
     });
     var prob = $('#ciProb');
-    if (prob) prob.addEventListener('input', function () {
-      CI.probability = +prob.value;
-      $('#ciProbVal').textContent = CI.probability + '%';
-      ciDraft();
-    });
+    if (prob) {
+      prob.setAttribute('aria-valuetext', CI.probability + ' percent, ' + probWord(CI.probability));
+      prob.addEventListener('input', function () {
+        CI.probability = +prob.value;
+        $('#ciProbVal').innerHTML = CI.probability + '%<em class="ci-prob-w">' + probWord(CI.probability) + '</em>';
+        prob.setAttribute('aria-valuetext', CI.probability + ' percent, ' + probWord(CI.probability));
+        ciDraft();
+      });
+    }
+    var focusEl = $('#ciAlt') || $('#ciInput') || $('#ciPred');
+    if (focusEl && document.activeElement !== focusEl) {
+      try { focusEl.focus({ preventScroll: true }); } catch (e) { try { focusEl.focus(); } catch (e2) {} }
+      if (focusEl.setSelectionRange && focusEl.value) { try { focusEl.setSelectionRange(focusEl.value.length, focusEl.value.length); } catch (e3) {} }
+    }
   }
 
   function openCi() {
@@ -3163,8 +3186,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     CI.alternative = e ? e.alternative : '';
     CI.next = e ? e.next : '';
     CI.prediction = e ? e.prediction : '';
-    CI.probability = e ? e.probability : 60;
+    CI.probability = Math.round((e && typeof e.probability === 'number' ? e.probability : 60) / 10) * 10;
     CI.showAlt = false;
+    CI.ret = document.activeElement;
     var el = $('#checkin');
     el.className = 'checkin open';
     el.setAttribute('aria-hidden', 'false');
@@ -3178,6 +3202,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     el.className = 'checkin';
     el.setAttribute('aria-hidden', 'true');
     renderAll();
+    var back = (CI.ret && CI.ret !== document.body && document.body.contains(CI.ret) && !CI.ret.hidden) ? CI.ret : $('#moodCheckOpen');
+    if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} } }
+    CI.ret = null;
   }
 
   function ciFinish(skipPrediction) {
@@ -3187,6 +3214,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     e.prediction = skipPrediction ? '' : CI.prediction.trim();
     e.probability = skipPrediction ? 60 : CI.probability;
     e.checkDate = e.prediction ? M.checkDate(TODAY) : null;
+    uiDone();
     e.done = true;
     save();
     closeCi();
@@ -3323,42 +3351,52 @@ function escapeHtml(v) {
     return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
 
-var studyState = { revealed: false, extra: [] };
+var studyState = { revealed: false, extra: [], focus: null };
   var studyFlash = null;
+
+  function focusReview(node) {
+    if (!node) return;
+    try { node.focus({ preventScroll: true }); } catch (e) { node.focus(); }
+  }
 
   function renderStudyReview(due) {
     var el = $('#studyReview');
-var reviewedToday = state.reviewLog.filter(function (e) { return e.at === TODAY; }).length;
+    var want = studyState.focus;
+    studyState.focus = null;
+    var reviewedToday = state.reviewLog.filter(function (e) { return e.at === TODAY; }).length;
     var extra = studyExtra();
     var total = reviewedToday + due.length + extra.length;
     if (!due.length && !extra.length) {
       var nd = S.nextDue(state.decks, TODAY);
-      var tail = studyFlash ? (' · last: ' + studyFlash.grade + ' → next in ' + studyFlash.interval + (studyFlash.interval === 1 ? ' day' : ' days')) : '';
+      var tail = studyFlash ? (' · last: ' + studyFlash.grade + ', ' + S.gradeOutcome(studyFlash.grade, studyFlash.interval)) : '';
       el.innerHTML = '<div class="rv-done">' +
         '<span class="rv-done-k">Queue clear</span>' +
         '<b class="rv-done-n">' + reviewedToday + '</b>' +
-        '<span class="rv-done-s">cards graded today' + tail + '</span>' +
+        '<span class="rv-done-s">' + (reviewedToday ? ('cards graded today' + tail) : 'Nothing due today.') + '</span>' +
         '<span class="rv-done-n2">Next due ' + (nd ? fmtDateShort(nd) : 'soon') + '</span>' +
         '</div>';
+      if (want) focusReview(el);
       return;
     }
-var card = due[0] || extra[0];
+    var card = due[0] || extra[0];
     var pv = S.preview(card, TODAY);
     var pct = total ? Math.round(reviewedToday / total * 100) : 0;
     var html = '<div class="rv-top"><span class="rv-deck">' + escapeHtml(card.deckName || card.deck || 'Deck') + '</span><span class="rv-count">' + (reviewedToday + 1) + ' / ' + total + '</span></div>' +
       '<div class="rv-progress"><i style="width:' + pct + '%"></i></div>' +
       '<div class="rv-q">' + escapeHtml(card.front) + '</div>';
     if (!studyState.revealed) {
-      html += '<button class="rv-reveal" id="studyReveal">Show answer</button>';
+      html += '<button class="rv-reveal" id="studyReveal" type="button">Show answer</button>';
     } else {
       html += '<div class="rv-a"><span class="rv-a-label">Answer</span><p>' + escapeHtml(card.back) + '</p></div>' +
         '<div class="rv-grades">' +
-        '<button class="rv-grade again" data-grade="again"><b>Again</b><span>' + pv.again + 'd</span></button>' +
-        '<button class="rv-grade good" data-grade="good"><b>Good</b><span>' + pv.good + 'd</span></button>' +
-        '<button class="rv-grade easy" data-grade="easy"><b>Easy</b><span>' + pv.easy + 'd</span></button>' +
+        '<button class="rv-grade again" data-grade="again" type="button" aria-keyshortcuts="1" aria-label="Again, ' + S.gradeOutcome('again', pv.again) + '"><b>Again</b><span>' + S.gradeShort('again', pv.again) + '</span></button>' +
+        '<button class="rv-grade good" data-grade="good" type="button" aria-keyshortcuts="2" aria-label="Good, ' + S.gradeOutcome('good', pv.good) + '"><b>Good</b><span>' + S.gradeShort('good', pv.good) + '</span></button>' +
+        '<button class="rv-grade easy" data-grade="easy" type="button" aria-keyshortcuts="3" aria-label="Easy, ' + S.gradeOutcome('easy', pv.easy) + '"><b>Easy</b><span>' + S.gradeShort('easy', pv.easy) + '</span></button>' +
         '</div>';
     }
     el.innerHTML = html;
+    if (want === 'grades') focusReview(el.querySelector('.rv-grade.good'));
+    else if (want === 'reveal') focusReview(el.querySelector('#studyReveal'));
   }
 
   function renderStudy() {
@@ -3378,6 +3416,7 @@ var due = S.dueQueue(state.decks, TODAY);
       $('#studyRecallLabel').textContent = 'Recall';
     }
     renderStudyReview(due);
+    renderWord();
 
     var mins = S.weekMinutes(DEMO.study.minutes, state.reviewLog, TODAY);
     $('#studyMinMeta').textContent = 'Today ' + mins[mins.length - 1] + 'm · target ' + DEMO.study.target + 'm';
@@ -3417,6 +3456,21 @@ function studyExtra() {
     return due.length ? due : studyExtra();
   }
 
+  /* Sound follows the outcome: a light tick per grade, a three-note rise when the queue clears. */
+  function studyCue(done) {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    if (done) {
+      playChime(ctx, t + 0.02, 523.25);
+      playChime(ctx, t + 0.18, 659.25);
+      playChime(ctx, t + 0.34, 783.99);
+    } else {
+      playTick(ctx, t + 0.01, 880);
+    }
+  }
+
   function gradeStudyCard(grade) {
     var queue = studyQueue();
     if (!queue.length) return;
@@ -3430,6 +3484,7 @@ function studyExtra() {
     restState.revealed = false;
     save();
     renderAll();
+    studyCue(!studyQueue().length);
   }
 
   /* ---------- year log calendar (date maths ported from solstice-calendar) ---------- */
@@ -4112,6 +4167,7 @@ function studyExtra() {
   var REST_SECONDS = 90;
   var restState = { running: false, total: REST_SECONDS, endsAt: 0, revealed: false };
   var restTimer = null;
+  var restFocus = null;
 
   function restLeft() {
     return restState.running ? Math.max(0, Math.ceil((restState.endsAt - Date.now()) / 1000)) : restState.total;
@@ -4150,6 +4206,11 @@ function studyExtra() {
         '</div>';
     }
     el.innerHTML = html;
+    if (restFocus) {
+      var rf = restFocus;
+      restFocus = null;
+      focusReview(el.querySelector(rf === 'grades' ? '.rc-grade.good' : '#restReveal'));
+    }
   }
 
   function paintRestRing() {
@@ -4201,6 +4262,7 @@ function studyExtra() {
 
   /* ---------- navigation ---------- */
   function setTab(name) {
+    studyState.focus = null;
     if (name === 'study') { studyState.revealed = false; }
     if (DIRTY[name]) renderScreen(name);
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === name); });
@@ -4390,6 +4452,16 @@ function studyExtra() {
     });
   }
 
+  function playConfirm() {
+    if (!soundOn()) return;
+    if (mqReduce && mqReduce.matches) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    playChime(ctx, t + 0.02, 523.25);
+    playChime(ctx, t + 0.14, 659.25);
+  }
+
   function wrappedSoundFor(slide, index) {
     if (!soundOn()) return;
     var ctx = ensureAudio();
@@ -4403,6 +4475,24 @@ function studyExtra() {
     SND.tickPlan(delays).forEach(function (tk) {
       playTick(ctx, t + 0.12 + tk.delay, tk.freq);
     });
+  }
+
+  function uiTick() {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try { playTick(ctx, ctx.currentTime, 1320); } catch (e) {}
+  }
+
+  function uiDone() {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var t = ctx.currentTime;
+      playChime(ctx, t + 0.02, SND.chimeFreq(0));
+      playChime(ctx, t + 0.15, SND.chimeFreq(4));
+    } catch (e) {}
   }
 
   function applySound() {
@@ -4708,9 +4798,9 @@ function studyExtra() {
     renderFood();
   });
 $('#studyReview').addEventListener('click', function (ev) {
-    if (ev.target.closest('#studyReveal')) { studyState.revealed = true; renderStudy(); return; }
+    if (ev.target.closest('#studyReveal')) { studyState.revealed = true; studyState.focus = 'grades'; renderStudy(); return; }
     var g = ev.target.closest('.rv-grade');
-    if (g) gradeStudyCard(g.getAttribute('data-grade'));
+    if (g) { studyState.focus = 'reveal'; gradeStudyCard(g.getAttribute('data-grade')); }
   });
   var coursesLinkEl = $('#coursesLink');
   if (coursesLinkEl) coursesLinkEl.addEventListener('click', openCourses);
@@ -4773,27 +4863,55 @@ $('#studyReview').addEventListener('click', function (ev) {
   });
   $('#restCta').addEventListener('click', function () { if (restState.running) endRest(); else startRest(); });
   $('#restCard').addEventListener('click', function (ev) {
-    if (ev.target.closest('#restReveal')) { restState.revealed = true; renderRestCard(); return; }
+    if (ev.target.closest('#restReveal')) { restState.revealed = true; restFocus = 'grades'; renderRestCard(); return; }
     var g = ev.target.closest('.rc-grade');
-    if (g) gradeStudyCard(g.getAttribute('data-grade'));
+    if (g) { restFocus = 'reveal'; gradeStudyCard(g.getAttribute('data-grade')); }
+  });
+  $('#studyWord').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.word-choice');
+    if (!b) return;
+    state.word = { date: TODAY, pick: b.getAttribute('data-word') };
+    save();
+    renderWord();
   });
 document.addEventListener('keydown', function (ev) {
-    if (ev.key !== ' ') return;
-    if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    var active = document.activeElement;
+    var tag = active ? active.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (active && active.isContentEditable)) return;
     var scr = $('.screen.active');
     if (!scr) return;
     if ($('#wrapped').classList.contains('open') || $('#onboard').classList.contains('open')) return;
     var name = scr.getAttribute('data-screen');
+    var gradeKey = ev.key === '1' ? 'again' : ev.key === '2' ? 'good' : ev.key === '3' ? 'easy' : null;
+    if (gradeKey && name === 'study' && studyState.revealed) {
+      if (!studyQueue().length) return;
+      ev.preventDefault();
+      studyState.focus = 'reveal';
+      gradeStudyCard(gradeKey);
+      return;
+    }
+    if (gradeKey && name === 'move' && restState.running && restState.revealed) {
+      if (!studyQueue().length) return;
+      ev.preventDefault();
+      restFocus = 'reveal';
+      gradeStudyCard(gradeKey);
+      return;
+    }
+    if (ev.key !== ' ') return;
+    if (tag === 'BUTTON') return;
     if (name === 'study') {
       var due = studyQueue();
       if (!due.length || studyState.revealed) return;
       ev.preventDefault();
       studyState.revealed = true;
+      studyState.focus = 'grades';
       renderStudy();
     } else if (name === 'move' && restState.running && !restState.revealed) {
       if (!studyQueue().length) return;
       ev.preventDefault();
       restState.revealed = true;
+      restFocus = 'grades';
       renderRestCard();
     }
   });
@@ -5041,13 +5159,13 @@ document.addEventListener('keydown', function (ev) {
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
   $('#ciCta').addEventListener('click', function () {
-    if (CI.step < 3) { CI.step += 1; renderCi(); return; }
+    if (CI.step < 3) { uiTick(); CI.step += 1; renderCi(); return; }
     ciFinish(false);
   });
   $('#ciSkipPred').addEventListener('click', function () { ciFinish(true); });
   $('#ciBack').addEventListener('click', function () {
     if (CI.step === 0) { closeCi(); return; }
-    CI.step -= 1; renderCi();
+    uiTick(); CI.step -= 1; renderCi();
   });
   $('#ciSkip').addEventListener('click', closeCi);
   document.addEventListener('keydown', function (ev) {
@@ -8605,6 +8723,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   var bootHashTab = hashTab();
   if (bootHashTab && state.onboarded) setTab(bootHashTab);
   var spendCat = 'groceries';
+  var spendAck = null;
 
   function renderEvening() {
     var el = $('#eveningPrompt');
@@ -8640,7 +8759,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function cleanSpend(raw) {
     if (!Array.isArray(raw)) return [];
     return raw.filter(function (e) {
-      return e && Number.isFinite(e.amount) && e.amount > 0 && typeof e.category === 'string';
+      return e && Number.isFinite(e.amount) && Math.round(e.amount) > 0 && typeof e.category === 'string';
     }).map(function (e) {
       return {
         date: typeof e.date === 'string' ? e.date : TODAY,
@@ -8733,6 +8852,42 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       "<div class=\"bg-rec-head\">Recurring bills</div><ul class=\"bg-recs\">" + recHtml + "</ul>";
   }
 
+  function renderEnvelopes(month) {
+    var list = $('#envList');
+    if (!list || !BG) return;
+    var opts = { carryover: BG.DEFAULT_CARRYOVER };
+    var env = BG.envelope(state.spend, BG.DEFAULT_PLAN, month, opts);
+    var rep = BG.report(state.spend, BG.DEFAULT_PLAN, month, opts);
+    var keyOf = {};
+    FM.CATEGORIES.forEach(function (c) { keyOf[c.key] = c; });
+    list.innerHTML = env.rows.map(function (r) {
+      var c = keyOf[r.key] || { label: r.key };
+      var bal = r.balance >= 0
+        ? '<span class="env-bal">' + FM.fmtGBP(r.balance) + ' left</span>'
+        : '<span class="env-bal over">' + FM.fmtGBP(-r.balance) + ' over</span>';
+      return '<div class="env-row' + (r.over ? ' over' : '') + '">' +
+        '<div class="env-top"><span class="env-lbl">' + esc(c.label) + '</span>' +
+        '<span class="env-amt">' + FM.fmtGBP(r.spent) + ' of ' + FM.fmtGBP(r.budgeted) + '</span></div>' +
+        '<div class="env-bar"><i style="width:' + r.barPct + '%"></i></div>' + bal + '</div>';
+    }).join('');
+    if ($('#envMeta')) $('#envMeta').textContent = FM.fmtGBP(env.totalBudgeted) + ' across ' + env.rows.length + ' envelopes';
+    var repEl = $('#envReport');
+    if (repEl) {
+      repEl.textContent = !rep.count
+        ? 'Nothing logged this month yet — add spend and the envelopes fill in.'
+        : rep.count + (rep.count === 1 ? ' entry' : ' entries') + ' · ' + rep.withinBudget + ' of ' + rep.budgetedCategories + ' envelopes inside budget' +
+          (rep.top ? ' · biggest: ' + (keyOf[rep.top.key] ? keyOf[rep.top.key].label : rep.top.key) + ' ' + FM.fmtGBP(rep.top.amount) : '') + '.';
+    }
+  }
+
+  function renderMoneyChart(month) {
+    var cv = $('#moneyChart');
+    if (!cv || !CG) return;
+    var data = CG.series(state.spend, month, 6, FM.CATEGORIES);
+    CG.mount(cv, data);
+    if ($('#moneyChartMeta')) $('#moneyChartMeta').textContent = 'last ' + data.months.length + ' months · stacked';
+  }
+
   function renderMoneyCompare(month) {
     if (!FM.compareMonths) return;
     var box = $('#momList');
@@ -8763,17 +8918,32 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
   }
 
+  function renderSpendAck() {
+    var el = $('#spendAck');
+    if (!el) return;
+    if (!spendAck) { el.innerHTML = ''; return; }
+    el.innerHTML = '<span>' + spendAck.msg + '</span>' +
+      (spendAck.undoIndex != null ? '<button class="ack-undo" id="spendUndo" type="button">Undo</button>' : '');
+  }
+
   function renderMoney() {
     if (!$('#moneyBig')) return;
     var month = TODAY.slice(0, 7);
+    var monthName = FM.monthName(TODAY);
     var s = FM.summary(state.spend, DEMO.spend.budget, month, TODAY);
     $('#moneyBig').textContent = FM.fmtGBP(s.total);
     $('#moneyCount').textContent = s.count + (s.count === 1 ? ' entry' : ' entries');
-    $('#moneyMeta').textContent = 'December · budget ' + FM.fmtGBP(s.budget);
+    if ($('#moneyMonth')) $('#moneyMonth').textContent = monthName;
+    $('#moneyMeta').textContent = monthName + ' · budget ' + FM.fmtGBP(s.budget);
     $('#budgetMeta').textContent = FM.fmtGBP(s.budget) + ' a month';
     $('#moneySub').innerHTML = s.left >= 0
-      ? 'of the ' + FM.fmtGBP(s.budget) + ' budget · ' + s.daysLeft + ' days to go'
-      : '<b>' + FM.fmtGBP(-s.left) + ' over</b> the ' + FM.fmtGBP(s.budget) + ' budget';
+      ? '<b>' + FM.fmtGBP(s.left) + ' left</b> of the ' + FM.fmtGBP(s.budget) + ' budget' +
+        (s.daysLeft > 0 ? ' · ' + FM.fmtGBP(s.perDay) + ' a day for ' + (s.daysLeft + 1) + ' days' : '')
+      : '<b>' + FM.fmtGBP(-s.left) + ' over</b> the ' + FM.fmtGBP(s.budget) + ' budget' +
+        (s.daysLeft > 0 ? ' · ' + s.daysLeft + (s.daysLeft === 1 ? ' day' : ' days') + ' to go' : '');
+
+    var usedCats = s.categories.filter(function (c) { return c.amount > 0; });
+    if ($('#moneyCatsMeta')) $('#moneyCatsMeta').textContent = usedCats.length ? usedCats.length + (usedCats.length === 1 ? ' category' : ' categories') : 'No entries';
 
     var stackShade = [1, .68, .5, .36, .24];
     var stack = $('#moneyStack');
@@ -8788,12 +8958,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="mk-amt">' + FM.fmtGBP(c.amount) + '</span></div>';
     }).join('');
 
-    var pct = Math.max(0, Math.min(100, Math.round(s.total / s.budget * 100)));
-    $('#budgetFill').style.width = pct + '%';
-    $('#budgetFill').classList.toggle('over', s.left < 0);
+    $('#budgetFill').style.width = s.barPct + '%';
+    $('#budgetFill').classList.toggle('over', s.over);
     $('#budgetLeft').textContent = FM.fmtGBP(Math.abs(s.left));
-    $('#budgetLeftLbl').textContent = s.left >= 0 ? 'left to spend' : 'over budget';
-    $('#budgetUsed').textContent = s.pct + '% used';
+    $('#budgetLeftLbl').textContent = s.over ? 'over budget' : 'left to spend';
+    $('#budgetUsed').textContent = s.pct + (s.over ? '% of budget' : '% used');
 
     var maxM = s.merchants.length ? s.merchants[0].amount : 1;
     $('#moneyMerchants').innerHTML = s.merchants.length ? s.merchants.map(function (m, i) {
@@ -8801,21 +8970,32 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="m-body"><span class="m-name">' + esc(m.merchant) + '</span><span class="m-sub">' + m.count + (m.count === 1 ? ' purchase' : ' purchases') + '</span>' +
         '<span class="m-track"><span class="m-fill" style="width:' + Math.round(m.amount / maxM * 100) + '%"></span></span></span>' +
         '<span class="m-amt">' + FM.fmtGBP(m.amount) + '</span></div>';
-    }).join('') : '<p class="m-empty">Nothing logged this month yet.</p>';
+    }).join('') : '<p class="m-empty">No purchases to rank yet. They appear here once you add spend.</p>';
 
     renderPriceDrop();
+    if ($('#addDateMeta')) $('#addDateMeta').textContent = 'Today · ' + FM.dayLabel(TODAY);
+    renderSpendAck();
     renderCatChips();
     renderMoneyCompare(month);
     renderBudget();
+    renderEnvelopes(month);
+    renderMoneyChart(month);
   }
 
   function addSpend() {
     var amtEl = $('#spendAmount'), merEl = $('#spendMerchant');
+    var err = FM.amountError(amtEl.value);
+    if (err) {
+      spendAck = { msg: esc(err), undoIndex: null };
+      renderSpendAck();
+      amtEl.focus();
+      return;
+    }
     var pence = FM.parseAmount(amtEl.value);
-    if (pence == null) return;
+    var merchant = (merEl.value || '').trim().slice(0, 24) || 'Other';
     state.spend.push({
       date: TODAY,
-      merchant: (merEl.value || '').trim().slice(0, 24) || 'Other',
+      merchant: merchant,
       category: spendCat,
       amount: pence
     });
@@ -8823,6 +9003,19 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     amtEl.value = '';
     merEl.value = '';
     $('#spendAdd').disabled = true;
+    spendAck = {
+      msg: '<b>' + FM.fmtGBP(pence) + '</b> added · ' + FM.catByKey(spendCat).label + (merchant === 'Other' ? '' : ' · ' + esc(merchant)),
+      undoIndex: state.spend.length - 1
+    };
+    playConfirm();
+    renderAll();
+  }
+
+  function undoSpend() {
+    if (!spendAck || spendAck.undoIndex == null) return;
+    if (spendAck.undoIndex >= 0 && spendAck.undoIndex < state.spend.length) state.spend.splice(spendAck.undoIndex, 1);
+    spendAck = { msg: 'Entry removed.', undoIndex: null };
+    save();
     renderAll();
   }
 
@@ -8836,11 +9029,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     });
     var add = document.getElementById('spendAdd');
     if (add) add.addEventListener('click', addSpend);
+    var ack = document.getElementById('spendAck');
+    if (ack) ack.addEventListener('click', function (ev) {
+      if (ev.target.closest('#spendUndo')) undoSpend();
+    });
     var amt = document.getElementById('spendAmount');
     if (amt) {
       amt.addEventListener('input', function () { var b = document.getElementById('spendAdd'); if (b) b.disabled = FM.parseAmount(this.value) == null; });
       amt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') addSpend(); });
     }
+    var mer = document.getElementById('spendMerchant');
+    if (mer) mer.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') addSpend(); });
   })();
 
   (function initPriceDrop() {
@@ -9777,6 +9976,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         (right ? 'Right: <b>' + escapeHtml(w.answer) + '</b>.' : 'Not quite — <b>' + escapeHtml(w.answer) + '</b>.') +
         '<span class="word-exfull">' + escapeHtml(w.example) + '</span></div>';
     }
+    el.hidden = false;
     el.innerHTML = html;
   }
 
