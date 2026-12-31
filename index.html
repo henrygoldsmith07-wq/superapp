@@ -459,6 +459,7 @@
           </div>
           <div class="fc-split" id="foodSplit" aria-hidden="true"></div>
           <div class="fc-meals" id="foodMeals"></div>
+          <div class="fc-eaten" id="foodEaten"></div>
           <button type="button" class="fc-fridge" id="foodFridge" role="switch" aria-checked="false">
             <span class="fc-fridge-lbl">Use what's in the fridge</span>
             <span class="fc-switch" aria-hidden="true"><i></i></span>
@@ -803,6 +804,50 @@
           <span class="insight-dot" style="background:var(--sleep);box-shadow:0 0 8px rgba(var(--sleep-rgb),.6)"></span>
           <span class="insight-text" id="sleepMoodInsight">7h 30m+ sleep: mood <b>6.3</b> vs <b>6.2</b> · 363 days</span>
         </div>
+      </section>
+
+      <!-- ================= FOOD ================= -->
+      <section class="screen" data-screen="food" aria-label="Food" style="--ac:var(--food-rgb);--acrgb:var(--food-rgb)">
+        <header class="area-top">
+          <div class="area-id">
+            <span class="area-badge"><svg class="ic"><use href="#i-food"/></svg></span>
+            <span class="area-kicker">Food</span>
+          </div>
+          <span class="area-kicker" id="foodWeekMeta">2,050 kcal avg</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2><span id="foodHeadNum">3</span></h2>
+            <span class="area-source">meals a day<br><span>Breakfast, lunch, dinner</span></span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label">Plan</div>
+            <div class="anchor-sub" style="margin-top:8px"><b id="foodHeadBudget">7.40</b> � <span>a day</span></div>
+          </div>
+        </div>
+
+        <div class="fseg" role="tablist" aria-label="Food views">
+          <button type="button" class="fseg-btn on" role="tab" data-fpane="week" aria-selected="true">Week</button>
+          <button type="button" class="fseg-btn" role="tab" data-fpane="recipes" aria-selected="false">Recipes</button>
+          <button type="button" class="fseg-btn" role="tab" data-fpane="shop" aria-selected="false">Shop</button>
+        </div>
+
+        <div class="fpane" id="fpane-week"></div>
+        <div class="fpane" id="fpane-recipes" hidden>
+          <input class="fsearch" id="foodSearch" type="search" placeholder="Search recipes" aria-label="Search recipes" autocomplete="off" spellcheck="false">
+          <div class="fchips" id="foodSlotChips" role="group" aria-label="Meal slot">
+            <button type="button" class="fchip" data-fslot="all" aria-pressed="true">All</button>
+            <button type="button" class="fchip" data-fslot="breakfast" aria-pressed="false">Breakfast</button>
+            <button type="button" class="fchip" data-fslot="lunch" aria-pressed="false">Lunch</button>
+            <button type="button" class="fchip" data-fslot="dinner" aria-pressed="false">Dinner</button>
+          </div>
+          <div class="fchips">
+            <button type="button" class="fchip fchip-wide" id="foodOnlyMake" aria-pressed="false">Only what I can make</button>
+          </div>
+          <div class="flist" id="foodList"></div>
+        </div>
+        <div class="fpane" id="fpane-shop" hidden></div>
       </section>
 
       <!-- ================= SUPPS ================= -->
@@ -1246,57 +1291,7 @@
       </section>
     </div>
 
-    <!-- cook sheet: opens from a meal row -->
-    <div class="cook" id="cook" aria-hidden="true">
-      <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
-      <section class="cook-sheet" role="dialog" aria-modal="true" aria-labelledby="cookName">
-        <span class="cook-grip" aria-hidden="true"></span>
-        <div class="cook-head">
-          <span class="cook-kicker" id="cookKicker">Dinner · 19:00</span>
-          <button type="button" class="cook-close" id="cookClose" aria-label="Close cook timer"><svg class="ic"><use href="#i-close"/></svg></button>
-        </div>
-        <h3 class="cook-name" id="cookName">Recipe</h3>
-        <p class="cook-meta" id="cookMeta">—</p>
-        <div class="cook-timer">
-          <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
-            <circle class="cook-ring-bg" cx="60" cy="60" r="52"/>
-            <circle class="cook-ring-fg" id="cookRing" cx="60" cy="60" r="52"/>
-          </svg>
-          <div class="cook-clock"><span class="cook-time" id="cookTime">0:00</span><span class="cook-step" id="cookStep">Step 1 of 4</span></div>
-        </div>
-        <p class="cook-text" id="cookText">—</p>
-        <div class="cook-actions">
-          <button type="button" class="cook-btn primary" id="cookToggle">Start timer</button>
-          <button type="button" class="cook-btn" id="cookNext">Next step</button>
-        </div>
-      </section>
-    </div>
 
-    <!-- cook sheet: opens from a meal row -->
-    <div class="cook" id="cook" aria-hidden="true">
-      <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
-      <section class="cook-sheet" role="dialog" aria-modal="true" aria-labelledby="cookName">
-        <span class="cook-grip" aria-hidden="true"></span>
-        <div class="cook-head">
-          <span class="cook-kicker" id="cookKicker">Dinner · 19:00</span>
-          <button type="button" class="cook-close" id="cookClose" aria-label="Close cook timer"><svg class="ic"><use href="#i-close"/></svg></button>
-        </div>
-        <h3 class="cook-name" id="cookName">Recipe</h3>
-        <p class="cook-meta" id="cookMeta">—</p>
-        <div class="cook-timer">
-          <svg class="cook-ring" viewBox="0 0 120 120" aria-hidden="true">
-            <circle class="cook-ring-bg" cx="60" cy="60" r="52"/>
-            <circle class="cook-ring-fg" id="cookRing" cx="60" cy="60" r="52"/>
-          </svg>
-          <div class="cook-clock"><span class="cook-time" id="cookTime">0:00</span><span class="cook-step" id="cookStep">Step 1 of 4</span></div>
-        </div>
-        <p class="cook-text" id="cookText">—</p>
-        <div class="cook-actions">
-          <button type="button" class="cook-btn primary" id="cookToggle">Start timer</button>
-          <button type="button" class="cook-btn" id="cookNext">Next step</button>
-        </div>
-      </section>
-    </div>
 
     <!-- bottom nav -->
     <nav class="nav" id="nav" aria-label="Main">
@@ -1306,6 +1301,7 @@
       <button class="tab" data-tab="sleep"><span class="tab-ic"><svg class="ic"><use href="#i-sleep"/></svg></span>Sleep</button>
       <button class="tab" data-tab="supps"><span class="tab-ic"><svg class="ic"><use href="#i-supps"/></svg></span>Supps</button>
       <button class="tab" data-tab="study"><span class="tab-ic"><svg class="ic"><use href="#i-study"/></svg></span>Study</button>
+      <button class="tab" data-tab="food"><span class="tab-ic"><svg class="ic"><use href="#i-food"/></svg></span>Food</button>
       <button class="tab" data-tab="money"><span class="tab-ic"><svg class="ic"><use href="#i-money"/></svg></span>Money</button>
     </nav>
 

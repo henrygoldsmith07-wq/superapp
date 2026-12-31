@@ -967,6 +967,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#foodOrderList').innerHTML = plan.order.map(function (name) { return '<li>' + name + '</li>'; }).join('');
     $('#foodOrderList').hidden = !open || plan.order.length === 0;
     ob.setAttribute('aria-label', plan.order.length ? plan.order.length + ' things to order: ' + plan.order.join(', ') : 'Nothing to order');
+    ob.disabled = plan.order.length === 0;
+    renderEaten();
   }
 
   var COOK_C = 2 * Math.PI * 52;
@@ -1004,8 +1006,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var frac = cook.total ? cook.left / cook.total : 0;
     $('#cookRing').style.strokeDashoffset = String(COOK_C * frac);
     $('#cookTime').textContent = cookFmt(cook.left);
-    $('#cookStep').textContent = 'Step ' + (cook.step + 1) + ' of ' + m.steps.length;
-    $('#cookText').textContent = m.steps[cook.step];
+    $('#cookStep').textContent = cook.left === 0 ? 'Time is up' : 'Step ' + (cook.step + 1) + ' of ' + m.steps.length;
+    $('#cookText').textContent = cook.left === 0 ? 'Time is up — check it, then press Finish.' : m.steps[cook.step];
+    $('#cookNext').textContent = cook.step === m.steps.length - 1 ? 'Finish' : 'Next step';
     var tbtn = $('#cookToggle');
     tbtn.textContent = cook.running ? 'Pause' : (cook.left === 0 ? 'Restart' : 'Start timer');
     tbtn.setAttribute('aria-pressed', cook.running ? 'true' : 'false');
@@ -1038,7 +1041,16 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function nextCookStep() {
     var m = cook.plan.meals[cook.idx];
-    cook.step = (cook.step + 1) % m.steps.length;
+    if (cook.step >= m.steps.length - 1) {
+      if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
+      cook.running = false;
+      closeCook();
+      logCooked(m.id);
+      var row = document.querySelector('.fc-meal[data-food-meal="' + cook.idx + '"]');
+      if (row) row.focus();
+      return;
+    }
+    cook.step += 1;
     renderCook();
   }
 
@@ -2928,9 +2940,10 @@ function studyExtra() {
     renderAiKey();
   }
 
-  var DIRTY = { today: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
+    else if (name === 'food') renderFoodScreen();
     else if (name === 'move') renderMove();
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') renderSleep();
@@ -3555,6 +3568,70 @@ document.addEventListener('keydown', function (ev) {
   $('#cookToggle').addEventListener('click', toggleCookTimer);
   $('#cookNext').addEventListener('click', nextCookStep);
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeCook(); });
+  $$('.fseg-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      FOOD_PANE = b.getAttribute('data-fpane');
+      renderFoodScreen();
+      var scr = $('.screen[data-screen="food"]');
+      if (scr) scr.scrollTop = 0;
+    });
+  });
+  $('#foodSlotChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-fslot]');
+    if (!b) return;
+    state.foodSlot = b.getAttribute('data-fslot');
+    save();
+    renderFoodRecipes();
+  });
+  $('#foodOnlyMake').addEventListener('click', function () {
+    state.foodCanMake = !state.foodCanMake;
+    save();
+    renderFoodRecipes();
+  });
+  $('#foodSearch').addEventListener('input', function () {
+    state.foodQuery = $('#foodSearch').value.trim();
+    renderFoodList();
+  });
+  $('#foodList').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-frecipe]');
+    if (!b) return;
+    var id = b.getAttribute('data-frecipe');
+    var r = F.RECIPES.filter(function (x) { return x.id === id; })[0];
+    if (r) openCookMeal(F.recipeMeal(r));
+  });
+  $('#fpane-week').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-fweek]');
+    if (b) {
+      var parts = b.getAttribute('data-fweek').split(':');
+      var day = foodWeekCache[+parts[0]];
+      if (day) openCookMeal(day.meals[+parts[1]]);
+      return;
+    }
+    if (ev.target.closest('#foodShuffleWeek')) {
+      state.foodWeekShift = (state.foodWeekShift || 0) + 1;
+      save();
+      renderFoodWeek();
+    }
+  });
+  $('#fpane-shop').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-fbuy]');
+    if (b) {
+      var name = b.getAttribute('data-fbuy');
+      if (state.foodBought[name]) delete state.foodBought[name];
+      else state.foodBought[name] = true;
+      save();
+      renderFoodShop();
+      return;
+    }
+    var p = ev.target.closest('[data-fpantry]');
+    if (p) {
+      var item = p.getAttribute('data-fpantry');
+      var i = state.foodPantry.indexOf(item);
+      if (i === -1) state.foodPantry.push(item); else state.foodPantry.splice(i, 1);
+      save();
+      renderFoodShop();
+    }
+  });
   $('#openWeek').addEventListener('click', openWeek);
   $('#openWeek2').addEventListener('click', openWeek);
   $('#closeWeek').addEventListener('click', closeWeek);
@@ -6794,6 +6871,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     document.getElementById('wiNote').textContent = note;
   }
 
+  var FOOD_PANE = 'week';
+  var foodWeekCache = [];
+
   function renderEaten() {
     var top = F.topCooked(state.foodCooked, 3);
     var eat = '<div class="fc-eaten-head"><span class="sec-label">Recipes I ate most</span></div>';
@@ -6820,6 +6900,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!m) return;
     if (cook.timer) { clearInterval(cook.timer); cook.timer = null; }
     cook.meal = m;
+    cook.plan = { meals: [m] };
+    cook.idx = 0;
     cook.total = m.minutes * 60;
     cook.left = cook.total;
     cook.running = false;
@@ -6854,12 +6936,14 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     foodWeekCache = days;
     var t = F.weekTotals(days);
     $('#foodWeekMeta').textContent = t.avgKcal + ' kcal avg';
+    var headNum = $('#foodHeadNum'); if (headNum) headNum.textContent = String(days[0].meals.length);
+    var headBudget = $('#foodHeadBudget'); if (headBudget) headBudget.textContent = '\u00a3' + t.avgCost.toFixed(2);
     var html = '<div class="fstat">' +
       '<div class="fstat-cell"><b>' + t.avgKcal + '</b><span>kcal a day</span></div>' +
       '<div class="fstat-cell"><b>' + t.avgProtein + 'g</b><span>protein a day</span></div>' +
-      '<div class="fstat-cell"><b>£' + t.cost.toFixed(2) + '</b><span>of £' + F.DAILY.budget + ' budget</span></div>' +
+      '<div class="fstat-cell"><b>£' + t.avgCost.toFixed(2) + '</b><span>a day · £' + F.DAILY.budget + ' budget</span></div>' +
       '</div>' +
-      '<div class="fbar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round((t.cost / F.DAILY.budget) * 100)) + '%"></i></div>';
+      '<div class="fbar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round((t.avgCost / F.DAILY.budget) * 100)) + '%"></i></div>';
     days.forEach(function (d, i) {
       var dt = new Date(d.date + 'T12:00:00Z');
       var label = i === 0 ? 'Today' : DAY_NAMES[dt.getUTCDay()] + ' ' + dt.getUTCDate();
