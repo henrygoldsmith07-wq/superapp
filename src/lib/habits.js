@@ -16,7 +16,12 @@
     { icon: 'i-sleep', a: 'sleep' },
     { icon: 'i-supps', a: 'supps' },
     { icon: 'i-spark', a: 'sun' },
-    { icon: 'i-route', a: 'sun' }
+    { icon: 'i-route', a: 'sun' },
+    { icon: 'i-note', a: 'sun' },
+    { icon: 'i-book', a: 'sun' },
+    { icon: 'i-food', a: 'supps' },
+    { icon: 'i-timer', a: 'move' },
+    { icon: 'i-study', a: 'sun' }
   ];
 
   function clampDays(v) {
@@ -47,6 +52,22 @@
     { id: 'magnesium', name: 'Magnesium', days: 5, icon: 'i-supps', a: 'supps', test: function (d) { return !!d.supps[3]; } },
     { id: 'steps-10k', name: '10k steps', days: 5, icon: 'i-route', a: 'sun', test: function (d) { return !!d.moveDone || d.screenMin <= 150; } },
     { id: 'read-10', name: 'Read 10 pages', days: 7, icon: 'i-spark', a: 'sun', test: function (d) { return d.sleepMin >= 400; } }
+  ];
+
+  /* 12 more habit templates for the picker; each completion is read off the same daily history. */
+  var TEMPLATES = [
+    { id: 'walk-30', name: 'Walk 30 minutes', days: 5, icon: 'i-route', a: 'sun', test: function (d) { return !!d.moveDone || d.screenMin <= 150; } },
+    { id: 'stretch-5', name: 'Stretch 5 minutes', days: 4, icon: 'i-move', a: 'move', test: function (d) { return !!d.moveDone; } },
+    { id: 'no-phone-bed', name: 'No phone in bed', days: 5, icon: 'i-screen', a: 'screen', test: function (d) { return d.screenMin <= 150; } },
+    { id: 'journal-3', name: 'Journal 3 lines', days: 4, icon: 'i-note', a: 'sun', test: function (d) { return d.sleepMin >= 400; } },
+    { id: 'water-2l', name: 'Water 2L', days: 6, icon: 'i-spark', a: 'supps', test: function (d) { return !!d.supps[0]; } },
+    { id: 'protein-breakfast', name: 'Protein at breakfast', days: 5, icon: 'i-food', a: 'supps', test: function (d) { return d.foodKcal >= 2100; } },
+    { id: 'bed-2300', name: 'In bed by 23:00', days: 5, icon: 'i-sleep', a: 'sleep', test: function (d) { return d.bedtimeMin <= 1380; } },
+    { id: 'study-20', name: 'Study 20 minutes', days: 5, icon: 'i-study', a: 'sun', test: function (d) { return d.studyMin >= 20; } },
+    { id: 'up-0700', name: 'Up before 07:00', days: 5, icon: 'i-timer', a: 'move', test: function (d) { return d.wakeMin <= 420; } },
+    { id: 'no-sugar', name: 'No added sugar', days: 5, icon: 'i-food', a: 'sun', test: function (d) { return d.foodKcal <= 2200; } },
+    { id: 'vitamins', name: 'Take vitamins', days: 6, icon: 'i-supps', a: 'supps', test: function (d) { return !!d.supps[0]; } },
+    { id: 'screen-free-hour', name: 'Screen-free hour', days: 4, icon: 'i-book', a: 'screen', test: function (d) { return d.screenMin <= 120; } }
   ];
 
   function seed(history) {
@@ -87,5 +108,12 @@
     };
   }
 
-  return { ICONS: ICONS, RULES: RULES, clampDays: clampDays, add: add, doneDates: doneDates, seed: seed, normalise: normalise, newHabit: newHabit };
+  function fromTemplate(id, today, count) {
+    var t = null;
+    for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === id) t = TEMPLATES[i];
+    if (!t) return null;
+    return newHabit({ name: t.name, days: t.days, icon: t.icon }, today, count);
+  }
+
+  return { ICONS: ICONS, RULES: RULES, TEMPLATES: TEMPLATES, clampDays: clampDays, add: add, doneDates: doneDates, seed: seed, normalise: normalise, newHabit: newHabit, fromTemplate: fromTemplate };
 });

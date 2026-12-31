@@ -81,9 +81,12 @@
   }
 
   function kindLabel(kind) {
+    if (kind === 'streak') return 'Streak';
+    if (kind === 'perfect') return 'Perfect week';
     return kind === 'volume' ? 'Volume PB' : kind === 'e1rm' ? 'e1RM PB' : 'Distance PB';
   }
   function fmtValue(m) {
+    if (m.kind === 'streak' || m.kind === 'perfect') return Math.round(m.value) + ' ' + (m.unit || 'days');
     if (m.kind === 'distance') return (Math.round(m.value * 100) / 100) + ' ' + m.unit;
     if (m.kind === 'e1rm') return (Math.round(m.value * 10) / 10) + ' ' + m.unit;
     return fmtKg(m.value) + ' ' + m.unit;
@@ -95,6 +98,93 @@
     var p = String(iso || '').split('-');
     if (p.length !== 3) return '';
     return (+p[2]) + ' ' + (MONTHS[+p[1] - 1] || '') + ' ' + p[0];
+  }
+
+  function nextDay(iso) {
+    var p = String(iso).split('-');
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1));
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+
+  function prevDay(iso) {
+    var p = String(iso).split('-');
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 1));
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+
+  function bestLoggedRun(history) {
+    var days = (history || []).filter(function (d) { return d && d.date && d.logged; }).map(function (d) { return d.date; }).sort();
+    var best = 0, run = 0, prev = null, end = '';
+    for (var i = 0; i < days.length; i++) {
+      run = (prev && nextDay(prev) === days[i]) ? run + 1 : 1;
+      if (run > best) { best = run; end = days[i]; }
+      prev = days[i];
+    }
+    return { length: best, end: end };
+  }
+
+  function round3(n) { return Math.round(n * 1000) / 1000; }
+
+  function streakRoute(days) {
+    var steps = Math.min(9, Math.max(4, Math.ceil((Number(days) || 7) / 4)));
+    var pts = [];
+    for (var i = 0; i < steps; i++) {
+      var step = Math.floor(i / 2);
+      pts.push({ x: round3(0.16 + 0.68 * (i / (steps - 1))), y: round3(0.76 - 0.5 * (step / Math.max(1, Math.floor((steps - 1) / 2)))) });
+    }
+    return pts;
+  }
+
+  function perfectRoute() {
+    var pts = [];
+    for (var i = 0; i < 7; i++) {
+      var a = -Math.PI / 2 + (i / 7) * Math.PI * 2;
+      pts.push({ x: round3(0.5 + Math.cos(a) * 0.27), y: round3(0.5 + Math.sin(a) * 0.27) });
+    }
+    return pts;
+  }
+
+  function streakMedal(history, today, milestone) {
+    var m = Math.max(2, Math.round(Number(milestone) || 7));
+    var run = bestLoggedRun(history);
+    if (run.length < m) return null;
+    return {
+      id: 'm-streak-' + m, date: run.end, kind: 'streak', title: m + '-day streak',
+      value: m, unit: 'days', prev: m - 1, route: streakRoute(m)
+    };
+  }
+
+  function mondayOf(iso) {
+    var p = String(iso).split('-');
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    var back = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - back);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+
+  /* A perfect week: a full Mon-Sun week with every day logged. */
+  function perfectWeekMedal(history) {
+    var days = (history || []).filter(function (d) { return d && d.date; }).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var byWeek = {}, order = [];
+    for (var i = 0; i < days.length; i++) {
+      var d = days[i];
+      var ws = mondayOf(d.date);
+      if (!byWeek[ws]) { byWeek[ws] = { n: 0, logged: 0, last: '' }; order.push(ws); }
+      byWeek[ws].n += 1;
+      if (d.logged) byWeek[ws].logged += 1;
+      byWeek[ws].last = d.date;
+    }
+    order.sort();
+    var pick = null;
+    for (var j = 0; j < order.length; j++) {
+      var w = byWeek[order[j]];
+      if (w.n === 7 && w.logged === 7) pick = { weekStart: order[j], date: w.last };
+    }
+    if (!pick) return null;
+    return {
+      id: 'm-perfect-' + pick.weekStart, date: pick.date, kind: 'perfect', title: 'Perfect week',
+      value: 7, unit: 'days', prev: 0, route: perfectRoute(), start: pick.weekStart
+    };
   }
 
   function sessionMedals(prev, rec, opts) {
@@ -145,6 +235,11 @@
     rimTop: rimTop,
     dateText: dateText,
     sessionMedals: sessionMedals,
-    runMedal: runMedal
+    runMedal: runMedal,
+    bestLoggedRun: bestLoggedRun,
+    streakRoute: streakRoute,
+    perfectRoute: perfectRoute,
+    streakMedal: streakMedal,
+    perfectWeekMedal: perfectWeekMedal
   };
 });

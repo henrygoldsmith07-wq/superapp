@@ -79,6 +79,33 @@
     return Math.max(0, last - (+p[2]));
   }
 
+  function prevMonthOf(month) {
+    var p = String(month || '').split('-');
+    if (p.length < 2) return '';
+    var y = parseInt(p[0], 10), m = parseInt(p[1], 10) - 1;
+    if (m < 1) { y -= 1; m = 12; }
+    return y + '-' + (m < 10 ? '0' : '') + m;
+  }
+
+  function pctChange(amount, prev) {
+    return prev ? Math.round((amount - prev) / prev * 100) : null;
+  }
+
+  function compareMonths(entries, month, prevMonth) {
+    var prevKey = prevMonth || prevMonthOf(month);
+    var cur = byCategory(entries, month);
+    var before = byCategory(entries, prevKey);
+    var curTotal = total(entries, month);
+    var prevTotal = total(entries, prevKey);
+    var rows = cur.map(function (c, i) {
+      var p = before[i].amount;
+      var delta = c.amount - p;
+      return { key: c.key, label: c.label, rgb: c.rgb, amount: c.amount, prev: p, delta: delta, pct: pctChange(c.amount, p), direction: delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat' };
+    });
+    var delta = curTotal - prevTotal;
+    return { month: month, prevMonth: prevKey, total: curTotal, prevTotal: prevTotal, delta: delta, pct: pctChange(curTotal, prevTotal), direction: delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat', rows: rows };
+  }
+
   function summary(entries, budget, month, today) {
     var list = inMonth(entries, month);
     var spent = list.reduce(function (s, e) { return s + e.amount; }, 0);
@@ -106,6 +133,7 @@
   return {
     CATEGORIES: CATEGORIES, catByKey: catByKey, fmtGBP: fmtGBP, parseAmount: parseAmount,
     inMonth: inMonth, total: total, byCategory: byCategory, topMerchants: topMerchants,
-    daysLeft: daysLeft, summary: summary, addEntry: addEntry
+    daysLeft: daysLeft, summary: summary, addEntry: addEntry,
+    prevMonthOf: prevMonthOf, compareMonths: compareMonths
   };
 });

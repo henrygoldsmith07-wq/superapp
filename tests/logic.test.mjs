@@ -1815,7 +1815,7 @@ test('weather: dataset is a full day and the advice line names the rain', () => 
   assert.equal(WL.firstRain(WX.hours), 18);
   assert.deepEqual(WL.hiLo(WX.hours), { hi: 9, lo: 3 });
   assert.equal(WL.dayLine(WX), 'Rain at 18:00 — walk before it.');
-  assert.equal(WX.days.length, 5);
+  assert.equal(WX.days.length, 7);
 });
 
 test('weather: advice falls back to UV, cold and dry lines', () => {
@@ -3135,4 +3135,79 @@ test('library: 20 added exercises — schema, enums, unique ids and names, muscl
   assert.ok(hit.some(e => e.id === 'cable-woodchop') && hit.some(e => e.id === 'pallof-press'));
   assert.equal(LIB.filterExercises({ muscle: 'Chest', query: 'zzzz' }).length, 0, 'empty result stays empty');
   assert.deepEqual(LIB.EQUIPMENT.slice().sort(), EQUIPMENT.slice().sort());
+});
+
+
+
+test('weather: 7-day outlook and this-week summary line', () => {
+  assert.equal(WX.days.length, 7);
+  assert.equal(WL.weekLine(WX), 'Two wet days, highs 6–10°, coldest night 2°.');
+  assert.equal(WL.weekLine({ days: [] }), '');
+  assert.equal(WL.weekLine({ days: [{ cond: 'sun', hi: 9, lo: 4 }, { cond: 'cloud', hi: 9, lo: 5 }] }), 'No rain, highs 9°, coldest night 4°.');
+  assert.equal(WL.weekLine({ days: [{ cond: 'rain', hi: 8, lo: 1 }] }), 'One wet day, highs 8°, coldest night 1°.');
+});
+
+test('money: month-over-month category comparison', () => {
+  assert.equal(MO.prevMonthOf('2026-12'), '2026-11');
+  assert.equal(MO.prevMonthOf('2026-01'), '2025-12');
+  const c = MO.compareMonths(DEMO.spend.entries, '2026-12');
+  assert.equal(c.prevMonth, '2026-11');
+  assert.equal(c.total, 39497);
+  assert.equal(c.prevTotal, 32682);
+  assert.equal(c.delta, 6815);
+  assert.equal(c.direction, 'up');
+  assert.equal(c.rows.length, 5);
+  const g = c.rows.find(r => r.key === 'groceries');
+  assert.equal(g.prev, 13500);
+  assert.equal(g.delta, 7525);
+  assert.equal(g.direction, 'up');
+  assert.equal(c.rows.find(r => r.key === 'transport').direction, 'down');
+  const none = MO.compareMonths([{ date: '2026-12-01', amount: 500, category: 'other' }], '2026-12');
+  assert.equal(none.prevTotal, 0);
+  assert.equal(none.rows.find(r => r.key === 'other').pct, null);
+  assert.equal(MO.compareMonths([], '2026-12').direction, 'flat');
+});
+
+test('habits: 12 templates wire to real icons and build habits', () => {
+  const sprite = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal(HB.TEMPLATES.length, 12);
+  const ids = new Set(HB.TEMPLATES.map(t => t.id));
+  assert.equal(ids.size, 12);
+  HB.TEMPLATES.forEach(t => {
+    assert.ok(t.name.length <= 40);
+    assert.ok(t.days >= 1 && t.days <= 7);
+    assert.ok(sprite.includes('id="' + t.icon + '"'), t.icon);
+    assert.equal(typeof t.test, 'function');
+    assert.equal(typeof t.test(DEMO.history[DEMO.history.length - 1]), 'boolean');
+  });
+  const h = HB.fromTemplate('walk-30', '2026-12-29', 5);
+  assert.equal(h.name, 'Walk 30 minutes');
+  assert.equal(h.days, 5);
+  assert.equal(h.icon, 'i-route');
+  assert.equal(h.created, '2026-12-29');
+  assert.deepEqual(h.done, {});
+  assert.equal(HB.fromTemplate('nope', '2026-12-29', 0), null);
+});
+
+test('medals: streak and perfect-week kinds with their own routes', () => {
+  const MD = require('../src/lib/medal.js');
+  const run = MD.bestLoggedRun(DEMO.history);
+  assert.equal(run.length, 30);
+  const s = MD.streakMedal(DEMO.history, DEMO.TODAY, 30);
+  assert.equal(s.kind, 'streak');
+  assert.equal(s.value, 30);
+  assert.ok(s.route.length >= 2);
+  assert.equal(MD.kindLabel('streak'), 'Streak');
+  assert.equal(MD.fmtValue(s), '30 days');
+  assert.equal(MD.rimTop(s), '30 DAYS · STREAK');
+  assert.equal(MD.streakMedal(DEMO.history, DEMO.TODAY, 31), null);
+  const p = MD.perfectWeekMedal(DEMO.history);
+  assert.equal(p.kind, 'perfect');
+  assert.equal(p.value, 7);
+  assert.equal(p.unit, 'days');
+  assert.ok(p.route.length >= 3);
+  assert.equal(MD.kindLabel('perfect'), 'Perfect week');
+  assert.equal(MD.fmtValue(p), '7 days');
+  assert.equal(MD.perfectWeekMedal([]), null);
+  assert.equal(MD.perfectWeekMedal([{ date: '2026-12-01', logged: true }, { date: '2026-12-02', logged: true }]), null);
 });

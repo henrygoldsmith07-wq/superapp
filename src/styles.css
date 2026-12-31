@@ -2654,6 +2654,10 @@ html[data-theme="paper"] .mood-btn.sel .disc{background:linear-gradient(180deg,#
 html[data-theme="paper"] .cta{background:linear-gradient(180deg,#A84814,#AC3F17);color:#FFF8F0}
 html[data-theme="paper"] .cta.done{background:rgba(var(--move-rgb),.1);color:var(--move)}
 html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,#94560A);color:#FFF6E3}
+html[data-theme="paper"] .mood-btn.sel .disc{background:#8F5710;color:#FFF6E3}
+html[data-theme="paper"] .cta{background:linear-gradient(180deg,#A84814,#AC3F17);color:#FFF8F0}
+html[data-theme="paper"] .cta.done{background:rgba(var(--move-rgb),.1);color:var(--move)}
+html[data-theme="paper"] .ob-cta{background:#8F5710;color:#FFF6E3}
 
 /* ---------- theme picker (Week) ---------- */
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -4848,7 +4852,7 @@ html[data-theme="paper"] .rest .rc-grade.good{background:rgba(194,58,97,.1);bord
 .hf-input:focus{outline:2px solid var(--sun);outline-offset:1px}
 .hf-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .hf-lbl{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.hf-icons{display:flex;gap:6px}
+.hf-icons{display:flex;flex-wrap:wrap;gap:6px}
 .hf-ic{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);display:grid;place-items:center;cursor:pointer}
 .hf-ic .ic{width:16px;height:16px}
 .hf-ic.on{color:#0E1218;background:var(--sun);border-color:var(--sun)}
@@ -5914,3 +5918,59 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 
 /* paper: dark amber label keeps the pressed language button AA on the light card */
 html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
+/* === r5: weather 7-day outlook + week line === */
+.wx-days{grid-template-columns:repeat(7,1fr);gap:4px}
+.wx-day{padding:9px 2px;gap:5px}
+.wx-day-d{font-size:8px;letter-spacing:.05em}
+.wx-day-t{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9px}
+.wx-day-t i{margin-left:0}
+.wx-weekline{margin:12px 2px 0;font-size:12.5px;line-height:1.45;color:#C7CEDD}
+
+/* === r5: money vs last month === */
+.mom-total{display:flex;align-items:baseline;gap:8px;margin:2px 0 12px;flex-wrap:wrap}
+.mom-num{font-size:24px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
+.mom-total span{font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.mom-list{display:flex;flex-direction:column;gap:11px}
+.mom-row{display:grid;grid-template-columns:1fr auto auto;column-gap:8px;row-gap:4px;align-items:center}
+.mom-lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#DCE1EB;min-width:0}
+.mom-dot{width:7px;height:7px;border-radius:50%;display:block;flex:none}
+.mom-bars{grid-column:1/4;display:flex;flex-direction:column;gap:2px}
+.mom-this{display:block;height:4px;border-radius:2px;background:rgb(127,227,196)}
+.mom-prev{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.14)}
+.mom-amt{font-family:var(--mono);font-size:10px;letter-spacing:.02em;color:var(--text);font-variant-numeric:tabular-nums}
+.mom-delta{font-family:var(--mono);font-size:9px;letter-spacing:.02em;color:var(--muted);min-width:60px;text-align:right;font-variant-numeric:tabular-nums}
+.mom-delta.down{color:rgb(185,232,122)}
+.mom-delta.up{color:var(--warn)}
+
+/* === r5: habit templates === */
+.hf-tpls{display:flex;flex-wrap:wrap;gap:6px}
+.hf-tpl{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.04em;padding:7px 9px;border-radius:9px;cursor:pointer}
+.hf-tpl.on{background:var(--sun);color:#0E1218;border-color:var(--sun)}
+.hf-tpl:active{transform:scale(.98)}
+.habit-of{font-size:16px;font-weight:500;color:var(--muted);letter-spacing:-.01em}
+
+.mom-legend{display:flex;gap:14px;margin:-6px 0 10px;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.mom-legend span{display:flex;align-items:center;gap:5px}
+.mom-sw{display:block;width:12px;height:4px;border-radius:2px}
+.mom-sw.this{background:rgb(127,227,196)}
+.mom-sw.prev{background:rgba(255,255,255,.22)}
+
+/* medal overlay sits above the nav and is pinned to the viewport so screen scroll cannot crop it */
+.medal-screen{position:fixed;inset:0;z-index:80}
+
+/* r5 light-theme (paper) legibility for the re-enabled screens */
+html[data-theme="paper"] .wx-cond{color:var(--text)}
+html[data-theme="paper"] .wx-weekline{color:var(--t-body)}
+html[data-theme="paper"] .wx-day{background:rgba(0,0,0,.025)}
+html[data-theme="paper"] .habit{background:var(--card-top);border-color:var(--line)}
+html[data-theme="paper"] .habit-form{background:var(--card-top)}
+html[data-theme="paper"] .hb-name{color:var(--t-strong)}
+html[data-theme="paper"] .hb-meta b{color:var(--text)}
+html[data-theme="paper"] .hf-ic{background:rgba(0,0,0,.04);color:var(--muted)}
+html[data-theme="paper"] .hf-ic.on{background:#8F5710;color:#FFF8F0}
+html[data-theme="paper"] .hf-save{color:#fff8f0}
+html[data-theme="paper"] .hf-tpl{background:rgba(0,0,0,.03);color:var(--muted)}
+html[data-theme="paper"] .hf-tpl.on{color:#fff8f0}
+html[data-theme="paper"] .habit-add{color:var(--muted);border-color:var(--line-strong)}
+html[data-theme="paper"] .hb-tick{color:#fff8f0}
+html[data-theme="paper"] .mstack{opacity:1}

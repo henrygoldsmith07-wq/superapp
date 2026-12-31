@@ -1041,6 +1041,17 @@
           <span class="yc-sub" id="yearSub">318 days logged � 17 perfect</span>
         </button>
 
+        <button class="wx-entry" id="wxEntry" type="button">
+          <span class="wx-entry-art" id="wxEntryArt"><svg class="ic"><use href="#i-w-cloud"/></svg></span>
+          <span class="wx-entry-body"><span class="wx-entry-k">Weather &middot; sample</span><span class="wx-entry-t" id="wxEntryLine">&mdash;</span><span class="wx-entry-s" id="wxEntrySub">&mdash;</span></span>
+          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+        </button>
+        <button class="wx-entry" id="habitsEntry" type="button">
+          <span class="wx-entry-art"><svg class="ic"><use href="#i-check"/></svg></span>
+          <span class="wx-entry-body"><span class="wx-entry-k">Habits</span><span class="wx-entry-t">Weekly habits</span><span class="wx-entry-s">Tick, add templates, keep a run</span></span>
+          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+        </button>
+
         <div id="weekFindings"></div>
 
         <section class="memory" id="onThisDay" aria-label="On this day" hidden>
@@ -1283,6 +1294,13 @@
         </div>
 
         <div class="card">
+          <div class="card-head"><span class="card-title">vs last month</span><span class="card-meta" id="momMeta">vs November</span></div>
+          <div class="mom-total" id="momTotal"></div>
+          <div class="mom-legend"><span><i class="mom-sw this"></i>This month</span><span><i class="mom-sw prev"></i>Last month</span></div>
+          <div class="mom-list" id="momList"></div>
+        </div>
+
+        <div class="card">
           <div class="card-head"><span class="card-title">Budget</span><span class="card-meta" id="budgetMeta">£600.00 a month</span></div>
           <div class="budget-row"><span class="budget-left" id="budgetLeft">£214.43</span><span class="budget-lbl" id="budgetLeftLbl">left to spend</span></div>
           <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:66%"></div></div>
@@ -1320,6 +1338,71 @@
           <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
           <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
         </div>
+      </section>
+
+      <section class="screen" data-screen="weather" aria-label="Weather" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="wxBack"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker">London &middot; sample</span>
+        </header>
+        <div class="wx-hero-row">
+          <div class="wx-art-wrap" id="wxHero"></div>
+          <div class="wx-now">
+            <span class="wx-temp" id="wxTemp">5&deg;</span>
+            <span class="wx-cond" id="wxCond">Rain</span>
+            <span class="wx-hilo" id="wxHiLo">H 9&deg; &middot; L 3&deg;</span>
+          </div>
+        </div>
+        <div class="wx-line"><span class="wx-line-dot"></span><span class="wx-line-t" id="wxLineText">Rain at 18:00 &mdash; walk before it.</span></div>
+        <div class="card wx-card">
+          <div class="card-head"><span class="card-title">Next 24 hours</span><span class="card-meta">Temp line &middot; rain bars &middot; sample</span></div>
+          <div id="wxHourly"></div>
+        </div>
+        <div class="card wx-card">
+          <div class="card-head"><span class="card-title">7-day outlook</span><span class="card-meta">Wed 30 Dec &ndash; Tue 5 Jan</span></div>
+          <div class="wx-days" id="wxDays"></div>
+          <p class="wx-weekline" id="wxWeekLine"></p>
+        </div>
+        <p class="wx-note">Sample weather &middot; deterministic prototype dataset</p>
+      </section>
+
+      <section class="screen" data-screen="habits" aria-label="Habits" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="habitBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker" id="habitMeta">week of 28 Dec</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2><span id="habitDoneToday">0</span> <span class="habit-of" id="habitOf">of 5</span></h2><span class="area-source">habits<br>done today</span></div>
+        </div>
+        <div class="anchor habit-anchor">
+          <div class="anchor-label">This week</div>
+          <div class="anchor-sub"><span id="habitCount">5</span> habits &middot; weekly targets &middot; tick when done</div>
+        </div>
+        <div class="habit-list" id="habitList" role="list"></div>
+        <button class="habit-add" id="habitsAdd" type="button" aria-expanded="false" aria-controls="habitForm"><span aria-hidden="true">+</span>Add a habit</button>
+        <form class="habit-form" id="habitForm" hidden>
+          <span class="hf-label">Templates</span>
+          <div class="hf-tpls" id="habitTemplates" role="group" aria-label="Habit templates"></div>
+          <label class="hf-label" for="habitName">Habit name</label>
+          <input class="hf-input" id="habitName" maxlength="40" autocomplete="off" placeholder="e.g. Walk 30 minutes">
+          <div class="hf-row">
+            <span class="hf-lbl">Days a week</span>
+            <span class="hf-actions">
+              <button type="button" class="hf-cancel" id="habitDaysMinus" aria-label="One fewer day">&minus;</button>
+              <span class="hf-lbl" id="habitDays" style="min-width:14px;text-align:center">3</span>
+              <button type="button" class="hf-cancel" id="habitDaysPlus" aria-label="One more day">+</button>
+            </span>
+          </div>
+          <div class="hf-row">
+            <span class="hf-lbl">Icon</span>
+            <div class="hf-icons" id="habitIcons" role="group" aria-label="Icon"></div>
+          </div>
+          <div class="hf-actions">
+            <button type="button" class="hf-cancel" id="habitCancel">Cancel</button>
+            <button type="submit" class="hf-save">Add habit</button>
+          </div>
+        </form>
+        <p class="habit-foot">Small, weekly targets &middot; tick when done</p>
       </section>
 
     </main><!-- /screens -->
@@ -1435,9 +1518,13 @@
           <button class="ns-save" id="noteSave">Save</button>
         </div>
       </div>
+    </div>
+
     <!-- Move session runner: full-screen focus mode -->
     <div class="runner" id="runner" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Move session">
       <div class="runner-inner" id="runnerInner"></div>
+    </div>
+
     <!-- day detail sheet (calendar) -->
     <div class="sheet-wrap" id="daySheet" aria-hidden="true">
       <div class="sheet-scrim" id="sheetScrim"></div>
@@ -1451,6 +1538,9 @@
           <button class="sheet-close" id="sheetClose" aria-label="Close day detail"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
         <div class="sh-body" id="sheetBody"></div>
+      </div>
+    </div>
+
     <!-- routine builder sheet -->
     <div class="rb-sheet" id="routineSheet" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Routine builder">
       <div class="rb-head">

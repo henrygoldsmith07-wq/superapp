@@ -455,9 +455,23 @@
   ];
 
   // Deterministic December sample spend: groceries, eating out, transport, supplements, other.
+  // November entries give the month-over-month comparison a real baseline.
   var spend = {
     budget: 60000,
     entries: [
+      { date: '2026-11-02', merchant: 'Tesco', category: 'groceries', amount: 2980 },
+      { date: '2026-11-03', merchant: 'TfL', category: 'transport', amount: 840 },
+      { date: '2026-11-05', merchant: 'Deliveroo', category: 'eating', amount: 3260 },
+      { date: '2026-11-07', merchant: 'Boots', category: 'supplements', amount: 2299 },
+      { date: '2026-11-09', merchant: 'Sainsbury\'s', category: 'groceries', amount: 4110 },
+      { date: '2026-11-12', merchant: 'Nando\'s', category: 'eating', amount: 2480 },
+      { date: '2026-11-14', merchant: 'Amazon', category: 'other', amount: 2899 },
+      { date: '2026-11-16', merchant: 'Aldi', category: 'groceries', amount: 3650 },
+      { date: '2026-11-19', merchant: 'TfL', category: 'transport', amount: 1120 },
+      { date: '2026-11-21', merchant: 'MyProtein', category: 'supplements', amount: 3499 },
+      { date: '2026-11-24', merchant: 'Pret', category: 'eating', amount: 1145 },
+      { date: '2026-11-27', merchant: 'Tesco', category: 'groceries', amount: 2760 },
+      { date: '2026-11-29', merchant: 'Uber', category: 'transport', amount: 1640 },
       { date: '2026-12-01', merchant: 'Tesco', category: 'groceries', amount: 2340 },
       { date: '2026-12-02', merchant: 'TfL', category: 'transport', amount: 280 },
       { date: '2026-12-03', merchant: 'Pret', category: 'eating', amount: 625 },

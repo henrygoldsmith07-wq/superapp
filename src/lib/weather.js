@@ -57,5 +57,21 @@
     return { pts: pts, bars: bars, lo: hl.lo, hi: hl.hi, maxRain: maxRain };
   }
 
-  return { hiLo: hiLo, firstRain: firstRain, dayLine: dayLine, stripGeom: stripGeom, fmtHour: fmtHour };
+  function weekLine(wx) {
+    var days = (wx && wx.days) || [];
+    if (!days.length) return '';
+    var wet = 0, hiMin = Infinity, hiMax = -Infinity, loMin = Infinity;
+    for (var i = 0; i < days.length; i++) {
+      var d = days[i];
+      if (d.cond === 'rain') wet += 1;
+      if (d.hi < hiMin) hiMin = d.hi;
+      if (d.hi > hiMax) hiMax = d.hi;
+      if (d.lo < loMin) loMin = d.lo;
+    }
+    var wetPart = wet === 0 ? 'No rain' : wet === 1 ? 'One wet day' : wet === 2 ? 'Two wet days' : wet + ' wet days';
+    var hiPart = hiMin === hiMax ? 'highs ' + hiMax + '\u00b0' : 'highs ' + hiMin + '\u2013' + hiMax + '\u00b0';
+    return wetPart + ', ' + hiPart + ', coldest night ' + loMin + '\u00b0.';
+  }
+
+  return { hiLo: hiLo, firstRain: firstRain, dayLine: dayLine, stripGeom: stripGeom, fmtHour: fmtHour, weekLine: weekLine };
 });

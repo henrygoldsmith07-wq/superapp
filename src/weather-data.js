@@ -20,7 +20,9 @@
     { dow: 'Thu', date: '31 Dec', cond: 'rain', hi: 10, lo: 6 },
     { dow: 'Fri', date: '1 Jan', cond: 'sun', hi: 8, lo: 3 },
     { dow: 'Sat', date: '2 Jan', cond: 'cloud', hi: 7, lo: 3 },
-    { dow: 'Sun', date: '3 Jan', cond: 'rain', hi: 8, lo: 4 }
+    { dow: 'Sun', date: '3 Jan', cond: 'rain', hi: 8, lo: 4 },
+    { dow: 'Mon', date: '4 Jan', cond: 'cloud', hi: 7, lo: 2 },
+    { dow: 'Tue', date: '5 Jan', cond: 'sun', hi: 6, lo: 2 }
   ];
 
   return {

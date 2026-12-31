@@ -41,6 +41,7 @@
   var ASK = window.DaywardAsk;
   var ST = window.DaywardStationTemp;
   var W = window.DaywardWater;
+  var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
 
@@ -3218,8 +3219,7 @@ function studyExtra() {
     renderLangToggle();
   }
 
-  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true };
-  function renderScreen(name) {
+  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };  function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
@@ -3235,6 +3235,8 @@ function studyExtra() {
     else if (name === 'medals') renderMedals();
     else if (name === 'settings') renderSettings();
     else if (name === 'challenge') renderChallenge();
+    else if (name === 'habits') { renderHabits(); renderHabitIcons(); renderHabitTemplates(); }
+    else if (name === 'weather') renderWeather();
     DIRTY[name] = false;
   }
   function renderAll() {
@@ -4770,7 +4772,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   var MEDAL_METAL = {
     volume: { a: '#FFE9B0', b: '#E7B863', c: '#8C6527', rim: '#FFD98A', edge: '#6B4A1B', ink: '#4B3410', soft: '#FFF4D2' },
     e1rm: { a: '#F4F8FD', b: '#BBC6D4', c: '#5D6A7C', rim: '#E9EFF7', edge: '#3F4A58', ink: '#27303C', soft: '#FFFFFF' },
-    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' }
+    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' },
+    streak: { a: '#F6C9B4', b: '#CE8A68', c: '#7C4A33', rim: '#F0B9A0', edge: '#5B3524', ink: '#42271B', soft: '#FFE7DC' },
+    perfect: { a: '#E4F3D4', b: '#9CC47A', c: '#4E7038', rim: '#D2ECBC', edge: '#345026', ink: '#27391B', soft: '#F2FBE8' }
   };
   var medalSel = 0;
   var medalRunKm = 5;
@@ -4946,9 +4950,24 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     img.src = url;
   }
 
+  function seedMilestoneMedals() {
+    if (!ML || !ML.streakMedal) return;
+    var have = {};
+    (state.medals || []).forEach(function (m) { if (m && m.id) have[m.id] = true; });
+    var earned = [];
+    [7, 14, 30].forEach(function (n) {
+      var s = ML.streakMedal(HISTORY, TODAY, n);
+      if (s && !have[s.id]) earned.push(s);
+    });
+    var pw = ML.perfectWeekMedal ? ML.perfectWeekMedal(HISTORY) : null;
+    if (pw && !have[pw.id]) earned.push(pw);
+    if (earned.length) { state.medals = (state.medals || []).concat(earned).slice(-40); save(); }
+  }
+
   function renderMedalStrip() {
     var strip = $('#medalStrip');
     if (!strip) return;
+    seedMilestoneMedals();
     var medals = state.medals || [];
     if (!medals.length) { strip.hidden = true; strip.innerHTML = ''; return; }
     strip.hidden = false;
@@ -5513,7 +5532,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   var MEDAL_METAL = {
     volume: { a: '#FFE9B0', b: '#E7B863', c: '#8C6527', rim: '#FFD98A', edge: '#6B4A1B', ink: '#4B3410', soft: '#FFF4D2' },
     e1rm: { a: '#F4F8FD', b: '#BBC6D4', c: '#5D6A7C', rim: '#E9EFF7', edge: '#3F4A58', ink: '#27303C', soft: '#FFFFFF' },
-    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' }
+    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' },
+    streak: { a: '#F6C9B4', b: '#CE8A68', c: '#7C4A33', rim: '#F0B9A0', edge: '#5B3524', ink: '#42271B', soft: '#FFE7DC' },
+    perfect: { a: '#E4F3D4', b: '#9CC47A', c: '#4E7038', rim: '#D2ECBC', edge: '#345026', ink: '#27391B', soft: '#F2FBE8' }
   };
   var medalSel = 0;
   var medalRunKm = 5;
@@ -5689,9 +5710,24 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     img.src = url;
   }
 
+  function seedMilestoneMedals() {
+    if (!ML || !ML.streakMedal) return;
+    var have = {};
+    (state.medals || []).forEach(function (m) { if (m && m.id) have[m.id] = true; });
+    var earned = [];
+    [7, 14, 30].forEach(function (n) {
+      var s = ML.streakMedal(HISTORY, TODAY, n);
+      if (s && !have[s.id]) earned.push(s);
+    });
+    var pw = ML.perfectWeekMedal ? ML.perfectWeekMedal(HISTORY) : null;
+    if (pw && !have[pw.id]) earned.push(pw);
+    if (earned.length) { state.medals = (state.medals || []).concat(earned).slice(-40); save(); }
+  }
+
   function renderMedalStrip() {
     var strip = $('#medalStrip');
     if (!strip) return;
+    seedMilestoneMedals();
     var medals = state.medals || [];
     if (!medals.length) { strip.hidden = true; strip.innerHTML = ''; return; }
     strip.hidden = false;
@@ -6322,7 +6358,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   var MEDAL_METAL = {
     volume: { a: '#FFE9B0', b: '#E7B863', c: '#8C6527', rim: '#FFD98A', edge: '#6B4A1B', ink: '#4B3410', soft: '#FFF4D2' },
     e1rm: { a: '#F4F8FD', b: '#BBC6D4', c: '#5D6A7C', rim: '#E9EFF7', edge: '#3F4A58', ink: '#27303C', soft: '#FFFFFF' },
-    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' }
+    distance: { a: '#F8D2AD', b: '#D2925C', c: '#7A4B26', rim: '#F0C39B', edge: '#58351B', ink: '#3D2411', soft: '#FFE8D2' },
+    streak: { a: '#F6C9B4', b: '#CE8A68', c: '#7C4A33', rim: '#F0B9A0', edge: '#5B3524', ink: '#42271B', soft: '#FFE7DC' },
+    perfect: { a: '#E4F3D4', b: '#9CC47A', c: '#4E7038', rim: '#D2ECBC', edge: '#345026', ink: '#27391B', soft: '#F2FBE8' }
   };
   var medalSel = 0;
   var medalRunKm = 5;
@@ -6498,9 +6536,24 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     img.src = url;
   }
 
+  function seedMilestoneMedals() {
+    if (!ML || !ML.streakMedal) return;
+    var have = {};
+    (state.medals || []).forEach(function (m) { if (m && m.id) have[m.id] = true; });
+    var earned = [];
+    [7, 14, 30].forEach(function (n) {
+      var s = ML.streakMedal(HISTORY, TODAY, n);
+      if (s && !have[s.id]) earned.push(s);
+    });
+    var pw = ML.perfectWeekMedal ? ML.perfectWeekMedal(HISTORY) : null;
+    if (pw && !have[pw.id]) earned.push(pw);
+    if (earned.length) { state.medals = (state.medals || []).concat(earned).slice(-40); save(); }
+  }
+
   function renderMedalStrip() {
     var strip = $('#medalStrip');
     if (!strip) return;
+    seedMilestoneMedals();
     var medals = state.medals || [];
     if (!medals.length) { strip.hidden = true; strip.innerHTML = ''; return; }
     strip.hidden = false;
@@ -7267,6 +7320,42 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       : '<div class="pd-empty">Add what you paid and the price it sells for now. We work out the drop, whether it is inside the ' + PD.WINDOW_DAYS + '-day window, and the message to send.</div>';
   }
 
+  function monthName(key) {
+    var p = String(key || '').split('-');
+    var names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return names[Math.max(0, Math.min(11, (+p[1] || 1) - 1))] || '';
+  }
+
+  function renderMoneyCompare(month) {
+    if (!FM.compareMonths) return;
+    var box = $('#momList');
+    if (!box) return;
+    var mom = FM.compareMonths(state.spend, month);
+    var meta = $('#momMeta');
+    if (meta) meta.textContent = 'vs ' + monthName(mom.prevMonth);
+    var tot = $('#momTotal');
+    if (!mom.prevTotal) {
+      if (tot) tot.innerHTML = '<b>First month tracked</b><span>comparison starts next month</span>';
+      box.innerHTML = '';
+      return;
+    }
+    var d = mom.delta;
+    var sign = d > 0 ? '+' : d < 0 ? '\u2212' : '';
+    if (tot) tot.innerHTML = '<b class="mom-num">' + sign + FM.fmtGBP(Math.abs(d)) + '</b><span>' + (d > 0 ? 'more' : d < 0 ? 'less' : 'same') + ' than ' + monthName(mom.prevMonth) + (mom.pct != null ? ' · ' + (mom.pct > 0 ? '+' : '') + mom.pct + '%' : '') + '</span>';
+    var maxAmt = Math.max.apply(null, mom.rows.map(function (r) { return Math.max(r.amount, r.prev); })) || 1;
+    box.innerHTML = mom.rows.map(function (r) {
+      if (!r.amount && !r.prev) return '';
+      var ds = r.delta > 0 ? '+' : r.delta < 0 ? '\u2212' : '';
+      var cls = r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : 'flat';
+      return '<div class="mom-row">' +
+        '<span class="mom-lbl"><i class="mom-dot" style="background:rgb(' + r.rgb + ')"></i>' + r.label + '</span>' +
+        '<span class="mom-amt">' + FM.fmtGBP(r.amount) + '</span>' +
+        '<span class="mom-delta ' + cls + '">' + (r.delta === 0 ? 'flat' : ds + FM.fmtGBP(Math.abs(r.delta))) + '</span>' +
+        '<span class="mom-bars"><i class="mom-this" style="width:' + Math.round(r.amount / maxAmt * 100) + '%"></i><i class="mom-prev" style="width:' + Math.round(r.prev / maxAmt * 100) + '%"></i></span>' +
+        '</div>';
+    }).join('');
+  }
+
   function renderMoney() {
     if (!$('#moneyBig')) return;
     var month = TODAY.slice(0, 7);
@@ -7305,6 +7394,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
     renderPriceDrop();
     renderCatChips();
+    renderMoneyCompare(month);
   }
 
   function addSpend() {
@@ -7683,6 +7773,16 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     return '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="hr-bg" cx="22" cy="22" r="17"/><circle class="hr-fg" cx="22" cy="22" r="17" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 22 22)"/></svg>';
   }
 
+  var hfDays = 3, hfIcon = HB.ICONS[0].icon;
+
+  function renderHabitTemplates() {
+    var el = $('#habitTemplates');
+    if (!el || !HB.TEMPLATES) return;
+    el.innerHTML = HB.TEMPLATES.map(function (t) {
+      return '<button type="button" class="hf-tpl" data-tpl="' + t.id + '">' + esc(t.name) + '</button>';
+    }).join('');
+  }
+
   function renderHabits() {
     var list = state.habits || [];
     $('#habitCount').textContent = list.length;
@@ -7762,6 +7862,59 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#habitForm').hidden = true;
     $('#habitsAdd').setAttribute('aria-expanded', 'false');
   }
+
+  function saveHabit() {
+    var nameEl = $('#habitName');
+    var name = (nameEl.value || '').trim();
+    if (!name) { nameEl.setAttribute('aria-invalid', 'true'); nameEl.focus(); return; }
+    var h = HB.newHabit({ name: name, days: hfDays, icon: hfIcon }, TODAY, (state.habits || []).length);
+    if (!h) return;
+    state.habits = (state.habits || []).concat([h]);
+    save();
+    closeHabitForm();
+    renderHabits();
+  }
+
+  (function initHabits() {
+    var add = $('#habitsAdd');
+    if (add) add.addEventListener('click', function () { if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm(); });
+    var form = $('#habitForm');
+    if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); saveHabit(); });
+    var cancel = $('#habitCancel');
+    if (cancel) cancel.addEventListener('click', closeHabitForm);
+    var plus = $('#habitDaysPlus');
+    if (plus) plus.addEventListener('click', function () { hfDays = Math.min(7, hfDays + 1); syncHabitForm(); });
+    var minus = $('#habitDaysMinus');
+    if (minus) minus.addEventListener('click', function () { hfDays = Math.max(1, hfDays - 1); syncHabitForm(); });
+    var icons = $('#habitIcons');
+    if (icons) icons.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.hf-ic') : null;
+      if (!b) return;
+      hfIcon = b.getAttribute('data-icon');
+      syncHabitForm();
+    });
+    var tpls = $('#habitTemplates');
+    if (tpls) tpls.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('.hf-tpl') : null;
+      if (!b) return;
+      var id = b.getAttribute('data-tpl');
+      var t = (HB.TEMPLATES || []).filter(function (x) { return x.id === id; })[0];
+      if (!t) return;
+      $('#habitName').value = t.name;
+      $('#habitName').removeAttribute('aria-invalid');
+      hfDays = t.days;
+      hfIcon = t.icon;
+      $$('#habitTemplates .hf-tpl').forEach(function (x) { x.classList.toggle('on', x === b); });
+      syncHabitForm();
+    });
+    var list = $('#habitList');
+    if (list) list.addEventListener('click', function (ev) {
+      var t = ev.target.closest ? ev.target.closest('.hb-tick') : null;
+      if (!t) return;
+      var row = t.closest ? t.closest('.habit') : null;
+      if (row) toggleHabit(row.getAttribute('data-id'));
+    });
+  })();
 
   function renderWord() {
     var el = $('#studyWord');
@@ -8181,22 +8334,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function renderWeather() {
-    if (!W || !WL) return;
-    var nowT = W.hours[W.nowHour].t;
-    var line = WL.dayLine(W);
-    var rainH = WL.firstRain(W.hours);
+    if (!WXD || !WL) return;
+    var nowT = WXD.hours[WXD.nowHour].t;
+    var line = WL.dayLine(WXD);
+    var rainH = WL.firstRain(WXD.hours);
     var hero = $('#wxHero');
-    if (hero) hero.innerHTML = wxArtSvg(W.cond);
+    if (hero) hero.innerHTML = wxArtSvg(WXD.cond);
     var el;
     el = $('#wxTemp'); if (el) el.textContent = nowT + '°';
-    el = $('#wxCond'); if (el) el.textContent = (W.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : W.cond.charAt(0).toUpperCase() + W.cond.slice(1));
-    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + W.hi + '° · L ' + W.lo + '°';
+    el = $('#wxCond'); if (el) el.textContent = (WXD.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : WXD.cond.charAt(0).toUpperCase() + WXD.cond.slice(1));
+    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + WXD.hi + '° · L ' + WXD.lo + '°';
     el = $('#wxLineText'); if (el) el.textContent = line;
-    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
-    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
-    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(WXD);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(WXD);
+    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(WXD);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + WXD.cond + '"/></svg>';
     el = $('#wxEntryLine'); if (el) el.textContent = line;
-    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
+    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + WXD.hi + '° · L ' + WXD.lo + '°';
   }
 
   function openWeather() {
@@ -8206,6 +8360,27 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (scr) scr.scrollTop = 0;
     renderWeather();
   }
+
+  function openHabits() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'habits'); });
+    $('#nav').classList.add('hidden');
+    var scr = $('.screen[data-screen="habits"]');
+    if (scr) scr.scrollTop = 0;
+    renderHabits();
+    renderHabitIcons();
+    renderHabitTemplates();
+  }
+
+  (function initTools() {
+    var wxEntry = $('#wxEntry');
+    if (wxEntry) wxEntry.addEventListener('click', openWeather);
+    var wxBack = $('#wxBack');
+    if (wxBack) wxBack.addEventListener('click', function () { setTab('today'); });
+    var hEntry = $('#habitsEntry');
+    if (hEntry) hEntry.addEventListener('click', openHabits);
+    var hBack = $('#habitBack');
+    if (hBack) hBack.addEventListener('click', function () { setTab('today'); });
+  })();
 
   function setListening(on) {
     listening = on;
