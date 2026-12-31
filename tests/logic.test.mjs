@@ -2659,3 +2659,14 @@ test('teacher: real Learning Canon files give valid questions', () => {
   assert.ok(seedItems.length >= 10);
   assert.deepEqual(TC.validate(seedItems), []);
 });
+
+
+test('D25 unslop guard: word card has no decorative stripe or gradient, reveal stays quiet', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = css.indexOf('/* ---------- word of the day');
+  const end = css.indexOf('/* ---------- Teacher mode', start);
+  assert.ok(start >= 0 && end > start, 'word card CSS section exists');
+  const section = css.slice(start, end);
+  assert.ok(!/gradient/.test(section), 'no gradients in the word card');
+  assert.ok(!/border-left/.test(section), 'no decorative left stripe in the word card');
+});

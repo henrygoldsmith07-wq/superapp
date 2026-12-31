@@ -5973,12 +5973,12 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .wd-ipa{font-family:var(--mono);font-size:12.5px;letter-spacing:.01em;color:var(--study)}
 .wd-pos{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .wd-hint{margin:12px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
-.wd-reveal{appearance:none;display:block;width:100%;height:48px;margin-top:12px;border-radius:999px;border:0;cursor:pointer;background:#FFA6BA;color:#221019;font-family:var(--font);font-size:14.5px;font-weight:600;letter-spacing:-.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.wd-reveal{appearance:none;display:block;width:100%;height:48px;margin-top:12px;border-radius:999px;border:1px solid rgba(var(--study-rgb),.42);cursor:pointer;background:rgba(var(--study-rgb),.13);color:var(--t-strong);font-family:var(--font);font-size:14.5px;font-weight:600;letter-spacing:-.01em;transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .2s}
 .wd-reveal:hover{filter:brightness(1.04);transform:translateY(-1px)}
 .wd-reveal:active{transform:scale(.98)}
 .wd-answer{margin-top:13px;padding-top:12px;border-top:1px solid var(--line);animation:answerIn .3s cubic-bezier(.34,1.56,.64,1)}
 .wd-def{margin:0;font-size:15.5px;line-height:1.4;letter-spacing:-.005em;color:var(--t-strong)}
-.wd-ex{margin:11px 0 0;padding-left:11px;border-left:2px solid rgba(var(--study-rgb),.55);font-size:13.5px;line-height:1.45;color:var(--t-body)}
+.wd-ex{margin:11px 0 0;font-size:13.5px;line-height:1.45;color:var(--t-body)}
 .wd-ex-k{display:block;margin-bottom:2px;font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--study)}
 .wd-origin{margin:11px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
 .wd-learn{appearance:none;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:48px;margin-top:13px;border-radius:999px;border:1px solid rgba(var(--study-rgb),.5);background:rgba(var(--study-rgb),.1);color:var(--study);font-family:var(--font);font-size:14px;font-weight:600;letter-spacing:-.01em;cursor:pointer;transition:transform .14s cubic-bezier(.34,1.56,.64,1),background .18s,border-color .18s,color .18s}
@@ -5991,10 +5991,9 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 html[data-theme="paper"] .word-card .card-title,
 html[data-theme="paper"] .wd-ipa,
 html[data-theme="paper"] .wd-ex-k{color:#A3264A}
-html[data-theme="paper"] .wd-ex{border-left-color:#A3264A}
 html[data-theme="paper"] .wd-learn{color:#A3264A;border-color:rgba(163,38,74,.5);background:rgba(163,38,74,.07)}
 html[data-theme="paper"] .wd-learn.on{background:#A3264A;border-color:transparent;color:#FFF4F7}
-html[data-theme="paper"] .wd-reveal{background:#A3264A;color:#FFF4F7}
+html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,38,74,.55)}
 
 /* ---------- Teacher mode: quiz first, then the why ---------- */
 .teacher-card{appearance:none;width:100%;display:flex;align-items:center;gap:12px;margin:12px 0 14px;padding:12px 14px;min-height:64px;border:1px solid var(--line-strong);border-radius:var(--r-card);background:var(--card-top);color:var(--t-strong);font-family:inherit;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
