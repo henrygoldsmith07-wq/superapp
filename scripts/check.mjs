@@ -19,6 +19,22 @@ const report = (ok, label, detail) => { if (!ok) failures++; console.log((ok ? '
 const html = fs.readFileSync('index.html', 'utf8');
 const app = fs.readFileSync('src/app.js', 'utf8');
 
+const markerFiles = ['src/app.js', 'src/styles.css', 'index.html', 'sw.js', 'src/lib', 'tests'].flatMap(f => {
+  const st = fs.existsSync(f) ? fs.statSync(f) : null;
+  if (!st) return [];
+  if (st.isDirectory()) return fs.readdirSync(f).filter(n => /\.(js|mjs|css|html)$/.test(n)).map(n => f + '/' + n);
+  return [f];
+});
+const marked = markerFiles.filter(f => /^(<<<<<<<|=======$|>>>>>>>)/m.test(fs.readFileSync(f, 'utf8')));
+report(marked.length === 0, 'no merge conflict markers in source files', marked.join(', '));
+
+try {
+  execFileSync(process.execPath, ['--check', 'src/app.js'], { stdio: 'pipe' });
+  report(true, 'src/app.js parses (node --check)');
+} catch (e) {
+  report(false, 'src/app.js parses (node --check)', String(e.stderr || e.message).split('\n').slice(0, 3).join(' | '));
+}
+
 const htmlIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const htmlIdSet = new Set(htmlIds);
 const dupeIds = htmlIds.filter((id, i) => htmlIds.indexOf(id) !== i);
