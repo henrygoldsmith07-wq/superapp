@@ -3766,3 +3766,82 @@ test('ask sheet: 44px targets, focus rings, and no gradient on the send button',
   const askRules = css.split('\n').filter((l) => /\.ask-/.test(l)).join('\n');
   assert.ok(!/gradient/.test(askRules), 'no ask rule uses a gradient');
 });
+
+const AIP = require('../src/lib/aiplan.js');
+
+test('aiplan: prompt asks for JSON only, shapes the fields and carries the goal', () => {
+  const p = AIP.buildPrompt('  sleep earlier, train 3x a week  ');
+  assert.ok(/JSON only/.test(p));
+  assert.ok(p.includes('"focus"') && p.includes('"habits"') && p.includes('"bedtimeMin"'));
+  assert.ok(p.includes('sleep earlier, train 3x a week'));
+  assert.ok(p.includes('Push day, Pull day, Leg day, Full body, Walk only'));
+  assert.ok(AIP.buildPrompt('x'.repeat(1000)).length < 1500, 'long input is capped');
+  assert.equal(AIP.TIMEOUT_MS, 8000);
+});
+
+test('aiplan: parseResponse accepts plain or fenced JSON and rejects junk', () => {
+  const ok = AIP.parseResponse('{"focus":["sleep","move","sleep"],"movePick":"Leg day","bedtimeMin":1350,"wakeMin":420,"screenCapH":2,"habits":["Lights out by 23:00","Walk 20 minutes","Read 10 pages"]}');
+  assert.deepEqual(ok.focus, ['sleep', 'move']);
+  assert.equal(ok.movePick, 'Leg day');
+  assert.equal(ok.screenCapH, 2);
+  assert.equal(ok.bedtimeMin, 1350);
+  assert.equal(ok.habits.length, 3);
+  const fenced = AIP.parseResponse('```json\n{"focus":["screen"],"habits":["No phone in bed"]}\n```');
+  assert.deepEqual(fenced.focus, ['screen']);
+  assert.equal(fenced.movePick, null);
+  assert.equal(AIP.parseResponse('not json at all'), null);
+  assert.equal(AIP.parseResponse('{}'), null);
+  assert.equal(AIP.parseResponse(JSON.stringify({ focus: ['nope'], movePick: 'Rest day' })), null);
+  const badSleep = AIP.parseResponse('{"focus":["sleep"],"bedtimeMin":100,"wakeMin":120}');
+  assert.equal(badSleep.bedtimeMin, null);
+  assert.equal(badSleep.wakeMin, null);
+  const capped = AIP.parseResponse('{"habits":["aaa","bbb","ccc","ddd","eee"]}');
+  assert.equal(capped.habits.length, 3);
+});
+
+test('aiplan: fallback maps keywords deterministically and always returns 2-3 habits', () => {
+  const scroll = AIP.fallback('stop scrolling at night');
+  assert.ok(scroll.focus.includes('screen'));
+  assert.equal(scroll.screenCapH, 2);
+  assert.ok(scroll.habits.length >= 2 && scroll.habits.length <= 3);
+  const sleep = AIP.fallback('sleep earlier');
+  assert.ok(sleep.focus.includes('sleep'));
+  assert.equal(sleep.bedtimeMin, 1350);
+  const walk = AIP.fallback('walk 30 mins and train');
+  assert.equal(walk.movePick, 'Walk only');
+  const empty = AIP.fallback('');
+  assert.ok(empty.focus.length >= 1);
+  assert.ok(empty.habits.length >= 2 && empty.habits.length <= 3);
+  assert.deepEqual(AIP.fallback('sleep earlier'), AIP.fallback('sleep earlier'));
+});
+
+test('aiplan: requestPlan uses the AI when it answers and the fallback on error or timeout', async () => {
+  const calls = [];
+  const okFetch = (url) => {
+    calls.push(url);
+    return Promise.resolve({ ok: true, text: () => Promise.resolve('```json\n{"focus":["move"],"movePick":"Walk only","bedtimeMin":1380,"wakeMin":420,"screenCapH":3,"habits":["Walk 20 minutes","No phone in bed"]}\n```') });
+  };
+  const r1 = await AIP.requestPlan('walk more', { fetch: okFetch });
+  assert.equal(r1.source, 'ai');
+  assert.equal(r1.plan.movePick, 'Walk only');
+  assert.ok(calls[0].startsWith(AIP.ENDPOINT));
+  assert.ok(calls[0].includes(encodeURIComponent('walk more')));
+
+  const failFetch = () => Promise.resolve({ ok: false, text: () => Promise.resolve('') });
+  const r2 = await AIP.requestPlan('sleep earlier', { fetch: failFetch });
+  assert.equal(r2.source, 'fallback');
+  assert.ok(r2.plan.focus.includes('sleep'));
+
+  const junkFetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve('sorry, I cannot help with that') });
+  const r3 = await AIP.requestPlan('sleep earlier', { fetch: junkFetch });
+  assert.equal(r3.source, 'fallback');
+
+  const slowFetch = () => new Promise(() => {});
+  const r4 = await AIP.requestPlan('sleep earlier', { fetch: slowFetch, timeoutMs: 25 });
+  assert.equal(r4.source, 'fallback');
+  assert.equal(r4.reason, 'timeout');
+
+  const throwFetch = () => { throw new Error('offline'); };
+  const r5 = await AIP.requestPlan('sleep earlier', { fetch: throwFetch });
+  assert.equal(r5.source, 'fallback');
+});

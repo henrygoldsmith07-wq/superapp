@@ -46,6 +46,7 @@
   var AC = window.DaywardAchievements;
   var RM = window.DaywardReminders;
   var CRS = window.DaywardCourses;
+  var AIP = window.DaywardAiPlan;
   var CANON = window.CANON || [];
 
   var STORE_KEY = 'dayward.v1';
@@ -7199,7 +7200,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     movePick: state.movePick || 'Push day',
     mood: state.mood || 'steady',
     sleep: { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin },
-    steps: ['welcome', 'value', 'focus', 'sleep', 'move', 'mood', 'ready']
+    steps: ['welcome', 'value', 'wish', 'focus', 'sleep', 'move', 'mood', 'ready'],
+    habits: [],
+    wish: '',
+    ai: null,
+    aiStatus: 'idle',
+    aiSel: {},
+    aiApplied: false
   };
   var FOCUS_ITEMS = [
     { key: 'move', name: 'Move', sub: 'Workouts, volume, weekly sets', rgb: '255,149,96', icon: 'i-move' },
@@ -7258,6 +7265,49 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     return html;
   }
 
+  function obEsc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
+  }
+
+  function aiChip(key, label, on) {
+    return '<button type="button" class="ai-chip' + (on ? ' sel' : '') + '" data-ob-ai="' + key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + obEsc(label) + '</button>';
+  }
+
+  function runAiSuggest() {
+    var ta = $('#obWish');
+    if (ta) OB.wish = ta.value;
+    if (OB.aiStatus === 'loading') return;
+    OB.aiStatus = 'loading'; OB.aiApplied = false;
+    renderOb();
+    AIP.requestPlan(OB.wish).then(function (res) {
+      OB.ai = res.plan;
+      OB.aiStatus = res.source === 'ai' ? 'done' : 'error';
+      OB.aiSel = {};
+      res.plan.focus.forEach(function (k) { OB.aiSel['f:' + k] = true; });
+      if (res.plan.movePick) OB.aiSel.m = true;
+      if (typeof res.plan.bedtimeMin === 'number') OB.aiSel.s = true;
+      if (res.plan.screenCapH) OB.aiSel.c = true;
+      res.plan.habits.forEach(function (h, i) { OB.aiSel['h:' + i] = true; });
+      if (OB.steps[OB.step] === 'wish') renderOb();
+    });
+  }
+
+  function applyAi() {
+    var p = OB.ai; if (!p) return;
+    var sel = OB.aiSel || {};
+    p.focus.forEach(function (k) {
+      if (!sel['f:' + k]) return;
+      FOCUS_ITEMS.forEach(function (f, i) { if (f.key === k) OB.focus[i] = true; });
+    });
+    if (sel.m && p.movePick) OB.movePick = p.movePick;
+    if (sel.s && typeof p.bedtimeMin === 'number') OB.sleep = { bedtimeMin: p.bedtimeMin, wakeMin: p.wakeMin };
+    if (sel.c && p.screenCapH) OB.mood = p.screenCapH === 2 ? 'flat' : 'steady';
+    p.habits.forEach(function (h, i) {
+      if (sel['h:' + i] && OB.habits.indexOf(h) < 0) OB.habits.push(h);
+    });
+    OB.aiApplied = true;
+  }
+
   function renderOb() {
     var id = OB.steps[OB.step];
     var prog = '';
@@ -7289,6 +7339,34 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<h2 class="ob-title">Your week at a glance.</h2>';
       html += '<p class="ob-sub">Every check-in adds a tick.</p>';
       html += '<div class="ob-body">' + obWeave() + '</div>';
+      cta.textContent = 'Continue'; cta.disabled = false;
+    } else if (id === 'wish') {
+      html += '<div class="ob-kicker">Plan with AI</div>';
+      html += '<h2 class="ob-title">What do you want to fix?</h2>';
+      html += '<p class="ob-sub">Say it your way. Edit every chip.</p>';
+      html += '<div class="ob-body"><div class="ai-wish">';
+      html += '<label class="ai-lab" for="obWish">Your goal</label>';
+      html += '<textarea class="ai-input" id="obWish" rows="2" maxlength="' + AIP.MAX_CHARS + '" placeholder="sleep earlier, train 3x a week, stop scrolling at night">' + obEsc(OB.wish) + '</textarea>';
+      html += '<button class="ai-go" id="obWishGo" data-ob-wish-go="1" type="button"' + (OB.aiStatus === 'loading' ? ' disabled aria-busy="true"' : '') + '>' + (OB.aiStatus === 'loading' ? 'Thinking...' : 'Suggest with AI') + '</button>';
+      html += '<p class="ai-note">' + obEsc(AIP.AI_NOTE) + ' Nothing is saved until you confirm.</p>';
+      if (OB.aiStatus === 'error') html += '<p class="ai-msg" role="status">The AI did not answer in time - here is a plain keyword guess you can edit.</p>';
+      if (OB.ai) {
+        html += '<div class="ai-plan" role="group" aria-label="Suggested setup">';
+        html += '<div class="ai-chips">';
+        OB.ai.focus.forEach(function (k) {
+          var fi = FOCUS_ITEMS.filter(function (f) { return f.key === k; })[0];
+          if (fi) html += aiChip('f:' + k, fi.name, !!OB.aiSel['f:' + k]);
+        });
+        if (OB.ai.movePick) html += aiChip('m', 'Move: ' + OB.ai.movePick, !!OB.aiSel.m);
+        if (typeof OB.ai.bedtimeMin === 'number') html += aiChip('s', 'Sleep ' + fmtClock(OB.ai.bedtimeMin) + ' to ' + fmtClock(OB.ai.wakeMin), !!OB.aiSel.s);
+        if (OB.ai.screenCapH) html += aiChip('c', 'Screen cap ' + OB.ai.screenCapH + 'h', !!OB.aiSel.c);
+        OB.ai.habits.forEach(function (h, i) { html += aiChip('h:' + i, h, !!OB.aiSel['h:' + i]); });
+        html += '</div>';
+        html += '<button class="ai-apply" id="obAiApply" data-ob-ai-apply="1" type="button">Use the selected suggestions</button>';
+        if (OB.aiApplied) html += '<p class="ai-msg" role="status">Added to your setup. You can still change it in the next steps.</p>';
+        html += '</div>';
+      }
+      html += '</div></div>';
       cta.textContent = 'Continue'; cta.disabled = false;
     } else if (id === 'focus') {
       html += '<div class="ob-kicker">Areas</div>';
@@ -7374,6 +7452,14 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     state.movePick = OB.movePick;
     state.mood = OB.mood;
     state.sleepPlan = { bedtimeMin: OB.sleep.bedtimeMin, wakeMin: OB.wakeMin };
+    if (OB.habits && OB.habits.length && HB && HB.newHabit) {
+      OB.habits.forEach(function (name) {
+        var have = (state.habits || []).some(function (h) { return h.name === name; });
+        if (have) return;
+        var nh = HB.newHabit({ name: name, days: 3, icon: HB.ICONS[0].icon }, TODAY, (state.habits || []).length);
+        if (nh) state.habits = (state.habits || []).concat([nh]);
+      });
+    }
     save('onboarding');
     var ob = $('#onboard');
     ob.className = 'onboard closing';
@@ -7391,6 +7477,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     OB.movePick = state.movePick || 'Push day';
     OB.mood = state.mood || 'steady';
     OB.sleep = { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin };
+    OB.habits = []; OB.wish = ''; OB.ai = null; OB.aiStatus = 'idle'; OB.aiSel = {}; OB.aiApplied = false;
     var ob = $('#onboard');
     ob.className = 'onboard open';
     ob.setAttribute('aria-hidden', 'false');
@@ -7410,6 +7497,18 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (el) el.focus();
   }
   $('#obStage').addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-ob-wish-go]')) { runAiSuggest(); return; }
+    var aic = ev.target.closest('[data-ob-ai]');
+    if (aic) {
+      var akey = aic.getAttribute('data-ob-ai');
+      OB.aiSel[akey] = !OB.aiSel[akey];
+      OB.aiApplied = false;
+      renderOb();
+      var again = $('#obStage [data-ob-ai="' + akey + '"]');
+      if (again) again.focus();
+      return;
+    }
+    if (ev.target.closest('[data-ob-ai-apply]')) { applyAi(); renderOb(); return; }
     var f = ev.target.closest('[data-ob-focus]');
     if (f) { var i = +f.getAttribute('data-ob-focus'); OB.focus[i] = !OB.focus[i]; renderOb(); focusObChoice('data-ob-focus', String(i)); return; }
     var mv = ev.target.closest('[data-ob-move]');
@@ -7429,6 +7528,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       renderOb();
       focusObChoice('data-ob-sleep', sl.getAttribute('data-ob-sleep'));
     }
+  });
+
+  $('#obStage').addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'obWish') OB.wish = ev.target.value;
   });
 
 

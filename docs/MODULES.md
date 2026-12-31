@@ -2,7 +2,7 @@
 
 Docs last verified against 7fa0c6f on 2026-12-30.
 
-Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **50** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
+Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **58** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (114 total) unless a test file is named.
 
 ## Library modules
 
@@ -10,6 +10,7 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 |---|---|---|---|---|---|
 | Achievements | `src/lib/achievements.js` | 24 milestones across Move, Sleep, Screen, Supps, Study and Life, three tiers each (bronze/silver/gold), computed from year history + state | `ACHIEVEMENTS`, `TIER_KEYS`, `AREAS`, `tierFor`, `progress`, `evaluate`, `summary`, `group` | — | `tests/logic.test.mjs` |
 | AI context | `src/lib/aicontext.js` | One compact, deterministic summary of state + DEMO for an AI (JSON + text ≤ 1200 bytes, secrets dropped) | `buildContext`, `MAX_TEXT_BYTES` | — | `tests/aicontext.test.mjs` (5) |
+| AI plan | `src/lib/aiplan.js` | Turns a plain goal sentence into a Dayward setup via the keyless pollinations.ai text endpoint (8 s timeout, JSON-only prompt, fenced-JSON tolerant) with a deterministic keyword fallback | `ENDPOINT`, `TIMEOUT_MS`, `MAX_CHARS`, `FOCUS`, `MOVE_PICKS`, `AI_NOTE`, `buildPrompt`, `parseResponse`, `fallback`, `requestPlan` | — | `tests/logic.test.mjs` |
 | Arise (core) | `src/lib/arise.js` | Ported e1RM and plate maths: Epley capped at 12 reps, nearest achievable barbell / dumbbell load | `parseReps`, `e1rm`, `epleyToLoad`, `nearestAchievableLoad`, `nearestLoadToPlates`, `nearestDumbbellLoad`, `EPLEY_CAP_REPS` | — | #1, #2 |
 | Arise library | `src/lib/arise-library.js` | Ported exercise library with muscle + equipment taxonomy, alias lookup, filters | `EXERCISES`, `MUSCLES`, `ALIAS`, `exerciseById`, `muscleFor`, `filterExercises` | — | #95 |
 | Arise records | `src/lib/arise-records.js` | Rep-band PR events, session PRs, the records wall | `REP_BANDS`, `MIN_STEP_KG`, `RECENT_DAYS`, `prEvents`, `sessionPrs`, `recordsWall`, `recentPrCount`, `bandLabel`, `daysBetween` | `sessions` | #96 |
