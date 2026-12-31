@@ -6356,6 +6356,30 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 .tip-panel[data-area="supps"] .tip-next:focus-visible,
 .tip-panel[data-area="study"] .tip-next:focus-visible{outline-color:rgb(var(--crgb))}
 @media (prefers-reduced-motion:reduce){.tip-panel,.tip-scrim{animation:none}}
+
+/* ============ 30-day challenge ============ */
+.screen[data-screen="challenge"]{padding-bottom:108px}
+.chg-picks{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.chg-pick{
+  appearance:none;width:100%;display:flex;align-items:center;gap:12px;text-align:left;
+  min-height:64px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);
+  background:var(--card-top);color:inherit;font-family:inherit;cursor:pointer;
+  box-shadow:inset 0 1px 0 var(--w-2);
+  transition:border-color .16s,transform .14s var(--spring),background .16s;
+}
+.chg-pick:hover{border-color:var(--line-strong);background:var(--surface-2)}
+.chg-pick:active{transform:scale(.985)}
+.chg-pick:focus-visible{outline:2px solid rgb(var(--p-ac,255,209,102));outline-offset:2px}
+.chg-pick-dot{width:10px;height:10px;border-radius:50%;flex:none;background:rgb(var(--p-ac));box-shadow:0 0 0 4px rgba(var(--p-ac),.15)}
+.chg-pick-body{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.chg-pick-name{font-size:15px;font-weight:600;letter-spacing:-.015em;color:var(--t-title)}
+.chg-pick-line{font-size:12px;color:var(--muted);line-height:1.3}
+.chg-pick .ic{width:16px;height:16px;color:var(--dim);flex:none}
+.chg-gridcard{
+  margin-top:14px;padding:14px;border-radius:var(--r-card);
+  background:var(--card-top);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--w-2);
+}
 .chg-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .chg-cell{
   appearance:none;height:48px;padding:0;border-radius:12px;
@@ -7046,3 +7070,67 @@ html[data-theme="paper"] .dev-cell{background:var(--card-top)}
 .tk-save:focus-visible{outline:2px solid rgba(var(--tk),.6);outline-offset:2px}
 .tk-cancel{appearance:none;border:0;background:none;color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;min-height:44px;padding:0 12px;cursor:pointer;position:relative}
 .tk-cancel:focus-visible{outline:2px solid rgba(var(--tk),.6);outline-offset:2px;border-radius:8px}
+/* === r5: weather 7-day outlook + week line === */
+.wx-days{grid-template-columns:repeat(7,1fr);gap:4px}
+.wx-day{padding:9px 2px;gap:5px}
+.wx-day-d{font-size:8px;letter-spacing:.05em}
+.wx-day-t{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9px}
+.wx-day-t i{margin-left:0}
+.wx-weekline{margin:12px 2px 0;font-size:12.5px;line-height:1.45;color:#C7CEDD}
+
+/* === r5: money vs last month === */
+.mom-total{display:flex;align-items:baseline;gap:8px;margin:2px 0 12px;flex-wrap:wrap}
+.mom-num{font-size:24px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
+.mom-total span{font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.mom-list{display:flex;flex-direction:column;gap:11px}
+.mom-row{display:grid;grid-template-columns:1fr auto auto;column-gap:8px;row-gap:4px;align-items:center}
+.mom-lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#DCE1EB;min-width:0}
+.mom-dot{width:7px;height:7px;border-radius:50%;display:block;flex:none}
+.mom-bars{grid-column:1/4;display:flex;flex-direction:column;gap:2px}
+.mom-this{display:block;height:4px;border-radius:2px;background:rgb(127,227,196)}
+.mom-prev{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.14)}
+.mom-amt{font-family:var(--mono);font-size:10px;letter-spacing:.02em;color:var(--text);font-variant-numeric:tabular-nums}
+.mom-delta{font-family:var(--mono);font-size:9px;letter-spacing:.02em;color:var(--muted);min-width:60px;text-align:right;font-variant-numeric:tabular-nums}
+.mom-delta.down{color:rgb(185,232,122)}
+.mom-delta.up{color:var(--warn)}
+
+/* === r5: habit templates === */
+.hf-tpls{display:flex;flex-wrap:wrap;gap:6px}
+.hf-tpl{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.04em;padding:7px 9px;border-radius:9px;cursor:pointer}
+.hf-tpl.on{background:var(--sun);color:#0E1218;border-color:var(--sun)}
+.hf-tpl:active{transform:scale(.98)}
+.habit-of{font-size:16px;font-weight:500;color:var(--muted);letter-spacing:-.01em}
+
+.mom-legend{display:flex;gap:14px;margin:-6px 0 10px;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.mom-legend span{display:flex;align-items:center;gap:5px}
+.mom-sw{display:block;width:12px;height:4px;border-radius:2px}
+.mom-sw.this{background:rgb(127,227,196)}
+.mom-sw.prev{background:rgba(255,255,255,.22)}
+
+/* medal overlay sits above the nav and is pinned to the viewport so screen scroll cannot crop it */
+.medal-screen{position:fixed;inset:0;z-index:80}
+
+/* r5 light-theme (paper) legibility for the re-enabled screens */
+html[data-theme="paper"] .wx-cond{color:var(--text)}
+html[data-theme="paper"] .wx-weekline{color:var(--t-body)}
+html[data-theme="paper"] .wx-day{background:rgba(0,0,0,.025)}
+html[data-theme="paper"] .habit{background:var(--card-top);border-color:var(--line)}
+html[data-theme="paper"] .habit-form{background:var(--card-top)}
+html[data-theme="paper"] .hb-name{color:var(--t-strong)}
+html[data-theme="paper"] .hb-meta b{color:var(--text)}
+html[data-theme="paper"] .hf-ic{background:rgba(0,0,0,.04);color:var(--muted)}
+html[data-theme="paper"] .hf-ic.on{background:#8F5710;color:#FFF8F0}
+html[data-theme="paper"] .hf-save{color:#fff8f0}
+html[data-theme="paper"] .hf-tpl{background:rgba(0,0,0,.03);color:var(--muted)}
+html[data-theme="paper"] .hf-tpl.on{color:#fff8f0}
+html[data-theme="paper"] .habit-add{color:var(--muted);border-color:var(--line-strong)}
+html[data-theme="paper"] .hb-tick{color:#fff8f0}
+html[data-theme="paper"] .mstack{opacity:1}
+/* ---------- local coach strip: one calm line under the numbers ---------- */
+.coach-line{display:flex;align-items:center;gap:6px;min-width:0;margin:5px 0 1px;font-size:10.5px;line-height:1.35;letter-spacing:-.005em;color:var(--muted)}
+.coach-line[hidden]{display:none}
+.coach-line .cl-dot{width:5px;height:5px;border-radius:50%;flex:none;background:var(--muted)}
+.coach-line[data-tone="good"] .cl-dot{background:var(--supps)}
+.coach-line[data-tone="nudge"] .cl-dot{background:var(--sun)}
+.coach-line[data-tone="warn"] .cl-dot{background:var(--warn)}
+.coach-line .cl-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

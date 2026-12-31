@@ -1181,29 +1181,42 @@ const COACH_CTX = {
   mood: { weekAvg: 6.4, topMover: 'sleep' }
 };
 
-test('coach: each domain composes one short sentence with a tone and stays pure', () => {
+test('coach: each domain composes one short coach line with a tone and stays pure', () => {
   const names = ['moveCoach', 'foodCoach', 'studyCoach', 'sleepCoach', 'screenCoach', 'moneyCoach', 'moodCoach', 'weatherCoach', 'hydraCoach'];
   for (const n of names) {
     const res = CO[n](COACH_CTX[n.replace('Coach', '')]);
     if (res === null) { assert.ok(['moneyCoach', 'weatherCoach', 'hydraCoach'].includes(n), n + ' returned null'); continue; }
     assert.equal(typeof res.text, 'string');
-    assert.ok(res.text.length > 0 && res.text.length <= 60, n + ' text too long: ' + res.text);
+    assert.ok(res.text.length > 0 && res.text.length <= 90, n + ' text too long: ' + res.text);
     assert.ok(!/\n/.test(res.text));
     assert.ok(['good', 'nudge', 'warn'].includes(res.tone), n + ' tone');
   }
-  assert.equal(CO.moveCoach(COACH_CTX.move).text, '4 of 5 sessions · 18,520 kg · 2 PRs');
-  assert.equal(CO.foodCoach(COACH_CTX.food).text, '1,430 of 2,100 kcal · 102 g protein');
-  assert.equal(CO.studyCoach(COACH_CTX.study).text, '18 cards due · 84% recall');
-  assert.equal(CO.sleepCoach(COACH_CTX.sleep).text, '7h 21m avg · −9m vs target · light 24m');
-  assert.equal(CO.screenCoach(COACH_CTX.screen).text, '2h 18m used · 42m left of 3h 00m · Instagram');
-  assert.equal(CO.moodCoach(COACH_CTX.mood).text, 'Week avg 6.4 · sleep moved it most');
+  assert.equal(CO.moveCoach(COACH_CTX.move).text, '4 of 5 sessions this week · 18,520 kg · 2 PRs');
+  assert.equal(CO.moveCoach({ ...COACH_CTX.move, done: false }).text, '4 of 5 sessions — 1 more to go · 18,520 kg · 2 PRs');
+  assert.equal(CO.moveCoach({ ...COACH_CTX.move, done: false }).tone, 'nudge');
+  assert.equal(CO.foodCoach(COACH_CTX.food).text, '1,430 of 2,100 kcal · 102 g protein — 8 g short, top up next meal');
+  assert.equal(CO.foodCoach(COACH_CTX.food).tone, 'nudge');
+  assert.equal(CO.studyCoach(COACH_CTX.study).text, '18 cards due · 84% recall — clear them today');
+  assert.equal(CO.sleepCoach(COACH_CTX.sleep).text, '7h 21m average · 9m short of 7h 30m · 24m light');
+  assert.equal(CO.sleepCoach({ avgMin: 390, targetMin: 450, lightAvgMin: 24 }).text, '6h 30m average · 1h 00m short of 7h 30m · 24m light — lights out 1h 00m earlier');
+  assert.equal(CO.sleepCoach({ avgMin: 390, targetMin: 450, lightAvgMin: 24 }).tone, 'warn');
+  assert.equal(CO.screenCoach(COACH_CTX.screen).text, '2h 18m used · 42m left of your 3h 00m cap · Instagram — put the phone down');
+  assert.equal(CO.screenCoach(COACH_CTX.screen).tone, 'nudge');
+  assert.equal(CO.screenCoach({ usedMin: 60, capMin: 180, topApp: 'Instagram' }).tone, 'good');
+  assert.equal(CO.moodCoach(COACH_CTX.mood).text, 'Mood 6.4 this week · sleep moves it most — start there');
+  assert.equal(CO.foodCoach({ kcal: 2400, targetKcal: 2100, protein: 90 }).text, '300 kcal over your 2,100 target — keep the next meal light');
   assert.equal(CO.foodCoach({ kcal: 2400, targetKcal: 2100, protein: 90 }).tone, 'warn');
   assert.equal(CO.screenCoach({ usedMin: 210, capMin: 180 }).tone, 'warn');
+  assert.equal(CO.studyCoach({ due: 0, retentionPct: 84 }).text, 'Nothing due today · 84% recall');
   assert.equal(CO.studyCoach({ due: 0, retentionPct: 84 }).tone, 'good');
   // money and water are guarded: they read a plain object or nothing at all
-  assert.equal(CO.moneyCoach({ budgetLeft: 24, topCategory: 'Eating out' }).text, '£24 left · top: Eating out');
-  assert.equal(CO.hydraCoach({ leftMl: 600, targetMl: 2000 }).text, '600 ml to go of 2,000 ml');
+  assert.equal(CO.moneyCoach({ budgetLeft: 24, topCategory: 'Eating out' }).text, '£24 left · Eating out is your top spend');
+  assert.equal(CO.moneyCoach({ budgetLeft: 0, topCategory: 'Eating out' }).text, '£0 left · Eating out is your top spend — pause spending today');
+  assert.equal(CO.moneyCoach({ budgetLeft: 0, topCategory: 'Eating out' }).tone, 'warn');
+  assert.equal(CO.hydraCoach({ leftMl: 600, targetMl: 2000 }).text, '600 ml to go of 2,000 ml — have a glass now');
+  assert.equal(CO.hydraCoach({ leftMl: 0, targetMl: 2000 }).text, 'Water target hit · 2,000 ml');
   assert.equal(CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 24 }).text, '6°C clear · 24m daylight');
+  assert.equal(CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 8 }).tone, 'nudge');
   assert.equal(CO.moneyCoach(null), null);
   assert.equal(CO.hydraCoach(undefined), null);
   assert.equal(CO.weatherCoach({}), null);
@@ -1219,14 +1232,20 @@ test('coach: the keyword router answers the four chips and fails soft on anythin
   assert.equal(CO.route('Kcal left?', COACH_CTX).topic, 'food');
   const energy = CO.route('Why is my energy 59?', COACH_CTX);
   assert.equal(energy.topic, 'energy');
-  assert.match(energy.text, /^Energy \d+: mood 6\.4\/10/);
-  assert.equal(CO.route("How's my sleep?", COACH_CTX).text, '7h 21m avg · −9m vs target · light 24m');
+  assert.equal(energy.text, 'Energy 63 — mood 6.4, sleep 9m short.');
+  assert.equal(energy.tone, 'nudge');
+  assert.equal(CO.route('Why is my energy?', { mood: { weekAvg: 7.4 }, sleep: { avgMin: 480, targetMin: 450 }, screen: { usedMin: 60, capMin: 180 } }).text, 'Energy 76 — mood 7.4, all else on target.');
+  assert.equal(CO.route("How's my sleep?", COACH_CTX).text, '7h 21m average · 9m short of 7h 30m · 24m light');
   const unknown = CO.route('Who won the match?', COACH_CTX);
   assert.equal(unknown.topic, 'unknown');
-  assert.match(unknown.text, /I can only read your day so far/);
+  assert.match(unknown.text, /I only read your own log/);
   assert.equal(CO.route('', COACH_CTX).topic, 'empty');
-  assert.equal(CO.route('money please', COACH_CTX).text, 'No money log in Dayward yet — nothing to read.');
+  assert.equal(CO.route('', COACH_CTX).text, 'Ask about today — sleep, study, food, screen or move.');
+  assert.equal(CO.route('money please', COACH_CTX).text, "You haven't logged any money yet — nothing to read.");
+  assert.equal(CO.route('water?', COACH_CTX).text, "You haven't logged any water yet — nothing to read.");
+  assert.equal(CO.route('weather?', COACH_CTX).text, 'Dayward has no weather yet — I only read your log.');
   assert.equal(CO.route('screen', { ...COACH_CTX, screen: null }).topic, 'screen');
+  assert.equal(CO.route('screen', { ...COACH_CTX, screen: null }).text, 'Nothing logged for that yet — log it and ask again.');
   assert.deepEqual(CO.route('Kcal left?', COACH_CTX), CO.route('Kcal left?', COACH_CTX));
 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -1314,6 +1333,62 @@ test('coach tips: the Today stations carry a tip opener and an accessible tip sh
   assert.ok(!/gradient/.test(tipCss), 'the tip sheet must not use gradients');
   assert.match(tipCss, /min-height:44px/);
   assert.match(tipCss, /prefers-reduced-motion/);
+});
+
+test('coach: voice — plain lines, no hype, no exclamation, under 90 chars, nudges name the next step', () => {
+  const lines = [];
+  const cases = [
+    CO.moveCoach({ done: true, sessions: 5, targetSessions: 5, weekVolumeKg: 18520, prs: 2 }),
+    CO.moveCoach({ done: false, sessions: 4, targetSessions: 5, weekVolumeKg: 18520, prs: 2 }),
+    CO.moveCoach({ done: false, sessions: 0, targetSessions: 5 }),
+    CO.moveCoach({ sessions: 3 }),
+    CO.foodCoach({ kcal: 1430, targetKcal: 2100, protein: 102, targetProtein: 110 }),
+    CO.foodCoach({ kcal: 2400, targetKcal: 2100, protein: 90 }),
+    CO.foodCoach({ kcal: 2100, targetKcal: 2100, protein: 120, targetProtein: 110 }),
+    CO.foodCoach({ kcal: 500 }),
+    CO.studyCoach({ due: 18, retentionPct: 84 }),
+    CO.studyCoach({ due: 1 }),
+    CO.studyCoach({ due: 0, retentionPct: 84 }),
+    CO.sleepCoach({ avgMin: 441, targetMin: 450, lightAvgMin: 24 }),
+    CO.sleepCoach({ avgMin: 420, targetMin: 450, lightAvgMin: 24 }),
+    CO.sleepCoach({ avgMin: 240, targetMin: 450, lightAvgMin: 24 }),
+    CO.sleepCoach({ avgMin: 470, targetMin: 450 }),
+    CO.screenCoach({ usedMin: 60, capMin: 180, topApp: 'Instagram' }),
+    CO.screenCoach({ usedMin: 138, capMin: 180, topApp: 'Instagram' }),
+    CO.screenCoach({ usedMin: 210, capMin: 180, topApp: 'Instagram' }),
+    CO.moneyCoach({ budgetLeft: 24, topCategory: 'Eating out' }),
+    CO.moneyCoach({ budgetLeft: 0, topCategory: 'Eating out' }),
+    CO.moneyCoach({ budgetLeft: -12, topCategory: 'Eating out' }),
+    CO.moodCoach({ weekAvg: 7.1, topMover: 'sleep' }),
+    CO.moodCoach({ weekAvg: 6.4, topMover: 'sleep' }),
+    CO.moodCoach({ weekAvg: 5.1, topMover: 'screen time' }),
+    CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 24 }),
+    CO.weatherCoach({ tempC: 6, condition: 'clear', lightMin: 8 }),
+    CO.hydraCoach({ leftMl: 600, targetMl: 2000 }),
+    CO.hydraCoach({ leftMl: 0, targetMl: 2000 }),
+    CO.energyAnswer(COACH_CTX),
+    CO.energyAnswer({ mood: { weekAvg: 7.2 }, sleep: { avgMin: 470, targetMin: 450 }, screen: { usedMin: 90, capMin: 180 }, food: { kcal: 1800, targetKcal: 2100 } }),
+    CO.energyAnswer({ mood: { weekAvg: 5.0 }, sleep: { avgMin: 360, targetMin: 450 }, screen: { usedMin: 300, capMin: 180 }, food: { kcal: 2700, targetKcal: 2100 } }),
+    CO.route('', COACH_CTX), CO.route('who won', COACH_CTX),
+    CO.route('money please', COACH_CTX), CO.route('water?', COACH_CTX), CO.route('weather?', COACH_CTX),
+    CO.route('screen', { ...COACH_CTX, screen: null })
+  ];
+  for (const r of cases) {
+    assert.ok(r && typeof r.text === 'string' && r.text.length > 0, 'empty reply');
+    lines.push(r);
+  }
+  for (const r of lines) {
+    assert.ok(r.text.length <= 90, 'over 90 chars (' + r.text.length + '): ' + r.text);
+    assert.ok(!/[\n\r]/.test(r.text), 'must be one line: ' + r.text);
+    assert.ok(!/!/.test(r.text), 'no exclamation: ' + r.text);
+    assert.ok(!/\b(amazing|awesome|crush|smash|let's go|you got this|great job|well done|keep it up|nailed it|boom|hustle|grind)\b/i.test(r.text), 'no hype: ' + r.text);
+    assert.ok(!/\s{2,}/.test(r.text), 'no double space: ' + r.text);
+    assert.ok(['good', 'nudge', 'warn'].includes(r.tone), 'tone: ' + r.text);
+    assert.ok(!/\b(I|me|my|mine)\b/.test(r.text) || /only read your (own )?log/.test(r.text), 'second person, not first: ' + r.text);
+  }
+  for (const r of lines.filter((x) => x.tone === 'nudge' || x.tone === 'warn')) {
+    assert.ok(/ — /.test(r.text), 'nudge without a next step: ' + r.text);
+  }
 });
 
 test('store: built-in self-test toggles a quota fault and asserts the queue flushes', () => {
