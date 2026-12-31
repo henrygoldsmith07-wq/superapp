@@ -112,6 +112,12 @@ const VERSION = 'dayward-shell-v15';const SHELL = [  './',
   './src/lib/coachplan.js',
   './src/lib/openreads.js',
   './src/openreads-ui.js',
+  './src/lib/markdown.js',
+  './src/lib/reorder.js',
+  './vendor/marked.min.js',
+  './vendor/purify.min.js',
+  './vendor/Sortable.min.js',
+  './src/lib/tasks.js',
 ];
 
 self.addEventListener('install', (event) => {

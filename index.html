@@ -504,7 +504,35 @@
         </div>
         <textarea class="day-note" id="dayNote" rows="2" placeholder="Type here, or hold the mic and talk." aria-label="Day note"></textarea>
         <div class="flow-meta"><span id="flowWater">Water 0 ml</span><span id="flowTaskCount"></span></div>
-        <ul class="flow-tasks" id="taskList" aria-label="Tasks"></ul>
+
+        <section class="tk" id="tasksBlock" aria-label="Tasks">
+          <div class="tk-head">
+            <span class="tk-label">Tasks</span>
+            <span class="tk-meta" id="taskMeta">Level 1 · 0 XP</span>
+          </div>
+          <div class="tk-anchor">
+            <span class="tk-level" id="taskLevel">1</span>
+            <span class="tk-level-sub">level</span>
+            <span class="tk-xp">
+              <span class="tk-xpbar" aria-hidden="true"><i id="taskXpFill"></i></span>
+              <span class="tk-xptext" id="taskXpText">0 / 25 XP</span>
+            </span>
+          </div>
+          <form class="tk-form" id="taskForm" autocomplete="off">
+            <input class="tk-input" id="taskInput" type="text" maxlength="100" placeholder="Add a task — try Pay rent @weekly #fri !high" aria-label="Add a task" enterkeyhint="done">
+            <button class="tk-add" id="taskAdd" type="submit">Add</button>
+          </form>
+          <p class="tk-hint">@daily · @weekly:mon,thu · #tomorrow · !high</p>
+          <ul class="tk-list" id="taskList" aria-label="Your tasks"></ul>
+          <div class="tk-empty" id="taskEmpty">
+            <p class="tk-empty-line">Nothing on the list yet.</p>
+            <button class="tk-empty-btn" id="taskEmptyAdd" type="button">Add a task</button>
+          </div>
+          <div class="tk-toast" id="taskToast" hidden>
+            <span class="tk-toast-text" id="taskToastText" role="status" aria-live="polite"></span>
+            <button class="tk-toast-undo" id="taskUndo" type="button" hidden>Undo</button>
+          </div>
+        </section>
       </section>
 
       <!-- ================= MOVE ================= -->
@@ -1980,7 +2008,7 @@
           <span class="ns-date">Tue 29 Dec</span>
           <button class="ns-close" id="noteClose" aria-label="Close note"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
-        <input class="ns-input" id="noteInput" type="text" maxlength="120" placeholder="One line for today" autocomplete="off" enterkeyhint="done">
+        <input class="ns-input" id="noteInput" type="text" maxlength="120" placeholder="One line for today — **bold**, *italic*, `code`" autocomplete="off" enterkeyhint="done">
         <div class="ns-prompts">
           <div class="ns-chips" id="nsChips" role="group" aria-label="Prompt category"></div>
           <p class="ns-prompt" id="nsPrompt"></p>
@@ -2271,6 +2299,12 @@
 <script defer src="./src/lib/judges.js"></script>
 <script defer src="./src/lib/pending.js"></script>
 <script defer src="./src/lib/aiplan.js"></script>
+<script defer src="./vendor/marked.min.js"></script>
+<script defer src="./vendor/purify.min.js"></script>
+<script defer src="./vendor/Sortable.min.js"></script>
+<script defer src="./src/lib/markdown.js"></script>
+<script defer src="./src/lib/reorder.js"></script>
+<script defer src="./src/lib/tasks.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/lib/openreads.js"></script>

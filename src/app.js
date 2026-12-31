@@ -19,6 +19,8 @@
   var DEMO = window.DaywardDemo;
  var I18n = window.DaywardI18n;
   var N = window.DaywardNotes;
+  var MD = window.DaywardMarkdown;
+  var RO = window.DaywardReorder;
   var CH = window.DaywardChallenge;
  var RV = window.DaywardReview;
   var B = window.DaywardBackup;
@@ -47,6 +49,7 @@
   var SRC = window.DaywardSources;
   var SRCP = window.DaywardSourcesParse;
   var ST = window.DaywardStationTemp;
+  var TK = window.DaywardTasks;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
@@ -177,7 +180,7 @@
       foodSlot: 'all',
       foodCanMake: false,
       foodBought: {},
-      foodPantry: (F.FRIDGE || []).slice(),
+      foodPantry: [],
       rests: [],
       sound: true,
       dayTemp: false,
@@ -191,6 +194,7 @@
       flow: { enabled: true, strictness: 'full', vocab: [] },
       dayNote: '',
       tasks: [],
+      game: { level: 1, xp: 0 },
       waterMl: 0,
       partner: { code: '', linked: '' },
       testDay: { date: '2027-01-17', result: null },
@@ -379,6 +383,8 @@
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
+      if (Array.isArray(saved.tasks)) next.tasks = TK.normalise(saved.tasks);
+      if (saved.game) next.game = TK.normaliseGame(saved.game);
       return next;
     } catch (e) { return base; }
   }
@@ -2583,7 +2589,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var glyph = mood
       ? '<span class="note-glyph" role="img" aria-label="' + mood.label + ' mood"><svg class="ic"><use href="#' + mood.icon + '"/></svg></span>'
       : '<span class="note-glyph none" aria-hidden="true"></span>';
-    return '<li class="note-item"><span class="note-when">' + glyph + '<span class="note-date">' + esc(N.label(n.date)) + '</span></span><span class="note-body">' + esc(n.text) + '</span></li>';
+    return '<li class="note-item"><span class="note-when">' + glyph + '<span class="note-date">' + esc(N.label(n.date)) + '</span></span><span class="note-body">' + (MD ? MD.renderInline(n.text) : esc(n.text)) + '</span></li>';
   }
 
   function renderOnThisDay() {
@@ -2594,7 +2600,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var hit = hits[0], mood = moodOfNote(hit.date);
     card.hidden = false;
     $('#memAgo').textContent = N.agoLabel(hit.monthsAgo);
-    $('#memText').textContent = hit.text;
+    $('#memText').innerHTML = MD ? MD.renderInline(hit.text) : esc(hit.text);
     $('#memDate').textContent = N.label(hit.date);
     var glyph = $('#memGlyph');
     glyph.hidden = !mood;
@@ -3884,7 +3890,7 @@ function studyExtra() {
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
   function renderScreen(name) {
-    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); }
+    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); }
@@ -9159,7 +9165,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var list = state.habits || [];
     $('#habitCount').textContent = list.length;
     var doneTodayN = 0, html = '';
-    list.forEach(function (h) {
+    list.forEach(function (h, idx) {
       var onToday = !!(h.done && h.done[TODAY]);
       if (onToday) doneTodayN++;
       var info = habitWeekInfo(h);
@@ -9181,6 +9187,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         cells += '<i class="hb-dot' + (on ? ' on' : '') + (iso === TODAY ? ' today' : '') + (iso > TODAY ? ' future' : '') + '"></i>';
       }
       html += '<div class="habit" role="listitem" data-id="' + esc(h.id) + '" data-a="' + esc(h.a || 'sun') + '">' +
+        '<span class="hb-drag" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13.5" r="1.4"/><circle cx="7.5" cy="13.5" r="1.4"/></svg></span>' +
         '<span class="hb-ring">' + habitRing(info.weekDone, info.target) + '<span class="hr-num">' + info.weekDone + '/' + info.target + '</span></span>' +
         '<div class="hb-body">' +
           '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
@@ -9188,6 +9195,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
           '<div class="hb-meta">score <b>' + lscore + '</b> · best <b>' + lbest + '</b> d · now <b>' + info.ws.current + '</b> wk</div>' +
           '<div class="hb-heat" aria-hidden="true">' + lheat + '</div>' +
         '</div>' +
+        '<span class="hb-move" role="group" aria-label="Reorder ' + esc(h.name) + '">' +
+          '<button type="button" class="hb-move-btn hb-up" aria-label="Move ' + esc(h.name) + ' up"' + (idx === 0 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
+          '<button type="button" class="hb-move-btn hb-down" aria-label="Move ' + esc(h.name) + ' down"' + (idx === list.length - 1 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
+        '</span>' +
         '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
       '</div>';
     });
@@ -9206,6 +9217,25 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     renderAll();
     var btn = $('.habit[data-id="' + id + '"] .hb-tick');
     if (btn) btn.focus();
+  }
+
+  function moveHabit(id, delta) {
+    if (!RO) return;
+    var before = state.habits || [];
+    var idx = RO.indexById(before, id);
+    var to = idx + delta;
+    if (idx < 0 || to < 0 || to >= before.length) return;
+    state.habits = RO.moveBy(before, idx, delta);
+    save();
+    renderHabits();
+    var row = $('.habit[data-id="' + id + '"]');
+    if (!row) return;
+    var btn = row.querySelector(delta < 0 ? '.hb-up' : '.hb-down');
+    if (btn && !btn.disabled) btn.focus();
+    else {
+      var other = row.querySelector('.hb-up:not(:disabled), .hb-down:not(:disabled)');
+      if (other) other.focus();
+    }
   }
 
   function renderHabitIcons() {
@@ -9294,10 +9324,34 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var list = $('#habitList');
     if (list) list.addEventListener('click', function (ev) {
       var t = ev.target.closest ? ev.target.closest('.hb-tick') : null;
-      if (!t) return;
-      var row = t.closest ? t.closest('.habit') : null;
-      if (row) toggleHabit(row.getAttribute('data-id'));
+      if (t) {
+        var row = t.closest ? t.closest('.habit') : null;
+        if (row) toggleHabit(row.getAttribute('data-id'));
+        return;
+      }
+      var mv = ev.target.closest ? ev.target.closest('.hb-move-btn') : null;
+      if (!mv || mv.disabled) return;
+      var mrow = mv.closest ? mv.closest('.habit') : null;
+      if (mrow) moveHabit(mrow.getAttribute('data-id'), mv.classList.contains('hb-up') ? -1 : 1);
     });
+    if (list && window.Sortable) {
+      window.Sortable.create(list, {
+        animation: 150,
+        handle: '.hb-drag',
+        draggable: '.habit',
+        ghostClass: 'hb-ghost',
+        chosenClass: 'hb-chosen',
+        filter: 'button',
+        preventOnFilter: true,
+        onEnd: function (evt) {
+          if (evt.oldIndex == null || evt.newIndex == null || evt.oldIndex === evt.newIndex) return;
+          if (!RO) return;
+          state.habits = RO.move(state.habits || [], evt.oldIndex, evt.newIndex);
+          save();
+          renderHabits();
+        }
+      });
+    }
   })();
 
   function renderWord() {
@@ -9393,7 +9447,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function addFlowTask(text) {
     var t = Flow.clean(text, flowOpts());
     if (!t) return;
-    state.tasks.push({ text: t, done: false });
+    var added = TK ? TK.createTask(t, TODAY, state.tasks.length) : null;
+    state.tasks.push(added || { text: t, done: false });
     save();
     renderFlow();
     flowToast('Task added · ' + t);
@@ -9502,18 +9557,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function renderFlow() {
     var note = $('#dayNote');
     if (note && document.activeElement !== note) note.value = state.dayNote || '';
-    var list = $('#taskList');
-    if (list) {
-      var html = '';
-      state.tasks.forEach(function (t, i) {
-        html += '<li class="flow-task' + (t.done ? ' done' : '') + '"><button class="flow-tick" data-task="' + i + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="Toggle task"><svg class="ic"><use href="#i-check"/></svg></button><span>' + escHtml(t.text) + '</span></li>';
-      });
-      list.innerHTML = html;
-    }
+    renderTasks();
     var water = $('#flowWater');
     if (water) water.textContent = 'Water ' + state.waterMl + ' ml';
-    var count = $('#flowTaskCount');
-    if (count) count.textContent = state.tasks.length ? (state.tasks.filter(function (t) { return !t.done; }).length + ' open') : '';
     var sw = $('#flowOn');
     if (sw) sw.setAttribute('aria-checked', state.flow.enabled ? 'true' : 'false');
     $$('[data-flow-strict]').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-flow-strict') === state.flow.strictness); });
@@ -9527,6 +9573,265 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var fb = $('#flowFallback');
     if (fb) fb.hidden = !!SR;
   }
+
+  /* ---------- Tasks: quick-add, tick-off, edit / delete / snooze / undo, XP + streak (src/lib/tasks.js) ---------- */
+  var taskToastT = null;
+  var taskUndo = null;
+  var taskMenuId = null;
+  var taskEditId = null;
+
+  function taskToastShow(msg, undoable) {
+    var toast = $('#taskToast');
+    if (!toast) return;
+    var text = $('#taskToastText');
+    if (text) text.textContent = msg; else toast.textContent = msg;
+    var u = $('#taskUndo');
+    if (u) u.hidden = !undoable;
+    toast.hidden = false;
+    clearTimeout(taskToastT);
+    taskToastT = setTimeout(function () {
+      toast.hidden = true;
+      if (undoable) taskUndo = null;
+    }, undoable ? 7000 : 3000);
+  }
+
+  function taskDoneCue(leveledUp) {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    var notes = leveledUp ? [SND.chimeFreq(0), SND.chimeFreq(2), SND.chimeFreq(4), SND.chimeFreq(5)] : [SND.chimeFreq(1), SND.chimeFreq(3)];
+    notes.forEach(function (f, i) { playChime(ctx, t + i * 0.1, f); });
+  }
+
+  function taskById(id) {
+    var list = state.tasks || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+
+  function taskEditorHtml(t) {
+    var opts = TK.PRIORITIES.map(function (p, i) {
+      return '<option value="' + i + '"' + (i === t.priority ? ' selected' : '') + '>' + p.label + '</option>';
+    }).join('');
+    var reps = [['none', 'One-off'], ['daily', 'Every day'], ['weekly', 'Every week']].map(function (r) {
+      return '<option value="' + r[0] + '"' + (t.repeat === r[0] ? ' selected' : '') + '>' + r[1] + '</option>';
+    }).join('');
+    return '<li class="tk-edit"><form class="tk-editor" data-task-edit="' + escHtml(t.id) + '" autocomplete="off">' +
+      '<label class="tk-fl"><span class="tk-fl-k">Task</span>' +
+      '<input class="tk-ein" name="text" type="text" maxlength="80" required value="' + escHtml(t.text) + '"></label>' +
+      '<div class="tk-egrid">' +
+      '<label class="tk-fl"><span class="tk-fl-k">Priority</span><select class="tk-esel" name="priority">' + opts + '</select></label>' +
+      '<label class="tk-fl"><span class="tk-fl-k">Repeat</span><select class="tk-esel" name="repeat">' + reps + '</select></label>' +
+      '<label class="tk-fl"><span class="tk-fl-k">Due</span><input class="tk-esel" name="due" type="date" value="' + (t.due || '') + '"></label>' +
+      '</div>' +
+      '<div class="tk-erow"><button class="tk-save" type="submit">Save</button><button class="tk-cancel" type="button" data-task-act="cancel-edit">Cancel</button></div>' +
+      '</form></li>';
+  }
+
+  function renderTasks() {
+    if (!TK) return;
+    state.tasks = TK.normalise(state.tasks);
+    state.game = TK.normaliseGame(state.game);
+    var g = state.game;
+    var need = TK.toNextLevel(g.level);
+    var pct = Math.min(100, Math.round(g.xp / need * 100));
+    var lvl = $('#taskLevel');
+    if (lvl) lvl.textContent = String(g.level);
+    var fill = $('#taskXpFill');
+    if (fill) fill.style.width = pct + '%';
+    var xpt = $('#taskXpText');
+    if (xpt) xpt.textContent = g.xp + ' / ' + need + ' XP';
+    var sum = TK.summary(state.tasks, TODAY);
+    var meta = $('#taskMeta');
+    if (meta) {
+      meta.textContent = sum.open === 0
+        ? (sum.doneToday ? 'All clear · ' + sum.doneToday + ' done today' : 'Nothing yet')
+        : (sum.overdue ? sum.overdue + ' overdue · ' + sum.open + ' open' : sum.open + ' open');
+    }
+    var list = $('#taskList');
+    if (list) {
+      var sorted = TK.sortTasks(state.tasks, TODAY);
+      list.innerHTML = sorted.map(function (t) {
+        var st = TK.statusOf(t, TODAY);
+        var done = st === 'done';
+        var pri = TK.PRIORITIES[TK.priorityIndex(t.priority)];
+        var id = escHtml(t.id);
+        var name = escHtml(t.text);
+        var bits = [TK.dueLabel(t, TODAY)];
+        var rep = TK.repeatLabel(t);
+        if (rep) bits.push(rep);
+        if (t.repeat !== 'none' && t.streak > 0) bits.push(t.streak + '-day streak');
+        var bars = '';
+        for (var b = 1; b <= 3; b++) bars += '<i' + (b <= t.priority ? ' class="on"' : '') + '></i>';
+        var row = '<li class="tk-row pri-' + t.priority + (done ? ' done' : '') + (taskMenuId === t.id ? ' open' : '') + '">' +
+          '<button class="tk-tick" type="button" data-task-id="' + id + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + (done ? 'Done: ' : 'Complete ') + name + '"' + (done ? ' disabled' : '') + '><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>' +
+          '<span class="tk-body"><span class="tk-text">' + name + '</span><span class="tk-sub">' + escHtml(bits.join(' · ')) + '</span></span>' +
+          '<span class="tk-pri pri-' + t.priority + '" title="' + pri.label + '" aria-label="Priority: ' + pri.label + '">' + bars + '</span>' +
+          '<span class="tk-acts">' +
+          '<button class="tk-act" type="button" data-task-act="snooze" data-task-id="' + id + '" aria-label="Snooze ' + name + '">Snooze</button>' +
+          '<button class="tk-act tk-more" type="button" data-task-act="menu" data-task-id="' + id + '" aria-expanded="' + (taskMenuId === t.id ? 'true' : 'false') + '" aria-label="More actions for ' + name + '">···</button>' +
+          '</span></li>';
+        if (taskMenuId === t.id) {
+          row += '<li class="tk-menu" role="group" aria-label="Actions for ' + name + '">' +
+            '<button class="tk-menu-btn" type="button" data-task-act="edit" data-task-id="' + id + '">Edit</button>' +
+            '<button class="tk-menu-btn tk-del" type="button" data-task-act="delete" data-task-id="' + id + '">Delete</button>' +
+            '</li>';
+        }
+        if (taskEditId === t.id) row += taskEditorHtml(t);
+        return row;
+      }).join('');
+    }
+    var empty = $('#taskEmpty');
+    if (empty) empty.hidden = !!(state.tasks && state.tasks.length);
+  }
+
+  function focusTask(sel) {
+    var el = sel && document.querySelector(sel);
+    if (el && el.focus) el.focus();
+  }
+
+  function tickTask(id) {
+    var list = state.tasks || [];
+    var i, idx = -1;
+    for (i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
+    if (idx < 0) return;
+    var res = TK.complete(list[idx], TODAY);
+    if (!res) return;
+    taskUndo = TK.makeUndo(list[idx], state.game);
+    list[idx] = res.task;
+    state.tasks = TK.normalise(list);
+    var g = TK.applyXp(state.game, res.award.xp);
+    state.game = { level: g.level, xp: g.xp };
+    taskMenuId = null; taskEditId = null;
+    save('task done');
+    renderTasks();
+    var msg = '+' + res.award.xp + ' XP';
+    if (res.award.streak > 0) msg += ' · ' + res.award.streak + '-day streak';
+    if (g.leveledUp) msg += ' · Level ' + g.level;
+    taskToastShow(msg, true);
+    taskDoneCue(g.leveledUp);
+  }
+
+  function undoTaskTick() {
+    if (!taskUndo) return;
+    var entry = taskUndo;
+    taskUndo = null;
+    var r = TK.undo(state.tasks, entry);
+    if (!r) return;
+    state.tasks = r.list;
+    state.game = r.game;
+    save('task undone');
+    renderTasks();
+    taskToastShow('Undone');
+  }
+
+  function snoozeTask(id) {
+    var t = taskById(id);
+    if (!t) return;
+    state.tasks = TK.snooze(state.tasks, id, TODAY);
+    taskMenuId = null; taskEditId = null;
+    save('task snoozed');
+    renderTasks();
+    var moved = taskById(id);
+    taskToastShow('Snoozed to ' + (moved ? TK.dueLabel(moved, TODAY) : 'later'));
+  }
+
+  function deleteTask(id) {
+    taskMenuId = null; taskEditId = null;
+    state.tasks = TK.remove(state.tasks, id);
+    save('task deleted');
+    renderTasks();
+    taskToastShow('Deleted');
+    focusTask('#taskInput');
+  }
+
+  function saveTaskEdit(form) {
+    var id = form.getAttribute('data-task-edit');
+    var cur = taskById(id);
+    if (!cur) return;
+    var patch = {
+      text: form.elements.text.value,
+      priority: form.elements.priority.value,
+      repeat: form.elements.repeat.value,
+      due: form.elements.due.value || null
+    };
+    var next = TK.editTask(cur, patch, TODAY);
+    if (!next) { taskToastShow('Give the task a title'); return; }
+    state.tasks = TK.edit(state.tasks, id, patch, TODAY);
+    taskEditId = null;
+    save('task edited');
+    renderTasks();
+    taskToastShow('Saved');
+    focusTask('#taskInput');
+  }
+
+  (function initTasks() {
+    var form = $('#taskForm');
+    var list = $('#taskList');
+    if (!form || !TK) return;
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var inp = $('#taskInput');
+      var t = TK.createTask(inp ? inp.value : '', TODAY, (state.tasks || []).length);
+      if (!t) return;
+      state.tasks.push(t);
+      if (inp) inp.value = '';
+      save('task added');
+      renderTasks();
+      var msg = 'Added · ' + TK.dueLabel(t, TODAY);
+      var rep = TK.repeatLabel(t);
+      if (rep) msg += ' · ' + rep;
+      taskToastShow(msg);
+    });
+    var emptyAdd = $('#taskEmptyAdd');
+    if (emptyAdd) emptyAdd.addEventListener('click', function () { focusTask('#taskInput'); });
+    var undoBtn = $('#taskUndo');
+    if (undoBtn) undoBtn.addEventListener('click', undoTaskTick);
+    if (!list) return;
+    list.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-task-act]');
+      if (!btn) {
+        var tick = ev.target.closest('.tk-tick');
+        if (tick) tickTask(tick.getAttribute('data-task-id'));
+        return;
+      }
+      var act = btn.getAttribute('data-task-act');
+      var id = btn.getAttribute('data-task-id');
+      if (act === 'menu') {
+        taskEditId = null;
+        taskMenuId = taskMenuId === id ? null : id;
+        renderTasks();
+        focusTask(taskMenuId ? '.tk-menu [data-task-act="edit"]' : '.tk-more[data-task-id="' + id + '"]');
+      } else if (act === 'edit') {
+        taskMenuId = null; taskEditId = id;
+        renderTasks();
+        focusTask('.tk-editor[data-task-edit="' + id + '"] input[name="text"]');
+      } else if (act === 'cancel-edit') {
+        taskEditId = null;
+        renderTasks();
+        focusTask('.tk-more[data-task-id="' + id + '"]');
+      } else if (act === 'delete') {
+        deleteTask(id);
+      } else if (act === 'snooze') {
+        snoozeTask(id);
+      }
+    });
+    list.addEventListener('submit', function (ev) {
+      var f = ev.target.closest('.tk-editor');
+      if (!f) return;
+      ev.preventDefault();
+      saveTaskEdit(f);
+    });
+    list.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && (taskMenuId || taskEditId)) {
+        var id = taskMenuId || taskEditId;
+        taskMenuId = null; taskEditId = null;
+        renderTasks();
+        focusTask('.tk-more[data-task-id="' + id + '"]');
+      }
+    });
+  })();
 
   function partnerStreakDays() {
     var d = derive();
