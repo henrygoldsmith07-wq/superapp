@@ -3476,3 +3476,59 @@ test('D18 screens: one accent each, no gradients, no glow text', () => {
   assert.ok(d18.every(l => !/text-shadow/i.test(l)), 'glow text in D18 CSS');
   assert.ok(d18.every(l => !/var\(--move\)|var\(--supps\)|var\(--study\)/.test(l)), 'second accent colour in D18 CSS');
 });
+
+const NM = require('../src/lib/notemark.js');
+
+test('notemark: Joplin-style query parser handles filters, quotes, wildcards and negation', () => {
+  const t = NM.parseQuery('sleep tag:health title:"deep work" -caffeine body:rest* date:2026-12');
+  const by = (n) => t.filter(x => x.name === n);
+  assert.deepEqual(by('text').map(x => [x.value, x.negated]), [['sleep', false], ['caffeine', true]]);
+  assert.deepEqual(by('tag').map(x => [x.value, x.negated]), [['health', false]]);
+  assert.deepEqual(by('title').map(x => x.value), ['deep', 'work']);
+  assert.deepEqual(by('body').map(x => [x.value, x.wildcard]), [['rest*', true]]);
+  assert.deepEqual(by('date').map(x => x.value), ['2026-12']);
+  assert.deepEqual(NM.parseQuery('"good sleep"').map(x => [x.value, x.quoted]), [['good sleep', true]]);
+  assert.deepEqual(NM.parseQuery('  '), []);
+});
+
+test('notemark: tags, search across notes and check-ins, and wildcard matching', () => {
+  const notes = [
+    { id: 'n1', date: '2026-12-29', text: 'Deep sleep after #health walk and #protein lunch' },
+    { id: 'n2', date: '2026-12-27', text: 'Coffee late, bad #sleep, no #health' }
+  ];
+  const checkins = [{ id: 'c1', date: '2026-12-28', text: 'Felt wired after caffeine and #health walk' }];
+  assert.deepEqual(NM.tagsOf('one #Health and #health two #x-1'), ['health', 'x-1']);
+  assert.deepEqual(NM.allTags(notes), [{ tag: 'health', count: 2 }, { tag: 'protein', count: 1 }, { tag: 'sleep', count: 1 }]);
+  assert.deepEqual(NM.search('sleep', notes, checkins).map(r => r.id), ['n1', 'n2']);
+  assert.deepEqual(NM.search('tag:health sleep', notes, checkins).map(r => r.id), ['n1', 'n2']);
+  assert.deepEqual(NM.search('tag:health -coffee', notes, checkins).map(r => r.id), ['n1', 'c1']);
+  assert.deepEqual(NM.search('sleep*', notes, checkins).map(r => r.id), ['n1', 'n2']);
+  assert.deepEqual(NM.search('walk date:2026-12', notes, checkins).map(r => r.id), ['n1', 'c1']);
+  assert.equal(NM.search('nothing-here', notes, checkins).length, 0);
+  assert.equal(NM.search('', notes, checkins).length, 0);
+});
+
+test('notemark: markdown subset escapes HTML and renders headings, lists, emphasis and links', () => {
+  const html = NM.markdown('# Title\n\n- one **bold**\n- two *it*\n\n1. first\n\n<script>x</script> and `code` [site](https://example.com)');
+  assert.ok(html.startsWith('<h1>Title</h1>'));
+  assert.ok(html.includes('<ul><li>one <strong>bold</strong></li><li>two <em>it</em></li></ul>'));
+  assert.ok(html.includes('<ol><li>first</li></ol>'));
+  assert.ok(html.includes('&lt;script&gt;x&lt;/script&gt;'));
+  assert.ok(html.includes('<code>code</code>'));
+  assert.ok(html.includes('<a href="https://example.com" rel="noopener noreferrer">site</a>'));
+  assert.ok(NM.markdown('[bad](javascript:alert(1))').indexOf('href') === -1);
+  assert.equal(NM.markdown(''), '');
+});
+
+test('notemark: note history lists newest first with word and character counts', () => {
+  const h = NM.history([
+    { date: '2026-12-27', text: 'old  note' },
+    { date: '2026-12-29', text: 'one two three' },
+    { date: '2026-12-28', text: '' }
+  ]);
+  assert.deepEqual(h.map(x => x.date), ['2026-12-29', '2026-12-28', '2026-12-27']);
+  assert.equal(h[0].words, 3);
+  assert.equal(h[0].chars, 13);
+  assert.equal(h[1].words, 0);
+  assert.deepEqual(NM.history([]), []);
+});
