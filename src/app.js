@@ -4390,6 +4390,16 @@ function studyExtra() {
     });
   }
 
+  function playConfirm() {
+    if (!soundOn()) return;
+    if (mqReduce && mqReduce.matches) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    playChime(ctx, t + 0.02, 523.25);
+    playChime(ctx, t + 0.14, 659.25);
+  }
+
   function wrappedSoundFor(slide, index) {
     if (!soundOn()) return;
     var ctx = ensureAudio();
@@ -8605,6 +8615,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   var bootHashTab = hashTab();
   if (bootHashTab && state.onboarded) setTab(bootHashTab);
   var spendCat = 'groceries';
+  var spendAck = null;
 
   function renderEvening() {
     var el = $('#eveningPrompt');
@@ -8640,7 +8651,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function cleanSpend(raw) {
     if (!Array.isArray(raw)) return [];
     return raw.filter(function (e) {
-      return e && Number.isFinite(e.amount) && e.amount > 0 && typeof e.category === 'string';
+      return e && Number.isFinite(e.amount) && Math.round(e.amount) > 0 && typeof e.category === 'string';
     }).map(function (e) {
       return {
         date: typeof e.date === 'string' ? e.date : TODAY,
@@ -8763,17 +8774,32 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
   }
 
+  function renderSpendAck() {
+    var el = $('#spendAck');
+    if (!el) return;
+    if (!spendAck) { el.innerHTML = ''; return; }
+    el.innerHTML = '<span>' + spendAck.msg + '</span>' +
+      (spendAck.undoIndex != null ? '<button class="ack-undo" id="spendUndo" type="button">Undo</button>' : '');
+  }
+
   function renderMoney() {
     if (!$('#moneyBig')) return;
     var month = TODAY.slice(0, 7);
+    var monthName = FM.monthName(TODAY);
     var s = FM.summary(state.spend, DEMO.spend.budget, month, TODAY);
     $('#moneyBig').textContent = FM.fmtGBP(s.total);
     $('#moneyCount').textContent = s.count + (s.count === 1 ? ' entry' : ' entries');
-    $('#moneyMeta').textContent = 'December · budget ' + FM.fmtGBP(s.budget);
+    if ($('#moneyMonth')) $('#moneyMonth').textContent = monthName;
+    $('#moneyMeta').textContent = monthName + ' · budget ' + FM.fmtGBP(s.budget);
     $('#budgetMeta').textContent = FM.fmtGBP(s.budget) + ' a month';
     $('#moneySub').innerHTML = s.left >= 0
-      ? 'of the ' + FM.fmtGBP(s.budget) + ' budget · ' + s.daysLeft + ' days to go'
-      : '<b>' + FM.fmtGBP(-s.left) + ' over</b> the ' + FM.fmtGBP(s.budget) + ' budget';
+      ? '<b>' + FM.fmtGBP(s.left) + ' left</b> of the ' + FM.fmtGBP(s.budget) + ' budget' +
+        (s.daysLeft > 0 ? ' · ' + FM.fmtGBP(s.perDay) + ' a day for ' + (s.daysLeft + 1) + ' days' : '')
+      : '<b>' + FM.fmtGBP(-s.left) + ' over</b> the ' + FM.fmtGBP(s.budget) + ' budget' +
+        (s.daysLeft > 0 ? ' · ' + s.daysLeft + (s.daysLeft === 1 ? ' day' : ' days') + ' to go' : '');
+
+    var usedCats = s.categories.filter(function (c) { return c.amount > 0; });
+    if ($('#moneyCatsMeta')) $('#moneyCatsMeta').textContent = usedCats.length ? usedCats.length + (usedCats.length === 1 ? ' category' : ' categories') : 'No entries';
 
     var stackShade = [1, .68, .5, .36, .24];
     var stack = $('#moneyStack');
@@ -8788,12 +8814,16 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="mk-amt">' + FM.fmtGBP(c.amount) + '</span></div>';
     }).join('');
 
-    var pct = Math.max(0, Math.min(100, Math.round(s.total / s.budget * 100)));
-    $('#budgetFill').style.width = pct + '%';
-    $('#budgetFill').classList.toggle('over', s.left < 0);
+    $('#budgetFill').style.width = s.barPct + '%';
+    $('#budgetFill').classList.toggle('over', s.over);
+    if ($('#budgetRow')) $('#budgetRow').classList.toggle('over', s.over);
     $('#budgetLeft').textContent = FM.fmtGBP(Math.abs(s.left));
-    $('#budgetLeftLbl').textContent = s.left >= 0 ? 'left to spend' : 'over budget';
-    $('#budgetUsed').textContent = s.pct + '% used';
+    $('#budgetLeftLbl').textContent = s.over ? 'over budget' : 'left to spend';
+    $('#budgetUsed').textContent = s.pct + (s.over ? '% of budget' : '% used');
+    if ($('#budgetScaleMin')) $('#budgetScaleMin').textContent = '£0';
+    if ($('#budgetScaleMax')) $('#budgetScaleMax').textContent = FM.fmtGBP(s.scaleMax).replace(/\.00$/, '');
+    var mark = $('#budgetMark');
+    if (mark) { mark.classList.toggle('on', s.over); mark.style.left = s.markPct + '%'; }
 
     var maxM = s.merchants.length ? s.merchants[0].amount : 1;
     $('#moneyMerchants').innerHTML = s.merchants.length ? s.merchants.map(function (m, i) {
@@ -8801,9 +8831,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="m-body"><span class="m-name">' + esc(m.merchant) + '</span><span class="m-sub">' + m.count + (m.count === 1 ? ' purchase' : ' purchases') + '</span>' +
         '<span class="m-track"><span class="m-fill" style="width:' + Math.round(m.amount / maxM * 100) + '%"></span></span></span>' +
         '<span class="m-amt">' + FM.fmtGBP(m.amount) + '</span></div>';
-    }).join('') : '<p class="m-empty">Nothing logged this month yet.</p>';
+    }).join('') : '<p class="m-empty">No purchases to rank yet. They appear here once you add spend.</p>';
 
     renderPriceDrop();
+    if ($('#addDateMeta')) $('#addDateMeta').textContent = 'Today · ' + FM.dayLabel(TODAY);
+    renderSpendAck();
     renderCatChips();
     renderMoneyCompare(month);
     renderBudget();
@@ -8811,11 +8843,18 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function addSpend() {
     var amtEl = $('#spendAmount'), merEl = $('#spendMerchant');
+    var err = FM.amountError(amtEl.value);
+    if (err) {
+      spendAck = { msg: esc(err), undoIndex: null };
+      renderSpendAck();
+      amtEl.focus();
+      return;
+    }
     var pence = FM.parseAmount(amtEl.value);
-    if (pence == null) return;
+    var merchant = (merEl.value || '').trim().slice(0, 24) || 'Other';
     state.spend.push({
       date: TODAY,
-      merchant: (merEl.value || '').trim().slice(0, 24) || 'Other',
+      merchant: merchant,
       category: spendCat,
       amount: pence
     });
@@ -8823,6 +8862,19 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     amtEl.value = '';
     merEl.value = '';
     $('#spendAdd').disabled = true;
+    spendAck = {
+      msg: '<b>' + FM.fmtGBP(pence) + '</b> added · ' + FM.catByKey(spendCat).label + (merchant === 'Other' ? '' : ' · ' + esc(merchant)),
+      undoIndex: state.spend.length - 1
+    };
+    playConfirm();
+    renderAll();
+  }
+
+  function undoSpend() {
+    if (!spendAck || spendAck.undoIndex == null) return;
+    if (spendAck.undoIndex >= 0 && spendAck.undoIndex < state.spend.length) state.spend.splice(spendAck.undoIndex, 1);
+    spendAck = { msg: 'Entry removed.', undoIndex: null };
+    save();
     renderAll();
   }
 
@@ -8836,11 +8888,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     });
     var add = document.getElementById('spendAdd');
     if (add) add.addEventListener('click', addSpend);
+    var ack = document.getElementById('spendAck');
+    if (ack) ack.addEventListener('click', function (ev) {
+      if (ev.target.closest('#spendUndo')) undoSpend();
+    });
     var amt = document.getElementById('spendAmount');
     if (amt) {
       amt.addEventListener('input', function () { var b = document.getElementById('spendAdd'); if (b) b.disabled = FM.parseAmount(this.value) == null; });
       amt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') addSpend(); });
     }
+    var mer = document.getElementById('spendMerchant');
+    if (mer) mer.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') addSpend(); });
   })();
 
   (function initPriceDrop() {

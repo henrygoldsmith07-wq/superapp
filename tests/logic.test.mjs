@@ -1760,6 +1760,35 @@ test('pricedrop: Money screen carries the refund card and loads the module', () 
   }
 });
 
+test('money: month and day labels, pound-sign input', () => {
+  assert.equal(MO.monthName('2026-12-29'), 'December');
+  assert.equal(MO.monthName('2027-01-01'), 'January');
+  assert.equal(MO.monthName(''), '');
+  assert.equal(MO.monthName('2026-13-01'), '');
+  assert.equal(MO.dayLabel('2026-12-29'), '29 Dec');
+  assert.equal(MO.dayLabel('nope'), '');
+  assert.equal(MO.parseAmount('£12.50'), 1250);
+  assert.equal(MO.parseAmount(' £ 4 '), 400);
+  assert.equal(MO.parseAmount('£0'), null);
+  assert.equal(MO.parseAmount('£1000.01'), null);
+});
+
+test('money: per-day left, over-budget and empty-month edge cases', () => {
+  const s = MO.summary(DEMO.spend.entries, DEMO.spend.budget, '2026-12', DEMO.TODAY);
+  assert.equal(s.perDay, 6834);
+  const over = MO.summary(DEMO.spend.entries, 30000, '2026-12', DEMO.TODAY);
+  assert.equal(over.left, -9497);
+  assert.equal(over.perDay, 0);
+  assert.equal(over.pct, 132);
+  const zero = MO.summary(DEMO.spend.entries, 0, '2026-12', DEMO.TODAY);
+  assert.equal(zero.pct, 0);
+  assert.equal(zero.left, -39497);
+  const empty = MO.summary([], DEMO.spend.budget, '2026-12', DEMO.TODAY);
+  assert.equal(empty.count, 0);
+  assert.equal(empty.merchants.length, 0);
+  assert.ok(empty.categories.every(c => c.amount === 0 && c.pct === 0));
+});
+
 test('bill: parses code, qty, description and amount', () => {
   const lines = BI.parseBill('44950 Appendectomy 2 $6,248.00\n80053 Metabolic panel 1 $85.00').lines;
   assert.equal(lines.length, 2);
