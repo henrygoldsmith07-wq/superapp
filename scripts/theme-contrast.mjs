@@ -138,4 +138,4 @@ if (process.argv.includes('--json')) {
   }
   console.log('\n' + (failures ? failures + ' pairing(s) below AA' : 'All ' + rows.length + ' pairings pass WCAG AA'));
 }
-process.exit(failures ? 1 : 0);
+process.exitCode = failures ? 1 : 0;
