@@ -25,6 +25,7 @@ Themes: `dusk` (default), `dawn`, `forest` and `paper` (light), picked in Week �
 ```bash
 node --test tests/logic.test.mjs
 # 245 tests, 245 pass (node 24.19.0, 2026-12-31) — pure logic, demo data, WCAG AA tokens, icons, markdown sanitisation, habit reorder
+# 234 tests, 234 pass (node 24.19.0, 2026-12-31) — pure logic, demo data, WCAG AA tokens, icons
 
 node --test tests/icons.test.mjs tests/pwa.test.mjs tests/aicontext.test.mjs tests/healthimport.test.mjs
 # 14 tests: 9 pass, 5 skipped without Playwright
@@ -70,22 +71,12 @@ src/food-data.js      meals, recipes and pantry seed for Food
 src/weather-data.js   24 h temps + rain, 5-day forecast, UV (seeded sample)
 src/install.js        service worker registration + install chip
 src/offline.js        offline outbox queue (dayward.outbox.v1 → dayward.synced.v1)
-src/lib/*.js          84 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          77 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          59 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          84 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          88 pure UMD modules, one per feature (see docs/MODULES.md)
 src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
 src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
 manifest.webmanifest  PWA manifest (name, theme #0B0E14, 4 icons)
 site.webmanifest      earlier manifest kept for reference
-sw.js                 service worker: precaches SHELL, serves cache-first (VERSION dayward-shell-v6)
+sw.js                 service worker: precaches SHELL, serves cache-first (VERSION dayward-shell-v16)
 scripts/              make-icons.mjs, perf-budget.mjs, shell-rev.mjs, theme-contrast.mjs, vendor.sh
 tests/                6 node:test files + roundtrip.mjs (Playwright export/import flow)
 docs/                 MODULES.md, DESIGN.md, AI-CONTEXT.md, ITERATIONS.md, STYLE-DIRECTIONS.md, REVISE-PORT.md, widget-spec.md, screenshots/, icon-sheet.png
