@@ -133,8 +133,11 @@
     var sleepIdx = findCol(low, [/sleep/]);
     var stepsIdx = findCol(low, [/step/]);
     var screenIdx = findCol(low, [/screen/, /app ?usage/, /device usage/]);
+    var hrIdx = findCol(low, [/heart ?rate/, /^hr$/, /bpm/, /pulse/]);
+    var spo2Idx = findCol(low, [/spo2/, /oxygen/, /o2 ?sat/]);
+    var batteryIdx = findCol(low, [/battery/]);
 
-    var hasMetricCols = sleepIdx >= 0 || stepsIdx >= 0 || screenIdx >= 0;
+    var hasMetricCols = sleepIdx >= 0 || stepsIdx >= 0 || screenIdx >= 0 || hrIdx >= 0 || spo2Idx >= 0 || batteryIdx >= 0;
     var hasEventStyle = typeIdx >= 0 && (valueIdx >= 0 || endIdx >= 0);
     if (dateIdx < 0) return fail('nodate', 'No date column found. Dayward needs a date for every row, like 2026-12-29.');
     if (!hasMetricCols && !hasEventStyle) return fail('nometrics', 'No sleep, steps or screen columns found. Use an Apple Health, Google Fit or Fitbit export with a date plus sleep, steps or screen time.');
@@ -144,7 +147,10 @@
     var byDate = {};
     function add(d, key, val) {
       if (!(val > 0) || !isFinite(val)) return;
-      if (!byDate[d]) byDate[d] = { sleepMin: 0, steps: 0, screenMin: 0 };
+      if (!byDate[d]) byDate[d] = { sleepMin: 0, steps: 0, screenMin: 0, hrSum: 0, hrN: 0, spo2Sum: 0, spo2N: 0, battery: null };
+      if (key === 'hr') { byDate[d].hrSum += val; byDate[d].hrN++; return; }
+      if (key === 'spo2') { byDate[d].spo2Sum += val; byDate[d].spo2N++; return; }
+      if (key === 'battery') { byDate[d].battery = Math.min(100, Math.round(val)); return; }
       byDate[d][key] += val;
     }
 
@@ -163,10 +169,13 @@
           var sch = low[screenIdx].indexOf('hour') >= 0 ? 'hours' : (low[screenIdx].indexOf('min') >= 0 ? 'minutes' : undefined);
           add(d, 'screenMin', parseDurationMin(row[screenIdx], '', sch));
         }
+        if (hrIdx >= 0) add(d, 'hr', parseNum(row[hrIdx]));
+        if (spo2Idx >= 0) add(d, 'spo2', parseNum(row[spo2Idx]));
+        if (batteryIdx >= 0) add(d, 'battery', parseNum(row[batteryIdx]));
       } else {
         var t = String(row[typeIdx] || '').toLowerCase();
         var unit = unitIdx >= 0 ? row[unitIdx] : '';
-        var kind = /sleep/.test(t) ? 'sleepMin' : (/step/.test(t) ? 'steps' : ((/screen/.test(t) || /app ?usage/.test(t)) ? 'screenMin' : null));
+        var kind = /sleep/.test(t) ? 'sleepMin' : (/step/.test(t) ? 'steps' : ((/heart ?rate|pulse|bpm/.test(t)) ? 'hr' : ((/spo2|oxygen/.test(t)) ? 'spo2' : ((/battery/.test(t)) ? 'battery' : ((/screen/.test(t) || /app ?usage/.test(t)) ? 'screenMin' : null)))));
         if (!kind) continue;
         var val = null;
         if (kind !== 'steps' && endIdx >= 0) {
@@ -175,7 +184,7 @@
           if (isFinite(s1) && isFinite(s2) && s2 > s1) val = (s2 - s1) / 60000;
         }
         if (val == null && valueIdx >= 0) {
-          if (kind === 'steps') val = parseNum(row[valueIdx]);
+          if (kind === 'steps' || kind === 'hr' || kind === 'spo2' || kind === 'battery') val = parseNum(row[valueIdx]);
           else val = parseDurationMin(row[valueIdx], unit, /hour/.test(t) ? 'hours' : undefined);
         }
         add(d, kind, val);
@@ -188,7 +197,10 @@
         date: k,
         sleepMin: Math.min(1440, Math.round(x.sleepMin)),
         steps: Math.min(200000, Math.round(x.steps)),
-        screenMin: Math.min(1440, Math.round(x.screenMin))
+        screenMin: Math.min(1440, Math.round(x.screenMin)),
+        hrAvg: x.hrN ? Math.round(x.hrSum / x.hrN) : null,
+        spo2Avg: x.spo2N ? Math.round(x.spo2Sum / x.spo2N) : null,
+        battery: x.battery
       };
     });
     if (!days.length) return fail('nodata', 'No rows fell in the last 30 days. Check the dates are recent and look like 2026-12-29.');
@@ -209,11 +221,16 @@
       screenAvgMin: counts.screenMin ? Math.round(sums.screenMin / counts.screenMin) : null,
       totals: sums
     };
+    var hrDays = days.filter(function (x) { return x.hrAvg > 0; });
+    var spo2Days = days.filter(function (x) { return x.spo2Avg > 0; });
+    summary.hrAvg = hrDays.length ? Math.round(hrDays.reduce(function (a, x) { return a + x.hrAvg; }, 0) / hrDays.length) : null;
+    summary.spo2Avg = spo2Days.length ? Math.round(spo2Days.reduce(function (a, x) { return a + x.spo2Avg; }, 0) / spo2Days.length) : null;
+    for (var bi = days.length - 1; bi >= 0; bi--) { if (days[bi].battery != null) { summary.battery = days[bi].battery; break; } }
     var warnings = [];
     if (days.length < MIN_DAYS) warnings.push('Only ' + days.length + ' day' + (days.length === 1 ? '' : 's') + ' in the last 30. Import at least 7 for useful averages.');
     var gotSleep = counts.sleepMin > 0, gotSteps = counts.steps > 0, gotScreen = counts.screenMin > 0;
     if (!gotSleep && !gotSteps && !gotScreen) return fail('nodata', 'The date column was found, but no rows had sleep, steps or screen values.');
-    return { ok: true, days: days, summary: summary, warnings: warnings, columns: { date: dateIdx, sleep: sleepIdx, steps: stepsIdx, screen: screenIdx } };
+    return { ok: true, days: days, summary: summary, warnings: warnings, columns: { date: dateIdx, sleep: sleepIdx, steps: stepsIdx, screen: screenIdx, hr: hrIdx, spo2: spo2Idx, battery: batteryIdx } };
   }
 
   function parseAppleHealthXml(text, today) {

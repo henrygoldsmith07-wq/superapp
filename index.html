@@ -1370,6 +1370,12 @@
           <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
         </div>
 
+        <div class="card bk-card dev-card">
+          <div class="card-head"><span class="card-title">Device status</span><span class="card-meta" id="devMeta">No device yet</span></div>
+          <p class="dev-lead" id="devLead">A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.</p>
+          <div class="dev-grid" id="devGrid" role="list"></div>
+        </div>
+
         <div class="card partner-card" aria-label="Accountability partner">
           <div class="card-head"><span class="card-title" data-i18n="card.partner">Accountability partner</span><span class="card-meta" id="partnerStreak">Shared streak &middot; 0 days</span></div>
           <div class="pr-code-row">
@@ -2011,6 +2017,7 @@
 <script defer src="./src/lib/miles.js"></script>
 <script defer src="./src/lib/ask.js"></script>
 <script defer src="./src/lib/sources.js"></script>
+<script defer src="./src/lib/devices.js"></script>
 <script defer src="./src/weather-data.js"></script>
 <script defer src="./src/lib/weather.js"></script>
 <script defer src="./src/lib/money.js"></script>

@@ -3913,3 +3913,102 @@ test('connections: the card keeps Dayward design rules — no gradients, 44px ta
   assert.match(app, /renderSources\(\);/, 'renderSettings calls renderSources');
   assert.match(app, /if \(SRC\) next\.connections = SRC\.normalise\(saved\.connections\);/, 'stored connections are normalised on load');
 });
+
+
+test('devices: Gadgetbridge sleep-kind bit flags and isSleep match ActivityKind', () => {
+  const D = require('../src/lib/devices.js');
+  assert.equal(D.KIND.LIGHT_SLEEP, 0x00000002);
+  assert.equal(D.KIND.DEEP_SLEEP, 0x00000004);
+  assert.equal(D.KIND.REM_SLEEP, 0x01000000);
+  assert.equal(D.KIND.AWAKE_SLEEP, 0x02000000);
+  assert.equal(D.KIND.ACTIVITY, 0x00000001);
+  assert.equal(D.sleepStage(D.KIND.LIGHT_SLEEP), 'light');
+  assert.equal(D.sleepStage(D.KIND.DEEP_SLEEP), 'deep');
+  assert.equal(D.sleepStage(D.KIND.REM_SLEEP), 'rem');
+  assert.equal(D.sleepStage(D.KIND.AWAKE_SLEEP), 'awake');
+  assert.equal(D.sleepStage(D.KIND.ACTIVITY), null);
+  assert.equal(D.isSleep(D.KIND.REM_SLEEP), true);
+  assert.equal(D.isSleep(D.SLEEP_ANY), true);
+  assert.equal(D.isSleep(D.KIND.ACTIVITY), false);
+});
+
+test('devices: battery state follows BatteryState thresholds (low at 20%)', () => {
+  const D = require('../src/lib/devices.js');
+  assert.equal(D.batteryState(80), 'normal');
+  assert.equal(D.batteryState(21), 'normal');
+  assert.equal(D.batteryState(20), 'low');
+  assert.equal(D.batteryState(5), 'low');
+  assert.equal(D.batteryState(100), 'full');
+  assert.equal(D.batteryState(64, true), 'charging');
+  assert.equal(D.batteryState(100, true), 'charging-full');
+  assert.equal(D.batteryState(null), 'unknown');
+  assert.equal(D.batteryText(18), 'Low · 18%');
+  assert.equal(D.batteryText(64, true), 'Charging · 64%');
+});
+
+test('devices: summarise rolls a day of minute samples into steps, HR, sleep and SpO2', () => {
+  const D = require('../src/lib/devices.js');
+  const day = D.summarise([
+    { kind: D.KIND.LIGHT_SLEEP, hr: 58, spo2: 97, minutes: 120 },
+    { kind: D.KIND.DEEP_SLEEP, hr: 52, spo2: 96, minutes: 90 },
+    { kind: D.KIND.REM_SLEEP, hr: 64, spo2: 96, minutes: 30 },
+    { kind: D.KIND.AWAKE_SLEEP, hr: 70, minutes: 10 },
+    { kind: D.KIND.ACTIVITY, steps: 4200, hr: 88 },
+    { kind: D.KIND.ACTIVITY, steps: 3800, hr: 96 },
+    { battery: 18 }
+  ]);
+  assert.equal(day.steps, 8000);
+  assert.equal(day.hrMin, 52);
+  assert.equal(day.hrMax, 96);
+  assert.equal(day.hrAvg, 71);
+  assert.equal(day.spo2Avg, 96);
+  assert.equal(day.spo2Min, 96);
+  assert.equal(day.sleepMin.light, 120);
+  assert.equal(day.sleepMin.deep, 90);
+  assert.equal(day.sleepMin.rem, 30);
+  assert.equal(day.sleepMin.awake, 10);
+  assert.equal(day.sleepMin.total, 240, 'awake is excluded from total, like Gadgetbridge DailyTotals');
+  assert.equal(day.battery, 18);
+  assert.equal(day.batteryState, 'low');
+});
+
+test('devices: the Device status card reads only what a source really delivered', () => {
+  const D = require('../src/lib/devices.js');
+  assert.equal(D.fromHealth(null), null);
+  assert.equal(D.fromHealth({ rows: [] }), null);
+  const h = D.fromHealth({ source: 'apple-health.csv', days: 10, from: '2026-12-20', to: '2026-12-29', rows: [{ date: '2026-12-29', steps: 8000, sleepMin: 432, screenMin: 90 }], summary: { stepsAvg: 8998, sleepAvgMin: 432 } });
+  assert.equal(h.source, 'apple-health.csv');
+  assert.equal(h.days, 10);
+  assert.equal(h.stepsAvg, 8998);
+  assert.equal(h.sleepAvgMin, 432);
+  assert.equal(h.hrAvg, null);
+  assert.equal(h.spo2Avg, null);
+  assert.equal(h.battery, null);
+  const doc = fs.readFileSync(new URL('../docs/SOURCES.md', import.meta.url), 'utf8');
+  assert.match(doc, /Gadgetbridge/);
+  assert.match(doc, /AGPL-3\.0/);
+  assert.match(doc, /ActivityKind/);
+  assert.match(doc, /BatteryState/);
+  assert.match(doc, /Health Connect/);
+});
+
+test('health import: optional heart rate, SpO2 and battery columns fill the device card', () => {
+  const H = require('../src/lib/healthimport.js');
+  const D = require('../src/lib/devices.js');
+  const csv = ['Date,Steps,Sleep (minutes),Heart rate,SpO2,Battery', '2026-12-28,9000,430,58,97,80', '2026-12-29,8100,445,62,96,70'].join(String.fromCharCode(10));
+  const r = H.parseHealthCsv(csv, '2026-12-29');
+  assert.equal(r.ok, true);
+  assert.equal(r.summary.hrAvg, 60);
+  assert.equal(r.summary.spo2Avg, 97);
+  assert.equal(r.summary.battery, 70);
+  assert.equal(r.days[0].hrAvg, 58);
+  assert.equal(r.days[0].spo2Avg, 97);
+  assert.equal(r.columns.hr >= 0, true);
+  const h = D.fromHealth({ source: 'device.csv', importedAt: '2026-12-29', days: r.summary.days, from: r.summary.from, to: r.summary.to, summary: r.summary, rows: r.days });
+  assert.equal(h.hrAvg, 60);
+  assert.equal(h.spo2Avg, 97);
+  assert.equal(h.battery, 70);
+  const plain = H.parseHealthCsv(['Date,Steps,Sleep (minutes)', '2026-12-29,8100,445'].join(String.fromCharCode(10)), '2026-12-29');
+  assert.equal(plain.summary.hrAvg, null);
+  assert.equal(plain.summary.spo2Avg, null);
+});

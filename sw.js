@@ -35,6 +35,7 @@ const SHELL = [
   './src/lib/recovery.js',
   './src/lib/challenge.js',
   './src/lib/sources.js',
+  './src/lib/devices.js',
   './src/lib/sleep-tips.js',
   './src/lib/screen-insights.js',
   './src/data/journal-prompts.js',
