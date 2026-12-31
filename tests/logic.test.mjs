@@ -3561,3 +3561,19 @@ test('saved: demo seed, normalise repair and backup round-trip', () => {
   assert.deepEqual(back.state.saved, seeded);
 });
 
+test('D22 modules: one accent per screen, empty state mounted, no gradients in their CSS', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  for (const [screen, emptyId] of [['read', 'readEmpty'], ['media', 'mediaAnchorLabel'], ['saved', 'svEmpty']]) {
+    const at = html.indexOf('data-screen="' + screen + '"');
+    assert.ok(at >= 0, screen + ' screen mounted in index.html');
+    const openTag = html.slice(html.lastIndexOf('<section', at), html.indexOf('>', at));
+    assert.equal((openTag.match(/--ac:/g) || []).length, 1, screen + ' declares exactly one accent');
+    const end = html.indexOf('</section>', at);
+    assert.ok(html.slice(at, end).includes('id="' + emptyId + '"'), screen + ' empty state present');
+  }
+  assert.ok(html.includes('id="podCard"'), 'podcast card mounted on Today');
+  for (const line of css.split(/\r?\n/)) {
+    if (/^\.(bk-|media-|sv-|pc-)/.test(line)) assert.ok(!/gradient/.test(line), 'no gradient in module CSS: ' + line.slice(0, 60));
+  }
+});
