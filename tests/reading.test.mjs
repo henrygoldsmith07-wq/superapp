@@ -107,3 +107,26 @@ test('reading: summary ties today, week, streak, speed and book together', () =>
   assert.equal(empty.streak, 0);
   assert.equal(empty.book, null);
 });
+
+test('reading: goalProgress uses the daily goal and caps the bar at 100%', () => {
+  const days = [{ date: '2026-12-30', pages: 12 }];
+  assert.deepEqual(R.goalProgress(days, '2026-12-30'), { pages: 12, target: 20, pct: 60, met: false });
+  assert.equal(R.goalProgress([{ date: '2026-12-30', pages: 50 }], '2026-12-30').met, true);
+  assert.equal(R.goalProgress([{ date: '2026-12-30', pages: 50 }], '2026-12-30').pct, 100);
+  assert.deepEqual(R.goalProgress([], '2026-12-30', 10), { pages: 0, target: 10, pct: 0, met: false });
+});
+
+test('reading: series returns the last seven days oldest first, zeros included', () => {
+  const days = [
+    { date: '2026-12-24', pages: 9 },
+    { date: '2026-12-28', pages: 4 },
+    { date: '2026-12-30', pages: 6 }
+  ];
+  const s = R.series(days, '2026-12-30', 7);
+  assert.equal(s.length, 7);
+  assert.equal(s[0].date, '2026-12-24');
+  assert.equal(s[6].date, '2026-12-30');
+  assert.deepEqual(s.map((d) => d.pages), [9, 0, 0, 0, 4, 0, 6]);
+  assert.equal(R.series(days, '2026-12-30', 3).length, 3);
+  assert.equal(R.series([], '2026-12-30').every((d) => d.pages === 0), true);
+});

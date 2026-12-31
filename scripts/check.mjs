@@ -9,6 +9,9 @@
  *   3. Icon references that resolve to no sprite symbol.
  *   4. Theme contrast pairings below WCAG AA (scripts/theme-contrast.mjs).
  *   5. Logic tests (node --test tests/logic.test.mjs).
+ *   6. Merge conflict markers left in shipped source (a committed conflict
+ *      block once shipped in app.js and broke every screen).
+ *   7. Scripts that do not parse (node --check on app.js and src/lib).
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';

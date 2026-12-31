@@ -27,7 +27,16 @@
     if ($('readTime')) $('readTime').textContent = R.formatTime(s.weekMinutes || s.todayMinutes);
     if ($('readStreak')) $('readStreak').textContent = s.streak + (s.streak === 1 ? 'd' : 'd');
     if ($('readSpeed')) $('readSpeed').textContent = s.speed ? s.speed.toFixed(1) + ' p/m' : '—';
-    if ($('readMeta')) $('readMeta').textContent = s.weekPages ? s.weekPages + ' pages · 7 days' : 'No pages yet';
+    var goal = R.goalProgress(reading.days, today());
+    if ($('readMeta')) $('readMeta').textContent = (goal.met ? 'Goal met · ' : goal.pages + ' / ' + goal.target + ' today') + (s.weekPages ? ' · ' + s.weekPages + ' this week' : '');
+    if ($('readBars')) {
+      var wk = R.series(reading.days, today(), 7);
+      var peak = Math.max.apply(null, wk.map(function (d) { return d.pages; }).concat([1]));
+      $('readBars').innerHTML = wk.map(function (d) {
+        var h = Math.round((d.pages / peak) * 100);
+        return '<span class="read-bar" style="height:' + Math.max(4, h) + '%" title="' + d.date + ': ' + d.pages + '"></span>';
+      }).join('');
+    }
     if ($('readBookTitle')) $('readBookTitle').textContent = s.book ? s.book.title : 'No book set';
     if ($('readBookPct')) $('readBookPct').textContent = s.book ? s.book.pct + '%' : '0%';
     if ($('readBookFill')) $('readBookFill').style.width = (s.book ? s.book.pct : 0) + '%';

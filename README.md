@@ -70,7 +70,7 @@ src/food-data.js      meals, recipes and pantry seed for Food
 src/weather-data.js   24 h temps + rain, 5-day forecast, UV (seeded sample)
 src/install.js        service worker registration + install chip
 src/offline.js        offline outbox queue (dayward.outbox.v1 → dayward.synced.v1)
-src/lib/*.js          68 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          76 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
@@ -78,8 +78,11 @@ src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
 src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
 src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
+src/lib/*.js          67 pure UMD modules, one per feature (see docs/MODULES.md)
+src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept listsrc/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
 icons/                icon-192.png, icon-512.png, icon-maskable-512.png, icon.svg
 favicon.svg / .ico, icon.svg, icon-1024.png, icon-192.png, icon-512.png, apple-touch-icon.png, apple-touch-icon-120.png
+>>>>>>> 96382d5 (Study: Reading screen ported from openreads (shelves, progress by page, ratings, notes, yearly goal))
 manifest.webmanifest  PWA manifest (name, theme #0B0E14, 4 icons)
 site.webmanifest      earlier manifest kept for reference
 sw.js                 service worker: precaches SHELL, serves cache-first (VERSION dayward-shell-v6)

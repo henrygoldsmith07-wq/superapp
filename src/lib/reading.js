@@ -123,6 +123,27 @@
     return h + 'h' + (rest ? ' ' + (rest < 10 ? '0' + rest : rest) + 'm' : '');
   }
 
+  var DAILY_GOAL = 20;
+
+  function goalProgress(days, today, target) {
+    var t = num(target) || DAILY_GOAL;
+    var pages = num(dayFor(days, today).pages);
+    return { pages: pages, target: t, pct: Math.min(100, Math.round((pages / t) * 100)), met: pages >= t };
+  }
+
+  function series(days, today, length) {
+    var n = Math.max(1, Math.min(14, Math.round(num(length) || 7)));
+    var list = Array.isArray(days) ? days : [];
+    var byDate = {};
+    list.forEach(function (d) { if (d && d.date) byDate[d.date] = num(d.pages); });
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var date = shiftDate(today, -i);
+      out.push({ date: date, pages: byDate[date] || 0 });
+    }
+    return out;
+  }
+
   function summary(reading, today) {
     reading = reading || {};
     var days = Array.isArray(reading.days) ? reading.days : [];
@@ -160,6 +181,9 @@
     bookProgress: bookProgress,
     estimateLeft: estimateLeft,
     formatTime: formatTime,
+    DAILY_GOAL: DAILY_GOAL,
+    goalProgress: goalProgress,
+    series: series,
     summary: summary
   };
 });

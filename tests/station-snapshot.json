@@ -90,6 +90,7 @@
         "Fact-check this excuse",
         "Excuses this month",
         "Hydration",
+        "Why this number? Water left",
         "Log water",
         "Log 250 millilitres",
         "Log 500 millilitres",
@@ -99,25 +100,40 @@
         "Meal plan 1",
         "Meal plan 2",
         "Meal plan 3",
+        "Why this number? Calories today",
         "Open bill check",
         "Day note",
         "Tasks",
         "Move",
+        "Why this number? Lifted this week",
         "Daily lifted volume on a bar",
+        "Body metrics",
+        "Weight trend, last 30 days",
+        "Weight today in kg",
+        "Scale export CSV",
         "Daily lifting volume over the last 7 days",
         "Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16",
+        "Search exercises",
+        "Clear search",
+        "Recently opened",
         "Filter by muscle",
         "Filter by equipment",
         "Rest and recall",
+        "Why this number? Test day",
         "Log fitness test results",
         "Screen time",
+        "Why this number? Screen time today",
         "−15m — log 15 minutes less",
         "+15m — log 15 minutes more",
         "Screen time by app: Instagram 48m, YouTube 37m, TikTok 29m, Safari 24m",
         "Screens off curfew",
         "Daily screen time over the last 7 days",
         "Sleep",
+        "Why this number? Last night’s sleep",
+        "Why this number? Sleep score",
+        "Why this number? Morning light",
         "Daylight minutes over the last 7 mornings",
+        "Why this number? Tonight’s sleep plan",
         "Bedtime 15 minutes earlier",
         "Bedtime 15 minutes later",
         "Wake 15 minutes earlier",
@@ -129,13 +145,17 @@
         "Search recipes",
         "Meal slot",
         "Supplements",
+        "Why this number? Supplements taken",
         "Supplement adherence over the last 7 days",
         "Streak repair",
         "Study",
+        "Why this number? Cards due",
+        "Why this number? Recall",
         "Study minutes over the last 7 days",
         "Pages read",
         "Courses",
         "Last 7 days insights",
+        "Best day of the week",
         "Automatic theme",
         "Theme",
         "Open the 2026 year log calendar",
@@ -166,6 +186,12 @@
         "Jump to month",
         "Next month",
         "Days of the month",
+        "Memories — on this day across years",
+        "Reading shelves and yearly goal",
+        "Filter by shelf",
+        "Book title",
+        "Author",
+        "Total pages",
         "30-day challenge",
         "Settings and backup",
         "Continue with a provider",
@@ -182,6 +208,7 @@
         "Today's reminders",
         "Money",
         "Spending by category",
+        "Budget envelopes",
         "Shop",
         "Item",
         "Price paid in pounds",
@@ -213,6 +240,7 @@
         "Suggested questions",
         "Ask me anything",
         "Send question",
+        "Close exercise",
         "Close tomorrow plan",
         "One priority for tomorrow",
         "Main",
@@ -243,7 +271,9 @@
         "Matches",
         "Keyboard shortcuts",
         "Close shortcuts",
-        "Quiet hour"
+        "Quiet hour",
+        "Close explanation",
+        "Close explanation"
       ]
     }
   ],
@@ -261,12 +291,12 @@
     {
       "tag": "h2",
       "id": null,
-      "text": "2h 18m"
+      "text": "2h 18m?"
     },
     {
       "tag": "h2",
       "id": null,
-      "text": "7h 20m"
+      "text": "7h 20m?"
     },
     {
       "tag": "h2",
@@ -280,8 +310,8 @@
     },
     {
       "tag": "h2",
-      "id": "studyBig",
-      "text": "18 cards due"
+      "id": null,
+      "text": "18 cards due?"
     },
     {
       "tag": "h2",
@@ -312,6 +342,16 @@
       "tag": "h2",
       "id": "calTitle",
       "text": "December"
+    },
+    {
+      "tag": "h2",
+      "id": "memTitle",
+      "text": "On this day"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Reading"
     },
     {
       "tag": "h2",
@@ -355,6 +395,11 @@
     },
     {
       "tag": "h3",
+      "id": "exTitle",
+      "text": ""
+    },
+    {
+      "tag": "h3",
       "id": "lsTitle",
       "text": ""
     },
@@ -372,6 +417,21 @@
       "tag": "h3",
       "id": null,
       "text": "Health import"
+    },
+    {
+      "tag": "h2",
+      "id": "whyTitle",
+      "text": ""
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "How it’s worked out"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Your inputs"
     }
   ]
 }

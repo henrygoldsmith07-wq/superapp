@@ -1,7 +1,5 @@
 /* Dayward service worker — precaches the app shell and serves it cache-first, so a reload works offline. */
-const VERSION = 'dayward-shell-v11';
-const SHELL = [
-  './',
+const VERSION = 'dayward-shell-v15';const SHELL = [  './',
   './index.html',
   './manifest.webmanifest',
   './src/styles.css',
@@ -18,6 +16,14 @@ const SHELL = [
   './src/lib/money.js',
   './src/lib/pricedrop.js',
   './src/weather-data.js',
+  './src/lib/why.js',
+  './src/lib/moodweather.js',
+  './src/lib/body.js',
+  './src/lib/reading.js',
+  './src/lib/budget.js',
+  './src/reading-ui.js',
+  './src/lib/memories.js',
+  './src/memories-ui.js',
   './src/app.js',
   './src/install.js',
   './src/offline.js',
@@ -25,6 +31,7 @@ const SHELL = [
   './src/lib/habit.js',
   './src/lib/pulse.js',
   './src/lib/energy.js',
+  './src/lib/bestday.js',
   './src/demo-data.js',
   './src/lib/backup.js',
   './src/lib/calendar.js',
@@ -85,6 +92,8 @@ const SHELL = [
   './src/data/ideoglyph.js',
   './src/lib/aicontext.js',
   './src/lib/arise-library.js',
+  './src/lib/exercisedata.js',
+  './src/data/exercise-dataset.json',
   './src/lib/arise-records.js',
   './src/lib/arise-coach.js',
   './src/lib/bill.js',
@@ -99,10 +108,10 @@ const SHELL = [
   './src/lib/sleepdebt.js',
   './src/lib/station-temp.js',
   './src/lib/whatif.js',
-  './src/lib/reading.js',
-  './src/reading-ui.js',
   './src/lib/weather-live.js',
   './src/lib/coachplan.js',
+  './src/lib/openreads.js',
+  './src/openreads-ui.js',
 ];
 
 self.addEventListener('install', (event) => {
