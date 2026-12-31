@@ -1366,6 +1366,8 @@
           <div class="card-head"><span class="card-title">Connections</span><span class="card-meta" id="sourcesMeta">0 connected</span></div>
           <p class="src-note" id="sourcesNote">Dayward only reads health and screen data with your permission. A browser can&rsquo;t &mdash; import an export instead.</p>
           <div class="src-list" id="sourcesList"></div>
+          <p class="src-empty" id="sourcesEmpty">No imported data yet — pick a source, import an export, and steps, sleep and workouts fill in here.</p>
+          <div class="src-preview" id="sourcePreview" hidden></div>
           <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
           <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
         </div>
@@ -2011,6 +2013,7 @@
 <script defer src="./src/lib/miles.js"></script>
 <script defer src="./src/lib/ask.js"></script>
 <script defer src="./src/lib/sources.js"></script>
+<script defer src="./src/lib/sources-parse.js"></script>
 <script defer src="./src/weather-data.js"></script>
 <script defer src="./src/lib/weather.js"></script>
 <script defer src="./src/lib/money.js"></script>

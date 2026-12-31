@@ -40,6 +40,7 @@
   var WL = window.DaywardWeatherLib;
   var ASK = window.DaywardAsk;
   var SRC = window.DaywardSources;
+  var SRCP = window.DaywardSourcesParse;
   var ST = window.DaywardStationTemp;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
@@ -145,6 +146,7 @@
       checkins: {},
       challenge: null,
       connections: {},
+      sourceDays: {},
       spend: [],
       pricedrops: [],
       decks: [],
@@ -343,6 +345,7 @@
       if (saved.notes && typeof saved.notes === 'object') next.notes = N.normalise(saved.notes);
       if (saved.challenge) next.challenge = CH ? CH.normalise(saved.challenge) : null;
       if (SRC) next.connections = SRC.normalise(saved.connections);
+      if (SRCP) next.sourceDays = SRCP.normalise(saved.sourceDays);
       if (Number.isFinite(saved.foodVariant)) next.foodVariant = Math.max(0, Math.min(F.VARIANTS - 1, Math.round(saved.foodVariant)));
       if (typeof saved.foodOrderOpen === 'boolean') next.foodOrderOpen = saved.foodOrderOpen;
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
@@ -3442,6 +3445,7 @@ function studyExtra() {
     }).join('');
     var meta = $('#sourcesMeta');
     if (meta) meta.textContent = SRC.connectedCount(map) + ' connected';
+    renderSourcePreview();
     var note = $('#sourcesNote');
     if (note) note.textContent = env.native
       ? 'Tap Connect to ask this phone for permission. Nothing is read until you allow it.'
@@ -3476,9 +3480,40 @@ function studyExtra() {
       setSourcesStatus(s.name + ' could not ask for permission on this build.');
     }
   }
+  /* ---------- source import preview: parse first, apply only on tap ---------- */
+  var pendingImport = null;
+  function renderSourcePreview() {
+    var empty = $('#sourcesEmpty');
+    var hasDays = !!(state.sourceDays && Object.keys(state.sourceDays).length);
+    if (empty) empty.hidden = hasDays;
+    var box = $('#sourcePreview');
+    if (!box) return;
+    if (!pendingImport) { box.hidden = true; box.innerHTML = ''; return; }
+    var s = SRC.byId(pendingImport.id);
+    var sum = pendingImport.res.summary;
+    var warn = pendingImport.res.warnings && pendingImport.res.warnings.length ? '<p class="src-pv-sub">' + escHtml(pendingImport.res.warnings.join(' ')) + '</p>' : '';
+    box.hidden = false;
+    box.innerHTML = '<p class="src-pv-line">' + escHtml(s.name + ' \u00b7 ' + SRCP.headline(sum)) + '</p>' +
+      '<p class="src-pv-sub">' + escHtml((sum.from || '') + ' \u2192 ' + (sum.to || '')) + '</p>' + warn +
+      '<div class="src-foot"><button type="button" class="src-btn" data-apply-import="1">Use this data</button>' +
+      '<button type="button" class="src-btn ghost" data-drop-import="1">Not this file</button></div>';
+  }
+  function applyPendingImport() {
+    if (!pendingImport) return;
+    state.sourceDays = SRCP.merge(state.sourceDays || {}, pendingImport.res.days);
+    save('connections');
+    var id = pendingImport.id;
+    var days = pendingImport.res.summary.days;
+    markSource(id, 'imported', 'file');
+    setSourcesStatus('Imported ' + days + (days === 1 ? ' day.' : ' days.'));
+    pendingImport = null;
+    renderSourcePreview();
+  }
   document.addEventListener('click', function (ev) {
     var c = ev.target && ev.target.closest ? ev.target.closest('[data-connect]') : null;
     if (c) { connectSource(c.getAttribute('data-connect')); return; }
+    if (ev.target && ev.target.closest && ev.target.closest('[data-apply-import]')) { applyPendingImport(); return; }
+    if (ev.target && ev.target.closest && ev.target.closest('[data-drop-import]')) { pendingImport = null; renderSourcePreview(); setSourcesStatus('Nothing imported.'); return; }
     var i = ev.target && ev.target.closest ? ev.target.closest('[data-import]') : null;
     if (i) {
       var fileEl = $('#sourceFile');
@@ -3489,14 +3524,22 @@ function studyExtra() {
     var el = ev.target;
     if (!el || el.id !== 'sourceFile' || !el.files || !el.files.length) return;
     var f = el.files[0];
-    var id = SRC && SRC.detectImport(f.name);
     var want = el.getAttribute('data-for');
-    if (id && want && id !== want) id = want;
-    if (!id) { setSourcesStatus('Could not tell which source ' + f.name + ' is from \u2014 name the file after it (export.xml, Fitbit CSV, Takeout).'); el.value = ''; return; }
-    var s = SRC.byId(id);
-    markSource(id, 'imported', 'file');
-    setSourcesStatus('Read ' + s.name + ' from ' + f.name + '.');
+    var id = want || (SRC && SRC.detectImport(f.name));
     el.value = '';
+    if (!id) { setSourcesStatus('Could not tell which source ' + f.name + ' is from \u2014 name the file after it (export.xml, Fitbit CSV, Takeout).'); return; }
+    var s = SRC.byId(id);
+    if (!SRCP || !window.FileReader) { markSource(id, 'imported', 'file'); setSourcesStatus('Read ' + s.name + ' from ' + f.name + '.'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var res = SRCP.parseFile(f.name, String(reader.result || ''), id);
+      if (!res.ok) { setSourcesStatus('Could not read ' + f.name + ' (' + res.error + ') \u2014 export it again from ' + s.name + '.'); return; }
+      pendingImport = { id: id, name: f.name, res: res };
+      renderSourcePreview();
+      setSourcesStatus('Read ' + f.name + ' \u2014 check the preview, then use it.');
+    };
+    reader.onerror = function () { setSourcesStatus('Could not open ' + f.name + '.'); };
+    reader.readAsText(f);
   });
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
