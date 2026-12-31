@@ -6304,3 +6304,18 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 .course-foot .ls-done.next{background:var(--study);color:#221019;box-shadow:none}
 .cl-title{color:var(--t-title)}
 >>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)
+
+/* ---------- health import: one drop target, plain numbers, no decoration ---------- */
+.health-file{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.health-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;margin-top:12px;border-radius:16px;border:1px dashed var(--line-strong);background:var(--w-1);cursor:pointer;text-align:center;padding:14px}
+.health-drop.over{border-color:var(--sun);background:var(--w-2)}
+.health-drop:focus-within{outline:2px solid var(--sun);outline-offset:2px}
+.health-drop-title{font-size:13.5px;font-weight:600;color:var(--t-title)}
+.health-drop-sub{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.health-summary{margin:0 0 10px;font-size:13px;color:var(--t-body)}
+.health-summary b{color:var(--t-title);font-variant-numeric:tabular-nums}
+.health-days{display:flex;flex-direction:column;gap:6px}
+.health-empty{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.health-error{margin:10px 0 0;font-size:12.5px;line-height:1.4;color:var(--danger,var(--move))}
+.health-error:empty,.health-status:empty{display:none}
+.health-status{margin:10px 0 0;font-size:12.5px;line-height:1.4;color:var(--t-body)}

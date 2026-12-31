@@ -7444,6 +7444,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var sum = $('#healthSummary'), days = $('#healthDays');
     if (!sum || !days) return;
     var h = state.health;
+    var emp = $('#healthEmpty'); if (emp) emp.hidden = !!(h && Array.isArray(h.rows) && h.rows.length);
     if (!h || !Array.isArray(h.rows) || !h.rows.length) { sum.hidden = true; days.innerHTML = ''; return; }
     sum.hidden = false;
     sum.innerHTML = fmtHealthSummary(h.summary);

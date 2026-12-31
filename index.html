@@ -1230,6 +1230,7 @@
           <div class="bk-rows" id="backupRows"></div>
           <div class="bk-extra" id="backupExtra"></div>
           <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
+          <button class="bk-btn" id="healthOpen" data-goto="health">Import health data</button>
           <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
           <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
         </div>
@@ -1422,6 +1423,32 @@
           </div>
         </form>
         <p class="habit-foot">Small, weekly targets &middot; tick when done</p>
+      </section>
+
+      <section class="screen" data-screen="health" aria-label="Health import" style="--ac:108,203,255;--acrgb:108,203,255">
+        <header class="area-top">
+          <button class="back-btn" id="healthBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Health import</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>Health</h2><span class="area-source">sleep · steps<br>screen</span></div>
+        </div>
+        <div class="anchor">
+          <div class="anchor-label">Your own export</div>
+          <div class="anchor-sub">Apple Health or Google Fit CSV · stays on this device</div>
+        </div>
+        <div class="card">
+          <p class="health-summary" id="healthSummary" hidden></p>
+          <div class="health-days" id="healthDays"></div>
+          <p class="health-empty" id="healthEmpty">No health data yet. Pick a CSV to add sleep, steps and screen time to your week.</p>
+          <label class="health-drop" id="healthDrop" for="healthFile">
+            <span class="health-drop-title">Choose a CSV</span>
+            <span class="health-drop-sub">Drop it here, or tap to pick a file</span>
+          </label>
+          <input class="health-file" id="healthFile" type="file" accept=".csv,text/csv" aria-label="Health CSV file">
+          <p class="health-error" id="healthError" role="alert"></p>
+          <p class="health-status" id="healthStatus" aria-live="polite"></p>
+        </div>
       </section>
 
     </main><!-- /screens -->
