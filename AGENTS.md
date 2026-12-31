@@ -37,6 +37,23 @@ This is not a one-shot job. Every thread runs a continuous improvement loop:
 5. **Swarm.** Each thread runs 4 subagents in parallel on separate jobs; each subagent works in its own sandbox or worktree, writes a cumulative patch against the branch head, verifies it, and reports in 5 lines. Patches are merged on the branch, never directly pushed by a subagent.
 6. **Log what you did** in the thread and in the patch notes: what changed, what you checked, what's next.
 
+## Long-winded goals (Henry, 31 Dec)
+
+**North star:** Dayward is the one app Henry opens in the morning and closes at night — a single, static, offline-first page that replaces a dozen separate apps: move, sleep, screen, supplements, food, money, study, habits, calendar, weather, year log, wrapped, coach. Its own look — no gradients, one accent per screen, one anchor per screen, big numerals, soft shadows — and it never lies: every number is computed from real data and can say "why this number".
+
+**The bar (all must hold at 390×844):**
+
+1. Every screen fits with no overflow and no scroll trap; week card bottom < nav top (768px) on Today in all five moods.
+2. Nothing is unreachable: every module `app.js` renders has a real screen in `index.html`, reachable from the tab bar, the palette or a Today card.
+3. Zero broken icon references; every `#i-*` resolves to a sprite symbol.
+4. Zero contrast failures: the 1,201-pairing audit passes on dusk, dawn, forest and paper.
+5. 200+ tests passing in `node --test`; no skipped guard tests.
+6. Every list has an empty state with one line and one action; every async state has a loading and an error path.
+7. Sound follows the hierarchy: tick for a tap, confirm for a save, complete for a finish; mute and reduced-motion respected.
+8. A user can export their whole state, wipe the device and restore it byte-identical.
+9. The branch stays green: pull --rebase before every push, run `node --test tests/logic.test.mjs`, never push red.
+10. Never push, merge or deploy anything you have not run.
+
 ## Boundaries
 
 - Nothing is pushed, merged or deployed by a subagent — patches go to the thread, the thread applies, tests, and pushes to `superapp-v1` (PR #1 stays open; Henry merges).
