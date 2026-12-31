@@ -177,11 +177,7 @@
       learned: {},
       flow: { enabled: true, strictness: 'full', vocab: [] },
       dayNote: '',
-      tasks: (TK ? [
-        TK.createTask('Stretch 10 minutes @daily !low', TODAY, 0),
-        TK.createTask('Pay rent #2027-01-01 !high', TODAY, 1),
-        TK.createTask('Review the week @weekly:sun #sun !med', TODAY, 2)
-      ].filter(Boolean) : []),
+      tasks: [],
       game: { level: 1, xp: 0 },
       waterMl: 0,
       partner: { code: '', linked: '' },
@@ -8585,16 +8581,59 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (fb) fb.hidden = !!SR;
   }
 
-  /* ---------- Tasks: quick-add, tick-off, XP + streak (src/lib/tasks.js) ---------- */
+  /* ---------- Tasks: quick-add, tick-off, edit / delete / snooze / undo, XP + streak (src/lib/tasks.js) ---------- */
   var taskToastT = null;
+  var taskUndo = null;
+  var taskMenuId = null;
+  var taskEditId = null;
 
-  function taskToastShow(msg) {
+  function taskToastShow(msg, undoable) {
     var toast = $('#taskToast');
     if (!toast) return;
-    toast.textContent = msg;
+    var text = $('#taskToastText');
+    if (text) text.textContent = msg; else toast.textContent = msg;
+    var u = $('#taskUndo');
+    if (u) u.hidden = !undoable;
     toast.hidden = false;
     clearTimeout(taskToastT);
-    taskToastT = setTimeout(function () { toast.hidden = true; }, 3000);
+    taskToastT = setTimeout(function () {
+      toast.hidden = true;
+      if (undoable) taskUndo = null;
+    }, undoable ? 7000 : 3000);
+  }
+
+  function taskDoneCue(leveledUp) {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    var notes = leveledUp ? [SND.chimeFreq(0), SND.chimeFreq(2), SND.chimeFreq(4), SND.chimeFreq(5)] : [SND.chimeFreq(1), SND.chimeFreq(3)];
+    notes.forEach(function (f, i) { playChime(ctx, t + i * 0.1, f); });
+  }
+
+  function taskById(id) {
+    var list = state.tasks || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+
+  function taskEditorHtml(t) {
+    var opts = TK.PRIORITIES.map(function (p, i) {
+      return '<option value="' + i + '"' + (i === t.priority ? ' selected' : '') + '>' + p.label + '</option>';
+    }).join('');
+    var reps = [['none', 'One-off'], ['daily', 'Every day'], ['weekly', 'Every week']].map(function (r) {
+      return '<option value="' + r[0] + '"' + (t.repeat === r[0] ? ' selected' : '') + '>' + r[1] + '</option>';
+    }).join('');
+    return '<li class="tk-edit"><form class="tk-editor" data-task-edit="' + escHtml(t.id) + '" autocomplete="off">' +
+      '<label class="tk-fl"><span class="tk-fl-k">Task</span>' +
+      '<input class="tk-ein" name="text" type="text" maxlength="80" required value="' + escHtml(t.text) + '"></label>' +
+      '<div class="tk-egrid">' +
+      '<label class="tk-fl"><span class="tk-fl-k">Priority</span><select class="tk-esel" name="priority">' + opts + '</select></label>' +
+      '<label class="tk-fl"><span class="tk-fl-k">Repeat</span><select class="tk-esel" name="repeat">' + reps + '</select></label>' +
+      '<label class="tk-fl"><span class="tk-fl-k">Due</span><input class="tk-esel" name="due" type="date" value="' + (t.due || '') + '"></label>' +
+      '</div>' +
+      '<div class="tk-erow"><button class="tk-save" type="submit">Save</button><button class="tk-cancel" type="button" data-task-act="cancel-edit">Cancel</button></div>' +
+      '</form></li>';
   }
 
   function renderTasks() {
@@ -8624,23 +8663,39 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         var st = TK.statusOf(t, TODAY);
         var done = st === 'done';
         var pri = TK.PRIORITIES[TK.priorityIndex(t.priority)];
+        var id = escHtml(t.id);
+        var name = escHtml(t.text);
         var bits = [TK.dueLabel(t, TODAY)];
         var rep = TK.repeatLabel(t);
         if (rep) bits.push(rep);
         if (t.repeat !== 'none' && t.streak > 0) bits.push(t.streak + '-day streak');
         var bars = '';
         for (var b = 1; b <= 3; b++) bars += '<i' + (b <= t.priority ? ' class="on"' : '') + '></i>';
-        return '<li class="tk-row pri-' + t.priority + (done ? ' done' : '') + '">' +
-          '<button class="tk-tick" type="button" data-task-id="' + escHtml(t.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + (done ? 'Done: ' : 'Complete ') + escHtml(t.text) + '"' + (done ? ' disabled' : '') + '><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>' +
-          '<span class="tk-body"><span class="tk-text">' + escHtml(t.text) + '</span><span class="tk-sub">' + escHtml(bits.join(' · ')) + '</span></span>' +
-          '<span class="tk-pri pri-' + t.priority + '" title="' + pri.label + '" aria-label="Priority: ' + pri.label + '">' + bars + '</span></li>';
+        var row = '<li class="tk-row pri-' + t.priority + (done ? ' done' : '') + (taskMenuId === t.id ? ' open' : '') + '">' +
+          '<button class="tk-tick" type="button" data-task-id="' + id + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + (done ? 'Done: ' : 'Complete ') + name + '"' + (done ? ' disabled' : '') + '><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>' +
+          '<span class="tk-body"><span class="tk-text">' + name + '</span><span class="tk-sub">' + escHtml(bits.join(' · ')) + '</span></span>' +
+          '<span class="tk-pri pri-' + t.priority + '" title="' + pri.label + '" aria-label="Priority: ' + pri.label + '">' + bars + '</span>' +
+          '<span class="tk-acts">' +
+          '<button class="tk-act" type="button" data-task-act="snooze" data-task-id="' + id + '" aria-label="Snooze ' + name + '">Snooze</button>' +
+          '<button class="tk-act tk-more" type="button" data-task-act="menu" data-task-id="' + id + '" aria-expanded="' + (taskMenuId === t.id ? 'true' : 'false') + '" aria-label="More actions for ' + name + '">···</button>' +
+          '</span></li>';
+        if (taskMenuId === t.id) {
+          row += '<li class="tk-menu" role="group" aria-label="Actions for ' + name + '">' +
+            '<button class="tk-menu-btn" type="button" data-task-act="edit" data-task-id="' + id + '">Edit</button>' +
+            '<button class="tk-menu-btn tk-del" type="button" data-task-act="delete" data-task-id="' + id + '">Delete</button>' +
+            '</li>';
+        }
+        if (taskEditId === t.id) row += taskEditorHtml(t);
+        return row;
       }).join('');
-      $$('.tk-tick', list).forEach(function (btn) {
-        btn.addEventListener('click', function () { tickTask(btn.getAttribute('data-task-id')); });
-      });
     }
     var empty = $('#taskEmpty');
     if (empty) empty.hidden = !!(state.tasks && state.tasks.length);
+  }
+
+  function focusTask(sel) {
+    var el = sel && document.querySelector(sel);
+    if (el && el.focus) el.focus();
   }
 
   function tickTask(id) {
@@ -8650,20 +8705,77 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (idx < 0) return;
     var res = TK.complete(list[idx], TODAY);
     if (!res) return;
+    taskUndo = TK.makeUndo(list[idx], state.game);
     list[idx] = res.task;
     state.tasks = TK.normalise(list);
     var g = TK.applyXp(state.game, res.award.xp);
     state.game = { level: g.level, xp: g.xp };
+    taskMenuId = null; taskEditId = null;
     save('task done');
     renderTasks();
     var msg = '+' + res.award.xp + ' XP';
     if (res.award.streak > 0) msg += ' · ' + res.award.streak + '-day streak';
     if (g.leveledUp) msg += ' · Level ' + g.level;
-    taskToastShow(msg);
+    taskToastShow(msg, true);
+    taskDoneCue(g.leveledUp);
+  }
+
+  function undoTaskTick() {
+    if (!taskUndo) return;
+    var entry = taskUndo;
+    taskUndo = null;
+    var r = TK.undo(state.tasks, entry);
+    if (!r) return;
+    state.tasks = r.list;
+    state.game = r.game;
+    save('task undone');
+    renderTasks();
+    taskToastShow('Undone');
+  }
+
+  function snoozeTask(id) {
+    var t = taskById(id);
+    if (!t) return;
+    state.tasks = TK.snooze(state.tasks, id, TODAY);
+    taskMenuId = null; taskEditId = null;
+    save('task snoozed');
+    renderTasks();
+    var moved = taskById(id);
+    taskToastShow('Snoozed to ' + (moved ? TK.dueLabel(moved, TODAY) : 'later'));
+  }
+
+  function deleteTask(id) {
+    taskMenuId = null; taskEditId = null;
+    state.tasks = TK.remove(state.tasks, id);
+    save('task deleted');
+    renderTasks();
+    taskToastShow('Deleted');
+    focusTask('#taskInput');
+  }
+
+  function saveTaskEdit(form) {
+    var id = form.getAttribute('data-task-edit');
+    var cur = taskById(id);
+    if (!cur) return;
+    var patch = {
+      text: form.elements.text.value,
+      priority: form.elements.priority.value,
+      repeat: form.elements.repeat.value,
+      due: form.elements.due.value || null
+    };
+    var next = TK.editTask(cur, patch, TODAY);
+    if (!next) { taskToastShow('Give the task a title'); return; }
+    state.tasks = TK.edit(state.tasks, id, patch, TODAY);
+    taskEditId = null;
+    save('task edited');
+    renderTasks();
+    taskToastShow('Saved');
+    focusTask('#taskInput');
   }
 
   (function initTasks() {
     var form = $('#taskForm');
+    var list = $('#taskList');
     if (!form || !TK) return;
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -8678,6 +8790,53 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var rep = TK.repeatLabel(t);
       if (rep) msg += ' · ' + rep;
       taskToastShow(msg);
+    });
+    var emptyAdd = $('#taskEmptyAdd');
+    if (emptyAdd) emptyAdd.addEventListener('click', function () { focusTask('#taskInput'); });
+    var undoBtn = $('#taskUndo');
+    if (undoBtn) undoBtn.addEventListener('click', undoTaskTick);
+    if (!list) return;
+    list.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-task-act]');
+      if (!btn) {
+        var tick = ev.target.closest('.tk-tick');
+        if (tick) tickTask(tick.getAttribute('data-task-id'));
+        return;
+      }
+      var act = btn.getAttribute('data-task-act');
+      var id = btn.getAttribute('data-task-id');
+      if (act === 'menu') {
+        taskEditId = null;
+        taskMenuId = taskMenuId === id ? null : id;
+        renderTasks();
+        focusTask(taskMenuId ? '.tk-menu [data-task-act="edit"]' : '.tk-more[data-task-id="' + id + '"]');
+      } else if (act === 'edit') {
+        taskMenuId = null; taskEditId = id;
+        renderTasks();
+        focusTask('.tk-editor[data-task-edit="' + id + '"] input[name="text"]');
+      } else if (act === 'cancel-edit') {
+        taskEditId = null;
+        renderTasks();
+        focusTask('.tk-more[data-task-id="' + id + '"]');
+      } else if (act === 'delete') {
+        deleteTask(id);
+      } else if (act === 'snooze') {
+        snoozeTask(id);
+      }
+    });
+    list.addEventListener('submit', function (ev) {
+      var f = ev.target.closest('.tk-editor');
+      if (!f) return;
+      ev.preventDefault();
+      saveTaskEdit(f);
+    });
+    list.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && (taskMenuId || taskEditId)) {
+        var id = taskMenuId || taskEditId;
+        taskMenuId = null; taskEditId = null;
+        renderTasks();
+        focusTask('.tk-more[data-task-id="' + id + '"]');
+      }
     });
   })();
 

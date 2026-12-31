@@ -207,6 +207,101 @@
     return base;
   }
 
+  function cloneTask(task) {
+    var c = {};
+    Object.keys(task || {}).forEach(function (k) { c[k] = task[k]; });
+    c.days = Array.isArray(task && task.days) ? task.days.slice() : [];
+    return c;
+  }
+
+  /* edit one task: title, priority, repeat, weekday set, repeat anchor, due. Blank title is rejected. */
+  function editTask(task, patch, today) {
+    if (!task) return null;
+    var p = patch && typeof patch === 'object' ? patch : {};
+    var next = cloneTask(task);
+    if (p.text !== undefined) {
+      var txt = String(p.text == null ? '' : p.text).trim().slice(0, 80);
+      if (!txt) return null;
+      next.text = txt;
+    }
+    if (p.priority !== undefined) next.priority = priorityIndex(p.priority);
+    if (p.repeat !== undefined) {
+      var rk = String(p.repeat).toLowerCase();
+      if (REPEATS.indexOf(rk) >= 0) next.repeat = rk;
+    }
+    if (p.days !== undefined) next.days = parseDays(p.days);
+    if (p.repeatFrom !== undefined) next.repeatFrom = p.repeatFrom === 'done' ? 'done' : 'due';
+    if (p.due !== undefined) {
+      if (p.due === null || p.due === '') next.due = null;
+      else if (isDate(p.due)) next.due = p.due;
+    }
+    if (next.repeat !== 'weekly') next.days = [];
+    else if (!next.days.length) next.days = isDate(next.due) ? [dow(next.due)] : [];
+    if (next.repeat !== 'none' && !next.due && isDate(today)) {
+      next.due = next.repeat === 'daily' ? today : (next.days.length ? nextMatchOnOrAfter(today, next.days) : today);
+    }
+    return next;
+  }
+
+  function edit(list, id, patch, today) {
+    var base = Array.isArray(list) ? list : [];
+    var out = [], changed = false;
+    base.forEach(function (t) {
+      if (!changed && t && t.id === id) {
+        var next = editTask(t, patch, today);
+        out.push(next || t);
+        changed = !!next;
+      } else out.push(t);
+    });
+    return out;
+  }
+
+  function remove(list, id) {
+    return (Array.isArray(list) ? list : []).filter(function (t) { return t && t.id !== id; });
+  }
+
+  /* snooze: a one-off slips one day; a repeating task moves to its next occurrence past today */
+  function snoozeTask(task, today) {
+    if (!task) return null;
+    var next = cloneTask(task);
+    var t = isDate(today) ? today : (isDate(next.due) ? next.due : null);
+    if (!t) return null;
+    var later = isDate(next.due) && next.due > t;
+    if (next.repeat && next.repeat !== 'none') {
+      var probe = cloneTask(next);
+      probe.due = later ? next.due : t;
+      next.due = nextDue(probe, t);
+    } else {
+      next.due = addDays(later ? next.due : t, 1);
+    }
+    return next;
+  }
+
+  function snooze(list, id, today) {
+    return (Array.isArray(list) ? list : []).map(function (t) {
+      return t && t.id === id ? (snoozeTask(t, today) || t) : t;
+    });
+  }
+
+  /* undo entry: the task as it was before the tick, plus the game profile before the XP */
+  function makeUndo(task, game) {
+    if (!task || !task.id) return null;
+    return { id: String(task.id), prev: cloneTask(task), game: normaliseGame(game) };
+  }
+
+  function undo(list, entry) {
+    if (!entry || !entry.prev || !entry.prev.id) return null;
+    var prev = normaliseTask(entry.prev, 0);
+    if (!prev) return null;
+    var base = Array.isArray(list) ? list.slice() : [];
+    var found = false;
+    for (var i = 0; i < base.length; i++) {
+      if (base[i] && base[i].id === prev.id) { base[i] = prev; found = true; break; }
+    }
+    if (!found) base.push(prev);
+    return { list: normalise(base), game: normaliseGame(entry.game) };
+  }
+
   /* Tasks.org: anchor on the due date, or on the completion day when repeatFrom = 'done' */
   function nextDue(task, today) {
     if (!task) return null;
@@ -390,6 +485,14 @@
     normaliseTask: normaliseTask,
     normalise: normalise,
     add: add,
+    cloneTask: cloneTask,
+    editTask: editTask,
+    edit: edit,
+    remove: remove,
+    snoozeTask: snoozeTask,
+    snooze: snooze,
+    makeUndo: makeUndo,
+    undo: undo,
     nextDue: nextDue,
     award: award,
     complete: complete,

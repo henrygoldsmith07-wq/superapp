@@ -509,8 +509,14 @@
           </form>
           <p class="tk-hint">@daily · @weekly:mon,thu · #tomorrow · !high</p>
           <ul class="tk-list" id="taskList" aria-label="Your tasks"></ul>
-          <p class="tk-empty" id="taskEmpty">Nothing on the list. Add one above.</p>
-          <p class="tk-toast" id="taskToast" aria-live="polite" hidden></p>
+          <div class="tk-empty" id="taskEmpty">
+            <p class="tk-empty-line">Nothing on the list yet.</p>
+            <button class="tk-empty-btn" id="taskEmptyAdd" type="button">Add a task</button>
+          </div>
+          <div class="tk-toast" id="taskToast" hidden>
+            <span class="tk-toast-text" id="taskToastText" role="status" aria-live="polite"></span>
+            <button class="tk-toast-undo" id="taskUndo" type="button" hidden>Undo</button>
+          </div>
         </section>
       </section>
 

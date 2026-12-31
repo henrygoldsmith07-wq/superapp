@@ -3985,3 +3985,126 @@ test('tasks: priority ordering, status and labels', () => {
   assert.equal(TK.repeatLabel(mk('W', { repeat: 'weekly', days: [1, 4] })), 'Weekly · Mon Thu');
   assert.deepEqual(TK.summary(sorted, today), { open: 7, overdue: 2, dueToday: 2, doneToday: 1 });
 });
+
+test('tasks: edit changes title, priority, repeat and due without losing progress', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  const t = TK.createTask('Pay rent @weekly:mon,thu #thu !high', today, 0);
+  const edited = TK.editTask(t, { text: '  Pay the landlord  ', priority: 'low', repeat: 'daily', due: '2027-01-03' }, today);
+  assert.equal(edited.text, 'Pay the landlord');
+  assert.equal(edited.priority, 1);
+  assert.equal(edited.repeat, 'daily');
+  assert.deepEqual(edited.days, []);
+  assert.equal(edited.due, '2027-01-03');
+  assert.equal(edited.id, t.id);
+  assert.equal(t.text, 'Pay rent'); // patches are out-of-place
+  assert.equal(t.repeat, 'weekly');
+  assert.equal(TK.editTask(t, { text: '   ' }, today), null);
+  assert.equal(TK.editTask(null, { text: 'X' }, today), null);
+  const weekly = TK.editTask(TK.createTask('Bins', today, 0), { repeat: 'weekly', days: 'mon,thu' }, today);
+  assert.deepEqual(weekly.days, [1, 4]);
+  assert.equal(weekly.due, '2026-12-31');
+  const cleared = TK.editTask(t, { due: null }, today);
+  assert.equal(cleared.repeat, 'weekly');
+  assert.equal(cleared.due, '2026-12-31'); // weekly keeps a due date: next chosen weekday
+  const list = TK.add([], 'Read', today);
+  const id = list[0].id;
+  const changed = TK.edit(list, id, { text: 'Read 10 pages', priority: 3 }, today);
+  assert.equal(changed.length, 1);
+  assert.equal(changed[0].text, 'Read 10 pages');
+  assert.equal(changed[0].priority, 3);
+  assert.equal(list[0].text, 'Read');
+  assert.equal(TK.edit(list, 'missing', { text: 'X' }, today)[0].text, 'Read');
+  assert.equal(TK.edit(null, id, { text: 'X' }, today).length, 0);
+});
+
+test('tasks: delete removes only the chosen task', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  let list = TK.add(TK.add([], 'One', today), 'Two', today);
+  const idA = list[0].id, idB = list[1].id;
+  const left = TK.remove(list, idA);
+  assert.equal(left.length, 1);
+  assert.equal(left[0].id, idB);
+  assert.equal(list.length, 2);
+  assert.equal(TK.remove(list, 'nope').length, 2);
+  assert.deepEqual(TK.remove(null, 'x'), []);
+});
+
+test('tasks: snooze pushes a one-off a day and a repeating task to its next occurrence', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  const one = TK.createTask('Call the bank #2026-12-29', today, 0);
+  assert.equal(TK.snoozeTask(one, today).due, '2026-12-30');
+  assert.equal(one.due, '2026-12-29');
+  const overdue = TK.createTask('Overdue #2026-12-25', today, 0);
+  assert.equal(TK.snoozeTask(overdue, today).due, '2026-12-30'); // pushed from today, not from the old date
+  const future = TK.createTask('Future #2027-01-02', today, 0);
+  assert.equal(TK.snoozeTask(future, today).due, '2027-01-03');
+  const daily = TK.createTask('Stretch @daily #2026-12-29', today, 0);
+  assert.equal(TK.snoozeTask(daily, today).due, '2026-12-30');
+  const weekly = TK.createTask('Gym @weekly:mon,thu #2026-12-31', today, 0);
+  assert.equal(TK.snoozeTask(weekly, today).due, '2027-01-04');
+  const stale = TK.createTask('Late daily @daily #2026-12-27', today, 0);
+  assert.equal(TK.snoozeTask(stale, today).due, '2026-12-30');
+  const noDate = TK.createTask('No date', today, 0);
+  assert.equal(TK.snoozeTask(noDate, today).due, '2026-12-30');
+  assert.equal(TK.snoozeTask(null, today), null);
+  const list = TK.add([], 'Snooze me #2026-12-29', today);
+  const moved = TK.snooze(list, list[0].id, today);
+  assert.equal(moved[0].due, '2026-12-30');
+  assert.equal(list[0].due, '2026-12-29');
+  assert.equal(TK.snooze(list, 'missing', today)[0].due, '2026-12-29');
+});
+
+test('tasks: undo restores the prior due date, streak, value and XP exactly', () => {
+  const TK = require('../src/lib/tasks.js');
+  const today = '2026-12-29';
+  const daily = TK.createTask('Stretch @daily !med', today, 0);
+  const game = { level: 2, xp: 20 };
+  const entry = TK.makeUndo(daily, game);
+  const res = TK.complete(daily, today);
+  const afterGame = TK.applyXp(game, res.award.xp);
+  const back = TK.undo([res.task], entry);
+  assert.equal(back.list.length, 1);
+  assert.equal(back.list[0].due, daily.due);
+  assert.equal(back.list[0].streak, 0);
+  assert.equal(back.list[0].lastDone, null);
+  assert.equal(back.list[0].value, daily.value);
+  assert.deepEqual(back.game, { level: 2, xp: 20 });
+  assert.notEqual(afterGame.xp, 20);
+  // the task comes back in place, or is appended when the list moved on
+  const other = TK.createTask('Other', today, 1);
+  const back2 = TK.undo([other], entry);
+  assert.deepEqual(back2.list.map(t => t.id), [other.id, daily.id]);
+  assert.equal(TK.undo([res.task], null), null);
+  assert.equal(TK.undo([res.task], { id: 'x', prev: null }), null);
+  // undo after a one-off tick restores done:false and the game profile
+  const one = TK.createTask('Call !high', today, 0);
+  const e2 = TK.makeUndo(one, { level: 1, xp: 0 });
+  const r2 = TK.complete(one, today);
+  const b2 = TK.undo([r2.task], e2);
+  assert.equal(b2.list[0].done, false);
+  assert.equal(b2.list[0].doneOn, null);
+  assert.deepEqual(b2.game, { level: 1, xp: 0 });
+});
+
+test('tasks: the Tasks block wires snooze, the edit/delete menu and an undo toast', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="taskUndo"/, 'undo button sits in the toast');
+  assert.match(html, /id="taskEmptyAdd"/, 'empty state has one action');
+  assert.match(app, /taskUndo = TK\.makeUndo\(/, 'a tick records the undo entry');
+  assert.match(app, /TK\.undo\(state\.tasks, entry\)/, 'undo restores through the lib');
+  assert.match(app, /TK\.edit\(state\.tasks, id, patch, TODAY\)/, 'edit goes through the lib');
+  assert.match(app, /TK\.remove\(state\.tasks, id\)/, 'delete goes through the lib');
+  assert.match(app, /TK\.snooze\(state\.tasks, id, TODAY\)/, 'snooze goes through the lib');
+  assert.match(app, /data-task-act="snooze"/, 'snooze sits on the row');
+  assert.match(app, /data-task-act="edit"/, 'edit is in the row menu');
+  assert.match(app, /data-task-act="delete"/, 'delete is in the row menu');
+  assert.match(app, /taskDoneCue\(g\.leveledUp\)/, 'a completion cue confirms the outcome');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const tk = css.split('\n').filter((l) => /\.tk-/.test(l)).join('\n');
+  assert.ok(!/gradient/.test(tk), 'no Tasks rule uses a gradient');
+  assert.match(css, /\.tk-act::after\{[^}]*max\(100%,44px\)/, 'row actions keep a 44px hit area');
+});

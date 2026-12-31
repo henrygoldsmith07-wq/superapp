@@ -51,3 +51,22 @@ quest progression. No randomness: Dayward's XP award is deterministic, so tests 
 - `!none | !low | !med | !high` (also `!1`–`!3`) sets priority.
 - `@daily` or `@weekly` or `@weekly:mon,thu` sets the repeat.
 - `#today`, `#tomorrow`, `#fri` or `#2027-01-05` sets the due date.
+
+## Managing a task after the fact
+
+All four actions live in `src/lib/tasks.js` as pure, out-of-place helpers; Today only renders them.
+
+- `editTask(task, patch, today)` / `edit(list, id, patch, today)` change the title, priority,
+  repeat, weekday set, repeat anchor or due date. Blank titles are rejected (`null`), a one-off
+  drops its weekday set, and a repeating task always keeps a due date (daily → `today`, weekly →
+  the next chosen weekday on or after `today`).
+- `remove(list, id)` deletes exactly one task and leaves the rest in order.
+- `snoozeTask(task, today)` / `snooze(list, id, today)` push a one-off one day on from today (or
+  from its own future date), and a repeating task to its next occurrence past today.
+- `makeUndo(task, game)` captures the task and XP profile before a tick; `undo(list, entry)`
+  puts the task back in place and restores the prior due date, streak, value, `lastDone` and
+  level/XP exactly. The Today block keeps one undo entry, shown as an Undo action on the toast
+  after a tick, and plays a completion chime (not a tick) with a longer cue on level-up.
+
+Fresh installs carry no tasks: `freshDefaults()` seeds `tasks: []`, and the block shows one line
+plus one "Add a task" action until the user adds their first task.
