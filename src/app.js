@@ -13,6 +13,7 @@
   var F = window.DaywardFood;
   var S = window.DaywardStudy;
   var SRS = window.DaywardSeries;
+  var DW = window.DaywardWord;
   var CAL = window.DaywardCalendar;
   var R = window.DaywardRoutine;
   var DEMO = window.DaywardDemo;
@@ -138,6 +139,7 @@
       reviewLog: DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); }),
       studyDone: false,
       series: SRS.clean(null, TODAY),
+      wordMarks: {},
       theme: null,
       sessions: [],
       routines: R.normalise(null, DEMO.routines),
@@ -290,7 +292,7 @@
       }
 
       if (Number.isFinite(saved.version) && saved.version > B.SCHEMA) {
-        showNotice('Saved data is a newer version — starting fresh.', 'storage', false);
+        showNotice('Saved data is a newer version — starting fresh.', 'storage', false);
         return base;
       }
       var next = B.read(raw, base, TODAY).state;
@@ -311,6 +313,7 @@
       if (Array.isArray(saved.reviewLog)) next.reviewLog = saved.reviewLog;
       if (typeof saved.studyDone === 'boolean') next.studyDone = saved.studyDone;
       if (saved.series) next.series = SRS.clean(saved.series, TODAY);
+      if (saved.wordMarks && typeof saved.wordMarks === 'object') next.wordMarks = DW.normaliseMarks(saved.wordMarks);
       if (saved.theme === 'dusk' || saved.theme === 'dawn' || saved.theme === 'forest') next.theme = saved.theme;
       if (Array.isArray(saved.sessions)) {
         next.sessions = saved.sessions.filter(function (x) {
@@ -2697,6 +2700,7 @@ var due = S.dueQueue(state.decks, TODAY);
     var nd2 = S.nextDue(state.decks, TODAY);
     $('#studyInsight').innerHTML = 'SM-2 · again −0.20 ease, easy +0.15' + (nd2 ? ' · next due ' + fmtDateShort(nd2) : '');
     renderSeries();
+    renderWordWidget();
   }
 
 function studyExtra() {
@@ -2820,6 +2824,78 @@ function studyExtra() {
       if (rv) rv.focus();
     }
   }
+
+  /* ---------- word of the day: one curated word per date, reveal, mark learned ---------- */
+  var wordRevealed = false;
+
+  function wordCue(kind) {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var cue = DW.cue(kind);
+    if (!cue) return;
+    var ctx = ensureAudio();
+    if (!ctx || !audio) return;
+    var t0 = ctx.currentTime + 0.02;
+    cue.notes.forEach(function (n) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = n.type || 'sine';
+      o.frequency.setValueAtTime(n.freq, t0 + n.at);
+      g.gain.setValueAtTime(0.0001, t0 + n.at);
+      g.gain.linearRampToValueAtTime(n.gain, t0 + n.at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0 + n.at); o.stop(t0 + n.at + n.dur + 0.05);
+    });
+  }
+
+  function renderWordWidget() {
+    var card = $('#wordCard');
+    if (!card) return;
+    var w = DW.wordFor(TODAY);
+    var learned = DW.isLearned(state.wordMarks, TODAY);
+    var week = DW.weekCount(state.wordMarks, TODAY);
+    $('#wordMeta').textContent = 'No. ' + w.number + ' of ' + w.total + ' · ' + week + ' this week';
+    $('#wordWord').textContent = w.word;
+    $('#wordIpa').textContent = w.ipa;
+    $('#wordPos').textContent = w.pos;
+    card.setAttribute('data-learned', learned ? 'true' : 'false');
+    var body = $('#wordBody');
+    if (!learned && !wordRevealed) {
+      body.innerHTML = '<p class="wd-hint">Say it once, then check the meaning.</p>' +
+        '<button class="wd-reveal" id="wordReveal" type="button" aria-expanded="false" aria-controls="wordBody">Reveal meaning</button>';
+      return;
+    }
+    body.innerHTML = '<div class="wd-answer">' +
+      '<p class="wd-def">' + escapeHtml(w.meaning) + '</p>' +
+      '<p class="wd-ex"><span class="wd-ex-k">In use</span>' + escapeHtml(w.example) + '</p>' +
+      '<p class="wd-origin">' + escapeHtml(w.origin) + '</p>' +
+      '</div>' +
+      '<button class="wd-learn' + (learned ? ' on' : '') + '" id="wordLearn" type="button" aria-pressed="' + (learned ? 'true' : 'false') + '" aria-label="' + (learned ? 'Learned. Tap to undo.' : 'Mark today\'s word as learned') + '">' +
+      '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + (learned ? 'Learned' : 'Mark as learned') + '</span></button>';
+  }
+
+  function wordAction(ev) {
+    var rv = ev.target.closest('#wordReveal');
+    if (rv) {
+      wordRevealed = true;
+      wordCue('reveal');
+      renderWordWidget();
+      var learn = $('#wordLearn');
+      if (learn) learn.focus({ preventScroll: true });
+      return;
+    }
+    var btn = ev.target.closest('#wordLearn');
+    if (!btn) return;
+    var was = DW.isLearned(state.wordMarks, TODAY);
+    state.wordMarks = DW.setLearned(state.wordMarks, TODAY, !was);
+    wordRevealed = true;
+    save();
+    wordCue(was ? 'reveal' : 'learned');
+    renderWordWidget();
+    var again = $('#wordLearn');
+    if (again) again.focus({ preventScroll: true });
+  }
+
+  if ($('#wordCard')) $('#wordCard').addEventListener('click', wordAction);
 
   /* ---------- year log calendar (date maths ported from solstice-calendar) ---------- */
   var CAL_MONTH = TODAY.slice(0, 7);

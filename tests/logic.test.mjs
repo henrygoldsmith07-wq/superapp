@@ -29,6 +29,7 @@ const ID = require('../src/data/ideoglyph.js');
 const CANON = require('../src/data/canon-ideoglyph.js');
 const K = require('../src/lib/keys.js');
 const GV = require('../src/lib/goalvideo.js');
+const DW = require('../src/lib/dailyword.js');
 
 test('arise: Epley 1RM and rep parsing (ported)', () => {
   assert.equal(A.parseReps('8-10'), 8);
@@ -2533,4 +2534,65 @@ test('series: finishing all five marks it complete and a replay clears it', () =
   assert.equal(SER.progress(e, DEMO.TODAY).complete, true);
   assert.equal(SER.nextIndex(e, DEMO.TODAY), -1);
   assert.deepEqual(SER.replay(DEMO.TODAY), { date: DEMO.TODAY, done: [] });
+});
+
+test('daily word: the curated list is complete, unique and real-looking', () => {
+  assert.ok(DW.WORDS.length >= 60, 'at least 60 curated words');
+  const seen = new Set();
+  const POS = ['noun', 'verb', 'adjective', 'adverb'];
+  for (const w of DW.WORDS) {
+    assert.match(w.word, /^[a-z]+$/, 'word is plain lowercase');
+    assert.ok(!seen.has(w.word), w.word + ' appears once');
+    seen.add(w.word);
+    assert.match(w.ipa, /^\/[^/]+\/$/, w.word + ' has IPA slashes');
+    assert.ok(POS.includes(w.pos), w.word + ' part of speech');
+    assert.ok(w.meaning.length >= 20 && !/lorem/i.test(w.meaning), w.word + ' meaning');
+    assert.ok(w.example.length >= 30 && w.example.indexOf(w.word.slice(0, 4)) >= 0, w.word + ' example uses the word');
+    assert.ok(w.origin.length >= 15, w.word + ' origin');
+  }
+});
+
+test('daily word: deterministic by date and walks the whole list once per cycle', () => {
+  assert.equal(DW.indexFor('2026-12-29'), DW.indexFor('2026-12-29'));
+  assert.equal(DW.indexFor('2026-01-01'), 0);
+  const a = DW.wordFor('2026-12-29');
+  const b = DW.wordFor('2026-12-29');
+  assert.equal(a.word, b.word);
+  assert.equal(a.number, a.index + 1);
+  assert.equal(a.total, DW.WORDS.length);
+  assert.equal(a.date, '2026-12-29');
+  assert.notEqual(DW.wordFor('2026-12-29').word, DW.wordFor('2026-12-30').word);
+  const cycle = new Set();
+  for (let i = 0; i < DW.WORDS.length; i++) cycle.add(DW.wordFor(DW.addDays('2026-01-01', i)).word);
+  assert.equal(cycle.size, DW.WORDS.length, 'one full cycle shows every word exactly once');
+  assert.equal(DW.wordFor(DW.addDays('2026-01-01', DW.WORDS.length)).word, DW.WORDS[0].word, 'and then repeats');
+});
+
+test('daily word: learned marks are per date, cleaned and counted for the week', () => {
+  let marks = DW.setLearned({}, '2026-12-29', true);
+  assert.equal(DW.isLearned(marks, '2026-12-29'), true);
+  assert.equal(DW.isLearned(marks, '2026-12-28'), false);
+  marks = DW.setLearned(marks, '2026-12-27', true);
+  marks = DW.setLearned(marks, '2026-12-10', true);
+  assert.equal(DW.learnedCount(marks), 3);
+  assert.equal(DW.weekCount(marks, '2026-12-29'), 2, '23 Dec onward is the 7-day window');
+  assert.equal(DW.weekCount(marks, '2026-12-10'), 1);
+  marks = DW.setLearned(marks, '2026-12-29', false);
+  assert.equal(DW.isLearned(marks, '2026-12-29'), false);
+  assert.equal(DW.learnedCount(marks), 2);
+  assert.deepEqual(DW.normaliseMarks({ '2026-12-29': true, nope: true, '2026-12-01': false, '2026-12-02': 'yes' }), { '2026-12-29': true });
+  assert.deepEqual(DW.normaliseMarks(null), {});
+});
+
+test('daily word: sound tiers match the weight of the action', () => {
+  const reveal = DW.cue('reveal');
+  const learned = DW.cue('learned');
+  assert.equal(reveal.notes.length, 1, 'reveal is one light tick');
+  assert.ok(learned.notes.length >= 3, 'learned is a multi-note cue');
+  assert.ok(reveal.notes[0].freq > learned.notes[0].freq, 'the tick sits higher than the completing root');
+  assert.ok(reveal.notes[0].dur < learned.notes[0].dur, 'and is shorter');
+  const tail = (c) => Math.max(...c.notes.map((n) => n.at + n.dur));
+  assert.ok(tail(learned) > tail(reveal) * 4, 'the learned phrase decays longer');
+  assert.ok(learned.notes[learned.notes.length - 1].freq > learned.notes[0].freq, 'learned rises');
+  assert.equal(DW.cue('nope'), null);
 });
