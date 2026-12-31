@@ -1228,19 +1228,25 @@
           <span class="area-kicker" id="moneyMeta">December · budget £600.00</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title">
-            <h2 id="moneyBig">£394.97</h2>
+        <div class="anchor money-hero">
+          <div class="anchor-label">Spent this month</div>
+          <div class="anchor-num money-hero-num">
+            <h2 class="big" id="moneyBig">£394.97</h2>
             <span class="area-source">December<br><span id="moneyCount">26 entries</span></span>
+          </div>
+          <div class="anchor-sub" id="moneySub">of the £600.00 budget · 2 days to go</div>
+        </div>
+
+        <div class="card money-budget">
+          <div class="card-head"><span class="card-title">Budget</span><span class="card-meta" id="budgetMeta">£600.00 a month</span></div>
+          <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:66%"></div></div>
+          <div class="budget-foot">
+            <span class="budget-left-wrap"><span class="budget-left" id="budgetLeft">£205.03</span><span class="budget-lbl" id="budgetLeftLbl">left to spend</span></span>
+            <span class="budget-used" id="budgetUsed">66% used</span>
           </div>
         </div>
 
-        <div class="anchor">
-          <div class="anchor-label">Spent this month</div>
-          <div class="anchor-sub" id="moneySub"><b>£205.03 left</b> of the £600.00 budget · 2 days to go</div>
-        </div>
-
-        <div class="card">
+        <div class="card money-went">
           <div class="card-head"><span class="card-title">Where it went</span><span class="card-meta">5 categories</span></div>
           <div class="mstack" id="moneyStack" role="img" aria-label="Spending by category"></div>
           <div class="mkey-list" id="moneyKey"></div>
@@ -1253,12 +1259,6 @@
           <div class="mom-list" id="momList"></div>
         </div>
 
-        <div class="card">
-          <div class="card-head"><span class="card-title">Budget</span><span class="card-meta" id="budgetMeta">£600.00 a month</span></div>
-          <div class="budget-row"><span class="budget-left" id="budgetLeft">£214.43</span><span class="budget-lbl" id="budgetLeftLbl">left to spend</span></div>
-          <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:66%"></div></div>
-          <div class="cap-scale"><span>£0</span><span id="budgetUsed">66% used</span><span>£600</span></div>
-        </div>
 
         <div class="card">
           <div class="card-head"><span class="card-title">Top merchants</span><span class="card-meta">This month</span></div>
@@ -1282,7 +1282,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card money-add">
           <div class="card-head"><span class="card-title">Add spend</span><span class="card-meta">Today · 29 Dec</span></div>
           <div class="add-row">
             <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
