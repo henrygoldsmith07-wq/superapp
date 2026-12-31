@@ -6454,3 +6454,9 @@ input,textarea,select{font-size:max(16px,1em) !important}
 .src-btn.ghost{background:transparent;border-color:var(--line-strong);color:var(--muted)}
 .src-btn:focus-visible{outline:2px solid rgb(var(--acrgb,255,209,102));outline-offset:2px}
 .src-sync{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+
+/* Icon scale — 20 / 22 / 24 for control and chrome icons (glyphs nested inside a status bubble keep the bubble's size) */
+:root{--ic-sm:20px;--ic-md:22px;--ic-lg:24px}
+.tab .ic{width:var(--ic-lg);height:var(--ic-lg)}
+.icon-btn .ic,.mood-btn .disc .ic{width:var(--ic-md);height:var(--ic-md)}
+.back-btn .ic,.cta .ic,.coach-mark .ic,.coach-send .ic,.wrap-ic .ic,.wrapped-close .ic,.wrapped-mute .ic,.ob-back .ic,.ob-choice .oc-tile .ic,.ob-line .ol-tile .ic,.st-tile .ic,.ln-ic .ic,.toggle-row .tr-ic .ic,.wc-top .ic,.test-log-btn .ic,.medal .ic{width:var(--ic-sm);height:var(--ic-sm)}
