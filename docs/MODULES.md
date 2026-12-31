@@ -118,6 +118,8 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | Cloud | `src/lib/cloud.js` | Supabase adapter for accounts and state sync: sign up / sign in, magic link, OAuth URL, pull / push, merge on sign in | `signUp`, `signIn`, `getUser`, `signOut`, `pull`, `push`, `oauthUrl`, `parseHash`, `magicLink`, `mergeState` |
 | Cloud UI | `src/lib/cloud-ui.js` | Settings Account card controller: email sign in / sign up, Google and Apple buttons, magic link, Sync now, Sign out, last-synced line | `mountAccount`, `render` |
 
+| Ledger | src/lib/ledger.js | Double-entry accounts, budgets, recurring bills and net worth, ported from Firefly III concepts | balances, netWorth, budgetStatus, upcomingBills |
+
 ## Test files
 
 | File | Tests | Covers |
