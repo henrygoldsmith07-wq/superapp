@@ -44,17 +44,18 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
-<<<<<<< HEAD
   var RM = window.DaywardReminders;
-=======
   var CRS = window.DaywardCourses;
   var CANON = window.CANON || [];
->>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
   var HISTORY = DEMO.history;
   var TODAY_DATA = HISTORY[HISTORY.length - 1];
+  var NOW_MIN = DEMO.nowMin;
+  var TOMORROW_PICKS = ['Push day', 'Pull day', 'Leg day', 'Full body', 'Walk only'];
+  var WAKE_PICKS = [360, 375, 390, 405, 420];
+  var PRIO_PICKS = ['Train by 10:00', 'Screens off 22:00', 'Lights out 23:00', 'No coffee after 13:30'];
   var LAST7 = HISTORY.slice(-7);
   var PREV7 = HISTORY.slice(-8, -1);
   var AVG_VOLUME7 = Math.round(PREV7.reduce(function (s, d) { return s + d.volumeKg; }, 0) / PREV7.length);
@@ -671,6 +672,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     return {
       days: days, logged: logged, pct: Math.round(logged / days * 100), checkins: checkins,
       perfect: perfect, bestRun: H.bestStreakWithPauses(loggedDates, state.rests.map(function (r) { return r.date; })), topName: topNames[topKey], topCount: areas[topKey],
+      areaCounts: areas,
       avgSleep: avgSleep
     };
   }
@@ -2612,6 +2614,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var strip = M.strip(HISTORY, 30);
     var s = M.summary(HISTORY, 30);
     if (!strip.length) return;
+    renderWeekSpark();
     var todayBand = M.bandFor(TODAY_DATA.mood);
     $('#ylRange').innerHTML = fmtDateShort(strip[0].date) + '<br>' + fmtDateShort(strip[strip.length - 1].date);
     $('#ylAvg').textContent = s.avg.toFixed(1);
@@ -3377,14 +3380,14 @@ function studyExtra() {
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
   function renderScreen(name) {
-    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
+    if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
-    else if (name === 'move') renderMove();
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') renderSleep();
     else if (name === 'supps') renderSupps();
-    else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); }
+    else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); renderWhatIf(); }
     else if (name === 'study') renderStudy();
     else if (name === 'courses') renderCourses();
     else if (name === 'money') renderMoney();
@@ -3404,6 +3407,7 @@ function studyExtra() {
     var activeScreen = $('.screen.active');
     if (activeScreen) renderScreen(activeScreen.getAttribute('data-screen'));
     renderRest();
+    renderTonight();
   }
   function setBackgroundInert(on, includeWrapped) {
     ['.screens', '#nav'].forEach(function (sel) {
@@ -3804,8 +3808,6 @@ function studyExtra() {
     wrappedSoundFor(slide, wrapIndex);
     var done = $('#wrappedDone');
     if (done) done.addEventListener('click', function (ev) { ev.stopPropagation(); closeWrapped(); });
-    var shareBtn = $('#wrappedShare');
-    if (shareBtn) shareBtn.addEventListener('click', function (ev) { ev.stopPropagation(); downloadWrappedCard(); });
   }
 
   var wrapReturnFocus = null;
@@ -4327,6 +4329,17 @@ document.addEventListener('keydown', function (ev) {
   $('#openWrapped').addEventListener('click', openWrapped);
   $('#wrappedMute').addEventListener('click', function (ev) { ev.stopPropagation(); toggleSound(); });
   $('#wrappedClose').addEventListener('click', function (ev) { ev.stopPropagation(); closeWrapped(); });
+  var wrappedShareBtn = $('#wrappedShare');
+  if (wrappedShareBtn) wrappedShareBtn.addEventListener('click', function (ev) { ev.stopPropagation(); downloadWrappedCard(); });
+  var milesClaimBtn = $('#milesClaim');
+  if (milesClaimBtn) milesClaimBtn.addEventListener('click', function () {
+    if (!state.miles) return;
+    var reward = MI.rewardProgress(state.miles.week, MI.REWARD.cost);
+    if (state.miles.claimed || !reward.ready) return;
+    state.miles.claimed = true;
+    save('streak freeze claimed');
+    renderMiles();
+  });
   $('#wrappedStage').addEventListener('click', nextWrapped);
   function trapFocus(container, ev) {
     var focusables = $$('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])', container).filter(function (el) { return !el.disabled && el.getClientRects().length > 0; });
@@ -7366,31 +7379,31 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
   function setCtxStatus(text) { var el = $('#ctxStatus'); if (el) el.textContent = text; }
   function openSettings() {
-    var overlay = $('#settings');
-    if (!overlay) {
-      $$('.screen').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-screen') === 'settings'); });
-      var nav = $('#nav'); if (nav) nav.classList.add('hidden');
-      renderSettings();
-      var scr = $('.screen[data-screen="settings"]'); if (scr) scr.scrollTop = 0;
-      return;
-    }
+    $$('.screen').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-screen') === 'settings'); });
+    var nav = $('#nav'); if (nav) { nav.classList.add('hidden'); nav.inert = true; }
+    renderSettings();
+    var scr = $('.screen[data-screen="settings"]'); if (scr) scr.scrollTop = 0;
+    var s = $('#settings');
+    if (!s) return;
     var ctx = buildAiContext();
     if (!ctx) return;
     var metaEl = $('#ctxMeta'); if (metaEl) metaEl.textContent = fmtKB(ctx.bytes) + ' · ' + ctx.sections + ' sections';
     var prevEl = $('#ctxPreview'); if (prevEl) prevEl.textContent = ctx.text;
-    $('#ctxPreview').textContent = ctx.text;
     setCtxStatus('');
-    var s = $('#settings');
     s.className = 'settings open';
     s.setAttribute('aria-hidden', 'false');
+    var screens = $('.screens'); if (screens) screens.inert = true;
     var sc = $('.set-scroll', s);
     if (sc) sc.scrollTop = 0;
+    var closeEl = $('#settingsClose'); if (closeEl) closeEl.focus();
   }
   function closeSettings() {
     var s = $('#settings');
     if (!s) return;
     s.className = 'settings';
     s.setAttribute('aria-hidden', 'true');
+    var screens = $('.screens'); if (screens) screens.inert = false;
+    var back = $('#closeSettings'); if (back) back.focus();
   }
   function fallbackCopy(text) {
     try {
@@ -7407,6 +7420,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
   $('#openSettings').addEventListener('click', openSettings);
   var scEl = $('#settingsClose'); if (scEl) scEl.addEventListener('click', closeSettings);
+  var ctxBackupEl = $('#ctxBackup'); if (ctxBackupEl) ctxBackupEl.addEventListener('click', closeSettings);
   var settingsEl = $('#settings'); if (settingsEl) settingsEl.addEventListener('click', function (ev) { if (ev.target === settingsEl) closeSettings(); });
   document.addEventListener('keydown', function (ev) { var stEl = $('#settings'); if (ev.key === 'Escape' && stEl && stEl.classList.contains('open')) closeSettings(); });
   var ctxCopyEl = $('#ctxCopy'); if (ctxCopyEl) ctxCopyEl.addEventListener('click', function () {
@@ -7874,12 +7888,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function renderWhatIf() {
     var root = document.getElementById('whatIf');
-    if (!root || !W) return;
+    var WI = window.DaywardWhatIf;
+    if (!root || !WI) return;
     var sleep = +document.getElementById('wiSleep').value;
     var cap = +document.getElementById('wiScreen').value;
     var mornings = +document.getElementById('wiMorning').value;
-    var r = W.simulate(HISTORY, { sleepMin: sleep, screenCapMin: cap, morningDays: mornings });
-    var se = W.screenEffect(HISTORY, cap);
+    var r = WI.simulate(HISTORY, { sleepMin: sleep, screenCapMin: cap, morningDays: mornings });
+    var se = WI.screenEffect(HISTORY, cap);
     document.getElementById('wiSleepVal').textContent = sleep ? '+' + sleep + 'm' : 'off';
     document.getElementById('wiScreenVal').textContent = fmtHoursLabel(cap);
     document.getElementById('wiMorningVal').textContent = mornings + (mornings === 1 ? ' day/wk' : ' days/wk');
@@ -7891,6 +7906,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     note += ' · observational, not causal';
     document.getElementById('wiNote').textContent = note;
   }
+  ['wiSleep', 'wiScreen', 'wiMorning'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', renderWhatIf);
+  });
 
   var FOOD_PANE = 'week';
   var foodWeekCache = [];
@@ -8042,6 +8061,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function syncMiles() {
+    if (!state.miles) state.miles = { byDay: {}, total: 0, week: 0, claimed: false };
     var d = derive();
     var fresh = MI.ledgerFrom(HISTORY, function (day, i) { return dayTicks(day, i === HISTORY.length - 1, d); });
     var byDay = MI.mergeLedger(state.miles.byDay, fresh);
@@ -8052,6 +8072,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function renderMiles() {
+    syncMiles();
     var m = state.miles;
     var reward = MI.rewardProgress(m.week, MI.REWARD.cost);
     $('#todayMiles').textContent = m.week;
@@ -8509,9 +8530,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function renderBill() {
     var teaser = $('#billTeaser');
-    if (teaser) teaser.textContent = state.billSaved > 0 ? B.money(state.billSaved) + ' saved this year' : 'Paste a bill \u2014 flag duplicates and one-off charges';
+    if (teaser) teaser.textContent = state.billSaved > 0 ? Bill.money(state.billSaved) + ' saved this year' : 'Paste a bill \u2014 flag duplicates and one-off charges';
     var savedEl = $('#billSaved');
-    if (savedEl) savedEl.textContent = B.money(state.billSaved || 0) + ' saved this year';
+    if (savedEl) savedEl.textContent = Bill.money(state.billSaved || 0) + ' saved this year';
   }
 
   function renderBillResult() {
@@ -8525,8 +8546,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }
     var r = billResult;
     var html = '<div class="bill-total">' +
-      '<div class="bill-total-main"><span class="bill-total-k">Ask back</span><span class="bill-total-v">' + B.money(r.total) + '</span></div>' +
-      '<span class="bill-total-s">' + r.flags.length + ' flag' + (r.flags.length === 1 ? '' : 's') + ' on ' + r.lines.length + ' lines \u00b7 ' + B.money(r.billed) + ' billed</span></div>';
+      '<div class="bill-total-main"><span class="bill-total-k">Ask back</span><span class="bill-total-v">' + Bill.money(r.total) + '</span></div>' +
+      '<span class="bill-total-s">' + r.flags.length + ' flag' + (r.flags.length === 1 ? '' : 's') + ' on ' + r.lines.length + ' lines \u00b7 ' + Bill.money(r.billed) + ' billed</span></div>';
     if (!r.flags.length) {
       html += emptyState('Nothing looks off on this bill.', 'Check another bill', 'bill-again');
     } else {
@@ -8535,7 +8556,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         html += '<li class="bill-flag" data-kind="' + f.kind + '">' +
           '<span class="bill-flag-k">' + (BILL_KIND[f.kind] || f.kind) + '</span>' +
           '<span class="bill-flag-t">' + billEsc(f.text) + '</span>' +
-          '<span class="bill-flag-a">' + B.money(f.amount) + '</span></li>';
+          '<span class="bill-flag-a">' + Bill.money(f.amount) + '</span></li>';
       });
       html += '</ul>';
     }
@@ -8543,11 +8564,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (letHost) {
       if (r.flags.length) {
         letHost.innerHTML = '<div class="card bill-letter-card">' +
-          '<div class="card-head"><span class="card-title">Dispute letter</span><span class="card-meta">' + r.flags.length + ' points \u00b7 ' + B.money(r.total) + '</span></div>' +
-          '<pre class="bill-letter" id="billLetterText">' + billEsc(B.letter(r)) + '</pre>' +
+          '<div class="card-head"><span class="card-title">Dispute letter</span><span class="card-meta">' + r.flags.length + ' points \u00b7 ' + Bill.money(r.total) + '</span></div>' +
+          '<pre class="bill-letter" id="billLetterText">' + billEsc(Bill.letter(r)) + '</pre>' +
           '<div class="bill-actions">' +
           '<button class="cta bill-cta" id="billCopy" type="button">Copy letter</button>' +
-          '<button class="text-btn bill-save-btn" id="billSavedBtn" type="button"' + (r.savedFlag ? ' disabled' : '') + '>' + (r.savedFlag ? 'Added to saved this year' : 'Add ' + B.money(r.total) + ' to saved this year') + '</button>' +
+          '<button class="text-btn bill-save-btn" id="billSavedBtn" type="button"' + (r.savedFlag ? ' disabled' : '') + '>' + (r.savedFlag ? 'Added to saved this year' : 'Add ' + Bill.money(r.total) + ' to saved this year') + '</button>' +
           '</div></div>';
       } else { letHost.innerHTML = ''; }
     }
@@ -8556,7 +8577,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function runBillCheck() {
     var ta = $('#billText');
     if (!ta) return;
-    billResult = B.audit(ta.value);
+    billResult = Bill.audit(ta.value);
     renderBillResult();
   }
 
@@ -9049,7 +9070,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function renderAskChips(list) {
     var box = $('#askChips');
     if (!box) return;
+    var energyChip = box.querySelector('#askChipEnergy');
     box.innerHTML = '';
+    if (energyChip) box.appendChild(energyChip);
     (list && list.length ? list : ASK.suggestions).forEach(function (s) {
       var b = document.createElement('button');
       b.className = 'ask-chip';
@@ -9077,6 +9100,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     askTick();
   }
 
+
+  var ttDraft = null;
 
   function ttDefault() {
     var t = (state.tomorrow && state.tomorrow.setOn === TODAY) ? state.tomorrow : null;
@@ -9592,4 +9617,138 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (ev.target.closest('#chgChange')) { challengeChange(); return; }
     });
   }
+
+  /* ---------- quiet hour, tonight, what-if: open and close wiring ---------- */
+  if ($('#openQuiet')) $('#openQuiet').addEventListener('click', openQuiet);
+  if ($('#quietExit')) $('#quietExit').addEventListener('click', closeQuiet);
+  if ($('#quietBack')) $('#quietBack').addEventListener('click', closeQuiet);
+  if ($('#openTonight')) $('#openTonight').addEventListener('click', openTonight);
+  if ($('#ttClose')) $('#ttClose').addEventListener('click', closeTonight);
+  if ($('#tonightScrim')) $('#tonightScrim').addEventListener('click', closeTonight);
+  if ($('#ttSave')) $('#ttSave').addEventListener('click', saveTonight);
+  if ($('#ttPriority')) $('#ttPriority').addEventListener('input', function () {
+    if (!ttDraft) ttDraft = ttDefault();
+    ttDraft.priority = String(this.value || '').slice(0, 60);
+  });
+  /* ---------- Bill check, Flow, partner and note voice wiring ---------- */
+  var Flow = window.DaywardFlow;
+  var Partner = window.DaywardPartner;
+  var Bill = window.DaywardBill;
+  var BILL_KIND = { duplicate: 'Duplicate', sameday: 'Same day', oneoff: 'One-off', unknown: 'Unknown charge', round: 'Round number' };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var SpeechRec = SR;
+  var flowRunning = false, flowRec = null, flowHeld = false, flowTarget = null, flowFinal = '', flowInterim = '', flowToastT = 0;
+  var listening = false, recog = null, billResult = null;
+
+  (function initFlowPartnerBill() {
+    var openBillBtn = $('#openBill');
+    if (openBillBtn) openBillBtn.addEventListener('click', openBill);
+    var billBack = $('#billBack');
+    if (billBack) billBack.addEventListener('click', function () { setTab('today'); });
+    var billText = $('#billText');
+    if (billText) billText.addEventListener('input', runBillCheck);
+    var billCheckBtn = $('#billCheck');
+    if (billCheckBtn) billCheckBtn.addEventListener('click', runBillCheck);
+    var billSampleBtn = $('#billSample');
+    if (billSampleBtn) billSampleBtn.addEventListener('click', function () {
+      var ta = $('#billText');
+      if (ta && Bill) { ta.value = Bill.SAMPLE_BILL; runBillCheck(); }
+    });
+    var billLetter = $('#billLetter');
+    if (billLetter) billLetter.addEventListener('click', function (ev) {
+      if (!ev.target || !ev.target.closest) return;
+      if (ev.target.closest('#billCopy')) { copyBillLetter(); return; }
+      if (ev.target.closest('#billSavedBtn')) { markBillSaved(); }
+    });
+    renderBill();
+    if (billText && billText.value) runBillCheck(); else renderBillResult();
+
+    var flowPanel = $('#flowPanel');
+    function flowPanelOpen(on) {
+      if (!flowPanel) return;
+      flowPanel.classList.toggle('open', on);
+      flowPanel.setAttribute('aria-hidden', on ? 'false' : 'true');
+      if (on) { renderFlow(); var close = $('#flowPanelClose'); if (close) close.focus(); }
+      else { var open = $('#openFlow'); if (open) open.focus(); }
+    }
+    var openFlowBtn = $('#openFlow');
+    if (openFlowBtn) openFlowBtn.addEventListener('click', function () { flowPanelOpen(true); });
+    var flowCloseBtn = $('#flowPanelClose');
+    if (flowCloseBtn) flowCloseBtn.addEventListener('click', function () { flowPanelOpen(false); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && flowPanel && flowPanel.classList.contains('open')) flowPanelOpen(false);
+    });
+    var flowOn = $('#flowOn');
+    if (flowOn) flowOn.addEventListener('click', function () {
+      state.flow.enabled = !state.flow.enabled;
+      save();
+      if (!state.flow.enabled && flowRunning) flowStop();
+      renderFlow();
+    });
+    $$('[data-flow-strict]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.flow.strictness = b.getAttribute('data-flow-strict');
+        save();
+        renderFlow();
+        updateFlowTest();
+      });
+    });
+    var flowVocab = $('#flowVocab');
+    if (flowVocab) flowVocab.addEventListener('input', function () {
+      state.flow.vocab = flowVocab.value.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+      save();
+      updateFlowTest();
+    });
+    var flowTest = $('#flowTest');
+    if (flowTest) flowTest.addEventListener('input', updateFlowTest);
+
+    var mic = $('#flowMic');
+    if (mic) {
+      mic.addEventListener('pointerdown', function (ev) { ev.preventDefault(); flowHeld = true; flowStart(); });
+      var micUp = function () { if (flowHeld) { flowHeld = false; flowStop(); } };
+      mic.addEventListener('pointerup', micUp);
+      mic.addEventListener('pointercancel', micUp);
+      mic.addEventListener('pointerleave', micUp);
+      mic.addEventListener('keydown', function (ev) {
+        if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) { ev.preventDefault(); flowHeld = true; flowStart(); }
+      });
+      mic.addEventListener('keyup', function (ev) {
+        if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); flowHeld = false; flowStop(); }
+      });
+    }
+    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { renderFlow(); }); });
+
+    var partnerCopy = $('#partnerCopy');
+    if (partnerCopy) partnerCopy.addEventListener('click', function () {
+      copyText(state.partner.code || '').then(function (ok) { partnerFeedback(ok ? 'Code copied' : 'Could not copy'); });
+    });
+    function partnerLink() {
+      var input = $('#partnerInput');
+      var norm = Partner ? Partner.normalizeCode(input ? input.value : '') : null;
+      if (!norm) { partnerFeedback('That code does not look right'); return; }
+      if (norm === state.partner.code) { partnerFeedback('That is your own code'); return; }
+      state.partner.linked = norm;
+      save();
+      renderPartner();
+      partnerFeedback('Linked · ' + norm);
+    }
+    var partnerBtn = $('#partnerLinkBtn');
+    if (partnerBtn) partnerBtn.addEventListener('click', partnerLink);
+    var partnerInput = $('#partnerInput');
+    if (partnerInput) partnerInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); partnerLink(); }
+    });
+    var partnerUnlink = $('#partnerUnlink');
+    if (partnerUnlink) partnerUnlink.addEventListener('click', function () {
+      state.partner.linked = '';
+      save();
+      renderPartner();
+      partnerFeedback('Unlinked');
+    });
+
+    initVoice();
+    renderFlow();
+    renderPartner();
+  })();
+
 })();
