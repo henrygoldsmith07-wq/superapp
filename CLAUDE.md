@@ -180,3 +180,9 @@ Every fix from the design loop and the animated-apps recipe goes here so the nex
 - Continuous review and reiteration: after every job, name the weakest part, fix it, re-check at 390x844 and dark mode, re-run the tests; two passes minimum.
 - Set an insane goal each pass (zero overflow, 100+ tests, zero broken icons, zero contrast fails), break it into a 20-minute step, take it. Never end idle.
 - Sound hierarchy: light tick for low-stakes taps, weighty multi-note cue for completing actions, never one generic sound, confirm the outcome not the tap, respect mute and prefers-reduced-motion.
+
+## Five judges (Sunday review vignette)
+- `src/lib/judges.js` (UMD, pure): `DaywardJudges.verdicts(rv)` maps the review's moved/slipped areas onto five characters — Move (dumbbell, `--move`), Screen (phone, `--screen`), Sleep (moon, `--sleep`), Supps (capsule, `--supps`), Mood (sun, `--sun`). Verdicts: up / down / level, or `rest` when the review has no comparison (empty state).
+- `judgesHtml(rv)` in `renderReview()` renders the vignette under the lead numeral (visible caption from `caption(res)`, aria-label from `describe(res)`) (and the rest state in the "Not enough days yet" branch): inline flat SVG, one silhouette + prop + colour role per judge, scorecard glyph (chevron / dash / dashed blank in rest).
+- Accessible: the SVG is `role="img"` with `aria-label` from `describe(res)` and a matching visible caption. Reveal is CSS only (`jd-rise`, `jd-card-up`, staggered by `--i`) and is switched off under `prefers-reduced-motion`. No gradients, no glow — flat fills + soft ellipse shadow.
+- Tests: `node --test tests/judges.test.mjs`. `src/lib/judges.js` is in the SW SHELL (VERSION v7) and loaded before `app.js`.

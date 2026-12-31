@@ -308,6 +308,11 @@
         <div class="sec-head">
           <span class="sec-label" data-i18n="today.route">Today's route</span>
           <span class="sec-meta" id="doneCount">2 of 5 done</span>
+          <button class="note-btn rem-open" id="openReminders" type="button" aria-label="Open reminder schedule">
+            <svg class="ic"><use href="#i-bell"/></svg>
+            <span>Schedule</span>
+          </button>
+
           <button class="note-btn" id="noteBtn" aria-label="Add a note for today">
             <svg class="ic"><use href="#i-note"/></svg>
             <span id="noteBtnText" data-i18n="today.note">Note</span>
@@ -1219,6 +1224,33 @@
         <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
       </section>
 
+      <section class="screen rem" data-screen="reminders" aria-label="Reminders" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeReminders" type="button"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker" id="remMeta">Today</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title"><h2>Reminders</h2><span class="area-source">From today's route</span></div>
+        </div>
+
+        <div class="rem-hero" id="remHero">
+          <span class="rem-kicker" id="remNextKicker">Next reminder</span>
+          <span class="rem-big" id="remNextTime">21:00</span>
+          <span class="rem-next-title" id="remNextTitle">Magnesium 300mg</span>
+          <span class="rem-next-sub" id="remNextSub"></span>
+        </div>
+
+        <div class="rem-empty" id="remEmpty" hidden>
+          <span class="rem-empty-ic" aria-hidden="true"><svg class="ic"><use href="#i-bell"/></svg></span>
+          <p class="rem-empty-title">No reminders yet</p>
+          <p class="rem-empty-body">Pick your focus areas and the stations you keep. Your reminders are drawn from them.</p>
+          <button class="rem-empty-btn" id="remSetup" type="button">Set up my route</button>
+        </div>
+
+        <ol class="rem-list" id="remList" aria-label="Today's reminders"></ol>
+      </section>
+
       <section class="screen" data-screen="money" aria-label="Money" style="--ac:127,227,196;--acrgb:127,227,196">
         <header class="area-top">
           <div class="area-id">
@@ -1688,6 +1720,45 @@
 <script defer src="./src/lib/pending.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/install.js"></script>
+<script src="./src/food-data.js"></script>
+<script src="./src/data/canon-careers.js"></script>
+<script src="./src/data/canon-extra-23.js"></script>
+<script src="./src/data/canon-extra-25.js"></script>
+<script src="./src/data/canon-extra-26.js"></script>
+<script src="./src/data/canon-extra-33.js"></script>
+<script src="./src/data/canon-extra-39.js"></script>
+<script src="./src/data/canon-health-and-self-improvement.js"></script>
+<script src="./src/data/canon-history-meaning.js"></script>
+<script src="./src/data/canon-ideoglyph.js"></script>
+<script src="./src/data/canon-maths-science-computing.js"></script>
+<script src="./src/data/canon-money-and-risk.js"></script>
+<script src="./src/data/canon-people-and-society.js"></script>
+<script src="./src/data/canon-reading-roadmaps.js"></script>
+<script src="./src/data/canon-seed.js"></script>
+<script src="./src/data/canon-thinking.js"></script>
+<script src="./src/data/canon-wjec-as-languages.js"></script>
+<script src="./src/data/ideoglyph.js"></script>
+<script src="./src/lib/aicontext.js"></script>
+<script src="./src/lib/arise-library.js"></script>
+<script src="./src/lib/arise-records.js"></script>
+<script src="./src/lib/arise-coach.js"></script>
+<script src="./src/lib/bill.js"></script>
+<script src="./src/lib/caffeine.js"></script>
+<script src="./src/lib/courses.js"></script>
+<script src="./src/lib/habits.js"></script>
+<script src="./src/lib/healthimport.js"></script>
+<script src="./src/lib/learn.js"></script>
+<script src="./src/lib/partner.js"></script>
+<script src="./src/lib/protein.js"></script>
+<script src="./src/lib/review-image.js"></script>
+<script src="./src/lib/sleepdebt.js"></script>
+<script src="./src/lib/station-temp.js"></script>
+<script src="./src/lib/reminders.js"></script>
+<script src="./src/lib/whatif.js"></script>
+<script src="./src/lib/keys.js"></script>
+<script src="./src/lib/judges.js"></script>
+<script src="./src/app.js"></script>
+<script src="./src/install.js"></script>
 <script src="./src/offline.js"></script>
 </body>
 </html>

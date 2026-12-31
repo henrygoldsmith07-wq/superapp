@@ -14,6 +14,7 @@ const X = require('../src/lib/excuse.js');
 const M = require('../src/lib/moodlog.js');
 const F = require('../src/lib/food.js');
 const S = require('../src/lib/study.js');
+const RM = require('../src/lib/reminders.js');
 const FDATA = require('../src/food-data.js');
 const PR = require('../src/lib/protein.js');
 const W = require('../src/lib/whatif.js');
@@ -3257,3 +3258,71 @@ test('pending: 150 ms grace, 250 ms hold, placeholder copy', () => {
   assert.match(html, /aria-hidden="true"/);
   assert.equal((PEND.bars(9).match(/skel-bar/g) || []).length, 6);
 });
+const REM_STATIONS = [
+  { key: 'move', area: 'move', time: '07:10', title: 'Push day', detail: '35 min', done: true },
+  { key: 'suppsAM', area: 'supps', time: '08:00', title: 'Creatine + D3', done: true },
+  { key: 'screen', area: 'screen', time: '15:10', title: '2h 18m so far', done: false },
+  { key: 'study', area: 'study', time: '17:30', title: '18 cards due', done: false },
+  { key: 'suppsPM', area: 'supps', time: '21:00', title: 'Magnesium 300mg', done: false },
+  { key: 'sleep', area: 'sleep', time: '23:00', title: 'Lights out', done: false }
+];
+const REM_CTX = {
+  stations: REM_STATIONS,
+  plan: { curfew: '22:30', magnesium: '21:00', lights: '23:00', wind: ['22:30', '22:45', '23:00'] },
+  sleepPlan: { bedtimeMin: 1380, wakeMin: 420 },
+  focus: [true, true, true, true],
+  nowMin: 18 * 60
+};
+
+test('reminders: time parsing, formatting and gaps', () => {
+  assert.equal(RM.parseTime('07:10'), 430);
+  assert.equal(RM.parseTime('23:00'), 1380);
+  assert.equal(RM.parseTime('24:00'), null);
+  assert.equal(RM.parseTime('nope'), null);
+  assert.equal(RM.parseTime(90), 90);
+  assert.equal(RM.fmtTime(430), '07:10');
+  assert.equal(RM.fmtTime(1445), '00:05');
+  assert.equal(RM.gapText(0), 'now');
+  assert.equal(RM.gapText(90), 'in 1h 30m');
+  assert.equal(RM.gapText(-45), '45m ago');
+});
+
+test('reminders: buildReminders derives the day from station times, mood plan and sleep plan', () => {
+  const list = RM.buildReminders(REM_CTX);
+  assert.deepEqual(list.map((r) => r.time), ['07:00', '07:10', '08:00', '15:10', '17:30', '21:00', '22:30', '22:30', '23:00']);
+  assert.equal(list[0].title, 'Wake up');
+  assert.equal(list.filter((r) => r.kind === 'station').length, 6);
+  assert.equal(list.filter((r) => r.title === 'Screens off').length, 1);
+  assert.equal(list.filter((r) => r.title === 'Wind-down starts').length, 1);
+  assert.ok(list.every((r, i, a) => i === 0 || a[i - 1].min <= r.min));
+});
+
+test('reminders: buildSchedule finds the next reminder and dims the past', () => {
+  const s = RM.buildSchedule(REM_CTX);
+  assert.equal(s.total, 9);
+  assert.equal(s.next.time, '21:00');
+  assert.equal(s.next.title, 'Magnesium 300mg');
+  assert.equal(s.next.gap, 180);
+  assert.equal(RM.gapText(s.next.gap), 'in 3h');
+  const morning = s.reminders.find((r) => r.key === 'suppsAM');
+  assert.equal(morning.past, true);
+  assert.equal(morning.isNext, false);
+  const lights = s.reminders.find((r) => r.key === 'sleep');
+  assert.equal(lights.past, false);
+  assert.equal(s.left, 4);
+  assert.equal(s.done, 2);
+  const late = RM.buildSchedule(Object.assign({}, REM_CTX, { nowMin: 23 * 60 + 30 }));
+  assert.equal(late.next, null);
+  assert.ok(late.reminders.every((r) => r.past));
+});
+
+test('reminders: empty when no focus areas are set, and missing times are skipped', () => {
+  const none = RM.buildSchedule(Object.assign({}, REM_CTX, { focus: [false, false, false, false] }));
+  assert.equal(none.empty, true);
+  assert.equal(none.next, null);
+  const noSleep = RM.buildReminders(Object.assign({}, REM_CTX, { focus: [true, true, false, true] }));
+  assert.ok(!noSleep.some((r) => r.area === 'sleep'));
+  const partial = RM.buildReminders({ stations: [{ key: 'x', area: 'move', time: 'bad', title: 'Bad' }, { key: 'move', area: 'move', time: '07:10', title: 'Push day' }] });
+  assert.equal(partial.length, 1);
+});
+

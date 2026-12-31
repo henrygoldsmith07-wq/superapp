@@ -44,6 +44,7 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
+  var RM = window.DaywardReminders;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -1451,6 +1452,104 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     return s1 + ' ' + s2 + ' ' + s3;
   }
 
+
+  /* ---------- reminders: the day's schedule, derived from the live station times ---------- */
+  function reminderNowMin() {
+    var d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  }
+
+  function reminderInput() {
+    var stations = [];
+    $$('.station').forEach(function (st) {
+      var timeEl = st.querySelector('[data-f="time"]');
+      var titleEl = st.querySelector('[data-f="title"]');
+      var detailEl = st.querySelector('[data-f="detail"]');
+      if (!timeEl || !titleEl) return;
+      stations.push({
+        key: st.getAttribute('data-key'),
+        area: st.getAttribute('data-area'),
+        time: (timeEl.textContent || '').trim(),
+        title: (titleEl.textContent || '').trim(),
+        detail: (detailEl && detailEl.textContent || '').trim(),
+        done: st.getAttribute('data-done') === 'true'
+      });
+    });
+    var m = MOODS[state.mood] || {};
+    return {
+      stations: stations,
+      plan: { curfew: m.curfew, magnesium: m.magnesium, lights: m.lights, wind: m.wind },
+      sleepPlan: state.sleepPlan,
+      focus: state.focus,
+      nowMin: reminderNowMin()
+    };
+  }
+
+  function reminderRow(r) {
+    var cls = 'rem-row' + (r.past ? ' past' : '') + (r.isNext ? ' next' : '');
+    var go = r.area ? ' data-rem-go="' + r.area + '"' : '';
+    var gap = r.isNext ? 'Next' : (r.past ? '' : RM.gapText(r.gap));
+    var detail = r.detail || (r.kind === 'plan' ? "From today's plan" : '');
+    return '<li class="' + cls + '" data-area="' + r.area + '">' +
+      '<span class="rem-time">' + r.time + '</span>' +
+      '<span class="rem-rail" aria-hidden="true"><span class="rem-node"></span></span>' +
+      '<button class="rem-body" type="button"' + go + '>' +
+        '<span class="rem-title">' + r.title + '</span>' +
+        '<span class="rem-detail">' + detail + '</span>' +
+      '</button>' +
+      '<span class="rem-gap">' + gap + '</span>' +
+    '</li>';
+  }
+
+  function renderReminders() {
+    if (!RM) return;
+    var host = $('#remList');
+    if (!host) return;
+    var sched = RM.buildSchedule(reminderInput());
+    var hero = $('#remHero'), empty = $('#remEmpty'), meta = $('#remMeta');
+    if (sched.empty) {
+      hero.hidden = true;
+      empty.hidden = false;
+      host.innerHTML = '';
+      if (meta) meta.textContent = 'No stations set';
+      return;
+    }
+    hero.hidden = false;
+    empty.hidden = true;
+    var timeEl = $('#remNextTime'), titleEl = $('#remNextTitle'), subEl = $('#remNextSub'), kicker = $('#remNextKicker');
+    if (sched.next) {
+      kicker.textContent = 'Next reminder';
+      timeEl.textContent = sched.next.time;
+      titleEl.textContent = sched.next.title;
+      subEl.textContent = RM.gapText(sched.next.gap) + (sched.next.detail ? ' · ' + sched.next.detail : '');
+    } else {
+      kicker.textContent = 'Done for today';
+      timeEl.textContent = sched.reminders[0].time;
+      titleEl.textContent = 'Nothing left today';
+      subEl.textContent = 'First one tomorrow at ' + sched.reminders[0].time;
+    }
+    host.innerHTML = sched.reminders.map(reminderRow).join('');
+    if (meta) meta.textContent = sched.done + ' of ' + sched.total + ' done · now ' + sched.nowTime;
+  }
+
+  window.addEventListener('load', function () {
+    if (location.hash === '#reminders') openReminders();
+  });
+
+  function openReminders() {
+    renderReminders();
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'reminders'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    var scr = $('.screen[data-screen="reminders"]');
+    if (scr) scr.scrollTop = 0;
+    var back = $('#closeReminders');
+    if (back) back.focus();
+  }
+
+  function closeReminders() { setTab('today'); }
+
+
   function renderToday() {
     var d = derive(), m = d.m;
     var cy = currentLang() === 'cy';
@@ -2752,6 +2851,16 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var idx = clamp(state.reviewIndex || 0, 0, ends.length - 1);
     return RV.shareText(RV.buildReview(HISTORY, ends[idx]));
   }
+  function judgesHtml(rv) {
+    var JG = window.DaywardJudges;
+    if (!JG) return '';
+    var res = JG.verdicts(rv);
+    return '<div class="rv-judges" id="rvJudges">' +
+      '<span class="rv-judges-k">The judges</span>' +
+      JG.svg(res) +
+      '<p class="rv-judges-cap">' + JG.caption(res) + '</p>' +
+      '</div>';
+  }
   function renderReview() {
     var ends = RV.listReviewEnds(HISTORY, TODAY, 8);
     var wrap = $('#weekReview');
@@ -2791,6 +2900,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       '</span>' +
       (auto ? '' : '<button class="text-btn rv-hide" id="reviewHide">Hide</button>') + '</div>';
     if (!rv.hasCompare) {
+      h += judgesHtml(null);
       h += '<p class="rv-empty">Not enough days yet. The review needs this week and the one before it.</p></section>';
       wrap.innerHTML = h;
       return;
@@ -2811,6 +2921,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         '<div class="rv-spark" aria-hidden="true">' + bars + capLine + '</div>' +
       '</div>';
     }
+    h += judgesHtml(rv);
     h += '<div class="rv-stops">';
     rv.moved.forEach(function (it) {
       h += '<div class="rv-stop rv-moved" style="--c:var(--' + it.area + ');--cr:var(--' + it.area + '-rgb)">' +
@@ -3275,6 +3386,7 @@ function studyExtra() {
     else if (name === 'challenge') renderChallenge();
     else if (name === 'habits') { renderHabits(); renderHabitIcons(); renderHabitTemplates(); }
     else if (name === 'weather') renderWeather();
+    else if (name === 'reminders') renderReminders();
     DIRTY[name] = false;
   }
   function renderAll() {
@@ -3765,6 +3877,23 @@ function studyExtra() {
     if (!b.getAttribute('data-toggle')) return;
     b.addEventListener('click', function () { toggleStation(b.getAttribute('data-toggle')); });
   });
+
+  var remOpenBtn = $('#openReminders');
+  if (remOpenBtn) remOpenBtn.addEventListener('click', openReminders);
+  var remCloseBtn = $('#closeReminders');
+  if (remCloseBtn) remCloseBtn.addEventListener('click', closeReminders);
+  var remSetupBtn = $('#remSetup');
+  if (remSetupBtn) remSetupBtn.addEventListener('click', function () { openOb(); });
+  var remListEl = $('#remList');
+  if (remListEl) remListEl.addEventListener('click', function (ev) {
+    var go = ev.target.closest('[data-rem-go]');
+    if (!go) return;
+    var tab = go.getAttribute('data-rem-go');
+    if (tab === 'study' || tab === 'move' || tab === 'screen' || tab === 'sleep' || tab === 'supps') setTab(tab);
+  });
+
+
+
   var excuseInput = $('#excuseInput');
   if (excuseInput) {
     excuseInput.addEventListener('input', function () {
