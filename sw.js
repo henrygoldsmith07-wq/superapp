@@ -97,6 +97,11 @@ const SHELL = [
   './src/lib/whatif.js',
   './src/lib/reading.js',
   './src/reading-ui.js',
+  './src/lib/markdown.js',
+  './src/lib/reorder.js',
+  './vendor/marked.min.js',
+  './vendor/purify.min.js',
+  './vendor/Sortable.min.js',
 ];
 
 self.addEventListener('install', (event) => {

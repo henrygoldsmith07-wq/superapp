@@ -1789,7 +1789,7 @@
           <span class="ns-date">Tue 29 Dec</span>
           <button class="ns-close" id="noteClose" aria-label="Close note"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
-        <input class="ns-input" id="noteInput" type="text" maxlength="120" placeholder="One line for today" autocomplete="off" enterkeyhint="done">
+        <input class="ns-input" id="noteInput" type="text" maxlength="120" placeholder="One line for today — **bold**, *italic*, `code`" autocomplete="off" enterkeyhint="done">
         <div class="ns-prompts">
           <div class="ns-chips" id="nsChips" role="group" aria-label="Prompt category"></div>
           <p class="ns-prompt" id="nsPrompt"></p>
@@ -2067,6 +2067,11 @@
 <script defer src="./src/lib/judges.js"></script>
 <script defer src="./src/lib/pending.js"></script>
 <script defer src="./src/lib/aiplan.js"></script>
+<script defer src="./vendor/marked.min.js"></script>
+<script defer src="./vendor/purify.min.js"></script>
+<script defer src="./vendor/Sortable.min.js"></script>
+<script defer src="./src/lib/markdown.js"></script>
+<script defer src="./src/lib/reorder.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/reading-ui.js"></script>

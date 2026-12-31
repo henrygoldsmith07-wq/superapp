@@ -17,6 +17,8 @@
   var DEMO = window.DaywardDemo;
  var I18n = window.DaywardI18n;
   var N = window.DaywardNotes;
+  var MD = window.DaywardMarkdown;
+  var RO = window.DaywardReorder;
   var CH = window.DaywardChallenge;
  var RV = window.DaywardReview;
   var B = window.DaywardBackup;
@@ -2471,7 +2473,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var glyph = mood
       ? '<span class="note-glyph" role="img" aria-label="' + mood.label + ' mood"><svg class="ic"><use href="#' + mood.icon + '"/></svg></span>'
       : '<span class="note-glyph none" aria-hidden="true"></span>';
-    return '<li class="note-item"><span class="note-when">' + glyph + '<span class="note-date">' + esc(N.label(n.date)) + '</span></span><span class="note-body">' + esc(n.text) + '</span></li>';
+    return '<li class="note-item"><span class="note-when">' + glyph + '<span class="note-date">' + esc(N.label(n.date)) + '</span></span><span class="note-body">' + (MD ? MD.renderInline(n.text) : esc(n.text)) + '</span></li>';
   }
 
   function renderOnThisDay() {
@@ -2482,7 +2484,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var hit = hits[0], mood = moodOfNote(hit.date);
     card.hidden = false;
     $('#memAgo').textContent = N.agoLabel(hit.monthsAgo);
-    $('#memText').textContent = hit.text;
+    $('#memText').innerHTML = MD ? MD.renderInline(hit.text) : esc(hit.text);
     $('#memDate').textContent = N.label(hit.date);
     var glyph = $('#memGlyph');
     glyph.hidden = !mood;
@@ -8488,7 +8490,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var list = state.habits || [];
     $('#habitCount').textContent = list.length;
     var doneTodayN = 0, html = '';
-    list.forEach(function (h) {
+    list.forEach(function (h, idx) {
       var onToday = !!(h.done && h.done[TODAY]);
       if (onToday) doneTodayN++;
       var info = habitWeekInfo(h);
@@ -8499,12 +8501,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         cells += '<i class="hb-dot' + (on ? ' on' : '') + (iso === TODAY ? ' today' : '') + (iso > TODAY ? ' future' : '') + '"></i>';
       }
       html += '<div class="habit" role="listitem" data-id="' + esc(h.id) + '" data-a="' + esc(h.a || 'sun') + '">' +
+        '<span class="hb-drag" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13.5" r="1.4"/><circle cx="7.5" cy="13.5" r="1.4"/></svg></span>' +
         '<span class="hb-ring">' + habitRing(info.weekDone, info.target) + '<span class="hr-num">' + info.weekDone + '/' + info.target + '</span></span>' +
         '<div class="hb-body">' +
           '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
           '<div class="hb-dots" aria-hidden="true">' + cells + '</div>' +
           '<div class="hb-meta">now <b>' + info.ws.current + '</b> · best <b>' + info.ws.best + '</b> wk</div>' +
         '</div>' +
+        '<span class="hb-move" role="group" aria-label="Reorder ' + esc(h.name) + '">' +
+          '<button type="button" class="hb-move-btn hb-up" aria-label="Move ' + esc(h.name) + ' up"' + (idx === 0 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
+          '<button type="button" class="hb-move-btn hb-down" aria-label="Move ' + esc(h.name) + ' down"' + (idx === list.length - 1 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
+        '</span>' +
         '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
       '</div>';
     });
@@ -8523,6 +8530,25 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     renderAll();
     var btn = $('.habit[data-id="' + id + '"] .hb-tick');
     if (btn) btn.focus();
+  }
+
+  function moveHabit(id, delta) {
+    if (!RO) return;
+    var before = state.habits || [];
+    var idx = RO.indexById(before, id);
+    var to = idx + delta;
+    if (idx < 0 || to < 0 || to >= before.length) return;
+    state.habits = RO.moveBy(before, idx, delta);
+    save();
+    renderHabits();
+    var row = $('.habit[data-id="' + id + '"]');
+    if (!row) return;
+    var btn = row.querySelector(delta < 0 ? '.hb-up' : '.hb-down');
+    if (btn && !btn.disabled) btn.focus();
+    else {
+      var other = row.querySelector('.hb-up:not(:disabled), .hb-down:not(:disabled)');
+      if (other) other.focus();
+    }
   }
 
   function renderHabitIcons() {
@@ -8611,10 +8637,34 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var list = $('#habitList');
     if (list) list.addEventListener('click', function (ev) {
       var t = ev.target.closest ? ev.target.closest('.hb-tick') : null;
-      if (!t) return;
-      var row = t.closest ? t.closest('.habit') : null;
-      if (row) toggleHabit(row.getAttribute('data-id'));
+      if (t) {
+        var row = t.closest ? t.closest('.habit') : null;
+        if (row) toggleHabit(row.getAttribute('data-id'));
+        return;
+      }
+      var mv = ev.target.closest ? ev.target.closest('.hb-move-btn') : null;
+      if (!mv || mv.disabled) return;
+      var mrow = mv.closest ? mv.closest('.habit') : null;
+      if (mrow) moveHabit(mrow.getAttribute('data-id'), mv.classList.contains('hb-up') ? -1 : 1);
     });
+    if (list && window.Sortable) {
+      window.Sortable.create(list, {
+        animation: 150,
+        handle: '.hb-drag',
+        draggable: '.habit',
+        ghostClass: 'hb-ghost',
+        chosenClass: 'hb-chosen',
+        filter: 'button',
+        preventOnFilter: true,
+        onEnd: function (evt) {
+          if (evt.oldIndex == null || evt.newIndex == null || evt.oldIndex === evt.newIndex) return;
+          if (!RO) return;
+          state.habits = RO.move(state.habits || [], evt.oldIndex, evt.newIndex);
+          save();
+          renderHabits();
+        }
+      });
+    }
   })();
 
   function renderWord() {

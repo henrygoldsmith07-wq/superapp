@@ -6393,6 +6393,24 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .acct-msg{margin:0;min-height:16px;font-size:12px;line-height:1.4;color:var(--muted)}
 .acct-msg.bad{color:var(--warn)}
 .acct-msg.good{color:var(--supps)}
+.note-body p{margin:0}
+.note-body strong{color:var(--t-strong);font-weight:650}
+.note-body em{font-style:italic}
+.note-body code{font-family:var(--mono);font-size:11px;padding:1px 4px;border-radius:4px;background:var(--w-2);color:var(--t-title)}
+.note-body a{color:var(--screen);text-decoration:underline;text-underline-offset:2px}
+.habit{gap:9px}
+.hb-drag{flex:none;width:12px;height:38px;display:grid;place-items:center;color:var(--dim);cursor:grab;touch-action:none;border-radius:8px}
+.hb-drag:active{cursor:grabbing}
+.hb-drag svg{width:10px;height:16px;display:block;pointer-events:none}
+.hb-move{flex:none;display:flex;flex-direction:column;gap:2px}
+.hb-move-btn{appearance:none;width:22px;height:18px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.hb-move-btn .ic{width:12px;height:12px;transform:rotate(-90deg)}
+.hb-move-btn.hb-down .ic{transform:rotate(90deg)}
+.hb-move-btn:hover:not(:disabled){color:var(--text);background:var(--w-2)}
+.hb-move-btn:disabled{opacity:.25;cursor:default}
+.hb-move-btn:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.habit.hb-ghost{opacity:.35}
+.habit.hb-chosen{border-color:var(--line-strong);box-shadow:0 12px 28px -12px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){.acct-prov{transition:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* Touch targets — 44x44 minimum hit area at 390x844 without changing the visual size */

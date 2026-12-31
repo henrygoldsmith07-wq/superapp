@@ -70,7 +70,7 @@ src/food-data.js      meals, recipes and pantry seed for Food
 src/weather-data.js   24 h temps + rain, 5-day forecast, UV (seeded sample)
 src/install.js        service worker registration + install chip
 src/offline.js        offline outbox queue (dayward.outbox.v1 → dayward.synced.v1)
-src/lib/*.js          60 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
 src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
 src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
 icons/                icon-192.png, icon-512.png, icon-maskable-512.png, icon.svg
@@ -81,7 +81,7 @@ sw.js                 service worker: precaches SHELL, serves cache-first (VERSI
 scripts/              make-icons.mjs, perf-budget.mjs, shell-rev.mjs, theme-contrast.mjs, vendor.sh
 tests/                6 node:test files + roundtrip.mjs (Playwright export/import flow)
 docs/                 MODULES.md, DESIGN.md, AI-CONTEXT.md, ITERATIONS.md, STYLE-DIRECTIONS.md, REVISE-PORT.md, widget-spec.md, screenshots/, icon-sheet.png
-vendor/               SOURCES.json, SOURCES.md; sources/ is git-ignored (scripts/vendor.sh)
+vendor/               marked.min.js, purify.min.js, Sortable.min.js + licenses/; SOURCES.json, SOURCES.md; sources/ is git-ignored (scripts/vendor.sh)
 dist/dayward.html     earlier single-file prototype
 AGENTS.md, CLAUDE.md  crew rules + accumulated design fixes
 ```
@@ -93,6 +93,7 @@ AGENTS.md, CLAUDE.md  crew rules + accumulated design fixes
 - [`docs/AI-CONTEXT.md`](docs/AI-CONTEXT.md) — the compact AI context builder (≤ 1200 bytes, deterministic, no secrets).
 - [`docs/STYLE-DIRECTIONS.md`](docs/STYLE-DIRECTIONS.md) — style directions considered and why Dayward won.
 - [`docs/ITERATIONS.md`](docs/ITERATIONS.md) — the design loop with measurements.
+- [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md) — vendored marked, DOMPurify and Sortable: versions, hashes, licences and wiring.
 
 ## Data
 
@@ -112,3 +113,5 @@ Everything in the demo is a **deterministic sample dataset** (`src/demo-data.js`
 ## Vendored source
 
 41 public repos (33 Henry apps + 8 open-source apps) are pinned in `vendor/SOURCES.json` / `vendor/SOURCES.md` (SHA, licence, size, area, role); `scripts/vendor.sh` re-clones them at the pinned SHAs into `vendor/sources/` (git-ignored so the repo stays light). Licences are kept per repo: GPL/AGPL sources are reference only, and `genneel/free-trainer` declares no licence.
+
+Runtime libraries loaded directly by the app: marked 15.0.12 (MIT, `vendor/marked.min.js`), DOMPurify 3.5.3 (Apache-2.0, `vendor/purify.min.js`) and Sortable 1.15.7 (MIT, `vendor/Sortable.min.js`), with their licence texts in `vendor/licenses/`. Versions, hashes and what each powers are in [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md); `scripts/vendor.sh` refetches them if missing.

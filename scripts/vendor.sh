@@ -251,3 +251,17 @@ if [ ! -d "$DEST/open-source/jotsy" ]; then
   git -C "$DEST/open-source/jotsy" fetch --depth 1 origin e3bb31aa30e035c6a4921ecd4e2b17ad34efc7f3 && git -C "$DEST/open-source/jotsy" checkout --detach e3bb31aa30e035c6a4921ecd4e2b17ad34efc7f3 2>/dev/null || true
   rm -rf "$DEST/open-source/jotsy/.git"
 fi
+
+# Runtime dist files the app loads directly (vendor/, not vendor/sources/).
+# marked 15.0.12 is the last release that ships marked.min.js (v16+ dropped it).
+if [ "$DEST" = "vendor/sources" ]; then
+  ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+  mkdir -p "$ROOT/vendor/licenses"
+  fetch_dist() { [ -s "$ROOT/$1" ] || curl -fsSL --max-time 60 -o "$ROOT/$1" "$2"; }
+  fetch_dist vendor/marked.min.js "https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"
+  fetch_dist vendor/purify.min.js "https://github.com/cure53/DOMPurify/releases/download/3.5.3/purify.min.js"
+  fetch_dist vendor/Sortable.min.js "https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"
+  fetch_dist vendor/licenses/marked.LICENSE.md "https://raw.githubusercontent.com/markedjs/marked/v15.0.12/LICENSE.md"
+  fetch_dist vendor/licenses/DOMPurify.LICENSE "https://raw.githubusercontent.com/cure53/DOMPurify/3.5.3/LICENSE"
+  fetch_dist vendor/licenses/Sortable.LICENSE "https://raw.githubusercontent.com/SortableJS/Sortable/1.15.7/LICENSE"
+fi
