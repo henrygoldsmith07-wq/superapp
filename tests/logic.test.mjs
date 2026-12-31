@@ -4738,6 +4738,46 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
 
+test('breath: box breathing plans whole 4-4-4-4 cycles', () => {
+  const BR = require('../src/lib/breath.js');
+  assert.equal(BR.cycleSeconds(BR.pattern('box')), 16);
+  const p = BR.plan('box', 300);
+  assert.equal(p.cycles, 18);
+  assert.equal(p.seconds, 288);
+  assert.equal(p.phases.length, 72);
+  assert.equal(p.phases[0].label, 'Breathe in');
+  assert.equal(p.phases[1].sec, 4);
+  assert.deepEqual(BR.LENGTHS, [60, 180, 300, 600]);
+});
+
+test('breath: 4-7-8 is 19 s per cycle and phaseAt tracks the cursor', () => {
+  const BR = require('../src/lib/breath.js');
+  assert.equal(BR.cycleSeconds(BR.pattern('478')), 19);
+  const p = BR.plan('478', 60);
+  assert.equal(p.cycles, 3);
+  assert.equal(p.seconds, 57);
+  const f = BR.phaseAt(p, 5);
+  assert.equal(f.label, 'Hold');
+  assert.equal(f.remaining, 6);
+  assert.equal(BR.phaseAt(p, 57).done, true);
+  assert.equal(BR.phaseAt(p, 0).label, 'Breathe in');
+});
+
+test('breath: streak counts consecutive days and minutes add up', () => {
+  const BR = require('../src/lib/breath.js');
+  const s = BR.summarise([
+    { date: '2026-12-29', minutes: 5 },
+    { date: '2026-12-30', minutes: 3 },
+    { date: '2026-12-31', minutes: 4 },
+    { date: '2026-12-27', minutes: 2 }
+  ], '2026-12-31');
+  assert.equal(s.streak, 3);
+  assert.equal(s.totalMinutes, 14);
+  assert.equal(s.sessions, 4);
+  assert.equal(BR.summarise([{ date: '2026-12-29', minutes: 5 }], '2026-12-31').streak, 0);
+  assert.equal(BR.summarise([{ date: '2026-12-29', minutes: 5 }, { date: '2026-12-30', minutes: 5 }], '2026-12-31').streak, 2);
+});
+
 test('strain: logged minutes without heart rate use the moderate-effort curve and stay capped at 21', () => {
   const R = require('../src/lib/recovery.js');
   const a = R.strainFromMinutes(45);
