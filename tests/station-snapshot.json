@@ -1,0 +1,274 @@
+{
+  "stations": [
+    {
+      "key": "move",
+      "area": "move",
+      "title": "Push day",
+      "detail": "35 min · Arise PPL",
+      "time": "07:10",
+      "icon": "i-move",
+      "goto": "move",
+      "toggle": "move",
+      "controls": [
+        "Show morning routine steps",
+        "Mark Move done"
+      ]
+    },
+    {
+      "key": "suppsAM",
+      "area": "supps",
+      "title": "Creatine + D3",
+      "detail": "2 of 2 taken",
+      "time": "08:00",
+      "icon": "i-supps",
+      "goto": "supps",
+      "toggle": "suppsAM",
+      "controls": [
+        "Mark morning supplements done"
+      ]
+    },
+    {
+      "key": "screen",
+      "area": "screen",
+      "title": "2h 18m so far",
+      "detail": "Cap 3h · 42m left",
+      "time": "15:10",
+      "icon": "i-screen",
+      "goto": "screen",
+      "toggle": "screen",
+      "controls": [
+        "Log screen check"
+      ]
+    },
+    {
+      "key": "study",
+      "area": "study",
+      "title": "18 cards due",
+      "detail": "Revise · 3 decks",
+      "time": "17:30",
+      "icon": "i-study",
+      "goto": "study",
+      "toggle": "study",
+      "controls": [
+        "Open Study",
+        "Mark study done"
+      ]
+    },
+    {
+      "key": "suppsPM",
+      "area": "supps",
+      "title": "Magnesium 300mg",
+      "detail": "Evening dose",
+      "time": "21:00",
+      "icon": "i-supps",
+      "goto": "supps",
+      "toggle": "suppsPM",
+      "controls": [
+        "Mark magnesium done"
+      ]
+    },
+    {
+      "key": "sleep",
+      "area": "sleep",
+      "title": "Lights out",
+      "detail": "7h 20m last night",
+      "time": "23:00",
+      "icon": "i-sleep",
+      "goto": "sleep",
+      "toggle": "sleep",
+      "controls": [
+        "Show evening routine steps",
+        "Mark wind-down done",
+        "Open last 7 days",
+        "Say why you didn't",
+        "Fact-check this excuse",
+        "Excuses this month",
+        "Hydration",
+        "Log water",
+        "Log 250 millilitres",
+        "Log 500 millilitres",
+        "Log 750 millilitres",
+        "Food today",
+        "Today's meal plan",
+        "Meal plan 1",
+        "Meal plan 2",
+        "Meal plan 3",
+        "Open bill check",
+        "Day note",
+        "Tasks",
+        "Move",
+        "Daily lifted volume on a bar",
+        "Daily lifting volume over the last 7 days",
+        "Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16",
+        "Rest and recall",
+        "Log fitness test results",
+        "Screen time",
+        "−15m — log 15 minutes less",
+        "+15m — log 15 minutes more",
+        "Screen time by app: Instagram 48m, YouTube 37m, TikTok 29m, Safari 24m",
+        "Screens off curfew",
+        "Daily screen time over the last 7 days",
+        "Sleep",
+        "Daylight minutes over the last 7 mornings",
+        "Bedtime 15 minutes earlier",
+        "Bedtime 15 minutes later",
+        "Wake 15 minutes earlier",
+        "Wake 15 minutes later",
+        "Night arc from 23:12 to 06:32: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32",
+        "Sleep hours over the last 7 nights",
+        "Food",
+        "Food views",
+        "Search recipes",
+        "Meal slot",
+        "Supplements",
+        "Supplement adherence over the last 7 days",
+        "Study",
+        "Study minutes over the last 7 days",
+        "Last 7 days insights",
+        "Automatic theme",
+        "Theme",
+        "Open the 2026 year log calendar",
+        "On this day",
+        "Day notes",
+        "Search day notes",
+        "Clear search",
+        "Open the year log",
+        "Open the medals wall",
+        "Medals wall",
+        "Year log",
+        "Mood heat-strip for the last 30 days",
+        "2026 year log calendar",
+        "Previous month",
+        "Jump to month",
+        "Next month",
+        "Days of the month",
+        "Settings and backup",
+        "Backup JSON",
+        "Your AI key (optional)",
+        "Money",
+        "Spending by category",
+        "Shop",
+        "Item",
+        "Price paid in pounds",
+        "Current price in pounds",
+        "Amount in pounds",
+        "Merchant, optional",
+        "Category",
+        "Close cook timer",
+        "Close cook timer",
+        "Close Ask Dayward",
+        "Close Ask Dayward",
+        "Suggested questions",
+        "Ask Dayward",
+        "Ask Dayward",
+        "Main",
+        "Close note",
+        "Move session",
+        "Close day detail",
+        "Routine builder",
+        "Close routine builder",
+        "Routine",
+        "Routine templates",
+        "Medals",
+        "2026 wrapped",
+        "Close wrapped",
+        "Mute wrapped sound",
+        "Ask Dayward",
+        "Close Ask Dayward",
+        "Your question",
+        "Send",
+        "Dayward setup",
+        "Back",
+        "Back",
+        "Jump to",
+        "Close palette",
+        "Search screens and actions",
+        "Matches",
+        "Keyboard shortcuts",
+        "Close shortcuts"
+      ]
+    }
+  ],
+  "headings": [
+    {
+      "tag": "h1",
+      "id": null,
+      "text": "What do you feel like?"
+    },
+    {
+      "tag": "h2",
+      "id": "moveTitle",
+      "text": "Push day"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "2h 18m"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "7h 20m"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "3"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Today's stack"
+    },
+    {
+      "tag": "h2",
+      "id": "studyBig",
+      "text": "18 cards due"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Last 7 days"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Medals wall"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Mood"
+    },
+    {
+      "tag": "h2",
+      "id": "calTitle",
+      "text": "December"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Settings"
+    },
+    {
+      "tag": "h2",
+      "id": "moneyBig",
+      "text": "£394.97"
+    },
+    {
+      "tag": "h3",
+      "id": "cookName",
+      "text": "Recipe"
+    },
+    {
+      "tag": "h3",
+      "id": "askTitle",
+      "text": "Ask Dayward"
+    },
+    {
+      "tag": "h3",
+      "id": "sheetTitle",
+      "text": "29 December"
+    }
+  ]
+}

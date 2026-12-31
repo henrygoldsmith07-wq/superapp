@@ -6895,7 +6895,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
     if (id === 'welcome') {
       html += '<div class="ob-kicker">Dayward</div>';
-      html += '<h2 class="ob-title">One place for your whole day.</h2>';
+      html += '<h2 class="ob-title">Your day, in one place.</h2>';
       html += '<p class="ob-sub">Nothing leaves your phone.</p>';
       html += '<div class="ob-body"><svg class="ob-art" width="250" height="236" viewBox="0 0 250 236" aria-hidden="true">' +
         '<defs><linearGradient id="obLine" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="214"><stop stop-color="#FF9560"/><stop offset=".36" stop-color="#6CCBFF"/><stop offset=".66" stop-color="#B9E87A"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs>' +
@@ -6910,13 +6910,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       cta.textContent = 'Set up my route'; cta.disabled = false;
     } else if (id === 'value') {
       html += '<div class="ob-kicker">What you get</div>';
-      html += '<h2 class="ob-title">Your week, at a glance.</h2>';
+      html += '<h2 class="ob-title">Your week at a glance.</h2>';
       html += '<p class="ob-sub">Every check-in adds a tick.</p>';
       html += '<div class="ob-body">' + obWeave() + '</div>';
       cta.textContent = 'Continue'; cta.disabled = false;
     } else if (id === 'focus') {
       html += '<div class="ob-kicker">Areas</div>';
-      html += '<h2 class="ob-title">What should Dayward track?</h2>';
+      html += '<h2 class="ob-title">What should we track?</h2>';
       html += '<p class="ob-sub">Pick one or more.</p>';
       html += '<div class="ob-body"><div class="ob-choices">';
       FOCUS_ITEMS.forEach(function (f, i) {
@@ -6930,7 +6930,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     } else if (id === 'sleep') {
       html += '<div class="ob-kicker">Sleep</div>';
       html += '<h2 class="ob-title">When do you sleep?</h2>';
-      html += '<p class="ob-sub">Rough is fine. Change it any night.</p>';
+      html += '<p class="ob-sub">Rough is fine. Edit it anytime.</p>';
       html += '<div class="ob-body"><div class="ob-sleep">' + obSleepSvg() +
         '<div class="ob-sleep-hours"><b id="obSleepHours">' + fmtH(obSleepHours()) + '</b><span>' + fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + '</span></div>' +
         '<div class="plan-rows" style="width:100%;margin-top:10px">' +
@@ -6940,7 +6940,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       cta.textContent = 'Continue'; cta.disabled = false;
     } else if (id === 'move') {
       html += '<div class="ob-kicker">Move</div>';
-      html += '<h2 class="ob-title">What do you usually train?</h2>';
+      html += '<h2 class="ob-title">What do you train?</h2>';
       html += '<p class="ob-sub">Sets your first station.</p>';
       html += '<div class="ob-body"><div class="ob-choices">';
       MOVE_PICKS.forEach(function (p) {
