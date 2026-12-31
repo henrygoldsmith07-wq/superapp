@@ -2,6 +2,9 @@
 (function () {
   'use strict';
 
+  var MQ_REDUCE = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function prefersReducedMotion() { return !!(MQ_REDUCE && MQ_REDUCE.matches); }
+
   var A = window.DaywardArise;
   var H = window.DaywardHabit;
   var P = window.DaywardPulse;
@@ -821,6 +824,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (R.KINDS.indexOf(kind) === -1) return;
     rbKind = kind;
     renderBuilder();
+    a11yOpen('#routineSheet');
     var sh = $('#routineSheet');
     sh.classList.add('open');
     sh.setAttribute('aria-hidden', 'false');
@@ -832,6 +836,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!sh.classList.contains('open')) return;
     sh.classList.remove('open');
     sh.setAttribute('aria-hidden', 'true');
+    a11yClose('#routineSheet');
     renderRoutines();
     var back = $('.rt-btn[data-routine-toggle="' + rbKind + '"]');
     if (back) back.focus();
@@ -1063,6 +1068,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#cookName').textContent = m.name;
     $('#cookMeta').textContent = m.kcal + ' kcal · ' + m.protein + ' g protein · ' + m.minutes + ' min';
     renderCook();
+    a11yOpen('#cook');
     var ck = $('#cook');
     ck.classList.add('open');
     ck.setAttribute('aria-hidden', 'false');
@@ -1164,6 +1170,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var ck = $('#cook');
     ck.classList.remove('open');
     ck.setAttribute('aria-hidden', 'true');
+    a11yClose('#cook');
   }
 
 
@@ -1361,6 +1368,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function openAsk() {
     var el = $('#ask');
     if (!el) return;
+    a11yOpen('#ask');
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
     askReset();
@@ -1373,6 +1381,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!el) return;
     el.classList.remove('open');
     el.setAttribute('aria-hidden', 'true');
+    a11yClose('#ask');
   }
 
   function renderAiKey() {
@@ -1584,6 +1593,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     state.water = state.water.slice();
     state.water[6] = W.add(state.water[6], ml);
     save();
+    playCue('tick');
     renderWater();
   }
 
@@ -1628,6 +1638,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     clearInterval(quietLineTimer); quietLineTimer = null;
     state.quietMin = (state.quietMin || 0) + Math.round(QUIET_MS / 60000);
     save();
+    playCue('complete');
     $('.q-stage').hidden = true;
     $('#quietExit').hidden = true;
     $('#quietDone').hidden = false;
@@ -1663,6 +1674,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     state.water = state.water.slice();
     state.water[6] = W.add(state.water[6], ml);
     save();
+    playCue('tick');
     renderWater();
   }
 
@@ -2403,6 +2415,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function openNoteSheet() {
     var sheet = $('#noteSheet');
     if (!sheet) return;
+    a11yOpen('#noteSheet');
     var note = state.notes[TODAY] || '';
     $('#noteInput').value = note;
     $('#noteDelete').hidden = !note;
@@ -2421,6 +2434,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!sheet) return;
     sheet.classList.remove('open');
     sheet.setAttribute('aria-hidden', 'true');
+    a11yClose('#noteSheet');
   }
 
   function commitNote(text) {
@@ -2622,7 +2636,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function openYearlog() {
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'yearlog'); });
-    $('#nav').classList.add('hidden');
+    $('#nav').classList.add('hidden'); $('#nav').inert = true;
     renderYearlog();
     var scr = $('.screen[data-screen="yearlog"]');
     if (scr) scr.scrollTop = 0;
@@ -2673,7 +2687,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     } else {
       html += '<div class="ci-head"><span class="ci-kicker">Optional last step</span>' + ciChip() + '</div>';
       html += '<h2 class="ci-title" id="ciTitle">What do you think will happen?</h2>';
-      html += '<p class="ci-sub">Optional — but a prediction you can be wrong about is where the learning comes from.</p>';
+      html += '<p class="ci-sub">Optional — being wrong about a prediction is where you learn.</p>';
       html += '<textarea class="ci-input" id="ciPred" rows="3" placeholder="e.g. I will finish the session on Thursday." aria-labelledby="ciTitle">' + esc(CI.prediction) + '</textarea>';
       html += '<div class="ci-prob"><label class="ci-prob-l" for="ciProb">How likely?</label>' +
         '<input class="ci-prob-r" type="range" id="ciProb" min="0" max="100" step="5" value="' + CI.probability + '">' +
@@ -2720,6 +2734,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     CI.prediction = e ? e.prediction : '';
     CI.probability = e ? e.probability : 60;
     CI.showAlt = false;
+    a11yOpen('#checkin');
     var el = $('#checkin');
     el.className = 'checkin open';
     el.setAttribute('aria-hidden', 'false');
@@ -2733,6 +2748,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     el.className = 'checkin';
     el.setAttribute('aria-hidden', 'true');
     renderAll();
+    a11yClose('#checkin');
   }
 
   function ciFinish(skipPrediction) {
@@ -2870,6 +2886,7 @@ var studyState = { revealed: false, extra: [] };
 
   function renderStudyReview(due) {
     var el = $('#studyReview');
+    if (!state.decks.length) { el.innerHTML = DaywardEmpty.html('decks'); return; }
 var reviewedToday = state.reviewLog.filter(function (e) { return e.at === TODAY; }).length;
     var extra = studyExtra();
     var total = reviewedToday + due.length + extra.length;
@@ -2907,7 +2924,8 @@ var card = due[0] || extra[0];
 var due = S.dueQueue(state.decks, TODAY);
     var all = S.allCards(state.decks);
     var studyLeftN = due.length + studyExtra().length;
-    $('#studyBig').textContent = studyLeftN ? (studyLeftN + (studyLeftN === 1 ? ' card due' : ' cards due')) : 'All caught up';
+    var noDecks = !state.decks.length;
+    $('#studyBig').textContent = noDecks ? 'No decks yet' : (studyLeftN ? (studyLeftN + (studyLeftN === 1 ? ' card due' : ' cards due')) : 'All caught up');
     $('#studySource').textContent = state.decks.length + ' decks · ' + all.length + ' cards';
     var ret = S.retention(state.reviewLog);
     if (ret) {
@@ -3094,7 +3112,7 @@ function studyExtra() {
     CAL_MONTH = TODAY.slice(0, 7);
     renderCalendar();
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'calendar'); });
-    $('#nav').classList.add('hidden');
+    $('#nav').classList.add('hidden'); $('#nav').inert = true;
     var scr = $('.screen[data-screen="calendar"]');
     if (scr) scr.scrollTop = 0;
   }
@@ -3377,7 +3395,7 @@ function studyExtra() {
     restState.revealed = false;
     restState.endsAt = Date.now() + restState.total * 1000;
     if (restTimer) clearInterval(restTimer);
-    restTimer = setInterval(tickRest, 250);
+    restTimer = setInterval(tickRest, prefersReducedMotion() ? 1000 : 250);
     renderRest();
   }
 
@@ -3438,7 +3456,7 @@ function studyExtra() {
     weekReturnFocus = document.activeElement;
     if (DIRTY.week) renderScreen('week');
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'week'); });
-    $('#nav').classList.add('hidden');
+    $('#nav').classList.add('hidden'); $('#nav').inert = true;
     $('#nav').inert = true;
     var scr = $('.screen[data-screen="week"]');
     if (scr) scr.scrollTop = 0;
@@ -3453,7 +3471,7 @@ function studyExtra() {
 
   function openSettings() {
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'settings'); });
-    $('#nav').classList.add('hidden');
+    $('#nav').classList.add('hidden'); $('#nav').inert = true;
     renderSettings();
     var scr = $('.screen[data-screen="settings"]');
     if (scr) scr.scrollTop = 0;
@@ -3462,7 +3480,7 @@ function studyExtra() {
 
   function openSettings() {
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'settings'); });
-    $('#nav').classList.add('hidden');
+    $('#nav').classList.add('hidden'); $('#nav').inert = true;
     renderSettings();
     var scr = $('.screen[data-screen="settings"]');
     if (scr) scr.scrollTop = 0;
@@ -3471,9 +3489,34 @@ function studyExtra() {
   /* ---------- wrapped sound: a soft WebAudio bed, no asset files ---------- */
   var audio = null;
   var audioPad = null;
-  var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var mqReduce = MQ_REDUCE;
+  var CUE = window.DaywardCue;
+  var lastCueAt = 0;
+
 
   function soundOn() { return state.sound !== false; }
+
+  /* action cues: tick / confirm / complete — see src/lib/cue.js */
+  function playCue(tier) {
+    if (!CUE || !CUE.allowed(state, mqReduce && mqReduce.matches)) return;
+    var ms = Date.now();
+    if (ms - lastCueAt < 90) return;
+    lastCueAt = ms;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var p = CUE.plan(tier);
+    var t0 = ctx.currentTime + 0.01;
+    p.notes.forEach(function (n) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = p.voice;
+      o.frequency.setValueAtTime(n.freq, t0 + n.delay);
+      g.gain.setValueAtTime(0.0001, t0 + n.delay);
+      g.gain.linearRampToValueAtTime(n.gain * 2, t0 + n.delay + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.delay + n.decay);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0 + n.delay); o.stop(t0 + n.delay + n.decay + 0.03);
+    });
+  }
 
   function ensureAudio() {
     if (audio) {
@@ -3616,7 +3659,7 @@ function studyExtra() {
     var nums = $$('#wrappedStage .w-num');
     if (!nums.length) return;
     var finished = function () { nums.forEach(function (s) { s.textContent = s.getAttribute('data-count'); }); };
-    if (mqReduce && mqReduce.matches) { finished(); return; }
+    if (prefersReducedMotion()) { finished(); return; }
     var t0 = null, dur = 760;
     function frame(ts) {
       if (t0 === null) t0 = ts;
@@ -3705,6 +3748,7 @@ function studyExtra() {
     var changed = state.mood !== key;
     state.mood = key;
     save('mood ' + key);
+    if (changed) playCue('confirm');
     renderAll();
     if (animate && changed) {
       var line = $('#dayline');
@@ -4114,6 +4158,61 @@ document.addEventListener('keydown', function (ev) {
   $('#wrappedMute').addEventListener('click', function (ev) { ev.stopPropagation(); toggleSound(); });
   $('#wrappedClose').addEventListener('click', function (ev) { ev.stopPropagation(); closeWrapped(); });
   $('#wrappedStage').addEventListener('click', nextWrapped);
+
+  /* ---------- a11y: one Tab trap, one way back, and an inert backdrop for every overlay ---------- */
+  var A11Y_OVERLAYS = ['#onboard', '#wrapped', '#checkin', '#ask', '#noteSheet', '#cook', '#daySheet', '#routineSheet', '#runner', '#medalScreen'];
+  var a11yReturn = {};
+  function a11yOverlayOpen() {
+    for (var i = 0; i < A11Y_OVERLAYS.length; i++) {
+      var el = $(A11Y_OVERLAYS[i]);
+      if (el && (el.classList.contains('open') || el.getAttribute('aria-hidden') === 'false')) return A11Y_OVERLAYS[i];
+    }
+    return null;
+  }
+  function a11yInert(on) {
+    var s = $('.screens'), n = $('#nav');
+    if (s) s.inert = on;
+    if (n) n.inert = on || n.classList.contains('hidden');
+  }
+  function a11yOpen(id) {
+    var el = $(id);
+    if (!el) return;
+    if (!a11yReturn[id]) a11yReturn[id] = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    a11yInert(true);
+  }
+  function a11yClose(id) {
+    var t = a11yReturn[id];
+    a11yReturn[id] = null;
+    if (!a11yOverlayOpen()) a11yInert(false);
+    if (t && document.contains(t) && t.focus) { try { t.focus(); } catch (e) {} }
+  }
+  function a11yTrap(ev) {
+    if (ev.key !== 'Tab' || ev.defaultPrevented) return;
+    var id = a11yOverlayOpen();
+    if (id) trapFocus($(id), ev);
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Tab') a11yTrap(ev);
+    if (ev.key === 'Escape' && $('#ask') && $('#ask').classList.contains('open')) closeAsk();
+  });
+  (function markIcons() {
+    function mark(root) {
+      var list = root.querySelectorAll ? root.querySelectorAll('svg.ic:not([aria-hidden])') : [];
+      for (var i = 0; i < list.length; i++) list[i].setAttribute('aria-hidden', 'true');
+    }
+    mark(document);
+    if (window.MutationObserver) {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var added = muts[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (n.nodeType === 1) { if (n.matches && n.matches('svg.ic')) n.setAttribute('aria-hidden', 'true'); mark(n); }
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  })();
   function trapFocus(container, ev) {
     var focusables = $$('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])', container).filter(function (el) { return !el.disabled && el.getClientRects().length > 0; });
     if (!focusables.length) return;
@@ -4420,6 +4519,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         runner = newRunnerState();
       }
     }
+    a11yOpen('#runner');
     var el = $('#runner');
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -4447,7 +4547,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       saveRunnerDraft();
     }
     if (runner.restTimer) clearTimeout(runner.restTimer);
-    if (runner.raf) cancelAnimationFrame(runner.raf);
+    if (runner.raf) { cancelAnimationFrame(runner.raf); clearTimeout(runner.raf); }
     runner.restTimer = 0; runner.raf = 0; runner.restEndsAt = 0;
   }
 
@@ -4458,6 +4558,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.setAttribute('aria-hidden', 'true');
     runner = null;
     renderAll();
+    a11yClose('#runner');
   }
 
   function startRunnerRest() {
@@ -4473,7 +4574,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     runner.restEndsAt = runner.restStart + SE.REST_SECONDS * 1000;
     renderRunner();
     runner.restTimer = setTimeout(function () { endRunnerRest(true); }, SE.REST_SECONDS * 1000);
-    runner.raf = requestAnimationFrame(tickRunnerRest);
+    runner.raf = prefersReducedMotion() ? setTimeout(tickRunnerRest, 1000) : requestAnimationFrame(tickRunnerRest);
   }
 
   function toggleRunnerCard() {
@@ -4516,7 +4617,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var remain = (runner.restEndsAt - Date.now()) / 1000;
     if (remain <= 0) { endRunnerRest(true); return; }
     paintRunnerRing(Math.max(0, remain / SE.REST_SECONDS), Math.ceil(remain));
-    runner.raf = requestAnimationFrame(tickRunnerRest);
+    runner.raf = prefersReducedMotion() ? setTimeout(tickRunnerRest, 1000) : requestAnimationFrame(tickRunnerRest);
   }
 
   function endRunnerRest(auto) {
@@ -4562,6 +4663,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       renderAll();
     } else { state.sessionDraft = null; save(); }
     runner.summary = { rec: rec, totals: totals, earned: earned };
+    if (rec.sets > 0) playCue('complete');
     renderRunner();
   }
 
@@ -4883,6 +4985,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     medalSel = 0;
     if (id) list.forEach(function (m, i) { if (m.id === id) medalSel = i; });
     renderMedalScreen();
+    a11yOpen('#medalScreen');
     var el = $('#medalScreen');
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -4892,6 +4995,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var el = $('#medalScreen');
     el.classList.remove('open');
     el.setAttribute('aria-hidden', 'true');
+    a11yClose('#medalScreen');
   }
 
   function medalRunHtml() {
@@ -5190,6 +5294,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         runner = newRunnerState();
       }
     }
+    a11yOpen('#runner');
     var el = $('#runner');
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -5217,7 +5322,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       saveRunnerDraft();
     }
     if (runner.restTimer) clearTimeout(runner.restTimer);
-    if (runner.raf) cancelAnimationFrame(runner.raf);
+    if (runner.raf) { cancelAnimationFrame(runner.raf); clearTimeout(runner.raf); }
     runner.restTimer = 0; runner.raf = 0; runner.restEndsAt = 0;
   }
 
@@ -5228,6 +5333,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.setAttribute('aria-hidden', 'true');
     runner = null;
     renderAll();
+    a11yClose('#runner');
   }
 
   function startRunnerRest() {
@@ -5243,7 +5349,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     runner.restEndsAt = runner.restStart + SE.REST_SECONDS * 1000;
     renderRunner();
     runner.restTimer = setTimeout(function () { endRunnerRest(true); }, SE.REST_SECONDS * 1000);
-    runner.raf = requestAnimationFrame(tickRunnerRest);
+    runner.raf = prefersReducedMotion() ? setTimeout(tickRunnerRest, 1000) : requestAnimationFrame(tickRunnerRest);
   }
 
   function toggleRunnerCard() {
@@ -5286,7 +5392,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var remain = (runner.restEndsAt - Date.now()) / 1000;
     if (remain <= 0) { endRunnerRest(true); return; }
     paintRunnerRing(Math.max(0, remain / SE.REST_SECONDS), Math.ceil(remain));
-    runner.raf = requestAnimationFrame(tickRunnerRest);
+    runner.raf = prefersReducedMotion() ? setTimeout(tickRunnerRest, 1000) : requestAnimationFrame(tickRunnerRest);
   }
 
   function endRunnerRest(auto) {
@@ -5335,6 +5441,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       renderAll();
     } else { state.sessionDraft = null; save(); }
     runner.summary = { rec: rec, totals: totals, earned: earned };
+    if (rec.sets > 0) playCue('complete');
     renderRunner();
   }
 
@@ -5659,6 +5766,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     medalSel = 0;
     if (id) list.forEach(function (m, i) { if (m.id === id) medalSel = i; });
     renderMedalScreen();
+    a11yOpen('#medalScreen');
     var el = $('#medalScreen');
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -5668,6 +5776,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var el = $('#medalScreen');
     el.classList.remove('open');
     el.setAttribute('aria-hidden', 'true');
+    a11yClose('#medalScreen');
   }
 
   function medalRunHtml() {
@@ -6027,6 +6136,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         runner = newRunnerState();
       }
     }
+    a11yOpen('#runner');
     var el = $('#runner');
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -6054,7 +6164,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       saveRunnerDraft();
     }
     if (runner.restTimer) clearTimeout(runner.restTimer);
-    if (runner.raf) cancelAnimationFrame(runner.raf);
+    if (runner.raf) { cancelAnimationFrame(runner.raf); clearTimeout(runner.raf); }
     runner.restTimer = 0; runner.raf = 0; runner.restEndsAt = 0;
   }
 
@@ -6065,6 +6175,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.setAttribute('aria-hidden', 'true');
     runner = null;
     renderAll();
+    a11yClose('#runner');
   }
 
   function startRunnerRest() {
@@ -6080,7 +6191,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     runner.restEndsAt = runner.restStart + SE.REST_SECONDS * 1000;
     renderRunner();
     runner.restTimer = setTimeout(function () { endRunnerRest(true); }, SE.REST_SECONDS * 1000);
-    runner.raf = requestAnimationFrame(tickRunnerRest);
+    runner.raf = prefersReducedMotion() ? setTimeout(tickRunnerRest, 1000) : requestAnimationFrame(tickRunnerRest);
   }
 
   function toggleRunnerCard() {
@@ -6123,7 +6234,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var remain = (runner.restEndsAt - Date.now()) / 1000;
     if (remain <= 0) { endRunnerRest(true); return; }
     paintRunnerRing(Math.max(0, remain / SE.REST_SECONDS), Math.ceil(remain));
-    runner.raf = requestAnimationFrame(tickRunnerRest);
+    runner.raf = prefersReducedMotion() ? setTimeout(tickRunnerRest, 1000) : requestAnimationFrame(tickRunnerRest);
   }
 
   function endRunnerRest(auto) {
@@ -6172,6 +6283,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       renderAll();
     } else { state.sessionDraft = null; save(); }
     runner.summary = { rec: rec, totals: totals, earned: earned };
+    if (rec.sets > 0) playCue('complete');
     renderRunner();
   }
 
@@ -6501,6 +6613,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     medalSel = 0;
     if (id) list.forEach(function (m, i) { if (m.id === id) medalSel = i; });
     renderMedalScreen();
+    a11yOpen('#medalScreen');
     var el = $('#medalScreen');
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -6510,6 +6623,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var el = $('#medalScreen');
     el.classList.remove('open');
     el.setAttribute('aria-hidden', 'true');
+    a11yClose('#medalScreen');
   }
 
   function medalRunHtml() {
@@ -7485,6 +7599,14 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('') : '<p class="m-empty">Nothing logged this month yet.</p>';
 
     renderPriceDrop();
+    var noSpend = !s.merchants.length;
+    var moneyEmpty = $('#moneyEmpty');
+    if (moneyEmpty) moneyEmpty.innerHTML = noSpend ? DaywardEmpty.html('spend') : '';
+    var wentCard = $('#moneyStack') ? $('#moneyStack').closest('.card') : null;
+    if (wentCard) wentCard.hidden = noSpend;
+    var topCard = $('#moneyMerchants') ? $('#moneyMerchants').closest('.card') : null;
+    if (topCard) topCard.hidden = noSpend;
+
     renderCatChips();
     renderMoneyCompare(month);
   }
@@ -7689,7 +7811,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       });
       eat += '</ol>';
     } else {
-      eat += '<p class="fc-eaten-empty">Nothing cooked yet — tap a meal to start its timer.</p>';
+      eat += DaywardEmpty.html('cooked');
     }
     $('#foodEaten').innerHTML = eat;
   }
@@ -7698,6 +7820,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!id) return;
     state.foodCooked = F.bumpCooked(state.foodCooked, id);
     save();
+    playCue('confirm');
     renderFood();
   }
 
@@ -7715,6 +7838,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#cookName').textContent = m.name;
     $('#cookMeta').textContent = m.kcal + ' kcal · ' + m.protein + ' g protein · ' + m.minutes + ' min';
     renderCook();
+    a11yOpen('#cook');
     var ck = $('#cook');
     ck.classList.add('open');
     ck.setAttribute('aria-hidden', 'false');
@@ -7911,6 +8035,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!h) return;
     h.done = HB.add(h, TODAY);
     save();
+    playCue('tick');
     renderAll();
     var btn = $('.habit[data-id="' + id + '"] .hb-tick');
     if (btn) btn.focus();
@@ -8203,7 +8328,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       state.tasks.forEach(function (t, i) {
         html += '<li class="flow-task' + (t.done ? ' done' : '') + '"><button class="flow-tick" data-task="' + i + '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="Toggle task"><svg class="ic"><use href="#i-check"/></svg></button><span>' + escHtml(t.text) + '</span></li>';
       });
-      list.innerHTML = html;
+      list.innerHTML = html || ('<li class="empty-li">' + DaywardEmpty.html('tasks') + '</li>');
     }
     var water = $('#flowWater');
     if (water) water.textContent = 'Water ' + state.waterMl + ' ml';
@@ -8361,7 +8486,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function openBill() {
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'bill'); });
-    $('#nav').classList.add('hidden');
+    $('#nav').classList.add('hidden'); $('#nav').inert = true;
     var scr = $('.screen[data-screen="bill"]');
     if (scr) scr.scrollTop = 0;
     renderBill();
@@ -8447,7 +8572,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function openWeather() {
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'weather'); });
-    $('#nav').classList.add('hidden');
+    $('#nav').classList.add('hidden'); $('#nav').inert = true;
     var scr = $('.screen[data-screen="weather"]');
     if (scr) scr.scrollTop = 0;
     renderWeather();
@@ -8506,7 +8631,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       recog.onerror = function (ev) {
         setListening(false);
         var hint = $('#noteHint');
-        if (hint) hint.textContent = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') ? 'Mic blocked — type instead' : 'Didn’t catch that — try again';
+        if (hint) hint.textContent = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') ? 'Mic blocked — type instead' : 'Did not catch that. Try again.';
         setTimeout(function () { if (!listening && hint) hint.textContent = ''; }, 2400);
       };
       recog.onend = function () { setListening(false); };
@@ -8919,6 +9044,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     state.movePick = t.train;
     state.sleepPlan = { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: t.wakeMin };
     save();
+    playCue('complete');
     var btn = $('#ttSave');
     if (btn) { btn.classList.add('done'); btn.textContent = 'Set for tomorrow ✓'; }
     setTimeout(function () { closeTonight(); renderAll(); renderTonight(); }, 420);
@@ -9337,4 +9463,19 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (ev.target.closest('#chgChange')) { challengeChange(); return; }
     });
   }
+  /* ---------- empty states: one shared shape for every list ---------- */
+  function emptyAction(go) {
+    if (go === 'focus-note') { var dn = $('#dayNote'); if (dn) dn.focus(); return; }
+    if (go === 'open-note') { var nb = $('#noteBtn'); if (nb) nb.click(); return; }
+    if (go === 'clear-note-search') { noteQuery = ''; var ns = $('#noteSearch'); if (ns) ns.value = ''; renderNotes(); return; }
+    if (go === 'focus-spend') { var sa = $('#spendAmount'); if (sa) sa.focus(); return; }
+    if (go === 'sample-decks') { state.decks = cloneDecks(DEMO.study.decks); save(); renderAll(); return; }
+    if (go === 'clear-food') { state.foodQuery = ''; state.foodSlot = 'all'; state.foodCanMake = false; save(); renderFood(); return; }
+    if (go === 'food-week') { FOOD_PANE = 'week'; renderFoodScreen(); return; }
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-empty-go]');
+    if (b) emptyAction(b.getAttribute('data-empty-go'));
+  });
+
 })();

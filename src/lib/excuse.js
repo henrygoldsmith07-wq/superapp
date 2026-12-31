@@ -77,19 +77,19 @@
 
     if (key === 'sleep') {
       if (short) return { real: true, fact: 'Sleep log: ' + fmtMin(sleep) + ' — real. Bed by ' + (ctx.lights || '22:30') + ' tonight.' };
-      return { real: false, fact: 'Your sleep log says ' + fmtMin(sleep) + '. Nice try.' };
+      return { real: false, fact: 'Your sleep log says ' + fmtMin(sleep) + '.' };
     }
     if (key === 'move') {
       if (ctx.moveDone) {
         var vol = Number(ctx.volumeKg) > 0 ? ', ' + fmtKg(ctx.volumeKg) + ' kg lifted' : '';
-        return { real: false, fact: move + ' is already logged' + vol + '. Nice try.' };
+        return { real: false, fact: move + ' is already logged' + vol + '.' };
       }
-      return { real: true, fact: 'Move log is empty today. Fair — 10 minutes counts.' };
+      return { real: true, fact: 'Move log is empty today. Fair — ten minutes counts.' };
     }
     if (key === 'screen') {
       var over = screen - capMin;
       if (over > 0) return { real: true, fact: 'Screen log: ' + fmtMin(screen) + ' — over your ' + capLabel + ' cap. Real.' };
-      return { real: false, fact: fmtMin(screen) + ' on screen — ' + fmtMin(-over) + ' under your ' + capLabel + ' cap. Nice try.' };
+      return { real: false, fact: fmtMin(screen) + ' on screen — ' + fmtMin(-over) + ' under your ' + capLabel + ' cap.' };
     }
     if (key === 'supps') {
       var pick = null;
@@ -99,15 +99,15 @@
       else if (/\bvitamin d3?\b/.test(norm)) pick = 'd3';
       if (!pick) pick = firstMissing(supps);
       if (pick && supps[pick] === false) return { real: true, fact: 'Fair — ' + SUPP_NAMES[pick] + ' is still open.' + suppLine(pick, ctx) };
-      if (pick) return { real: false, fact: cap(SUPP_NAMES[pick]) + ' is already logged today. Nice try.' };
-      return { real: false, fact: 'Supp log: all 4 taken today. Nice try.' };
+      if (pick) return { real: false, fact: cap(SUPP_NAMES[pick]) + ' is already logged today.' };
+      return { real: false, fact: 'Supps log: all four taken today.' };
     }
     if (key === 'time') {
-      if (ctx.moveDone) return { real: false, fact: 'Busy or not, ' + move + ' is logged. Nice try.' };
+      if (ctx.moveDone) return { real: false, fact: 'Busy or not, ' + move + ' is logged.' };
       return { real: true, fact: 'Nothing logged yet. Fair — the day is not over.' };
     }
     if (key === 'drink') {
-      if (short) return { real: true, fact: 'Sleep log: ' + fmtMin(sleep) + ' after a night out. Fair — water, then bed.' };
+      if (short) return { real: true, fact: 'Sleep log: ' + fmtMin(sleep) + '. Fair — water, then bed.' };
       return { real: false, fact: 'Sleep log: ' + fmtMin(sleep) + '. The night out cost you nothing.' };
     }
     if (key === 'wake') {
@@ -116,17 +116,17 @@
     }
     if (key === 'weather') {
       if (ctx.moveDone) return { real: false, fact: logged + '. Weather was not the blocker.' };
-      return { real: true, fact: 'Fair — 10 minutes outside still counts, rain or not.' };
+      return { real: true, fact: 'Fair — ten minutes outside still counts, rain or not.' };
     }
     if (key === 'sore') {
-      return { real: true, fact: 'Fair — sore means go lighter. Walk 10 minutes.' };
+      return { real: true, fact: 'Fair — sore means go lighter. Walk ten minutes.' };
     }
     if (key === 'rest') {
       return { real: true, fact: 'That one is real. Rest up and come back tomorrow.' };
     }
     if (key === 'motivation') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Motivation is optional. Nice try.' };
-      return { real: true, fact: 'Fair — motivation follows action. Ten minutes, then decide.' };
+      if (ctx.moveDone) return { real: false, fact: logged + '. Motivation is optional.' };
+      return { real: true, fact: 'Fair — action comes first. Ten minutes, then decide.' };
     }
     if (key === 'kit') {
       if (ctx.moveDone) return { real: false, fact: logged + '. Laundry was not the blocker.' };
@@ -141,13 +141,13 @@
       return { real: true, fact: 'Fair — enjoy the evening. Ten minutes tomorrow.' };
     }
     if (key === 'bored') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Boring, and done. Nice try.' };
+      if (ctx.moveDone) return { real: false, fact: logged + '. Boring, and done.' };
       return { real: true, fact: 'Fair — change the exercise, not the habit. Pick one.' };
     }
     if (key === 'forgot') {
       var miss = firstMissing(supps);
       if (miss) return { real: true, fact: 'Fair — ' + SUPP_NAMES[miss] + ' is still open.' + suppLine(miss, ctx) };
-      return { real: false, fact: 'Nothing forgotten — all four are logged. Nice try.' };
+      return { real: false, fact: 'Nothing forgotten — all four are logged.' };
     }
     if (key === 'rough') {
       return { real: true, fact: 'That one is real. Go gently today.' };
@@ -177,7 +177,7 @@
       return { real: true, fact: 'Fair — bodyweight at home is free. Ten minutes.' };
     }
     if (key === 'restday') {
-      if (ctx.moveDone) return { real: false, fact: logged + ', rest day or not. Nice try.' };
+      if (ctx.moveDone) return { real: false, fact: logged + ', rest day or not.' };
       return { real: true, fact: 'Fair — planned rest counts. Back at it tomorrow.' };
     }
     if (key === 'hungry') {
@@ -188,7 +188,7 @@
       if (short) return { real: true, fact: 'Sleep log: ' + fmtMin(sleep) + '. Fair — an early night tonight.' };
       return { real: false, fact: 'Sleep log: ' + fmtMin(sleep) + '. Ten minutes will wake you.' };
     }
-    return { real: false, fact: 'No log backs that up. Still counts — get moving.' };
+    return { real: false, fact: 'No log backs that up yet. Ten minutes still counts.' };
   }
 
   function tally(excuses, monthPrefix) {

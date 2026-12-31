@@ -88,13 +88,13 @@ test('excuse check: every excuse is fact-checked against today', () => {
   };
   const sleep = X.check('i barely slept', ctx);
   assert.equal(sleep.real, false);
-  assert.equal(sleep.fact, 'Your sleep log says 7h 20m. Nice try.');
+  assert.equal(sleep.fact, 'Your sleep log says 7h 20m.');
   const gym = X.check('skipped the gym', ctx);
   assert.equal(gym.real, false);
-  assert.match(gym.fact, /Push day is already logged, 6,830 kg lifted\. Nice try\./);
+  assert.match(gym.fact, /Push day is already logged, 6,830 kg lifted\./);
   const phone = X.check('was on my phone all day', ctx);
   assert.equal(phone.real, false);
-  assert.equal(phone.fact, '2h 18m on screen — 42m under your 3h cap. Nice try.');
+  assert.equal(phone.fact, '2h 18m on screen — 42m under your 3h cap.');
   const mag = X.check('forgot my magnesium', ctx);
   assert.equal(mag.real, true);
   assert.match(mag.fact, /magnesium is still open\. Take it at 21:00\./);
@@ -1222,7 +1222,7 @@ test('coach: the keyword router answers the four chips and fails soft on anythin
   assert.equal(unknown.topic, 'unknown');
   assert.match(unknown.text, /I can only read your day so far/);
   assert.equal(CO.route('', COACH_CTX).topic, 'empty');
-  assert.equal(CO.route('money please', COACH_CTX).text, 'No money log in Dayward yet — nothing to read.');
+  assert.equal(CO.route('money please', COACH_CTX).text, 'No money log yet — nothing to read.');
   assert.equal(CO.route('screen', { ...COACH_CTX, screen: null }).topic, 'screen');
   assert.deepEqual(CO.route('Kcal left?', COACH_CTX), CO.route('Kcal left?', COACH_CTX));
 
@@ -1231,7 +1231,7 @@ test('coach: the keyword router answers the four chips and fails soft on anythin
   assert.match(html, /id="askChips"/);
   assert.match(html, /data-ask="Kcal left\?"/);
   assert.match(html, /id="aiKeyInput"/);
-  assert.match(html, /Never sent anywhere in this build/);
+  assert.match(html, /Stored on this device only, never sent/);
   assert.match(html, /<script src="\.\/src\/lib\/coach\.js"><\/script>/);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /function renderCoach\(\)/);
@@ -3256,4 +3256,45 @@ test('pending: 150 ms grace, 250 ms hold, placeholder copy', () => {
   assert.equal((html.match(/skel-bar/g) || []).length, 3);
   assert.match(html, /aria-hidden="true"/);
   assert.equal((PEND.bars(9).match(/skel-bar/g) || []).length, 6);
+
+});
+test('cue: three tiers rise in weight (tick < confirm < complete)', () => {
+  const CUE = require('../src/lib/cue.js');
+  assert.deepEqual(CUE.TIERS, ['tick', 'confirm', 'complete']);
+  const t = CUE.plan('tick'), c = CUE.plan('confirm'), k = CUE.plan('complete');
+  assert.ok(t.count < c.count && c.count < k.count, 'note counts rise');
+  assert.ok(t.root > c.root && c.root > k.root, 'root falls as weight rises');
+  assert.ok(t.decay < c.decay && c.decay < k.decay, 'tail lengthens');
+  assert.ok(t.gain < c.gain && c.gain < k.gain, 'total gain rises');
+  assert.equal(t.count, 1);
+  assert.ok(t.root >= 1000, 'tick is high');
+  for (const p of [t, c, k]) {
+    assert.ok(p.notes.every(n => n.freq > 0 && n.gain > 0 && n.decay > 0 && n.delay >= 0));
+    for (let i = 1; i < p.notes.length; i++) assert.ok(p.notes[i].delay >= p.notes[i - 1].delay, 'notes are ordered');
+  }
+  assert.equal(CUE.plan('nope').tier, 'tick');
+});
+
+test('cue: actions map to the right tier and mute/reduced-motion gate it', () => {
+  const CUE = require('../src/lib/cue.js');
+  assert.equal(CUE.tierFor('habit'), 'tick');
+  assert.equal(CUE.tierFor('filter'), 'tick');
+  assert.equal(CUE.tierFor('mood'), 'confirm');
+  assert.equal(CUE.tierFor('meal'), 'confirm');
+  assert.equal(CUE.tierFor('cooked'), 'confirm');
+  assert.equal(CUE.tierFor('session'), 'complete');
+  assert.equal(CUE.tierFor('day'), 'complete');
+  assert.equal(CUE.tierFor('unknown'), 'tick');
+  assert.equal(CUE.allowed({ sound: true }, false), true);
+  assert.equal(CUE.allowed({}, false), true);
+  assert.equal(CUE.allowed({ sound: false }, false), false);
+  assert.equal(CUE.allowed({ sound: true }, true), false);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(html.includes('./src/lib/cue.js'), 'index loads cue.js');
+  assert.ok(sw.includes('./src/lib/cue.js'), 'sw precaches cue.js');
+  assert.ok(app.includes('DaywardCue'), 'app uses DaywardCue');
+  assert.ok(/playCue\('tick'\)/.test(app) && /playCue\('confirm'\)/.test(app) && /playCue\('complete'\)/.test(app), 'all three tiers are wired');
+  assert.ok(app.includes("CUE.allowed(state, mqReduce"), 'cue respects mute and reduced motion');
 });

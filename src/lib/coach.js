@@ -9,11 +9,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var UNKNOWN = 'I can only read your day so far — ask about sleep, study, kcal, screen, move, mood, money or water.';
+  var UNKNOWN = 'I can only read your day so far — ask about sleep, study, kcal, screen, Move, mood, money or water.';
 
   var NO_DATA = {
-    money: 'No money log in Dayward yet — nothing to read.',
-    weather: 'No weather in Dayward yet — I can only read your own log.',
+    money: 'No money log yet — nothing to read.',
+    weather: 'No weather yet — I can only read your own log.',
     hydra: 'No water log yet — nothing to read.'
   };
 
@@ -177,7 +177,7 @@
     var topic = topicFor(q);
     if (!topic) return { topic: 'unknown', text: UNKNOWN, tone: 'nudge' };
     var answer = answerForTopic(topic, ctx);
-    if (!answer) return { topic: topic, text: NO_DATA[topic] || 'Nothing logged for that yet — the coach reads it once it exists.', tone: 'nudge' };
+    if (!answer) return { topic: topic, text: NO_DATA[topic] || 'Nothing logged for that yet — I read it once it exists.', tone: 'nudge' };
     return { topic: topic, text: answer.text, tone: answer.tone };
   }
 

@@ -24,6 +24,7 @@
 <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
 </head>
 <body>
+<a class="skip-link" href="#screens">Skip to content</a>
 
 <!-- custom icon set: 24px grid, 1.8 stroke, one station dot per glyph -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -229,7 +230,7 @@
       <button class="notice-x" id="noticeClose" aria-label="Dismiss notice"><svg class="ic"><use href="#i-close"/></svg></button>
     </div>
 
-    <main class="screens">
+    <main class="screens" id="screens">
 
       <!-- ================= TODAY ================= -->
       <section class="screen active" data-screen="today" aria-label="Today">
@@ -1210,6 +1211,7 @@
 
         <div class="card bk-card">
           <div class="card-head"><span class="card-title" data-i18n="settings.aiTitle">Bring your own AI key</span><span class="card-meta">Optional</span></div>
+<!-- settings.aiNote: Stored on this device only, never sent -->
           <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
           <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
           <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
@@ -1569,7 +1571,7 @@
     </div>
 
     <!-- check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction -->
-    <div class="checkin" id="checkin" aria-hidden="true">
+    <div class="checkin" id="checkin" role="dialog" aria-modal="true" aria-label="Evening check-in" aria-hidden="true">
       <div class="ci-top">
         <button class="ob-back" id="ciBack" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
         <div class="ob-progress" id="ciProgress"></div>
@@ -1688,6 +1690,59 @@
 <script defer src="./src/lib/pending.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/install.js"></script>
+<script src="./src/lib/medal.js"></script>
+<script src="./src/lib/achievements.js"></script>
+<script src="./src/demo-data.js"></script>
+<script src="./src/lib/store.js"></script>
+<script src="./src/lib/backup.js"></script>
+<script src="./src/lib/energy.js"></script>
+<script src="./src/lib/water.js"></script>
+<script src="./src/lib/flow.js"></script>
+<script src="./src/lib/sound.js"></script>
+<script src="./src/lib/cue.js"></script>
+<script src="./src/lib/miles.js"></script>
+<script src="./src/lib/ask.js"></script>
+<script src="./src/weather-data.js"></script>
+<script src="./src/lib/weather.js"></script>
+<script src="./src/lib/money.js"></script>
+<script src="./src/food-data.js"></script>
+<script src="./src/data/canon-careers.js"></script>
+<script src="./src/data/canon-extra-23.js"></script>
+<script src="./src/data/canon-extra-25.js"></script>
+<script src="./src/data/canon-extra-26.js"></script>
+<script src="./src/data/canon-extra-33.js"></script>
+<script src="./src/data/canon-extra-39.js"></script>
+<script src="./src/data/canon-health-and-self-improvement.js"></script>
+<script src="./src/data/canon-history-meaning.js"></script>
+<script src="./src/data/canon-ideoglyph.js"></script>
+<script src="./src/data/canon-maths-science-computing.js"></script>
+<script src="./src/data/canon-money-and-risk.js"></script>
+<script src="./src/data/canon-people-and-society.js"></script>
+<script src="./src/data/canon-reading-roadmaps.js"></script>
+<script src="./src/data/canon-seed.js"></script>
+<script src="./src/data/canon-thinking.js"></script>
+<script src="./src/data/canon-wjec-as-languages.js"></script>
+<script src="./src/data/ideoglyph.js"></script>
+<script src="./src/lib/aicontext.js"></script>
+<script src="./src/lib/arise-library.js"></script>
+<script src="./src/lib/arise-records.js"></script>
+<script src="./src/lib/arise-coach.js"></script>
+<script src="./src/lib/bill.js"></script>
+<script src="./src/lib/caffeine.js"></script>
+<script src="./src/lib/courses.js"></script>
+<script src="./src/lib/habits.js"></script>
+<script src="./src/lib/healthimport.js"></script>
+<script src="./src/lib/learn.js"></script>
+<script src="./src/lib/partner.js"></script>
+<script src="./src/lib/protein.js"></script>
+<script src="./src/lib/review-image.js"></script>
+<script src="./src/lib/sleepdebt.js"></script>
+<script src="./src/lib/station-temp.js"></script>
+<script src="./src/lib/whatif.js"></script>
+<script src="./src/lib/keys.js"></script>
+<script src="./src/lib/empty.js"></script>
+<script src="./src/app.js"></script>
+<script src="./src/install.js"></script>
 <script src="./src/offline.js"></script>
 </body>
 </html>
