@@ -39,6 +39,7 @@
   var MI = window.DaywardMiles;
   var WL = window.DaywardWeatherLib;
   var ASK = window.DaywardAsk;
+  var SRC = window.DaywardSources;
   var ST = window.DaywardStationTemp;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
@@ -141,6 +142,7 @@
       notes: N.normalise(DEMO.notes),
       checkins: {},
       challenge: null,
+      connections: {},
       spend: DEMO.spend.entries.map(function (e) { return { date: e.date, merchant: e.merchant, category: e.category, amount: e.amount }; }),
       pricedrops: PD.normalise(DEMO.pricedrops),
       decks: cloneDecks(DEMO.study.decks),
@@ -316,6 +318,7 @@
       }
       if (saved.notes && typeof saved.notes === 'object') next.notes = N.normalise(saved.notes);
       if (saved.challenge) next.challenge = CH ? CH.normalise(saved.challenge) : null;
+      if (SRC) next.connections = SRC.normalise(saved.connections);
       if (Number.isFinite(saved.foodVariant)) next.foodVariant = Math.max(0, Math.min(F.VARIANTS - 1, Math.round(saved.foodVariant)));
       if (typeof saved.foodOrderOpen === 'boolean') next.foodOrderOpen = saved.foodOrderOpen;
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
@@ -3376,7 +3379,100 @@ function studyExtra() {
     $('#backupExtra').textContent = extras.length ? 'Also in the file: ' + extras.join(', ') : '';
     renderAiKey();
     renderLangToggle();
+    renderSources();
   }
+
+  /* ---------- Connections: honest health/screen sources (see docs/SOURCES.md) ---------- */
+  function sourceEnv() {
+    var cap = window.Capacitor;
+    var native = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    var plat = native && typeof cap.getPlatform === 'function' ? cap.getPlatform() : 'web';
+    return { native: native, platform: plat, plugins: (cap && cap.Plugins) ? cap.Plugins : {} };
+  }
+  function setSourcesStatus(msg) {
+    var el = $('#sourcesStatus');
+    if (el) el.textContent = msg || '';
+  }
+  function renderSources() {
+    var box = $('#sourcesList');
+    if (!box || !SRC) return;
+    var env = sourceEnv();
+    var map = state.connections || {};
+    var now = new Date().toISOString();
+    box.innerHTML = SRC.LIST.map(function (s) {
+      var cap = SRC.capability(s, env);
+      var c = map[s.id];
+      var status = c && c.status ? c.status : cap.status;
+      var live = status === 'connected' || status === 'imported';
+      var btn = cap.action === 'connect'
+        ? '<button type="button" class="src-btn" data-connect="' + s.id + '">Connect</button>'
+        : '<button type="button" class="src-btn ghost" data-import="' + s.id + '">Import ' + escHtml(s.importLabel) + '</button>';
+      var sync = live ? '<span class="src-sync">' + escHtml(SRC.stamp(c.lastSync, now)) + '</span>' : '';
+      return '<div class="src-item" data-src="' + s.id + '" data-status="' + status + '">' +
+        '<div class="src-top"><span class="src-name">' + escHtml(s.name) + '</span><span class="src-pill" data-st="' + status + '">' + escHtml(SRC.label(status)) + '</span></div>' +
+        '<p class="src-reads">' + escHtml(s.reads) + '</p>' +
+        '<p class="src-how">' + escHtml(live ? s.permission : cap.note) + '</p>' +
+        '<div class="src-foot">' + btn + sync + '</div>' +
+      '</div>';
+    }).join('');
+    var meta = $('#sourcesMeta');
+    if (meta) meta.textContent = SRC.connectedCount(map) + ' connected';
+    var note = $('#sourcesNote');
+    if (note) note.textContent = env.native
+      ? 'Tap Connect to ask this phone for permission. Nothing is read until you allow it.'
+      : 'Dayward only reads health and screen data with your permission. A browser can not \u2014 import an export instead.';
+  }
+  function markSource(id, status, method) {
+    if (!state.connections || typeof state.connections !== 'object') state.connections = {};
+    state.connections[id] = { status: status, lastSync: new Date().toISOString(), method: method };
+    save('connections');
+    renderSources();
+  }
+  function connectSource(id) {
+    var s = SRC && SRC.byId(id);
+    if (!s) return;
+    var env = sourceEnv();
+    var cap = SRC.capability(s, env);
+    if (cap.action !== 'connect') { setSourcesStatus(SRC.label(cap.status) + ' \u2014 import a ' + s.importLabel + ' file instead.'); return; }
+    var P = env.plugins && env.plugins[s.plugin];
+    var req = P && (P.requestAuthorization || P.requestHealthPermissions);
+    if (typeof req !== 'function') { setSourcesStatus(s.name + ' needs the ' + s.plugin + ' plugin with a permission call.'); return; }
+    try {
+      Promise.resolve(req.call(P, { permissions: [s.permission] })).then(function (res) {
+        var out = res === true ? 'granted' : (res === false ? 'denied' : (res && res.status) || 'granted');
+        var st = SRC.afterRequest(typeof out === 'string' ? out : 'denied');
+        if (st === 'connected') markSource(id, 'connected', 'native');
+        else { if (!state.connections) state.connections = {}; state.connections[id] = { status: st, lastSync: null }; save('connections'); renderSources(); }
+        setSourcesStatus(st === 'connected' ? s.name + ' connected.' : s.name + ': permission not granted.');
+      }).catch(function () {
+        setSourcesStatus(s.name + ' refused the permission request.');
+      });
+    } catch (e) {
+      setSourcesStatus(s.name + ' could not ask for permission on this build.');
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    var c = ev.target && ev.target.closest ? ev.target.closest('[data-connect]') : null;
+    if (c) { connectSource(c.getAttribute('data-connect')); return; }
+    var i = ev.target && ev.target.closest ? ev.target.closest('[data-import]') : null;
+    if (i) {
+      var fileEl = $('#sourceFile');
+      if (fileEl) { fileEl.setAttribute('data-for', i.getAttribute('data-import')); fileEl.click(); }
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el || el.id !== 'sourceFile' || !el.files || !el.files.length) return;
+    var f = el.files[0];
+    var id = SRC && SRC.detectImport(f.name);
+    var want = el.getAttribute('data-for');
+    if (id && want && id !== want) id = want;
+    if (!id) { setSourcesStatus('Could not tell which source ' + f.name + ' is from \u2014 name the file after it (export.xml, Fitbit CSV, Takeout).'); el.value = ''; return; }
+    var s = SRC.byId(id);
+    markSource(id, 'imported', 'file');
+    setSourcesStatus('Read ' + s.name + ' from ' + f.name + '.');
+    el.value = '';
+  });
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
   function renderScreen(name) {
