@@ -478,6 +478,10 @@
           </button>
           <div class="fc-wc" id="foodWeekCost"></div>
           <div class="fc-foot">
+            <button type="button" class="fc-prep fc-menu" id="openMenu" aria-label="Scan a menu">
+              <span class="fc-prep-txt"><span class="fc-prep-kicker">Scan a menu</span><span class="fc-prep-meta" id="menuTeaser">Photo or text → dish cards</span></span>
+              <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
+            </button>
             <button type="button" class="fc-prep" id="openPrep" aria-label="Open Meal prep Sunday planner">
               <span class="fc-prep-txt"><span class="fc-prep-kicker">Meal prep Sunday</span><span class="fc-prep-meta" id="prepTeaser">Plan Sunday’s prep</span></span>
               <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
@@ -1695,6 +1699,34 @@
       </section>
     </div>
 
+    <div class="recipe menu-sheet" id="menuSheet" aria-hidden="true">
+      <button class="recipe-backdrop" id="menuBackdrop" type="button" aria-label="Close menu scan"></button>
+      <section class="recipe-panel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+        <span class="recipe-grip" aria-hidden="true"></span>
+        <div class="recipe-head">
+          <div>
+            <span class="recipe-kicker">Food · scan a menu</span>
+            <h2 class="recipe-title" id="menuTitle">Menu to dishes</h2>
+          </div>
+          <button class="recipe-close" id="menuClose" type="button" aria-label="Close menu scan"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <p class="menu-note">Type or paste the menu text — it goes to pollinations.ai to read the dishes. Nothing is stored on a server.</p>
+        <label class="menu-photo">Take or pick a photo<input type="file" id="menuPhoto" accept="image/*" capture="environment"></label>
+        <span class="menu-photo-hint" id="menuPhotoHint">A photo is your reference — type the dishes below.</span>
+        <textarea class="menu-text" id="menuText" rows="4" placeholder="Garlic bread £4.50&#10;Crispy chilli chicken £7.95&#10;Margherita pizza £11" aria-label="Menu text"></textarea>
+        <div class="menu-actions">
+          <button type="button" class="menu-btn primary" id="menuParse">Parse menu</button>
+          <button type="button" class="menu-btn" id="menuAi">Read with AI</button>
+          <button type="button" class="menu-btn" id="menuSave">Save menu</button>
+          <input class="menu-name" id="menuName" type="text" maxlength="60" placeholder="Menu name" aria-label="Menu name">
+        </div>
+        <p class="menu-status" id="menuStatus" hidden></p>
+        <div class="recipe-list" id="menuList" aria-live="polite"></div>
+        <p class="lft-foot" id="menuLogLine" hidden></p>
+        <div class="menu-saved-wrap"><span class="recipe-kicker">Saved menus</span><div id="menuSaved"></div></div>
+      </section>
+    </div>
+
 <div class="caption">Dayward · super-app concept · tap a mood, check a station, switch tabs</div>
 
 <script defer src="./src/lib/arise.js"></script>
@@ -1711,6 +1743,7 @@
 <script defer src="./src/lib/food.js"></script>
 <script defer src="./src/lib/leftovers.js"></script>
 <script defer src="./src/lib/prep.js"></script>
+<script defer src="./src/lib/menu.js"></script>
 <script defer src="./src/lib/study.js"></script>
 <script defer src="./src/lib/session.js"></script>
 <script defer src="./src/lib/calendar.js"></script>

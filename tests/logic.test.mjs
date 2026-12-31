@@ -3487,3 +3487,91 @@ test('prep: pick, assign and build one ordered prep timeline', () => {
   assert.equal(plan.tasks['chicken-traybake:cook'], undefined);
   assert.equal(MP.build(MP.reset('2026-12-29'), F.RECIPES).items.length, 0);
 });
+
+/* ---------- menu scan: paper menu to dish cards ---------- */
+const MN = require('../src/lib/menu.js');
+
+test('menu: pasted lines become dishes with price, kcal and protein', () => {
+  const d = MN.parseMenuText('STARTERS\nGarlic bread £4.50\nCrispy chilli chicken — sweet, hot, 480 kcal, 34g protein £7.95\nMargherita pizza £11');
+  assert.equal(d.length, 3);
+  assert.equal(d[0].name, 'Garlic bread');
+  assert.equal(d[0].price, 4.5);
+  assert.equal(d[1].name, 'Crispy chilli chicken');
+  assert.equal(d[1].price, 7.95);
+  assert.equal(d[1].kcal, 480);
+  assert.equal(d[1].kcalEstimated, false);
+  assert.equal(d[1].protein, 34);
+  assert.equal(d[2].name, 'Margherita pizza');
+  assert.equal(d[2].price, 11);
+  assert.ok(d[2].kcal > 0);
+});
+
+test('menu: headers and junk lines are skipped, duplicates collapse', () => {
+  const d = MN.parseMenuText('$$$\n   \nDesserts\nChocolate brownie £6\nchocolate brownie £6');
+  assert.equal(d.length, 1);
+  assert.equal(d[0].name, 'Chocolate brownie');
+  assert.deepEqual(MN.parseMenuText(''), []);
+  assert.deepEqual(MN.parseMenuText(null), []);
+});
+
+test('menu: kcal and protein estimates are deterministic and name-driven', () => {
+  assert.equal(MN.estimateKcal('Margherita pizza'), 800);
+  assert.equal(MN.estimateKcal('Chicken salad'), 320);
+  assert.equal(MN.estimateKcal('Mystery plate'), 500);
+  assert.equal(MN.estimateProtein('Steak'), 40);
+  assert.equal(MN.estimateProtein('Lemon tea'), 20);
+  assert.deepEqual(MN.tagsFor('Vegan spicy tofu'), ['vegan', 'spicy']);
+});
+
+test('menu: the AI reply is parsed from fenced JSON and normalised', () => {
+  const raw = 'Here you go:\n\u0060\u0060\u0060json\n[{"name":"Pad Thai","desc":"rice noodles","price":9.5,"kcal":700,"protein":25,"tags":["spicy"]},{"name":""}]\n\u0060\u0060\u0060';
+  const d = MN.parseAi(raw);
+  assert.equal(d.length, 1);
+  assert.equal(d[0].name, 'Pad Thai');
+  assert.equal(d[0].kcal, 700);
+  assert.equal(d[0].price, 9.5);
+  assert.deepEqual(MN.parseAi('not json'), []);
+  assert.deepEqual(MN.parseAi(''), []);
+  assert.match(MN.promptFor('Soup £4'), /JSON array only/);
+});
+
+test('menu: fetchMenu uses the injected fetch and falls back to the text parser offline', async () => {
+  const okFetch = () => Promise.resolve({ text: () => Promise.resolve('[{"name":"Pad Thai","kcal":700,"protein":25,"price":9.5}]') });
+  const ok = await MN.fetchMenu('Pad Thai £9.50', okFetch);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.dishes.length, 1);
+  assert.equal(ok.dishes[0].name, 'Pad Thai');
+  const bad = await MN.fetchMenu('Pad Thai £9.50', () => Promise.reject(new Error('offline')));
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /No connection/);
+  assert.equal(bad.dishes.length, 1);
+  assert.equal(bad.dishes[0].name, 'Pad Thai');
+  const gibberish = await MN.fetchMenu('Pad Thai £9.50', () => Promise.resolve({ text: () => Promise.resolve('sorry I cannot help') }));
+  assert.equal(gibberish.ok, false);
+  assert.equal(gibberish.dishes.length, 1);
+});
+
+test('menu: dish card model, image url and today log', () => {
+  assert.match(MN.imageUrl('Pad Thai'), /^https:\/\/image\.pollinations\.ai\/prompt\/Pad%20Thai/);
+  const e = MN.toEntry({ name: 'Pad Thai', kcal: 700, protein: 25 }, '2026-12-31');
+  assert.equal(e.date, '2026-12-31');
+  assert.equal(e.kcal, 700);
+  assert.equal(e.id, 'pad-thai-20261231');
+  const tot = MN.logTotal([e, { date: '2026-12-30', kcal: 100, protein: 1 }, null], '2026-12-31');
+  assert.deepEqual(tot, { kcal: 700, protein: 25, count: 1 });
+  const menus = MN.normaliseMenus([{ id: 'm1', name: 'Cafe', savedOn: '2026-12-31', dishes: [{ name: 'Soup', kcal: 260 }] }, { id: '' }, null]);
+  assert.equal(menus.length, 1);
+  assert.equal(menus[0].dishes[0].name, 'Soup');
+});
+
+test('menu: the sheet, the food button and the script are mounted in index.html', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="menuSheet"/);
+  assert.match(html, /id="openMenu"/);
+  assert.match(html, /id="menuText"/);
+  assert.match(html, /id="menuList"/);
+  assert.match(html, /src="\.\/src\/lib\/menu\.js"/);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function renderMenuSheet\(\)/);
+  assert.match(app, /MN\.fetchMenu\(/);
+});
