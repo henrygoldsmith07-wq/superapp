@@ -1,5 +1,5 @@
 /* Dayward service worker — precaches the app shell and serves it cache-first, so a reload works offline. */
-const VERSION = 'dayward-shell-v9';
+const VERSION = 'dayward-shell-v10';
 const SHELL = [
   './',
   './index.html',

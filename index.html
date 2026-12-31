@@ -253,6 +253,7 @@
               <span class="install-label" id="installLabel">Install</span>
             </button>
             <span class="date" id="topStatus" aria-live="polite">Tue 29 Dec</span>
+            <button class="icon-btn tonight" id="openTonight" type="button" aria-label="Plan tomorrow tonight" style="display:none"><span class="tonight-dot" aria-hidden="true"></span><svg class="ic"><use href="#i-sun"/></svg></button>
             <button class="icon-btn" id="askBtn" aria-label="Ask Dayward"><svg class="ic"><use href="#i-spark"/></svg></button>
             <button class="icon-btn" id="openSettingsTop" aria-label="Settings and backup" data-i18n-aria="settings.aria"><svg class="ic"><use href="#i-settings"/></svg></button>
             <button class="icon-btn" id="openWeek" aria-label="Open 7-day insights"><svg class="ic"><use href="#i-week"/></svg></button>
@@ -540,6 +541,27 @@
           <div class="next-load" id="nextLoad"></div>
         </div>
 
+        <div class="card">
+          <div class="card-head"><span class="card-title">Records wall</span><span class="card-meta" id="recordsMeta">No lifts</span></div>
+          <div id="recordsWall" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">History</span><span class="card-meta" id="historyMeta">0 sessions</span></div>
+          <div id="moveHistory" aria-live="polite"></div>
+        </div>
+
+        <div class="card miles-card">
+          <div class="card-head"><span class="card-title">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
+          <div class="miles-bal"><span class="miles-num" id="milesWeek">0</span><span class="miles-unit">miles this week</span></div>
+          <div class="miles-prices">Move 30 · Screen 20 · Sleep 20 · Supps 10</div>
+          <div class="miles-reward">
+            <div class="mr-head"><span class="mr-label">Streak freeze <b>120</b> miles</span><span class="mr-state" id="milesRewardState">0%</span></div>
+            <div class="mr-bar"><i id="milesRewardBar"></i></div>
+            <button class="mr-claim" id="milesClaim" type="button" disabled>Earn more miles</button>
+          </div>
+        </div>
+
         <div class="card" id="libCard">
           <div class="card-head"><span class="card-title">Exercise library</span><span class="card-meta" id="libMeta">62 lifts</span></div>
           <div class="lib-chips" id="libChips" role="group" aria-label="Filter by muscle"></div>
@@ -818,6 +840,11 @@
           <span class="insight-dot" style="background:var(--sleep);box-shadow:0 0 8px rgba(var(--sleep-rgb),.6)"></span>
           <span class="insight-text" id="sleepMoodInsight">7h 30m+ sleep: mood <b>6.3</b> vs <b>6.2</b> · 363 days</span>
         </div>
+
+        <div class="quiet-row">
+          <button class="quiet-btn" id="openQuiet" type="button"><svg class="ic"><use href="#i-sleep"/></svg><span>Quiet hour · 10 min</span></button>
+          <span class="quiet-sub">No numbers, just a calm ring.</span>
+        </div>
       </section>
 
       <!-- ================= FOOD ================= -->
@@ -1046,6 +1073,30 @@
 
         <div id="weekFindings"></div>
 
+        <section class="card whatif" id="whatIf" aria-label="What-if simulator">
+          <div class="card-head"><span class="card-title">What if&hellip;</span><span class="card-meta">estimated from your days</span></div>
+          <div class="wi-rows">
+            <label class="wi-row" for="wiSleep">
+              <span class="wi-top"><span class="wi-name">Sleep more</span><span class="wi-val" id="wiSleepVal">+30m</span></span>
+              <input class="wi-range" id="wiSleep" type="range" min="0" max="120" step="15" value="30" aria-label="Extra sleep each night">
+            </label>
+            <label class="wi-row" for="wiScreen">
+              <span class="wi-top"><span class="wi-name">Screen cap</span><span class="wi-val" id="wiScreenVal">3h</span></span>
+              <input class="wi-range" id="wiScreen" type="range" min="60" max="300" step="30" value="180" aria-label="Daily screen cap">
+            </label>
+            <label class="wi-row" for="wiMorning">
+              <span class="wi-top"><span class="wi-name">Train by 10:00</span><span class="wi-val" id="wiMorningVal">5 days/wk</span></span>
+              <input class="wi-range" id="wiMorning" type="range" min="0" max="7" step="1" value="5" aria-label="Mornings trained per week">
+            </label>
+          </div>
+          <div class="wi-out">
+            <div class="wi-stat"><b id="wiMood">+1.7</b><span>mood points</span></div>
+            <div class="wi-stat"><b id="wiSleepOut">+50m</b><span>sleep a night</span></div>
+          </div>
+          <p class="wi-note" id="wiNote">363 days · observational, not causal</p>
+        </section>
+
+
         <section class="memory" id="onThisDay" aria-label="On this day" hidden>
           <div class="mem-head">
             <span class="mem-kicker"><svg class="ic"><use href="#i-spark"/></svg>On this day</span>
@@ -1135,10 +1186,17 @@
           <div class="area-title"><h2>Mood</h2><span class="area-source" id="ylRange">Mon 30 Nov<br>Tue 29 Dec</span></div>
         </div>
 
-        <div class="anchor">
-          <div class="anchor-label">30-day average</div>
-          <div class="anchor-num"><span class="big" id="ylAvg">6.4</span><span class="unit">/ 10</span></div>
-          <div class="anchor-sub" id="ylSub">Year 6.3 · today 7.4, Wired</div>
+        <div class="yl-anchor">
+          <div class="anchor yl-anchor-main">
+            <div class="anchor-label">30-day average</div>
+            <div class="anchor-num"><span class="big" id="ylAvg">6.4</span><span class="unit">/ 10</span></div>
+            <div class="anchor-sub" id="ylSub">Year 6.3 · today 7.4, Wired</div>
+          </div>
+          <div class="ywk" id="ywk" role="img" aria-label="Mood this week">
+            <span class="ywk-label">Mood this week</span>
+            <div class="ywk-spark" id="weekSpark"></div>
+            <span class="ywk-val" id="ywkVal">0.0</span>
+          </div>
         </div>
 
         <div class="card moodlog">
@@ -1255,6 +1313,23 @@
           <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
         </div>
 
+        <div class="card partner-card" aria-label="Accountability partner">
+          <div class="card-head"><span class="card-title">Accountability partner</span><span class="card-meta" id="partnerStreak">Shared streak &middot; 0 days</span></div>
+          <div class="pr-code-row">
+            <span class="pr-label">Your code</span>
+            <span class="pr-code" id="partnerCode">DAY-••••</span>
+            <button class="text-btn" id="partnerCopy" type="button">Copy code</button>
+          </div>
+          <div class="pr-link-row" id="partnerLinkRow">
+            <input class="pr-input" id="partnerInput" type="text" maxlength="12" autocomplete="off" placeholder="Their code, e.g. DAY-AB12" aria-label="Partner code">
+            <button class="pr-btn" id="partnerLinkBtn" type="button">Link</button>
+          </div>
+          <div class="pr-linked-row" id="partnerLinkedRow" hidden>
+            <span class="pr-partner" id="partnerLinked">Partner</span>
+            <button class="text-btn" id="partnerUnlink" type="button">Unlink</button>
+          </div>
+          <p class="pr-feedback" id="partnerFeedback" aria-live="polite"></p>
+        </div>
         <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
       </section>
 
@@ -1424,6 +1499,65 @@
         <p class="habit-foot">Small, weekly targets &middot; tick when done</p>
       </section>
 
+      <!-- ================= BILL CHECK ================= -->
+      <section class="screen bill-screen" data-screen="bill" aria-label="Bill check" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="billBack" type="button"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Bill check</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>Check a bill</h2><span class="area-source">Paste the itemised lines<br>flag what looks wrong</span></div>
+        </div>
+        <div class="anchor">
+          <div class="anchor-label">Saved this year</div>
+          <div class="bill-saved" id="billSaved">$0 saved this year</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Bill lines</span><span class="card-meta">Local only &middot; nothing leaves this device</span></div>
+          <textarea class="bill-input" id="billText" rows="7" spellcheck="false" autocomplete="off" placeholder="Paste the itemised bill — one charge per line" aria-label="Bill text"></textarea>
+          <div class="bill-actions-row">
+            <button class="cta bill-cta" id="billCheck" type="button">Check bill</button>
+            <button class="text-btn" id="billSample" type="button">Try a sample</button>
+          </div>
+        </div>
+        <div id="billResult" aria-live="polite"></div>
+        <div id="billLetter"></div>
+      </section>
+
+      <!-- Flow: hold-to-talk dictation pill, live HUD and setup panel -->
+      <button class="flow-pill" id="flowMic" type="button" aria-label="Hold to dictate" aria-controls="flowHud"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.2" width="6" height="11" rx="3"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8v3M9 20.8h6"/></svg><span>Flow</span></button>
+      <div class="flow-hud" id="flowHud" role="status" aria-live="polite" hidden>
+        <span class="flow-hud-kicker" id="flowHudKicker">Flow</span>
+        <span class="flow-hud-text" id="flowHudText"></span>
+      </div>
+      <div class="flow-panel" id="flowPanel" role="dialog" aria-modal="true" aria-labelledby="flowPanelTitle" aria-hidden="true">
+        <div class="fp-head">
+          <span class="fp-title" id="flowPanelTitle">Flow setup</span>
+          <button class="fp-close" id="flowPanelClose" type="button" aria-label="Close Flow setup"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="fp-row">
+          <span class="fp-label">Hold the mic to dictate</span>
+          <button class="fp-switch" id="flowOn" type="button" role="switch" aria-checked="true" aria-label="Flow dictation"><span></span></button>
+        </div>
+        <div class="fp-row">
+          <span class="fp-label">Clean-up</span>
+          <div class="fp-seg" role="group" aria-label="Clean-up level">
+            <button type="button" data-flow-strict="off" aria-pressed="false">Off</button>
+            <button type="button" data-flow-strict="light" aria-pressed="false">Light</button>
+            <button type="button" data-flow-strict="full" aria-pressed="true" class="sel">Full</button>
+          </div>
+        </div>
+        <div class="fp-field">
+          <label class="fp-label" for="flowVocab">Vocabulary</label>
+          <input id="flowVocab" type="text" autocomplete="off" placeholder="Names, places, jargon — comma separated">
+        </div>
+        <div class="fp-field">
+          <label class="fp-label" for="flowTest">Test a phrase</label>
+          <input id="flowTest" type="text" autocomplete="off" placeholder="e.g. add task call the chemist">
+          <div class="fp-out" id="flowOut" aria-live="polite">Type a phrase to see what Flow does to it.</div>
+        </div>
+        <p class="fp-fallback" id="flowFallback" hidden>Voice needs Chrome or Safari. Type in the test field, or use the day note.</p>
+      </div>
     </main><!-- /screens -->
 
     <!-- coach tip sheet: today's rotating tip for one station, opened from its time on the Dayline -->
@@ -1501,6 +1635,7 @@
         </div>
         <div class="ask-log" id="askLog" aria-live="polite"></div>
         <div class="ask-chips" id="askChips" role="group" aria-label="Suggested questions">
+          <button type="button" class="ask-chip" id="askChipEnergy" data-ask="Why is my energy 59?">Why is my energy 59?</button>
           <button type="button" class="ask-chip" data-ask="How's my sleep this week?">How's my sleep?</button>
           <button type="button" class="ask-chip" data-ask="Kcal left?">Kcal left?</button>
           <button type="button" class="ask-chip" data-ask="How was my mood this week?">Mood this week?</button>
@@ -1513,6 +1648,31 @@
       </section>
     </div>
 
+
+    <!-- tonight: three taps to set tomorrow's move, wake time and one priority -->
+    <div class="sheet tt-sheet" id="tonightSheet" aria-hidden="true">
+      <div class="sheet-scrim" id="tonightScrim"></div>
+      <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ttTitle">
+        <div class="ls-top">
+          <span class="tt-kicker" id="ttTitle">Tomorrow</span>
+          <button class="icon-btn" id="ttClose" type="button" aria-label="Close tomorrow plan"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="tt-step">
+          <span class="tt-label" id="ttTrainLabel">Move</span>
+          <div class="tt-chips" id="ttTrain" role="group" aria-labelledby="ttTrainLabel"></div>
+        </div>
+        <div class="tt-step">
+          <span class="tt-label" id="ttWakeLabel">Wake</span>
+          <div class="tt-chips" id="ttWake" role="group" aria-labelledby="ttWakeLabel"></div>
+        </div>
+        <div class="tt-step">
+          <span class="tt-label" id="ttPrioLabel">One priority</span>
+          <div class="tt-chips" id="ttPrio" role="group" aria-labelledby="ttPrioLabel"></div>
+          <input class="tt-input" id="ttPriority" type="text" maxlength="60" placeholder="Or type your own" aria-label="One priority for tomorrow" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="tt-save" id="ttSave" type="button">Set tomorrow</button>
+      </div>
+    </div>
 
     <!-- bottom nav -->
     <nav class="nav" id="nav" aria-label="Main">
@@ -1564,6 +1724,8 @@
           <button class="ns-shuffle" id="nsShuffle">Another prompt</button>
         </div>
         <div class="ns-foot">
+          <button class="ns-mic" id="noteMic" type="button" aria-label="Dictate note" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.2" width="6" height="11" rx="3"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8v3M9 20.8h6"/></svg></button>
+          <span class="ns-hint" id="noteHint" aria-live="polite"></span>
           <span class="ns-count" id="noteCount">0 / 120</span>
           <button class="ns-del" id="noteDelete" hidden>Delete</button>
           <button class="ns-save" id="noteSave">Save</button>
@@ -1632,10 +1794,45 @@
       <div class="medal-inner" id="medalInner"></div>
     </div>
 
+    <!-- Settings sheet: AI context + Apple Health / Google Fit import (opens over the Settings screen) -->
+    <div class="settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+      <div class="set-top">
+        <span class="area-kicker" data-i18n="settings.kicker">On this device</span>
+        <button type="button" class="set-close" id="settingsClose" aria-label="Close settings"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="set-scroll">
+        <h2 class="set-title" id="settingsTitle" data-i18n="settings.ctxTitle">AI context</h2>
+        <p class="set-sub" data-i18n="settings.ctxSub">A plain-text summary of today you can paste into any AI chat. Built on this device; nothing is sent.</p>
+        <div class="set-meta" id="ctxMeta">0.0 KB · 0 sections</div>
+        <pre class="set-preview" id="ctxPreview" tabindex="0">Open this sheet to preview your context.</pre>
+        <div class="set-actions">
+          <button type="button" class="set-btn primary" id="ctxCopy" data-i18n="settings.ctxCopy">Copy context</button>
+          <button type="button" class="set-btn" id="ctxDownload" data-i18n="settings.ctxDownload">Download JSON</button>
+          <button type="button" class="set-btn ghost" id="ctxBackup" data-i18n="settings.backupLink">Backup and restore</button>
+        </div>
+        <div class="set-status" id="ctxStatus" role="status" aria-live="polite"></div>
+
+        <div class="set-block">
+          <h3 class="set-h" data-i18n="settings.healthTitle">Health import</h3>
+          <p class="set-sub" data-i18n="settings.healthSub">Drop an Apple Health or Google Fit CSV covering sleep, steps or screen time in the last 30 days.</p>
+          <div class="dropzone" id="healthDrop">
+            <input type="file" class="drop-input" id="healthFile" accept=".csv,text/csv" aria-label="Choose an Apple Health or Google Fit CSV" data-i18n-aria="settings.healthAria">
+            <span class="drop-title" data-i18n="settings.healthDrop">Drop a CSV here, or choose a file</span>
+            <span class="drop-sub">Apple Health · Google Fit</span>
+          </div>
+          <div class="set-status" id="healthStatus" role="status" aria-live="polite"></div>
+          <div class="set-status err" id="healthError" role="alert"></div>
+          <div class="health-summary" id="healthSummary" hidden></div>
+          <div class="health-days" id="healthDays"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 2026 WRAPPED overlay -->
     <div class="wrapped" id="wrapped" role="dialog" aria-modal="true" aria-label="2026 wrapped" tabindex="-1" aria-hidden="true">
       <div class="wrapped-dots" id="wrappedDots"></div>
       <button class="wrapped-close" id="wrappedClose" aria-label="Close wrapped"><svg class="ic"><use href="#i-close"/></svg></button>
+      <button class="wrapped-share" id="wrappedShare" type="button" aria-label="Save wrapped card"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button>
       <button class="wrapped-mute" id="wrappedMute" aria-pressed="true" aria-label="Mute wrapped sound"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.4L12 18.4V5.6L7.4 9.6H4Z"/><path class="wm-wave" d="M15.2 9.4a3.8 3.8 0 0 1 0 5.2"/><path class="wm-wave" d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="wm-slash" d="M5 19 19 5"/></svg></button>
       <div class="wrapped-stage" id="wrappedStage"></div>
       <div class="wrapped-foot">
@@ -1694,6 +1891,26 @@
         </div>
         <div class="ch-list" id="cheatList"></div>
         <p class="pl-foot">Shortcuts pause while you type in a field.</p>
+      </div>
+    </div>
+
+    <!-- quiet hour: ten minutes, no numbers -->
+    <div class="quiet" id="quiet" role="dialog" aria-modal="true" aria-label="Quiet hour" aria-hidden="true">
+      <div class="q-stage">
+        <div class="q-ring" aria-hidden="true">
+          <svg viewBox="0 0 220 220">
+            <circle class="q-halo" cx="110" cy="110" r="92"/>
+            <circle class="q-track" cx="110" cy="110" r="84"/>
+            <circle class="q-breath" cx="110" cy="110" r="72"/>
+            <circle class="q-core" cx="110" cy="110" r="5"/>
+          </svg>
+        </div>
+        <p class="q-line" id="qLine" aria-live="polite">Just breathe. Nothing to fix.</p>
+        <button class="q-exit" id="quietExit" type="button">Leave quiet</button>
+      </div>
+      <div class="q-done" id="quietDone" hidden>
+        <p class="q-done-text">Ten quiet minutes. Done.</p>
+        <button class="q-back" id="quietBack" type="button">Back to today</button>
       </div>
     </div>
 
