@@ -4426,6 +4426,82 @@ test('heatmap: single habit filter, created dates, week start and empty state', 
   assert.equal(HM.addDays('2026-12-31', 1), '2027-01-01');
   assert.equal(HM.startOfWeek('2026-12-29', 1), '2026-12-28');
   });
+test('digest: the model splits the next-up clause and spells out the numbers', () => {
+  const base = { mood: 'steady', exercises: [true, true, true, true, true, true], supps: [true, true, true, false], screenLogged: false, screenTodayMin: 138, wind: [false, false, false], studyDone: false, decks: [] };
+  const demo = { TODAY: '2026-12-29', nowMin: 780, history: [{ date: '2026-12-28', logged: true }] };
+  const m = DG.digestModel(base, demo, { studyLeft: 12 });
+  assert.equal(m.text, DG.todayDigest(base, demo, { studyLeft: 12 }));
+  assert.equal(m.before + m.next.phrase + m.after, m.text);
+  assert.deepEqual(m.next, { key: 'screen', name: 'Screen', time: '15:10', screen: 'screen', phrase: 'next up Screen at 15:10' });
+  assert.ok(m.why.includes('2 of 6 stations done'));
+  assert.ok(m.why.includes('next Screen at 15:10'));
+  assert.ok(m.why.includes('12 cards still due'));
+
+  const first = DG.digestModel({}, { TODAY: '2026-12-29', nowMin: 480, history: [] });
+  assert.equal(first.text, 'New day, nothing ticked yet; first up Move at 07:10 — one stop starts a streak.');
+  assert.equal(first.next.phrase, 'first up Move at 07:10');
+  assert.equal(first.next.screen, 'move');
+  assert.equal(first.before + first.next.phrase + first.after, first.text);
+  assert.ok(first.why.includes('0 of 6 stations done'));
+
+  const all = { mood: 'steady', exercises: [true, true], supps: [true, true, true, true], screenLogged: true, screenTodayMin: 138, wind: [true, true, true], studyDone: true, decks: [] };
+  const done = DG.digestModel(all, { TODAY: '2026-12-29', nowMin: 1290, history: DEMO.history });
+  assert.equal(done.next, null);
+  assert.equal(done.text, 'Day 4 of your streak; all 6 done — 90m to lights out at 23:00.');
+  assert.equal(done.before + done.after, done.text);
+
+  // every stop jumps to the screen that owns it
+  assert.deepEqual(Object.keys(DG.NEXT_SCREEN).sort(), ['move', 'screen', 'sleep', 'study', 'suppsAM', 'suppsPM']);
+  assert.equal(DG.NEXT_SCREEN.suppsAM, 'supps');
+  assert.equal(DG.NEXT_SCREEN.suppsPM, 'supps');
+  assert.equal(DG.NEXT_SCREEN.move, 'move');
+  assert.equal(DG.NEXT_SCREEN.sleep, 'sleep');
+});
+
+test('wins: every row names the screen it came from', () => {
+  const ids = (state) => Object.fromEntries(WN.weekWins(state, '2026-12-29').map(w => [w.id, w.screen]));
+  assert.equal(ids({ habits: [{ id: 'h1', name: 'Walk', days: 3, done: { '2026-12-29': true } }] })['habit:h1'], 'habits');
+  assert.equal(ids({ sessions: [{ date: '2026-12-28', volumeKg: 1200 }] }).training, 'move');
+  assert.equal(ids({ reviewLog: [{ at: '2026-12-29', cardId: 'bio-1', deckId: 'bio', grade: 'good' }] }).study, 'study');
+  assert.equal(ids({ history: [{ date: '2026-12-28', mood: 4 }] }).mood, 'today');
+  assert.equal(ids({ history: [{ date: '2026-12-28', sleepMin: 480 }] }).sleep, 'sleep');
+  assert.equal(ids({ checkins: { '2026-12-29': { done: true } } }).checkins, 'today');
+  assert.equal(ids({ notes: { '2026-12-29': 'note' } }).notes, 'today');
+  assert.equal(ids({ history: [{ date: '2026-12-28', supps: [true, true, true, true] }] }).supps, 'supps');
+  assert.equal(ids({ history: [{ date: '2026-12-28', screenMin: 90 }] }).screen, 'screen');
+  const all = WN.weekWins({ habits: [{ id: 'a', name: 'Walk', days: 5, done: { '2026-12-29': true } }], notes: { '2026-12-29': 'x' } }, '2026-12-29');
+  assert.ok(all.every(w => typeof w.screen === 'string' && w.screen.length > 0));
+});
+
+test('heatmap: each cell says its date and count for hover and tap', () => {
+  const g = HM.habitHeatmap({ habits: [
+    { id: 'a', name: 'Move', created: '2026-12-01', done: { '2026-12-28': true } },
+    { id: 'b', name: 'Read', created: '2026-12-01', done: {} }
+  ] }, '2026-12-29', { weeks: 4 });
+  const flat = g.weeks.reduce((a, w) => a.concat(w.days), []);
+  const d = (iso) => flat.find(x => x.date === iso);
+  assert.equal(HM.dayText(d('2026-12-28')), 'Mon 28 Dec \u00b7 1 of 2 habits ticked');
+  assert.equal(HM.dayText(d('2026-12-29')), 'Tue 29 Dec \u00b7 0 of 2 habits ticked');
+  assert.equal(HM.dayText(d('2026-12-30')), 'Wed 30 Dec \u00b7 not yet');
+  assert.equal(HM.dayText(null), '');
+  const early = HM.habitHeatmap({ habits: [{ id: 'a', name: 'Move', created: '2026-12-28', done: {} }] }, '2026-12-29', { weeks: 4 });
+  const before = early.weeks.reduce((a, w) => a.concat(w.days), []).find(x => x.date === '2026-12-27');
+  assert.equal(HM.dayText(before), 'Sun 27 Dec \u00b7 no habits yet');
+});
+
+test('D17 polish: the four surfaces wire their actions', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('DG.digestModel'));
+  assert.ok(app.includes('data-digest-go'));
+  assert.ok(app.includes('data-wins-go'));
+  assert.ok(app.includes('openWeakDeck'));
+  assert.ok(app.includes('data-weak-deck'));
+  assert.ok(app.includes('data-recap-action="lesson"'));
+  assert.ok(app.includes('HT.dayText'));
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /class="heat-legend"[^>]*aria-label="Colour key: 0 to 4/);
+});
+
 test('study: grade buttons say what happens next, not a bare day count', () => {
   assert.equal(S.intervalText(1), '1 day');
   assert.equal(S.intervalText(6), '6 days');

@@ -1822,6 +1822,32 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function closeReminders() { stopReminderTick(); setTab('today'); }
 
 
+  function renderTodayDigest(d, m) {
+    var host = $('#todayDigest');
+    var textEl = $('#digestText');
+    if (!host || !textEl || !DG) return;
+    if (!DG.digestModel) {
+      textEl.textContent = DG.todayDigest(state, DEMO, { studyLeft: d.studyLeft, m: m });
+      return;
+    }
+    var model = DG.digestModel(state, DEMO, { studyLeft: d.studyLeft, m: m });
+    host.setAttribute('title', model.why);
+    if (model.next && model.next.screen) {
+      textEl.innerHTML = '';
+      textEl.appendChild(document.createTextNode(model.before));
+      var go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'dg-next';
+      go.setAttribute('data-digest-go', model.next.screen);
+      go.setAttribute('aria-label', model.next.phrase + ' \u2014 open ' + model.next.name);
+      go.textContent = model.next.phrase;
+      textEl.appendChild(go);
+      textEl.appendChild(document.createTextNode(model.after));
+    } else {
+      textEl.textContent = model.text;
+    }
+  }
+
   function renderToday() {
     var d = derive(), m = d.m;
     var cy = currentLang() === 'cy';
@@ -1861,8 +1887,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#doneCount').textContent = currentLang() === 'cy'
       ? (done + rp.done) + ' o ' + (5 + rp.total) + " wedi'u gwneud"
       : (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
-    var digestText = $('#digestText');
-    if (digestText && DG) digestText.textContent = DG.todayDigest(state, DEMO, { studyLeft: d.studyLeft, m: m });
+    renderTodayDigest(d, m);
     renderNoteAffordance();
     renderTodayHealth();
 
@@ -2427,7 +2452,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     renderSleepTip(sc);
 
     // moon plan
-    var bed = state.sleepPlan.bedtimeMin, wake = state.sleepPlan.wakeMin;
+    var bed = Number(state.sleepPlan.bedtimeMin), wake = Number(state.sleepPlan.wakeMin);
+    if (!isFinite(bed) || !isFinite(wake)) { bed = 22 * 60 + 30; wake = 6 * 60 + 30; }
     var hours = ((wake - bed) % 1440 + 1440) % 1440;
     if (hours === 0) hours = 1440;
     var frac = clamp((hours - 240) / 300, 0.08, 1);
@@ -2712,14 +2738,18 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       '<span class="wins-count">' + (wins.length ? wins.length + (wins.length === 1 ? ' win' : ' wins') : 'None yet') + '</span></div>';
     if (!wins.length) {
       el.innerHTML = '<section class="wins" aria-labelledby="winsTitle">' + head +
-        '<p class="wins-empty">Nothing logged this week yet. Check in on Today and the first win lands here.</p></section>';
+        '<p class="wins-empty">Nothing logged this week yet \u2014 tick a habit on Today and the first win lands here.</p>' +
+        '<button type="button" class="wins-go" data-wins-go="today">Open Today<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></section>';
       return;
     }
     var html = '';
     wins.forEach(function (w) {
-      html += '<li class="wins-row"><span class="wins-mark" aria-hidden="true"><svg class="ic"><use href="#' + esc(w.icon || 'i-spark') + '"/></svg></span>' +
+      var go = w.screen || 'today';
+      html += '<li class="wins-li"><button type="button" class="wins-row" data-wins-go="' + esc(go) + '" aria-label="' + esc(w.label + ' \u2014 ' + w.detail) + '. Open ' + esc(go) + '">' +
+        '<span class="wins-mark" aria-hidden="true"><svg class="ic"><use href="#' + esc(w.icon || 'i-spark') + '"/></svg></span>' +
         '<span class="wins-label">' + esc(w.label) + '</span>' +
-        '<span class="wins-detail">' + esc(w.detail) + '</span></li>';
+        '<span class="wins-detail">' + esc(w.detail) + '</span>' +
+        '<svg class="ic wins-chev" aria-hidden="true"><use href="#i-right"/></svg></button></li>';
     });
     el.innerHTML = '<section class="wins" aria-labelledby="winsTitle">' + head +
       '<ul class="wins-list">' + html + '</ul></section>';
@@ -3507,6 +3537,8 @@ var due = S.dueQueue(state.decks, TODAY);
       var ease = dk.cards.reduce(function (a, c) { return a + (Number(c.ease) || 2.5); }, 0) / Math.max(1, dk.cards.length);
       var row = document.createElement('div');
       row.className = 'deck-row' + (dueN ? '' : ' clear');
+      row.setAttribute('data-deck', dk.id);
+      row.setAttribute('tabindex', '-1');
       row.innerHTML = '<span class="dk-body"><span class="dk-name">' + escapeHtml(dk.name) + '</span>' +
         '<span class="dk-sub">' + dk.cards.length + ' cards · ease ' + (Math.round(ease * 100) / 100).toFixed(2) + '</span></span>' +
         '<span class="dk-due">' + (dueN ? dueN + ' due' : 'clear') + '</span>';
@@ -4170,6 +4202,22 @@ function studyExtra() {
       var fileEl = $('#sourceFile');
       if (fileEl) { fileEl.setAttribute('data-for', i.getAttribute('data-import')); fileEl.click(); }
     }
+  });
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target : null;
+    if (!t || !t.closest) return;
+    var go = t.closest('[data-digest-go], [data-wins-go]');
+    if (go) {
+      setTab(go.getAttribute('data-digest-go') || go.getAttribute('data-wins-go'));
+      return;
+    }
+    var act = t.closest('[data-recap-action]');
+    if (act) {
+      if (act.getAttribute('data-recap-action') === 'lesson') openLearn();
+      return;
+    }
+    var weak = t.closest('[data-weak-deck]');
+    if (weak) openWeakDeck(weak.getAttribute('data-weak-deck'));
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target;
@@ -8777,8 +8825,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   applyTheme();
   applyLang();
   renderAll();
-  var hashTab = String(location.hash || '').replace(/^#/, '');
-  if (hashTab && $('.screen[data-screen="' + hashTab + '"]')) setTab(hashTab);
+  var initialHashTab = String(location.hash || '').replace(/^#/, '');
+  if (initialHashTab && $('.screen[data-screen="' + initialHashTab + '"]')) setTab(initialHashTab);
   var eveningBtn = $('#eveningPrompt');
   if (eveningBtn) eveningBtn.addEventListener('click', openCi);
   var sleepTipToggle = $('#sleepTipToggle');
@@ -9942,9 +9990,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     g.weeks.forEach(function (w) {
       w.days.forEach(function (d) {
         var what = d.future ? 'not yet' : (d.due ? d.done + ' of ' + d.due + ' habit' + (d.due === 1 ? '' : 's') + ' ticked' : 'no habits yet');
+        var say = HT.dayText ? HT.dayText(d) : (HT.dayLabel(d.date) + ' \u00b7 ' + what);
         if (d.done > 0) latest = d.date;
         cells += '<button type="button" class="heat-cell lv' + d.level + (d.today ? ' today' : '') + (d.future ? ' future' : '') + '"' +
-          ' data-heat="' + d.date + '" aria-label="' + HT.dayLabel(d.date) + ': ' + what + '" tabindex="' + (d.today ? '0' : '-1') + '"></button>';
+          ' data-heat="' + d.date + '" aria-label="' + esc(say) + '" title="' + esc(say) + '" tabindex="' + (d.today ? '0' : '-1') + '"></button>';
       });
     });
     gridEl.innerHTML = cells;
@@ -10197,25 +10246,34 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var r = RC.learnRecap(state, DEMO, TODAY);
     if (!r.hasData) {
       el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">Nothing yet</span></div>' +
-        '<p class="rc-empty">Read today\'s lesson or review a card and your recap starts here.</p>';
+        '<p class="rc-empty">Read today\'s lesson or review a card and your recap starts here.</p>' +
+        '<button type="button" class="learn-entry rc-start" data-recap-action="lesson">' +
+        '<span class="le-kicker">Learn</span><span class="le-title">Start today\'s lesson</span>' +
+        '<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>';
       return;
     }
     var lr = r.lessons;
     var anchorNum = lr.read || r.cards.reviewed;
     var anchorUnit = lr.read ? (lr.read === 1 ? 'lesson read' : 'lessons read') : (r.cards.reviewed === 1 ? 'card reviewed' : 'cards reviewed');
     var rows = [];
-    if (lr.topicCount) rows.push(['Topics', lr.topics.map(function (t) { return t.label; }).join(', ')]);
-    if (lr.recent) rows.push(['Latest', lr.recent.title + ' \u00b7 ' + lr.recent.label + ' \u00b7 ' + fmtRecapDay(lr.recent.date)]);
+    if (lr.topicCount) rows.push({ k: 'Topics', v: lr.topics.map(function (t) { return t.label; }).join(', ') });
+    if (lr.recent) rows.push({ k: 'Latest', v: lr.recent.title + ' \u00b7 ' + lr.recent.label + ' \u00b7 ' + fmtRecapDay(lr.recent.date) });
     if (r.cards.reviewed) {
-      rows.push(['Cards', r.cards.reviewed + (r.cards.reviewed === 1 ? ' review' : ' reviews') + ' \u00b7 ' + r.cards.distinct + (r.cards.distinct === 1 ? ' card' : ' cards') +
-        (r.cards.recallPct != null ? ' \u00b7 ' + r.cards.recallPct + '% recall' : '')]);
+      rows.push({ k: 'Cards', v: r.cards.reviewed + (r.cards.reviewed === 1 ? ' review' : ' reviews') + ' \u00b7 ' + r.cards.distinct + (r.cards.distinct === 1 ? ' card' : ' cards') +
+        (r.cards.recallPct != null ? ' \u00b7 ' + r.cards.recallPct + '% recall' : '') });
     }
-    if (r.weakSpot) rows.push(['Weak spot', r.weakSpot.topic + ' \u00b7 ' + r.weakSpot.misses + (r.weakSpot.misses === 1 ? ' miss' : ' misses') + ' in ' + r.weakSpot.reviews]);
+    if (r.weakSpot) rows.push({ k: 'Weak spot', v: r.weakSpot.topic + ' \u00b7 ' + r.weakSpot.misses + (r.weakSpot.misses === 1 ? ' miss' : ' misses') + ' in ' + r.weakSpot.reviews, deck: r.weakSpot.deckId });
     el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">' +
       'All time' + '</span></div>' +
       '<div class="rc-anchor"><span class="rc-num">' + anchorNum + '</span><span class="rc-unit">' + anchorUnit + '</span></div>' +
       '<div class="rc-rows">' + rows.map(function (rw) {
-        return '<div class="rc-row"><span class="rc-k">' + rw[0] + '</span><span class="rc-v">' + escapeHtml(rw[1]) + '</span></div>';
+        if (rw.deck) {
+          return '<button type="button" class="rc-row rc-link" data-weak-deck="' + escapeHtml(rw.deck) + '" aria-label="' +
+            escapeHtml('Weak spot: ' + rw.v + '. Open the deck in Study') + '">' +
+            '<span class="rc-k">' + rw.k + '</span><span class="rc-v">' + escapeHtml(rw.v) + '</span>' +
+            '<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>';
+        }
+        return '<div class="rc-row"><span class="rc-k">' + rw.k + '</span><span class="rc-v">' + escapeHtml(rw.v) + '</span></div>';
       }).join('') + '</div>';
   }
 
@@ -10249,6 +10307,20 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (otS) otS.textContent = done ? 'Read again' : 'Open lesson';
     }
     renderLearnRecap();
+  }
+
+  function openWeakDeck(deckId) {
+    setTab('study');
+    var rows = $$('#deckList .deck-row');
+    var row = null;
+    rows.forEach(function (r) {
+      r.classList.remove('deck-focus');
+      if (r.getAttribute('data-deck') === deckId) row = r;
+    });
+    if (!row) return;
+    row.classList.add('deck-focus');
+    try { row.focus({ preventScroll: true }); } catch (e) { row.focus(); }
+    if (row.scrollIntoView) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   function openLearnScreen() {

@@ -26,6 +26,16 @@
     { key: 'sleep', name: 'Sleep' }
   ];
 
+  /* where a tap on "next up" lands: the screen that owns that stop */
+  var NEXT_SCREEN = {
+    move: 'move',
+    suppsAM: 'supps',
+    screen: 'screen',
+    study: 'study',
+    suppsPM: 'supps',
+    sleep: 'sleep'
+  };
+
   function toMin(hhmm) {
     var p = String(hhmm || '').split(':');
     return (+p[0]) * 60 + (+p[1] || 0);
@@ -126,6 +136,15 @@
   }
 
   function todayDigest(state, demo, facts) {
+    return digestModel(state, demo, facts).text;
+  }
+
+  /*
+   * The same sentence, split so the app can make the "next up" clause a real
+   * button: { text, before, next: { key, name, time, screen, phrase } | null,
+   * after, why }. `why` spells out the numbers behind the sentence.
+   */
+  function digestModel(state, demo, facts) {
     state = state || {};
     demo = demo || {};
     demo.TODAY = demo.TODAY || '2026-12-29';
@@ -144,7 +163,16 @@
     var histLogged = (demo.history || []).some(dayLogged);
 
     if (!histLogged && !todayLogged) {
-      return 'New day, nothing ticked yet; first up Move at 07:10 — one stop starts a streak.';
+      var first = { key: 'move', name: 'Move', time: '07:10', screen: NEXT_SCREEN.move, phrase: 'first up Move at 07:10' };
+      var fBefore = 'New day, nothing ticked yet; ';
+      var fAfter = ' — one stop starts a streak.';
+      return {
+        text: fBefore + first.phrase + fAfter,
+        before: fBefore,
+        next: first,
+        after: fAfter,
+        why: 'No streak yet · 0 of ' + total + ' stations done · next Move at 07:10 · one stop starts a streak'
+      };
     }
 
     var out = '';
@@ -165,9 +193,7 @@
     }
 
     var next = nextStop(st, nowMin);
-    if (next) {
-      out += '; next up ' + next.name + ' at ' + st.time[next.key];
-    }
+    var phrase = next ? ('next up ' + next.name + ' at ' + st.time[next.key]) : '';
 
     var nudge;
     if (doneCount === total) {
@@ -190,8 +216,26 @@
       nudge = 'one stop at a time';
     }
 
-    return out + ' — ' + nudge + '.';
+    var before = out + (next ? '; ' : ' — ');
+    var after = next ? ' — ' + nudge + '.' : nudge + '.';
+    var nextObj = next ? {
+      key: next.key,
+      name: next.name,
+      time: st.time[next.key],
+      screen: NEXT_SCREEN[next.key],
+      phrase: phrase
+    } : null;
+    return {
+      text: before + (next ? phrase : '') + after,
+      before: before,
+      next: nextObj,
+      after: after,
+      why: (todayLogged ? 'Day ' + streak + ' streak' : (streak > 0 ? streak + '-day streak on the line' : 'No streak yet')) +
+        ' · ' + doneCount + ' of ' + total + ' stations done' + (left ? ', ' + left + ' left' : '') +
+        (nextObj ? ' · next ' + nextObj.name + ' at ' + nextObj.time : '') +
+        ' · ' + nudge
+    };
   }
 
-  return { todayDigest: todayDigest, streakOf: streakOf, stations: stations };
+  return { todayDigest: todayDigest, digestModel: digestModel, streakOf: streakOf, stations: stations, NEXT_SCREEN: NEXT_SCREEN };
 });

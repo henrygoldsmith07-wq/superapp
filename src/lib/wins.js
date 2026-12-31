@@ -66,6 +66,7 @@
         label: h.name.trim(),
         detail: detail,
         count: done,
+        screen: 'habits',
         score: (met ? 100 : 50) + done
       });
     });
@@ -91,6 +92,7 @@
         label: 'Training',
         detail: plural(trainCount, 'session', 'sessions') + (trainKg > 0 ? ', ' + fmtInt(trainKg) + ' kg lifted' : ''),
         count: trainCount,
+        screen: 'move',
         score: 40 + trainCount
       });
     }
@@ -106,6 +108,7 @@
         label: 'Study',
         detail: plural(reviews.length, 'review', 'reviews') + ', ' + Math.round(recalled / reviews.length * 100) + '% recalled',
         count: reviews.length,
+        screen: 'study',
         score: 35 + Math.min(reviews.length, 10)
       });
     } else {
@@ -117,6 +120,7 @@
           label: 'Study',
           detail: fmtInt(studyMin) + ' minutes studied',
           count: Math.round(studyMin),
+          screen: 'study',
           score: 30
         });
       }
@@ -131,6 +135,7 @@
         label: 'Mood',
         detail: plural(moodDays.length, 'day', 'days') + ' logged, average ' + fmtOne(avg),
         count: moodDays.length,
+        screen: 'today',
         score: 26 + moodDays.length
       });
     }
@@ -143,6 +148,7 @@
         label: 'Sleep',
         detail: plural(sleepNights, 'night', 'nights') + ' of 7h 30m or more',
         count: sleepNights,
+        screen: 'sleep',
         score: 30 + sleepNights
       });
     }
@@ -157,6 +163,7 @@
         label: 'Reflections',
         detail: plural(checkins, 'check-in', 'check-ins') + ' written',
         count: checkins,
+        screen: 'today',
         score: 22 + checkins
       });
     }
@@ -171,6 +178,7 @@
         label: 'Day notes',
         detail: plural(notes, 'note', 'notes') + ' written',
         count: notes,
+        screen: 'today',
         score: 20 + notes
       });
     }
@@ -185,6 +193,7 @@
         label: 'Supps',
         detail: plural(fullStack, 'full-stack day', 'full-stack days'),
         count: fullStack,
+        screen: 'supps',
         score: 18 + fullStack
       });
     }
@@ -199,6 +208,7 @@
         label: 'Screen',
         detail: plural(underCap, 'day', 'days') + ' under 3h',
         count: underCap,
+        screen: 'screen',
         score: 15 + underCap
       });
     }

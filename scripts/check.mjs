@@ -12,6 +12,8 @@
  *   6. Merge conflict markers left in shipped source (a committed conflict
  *      block once shipped in app.js and broke every screen).
  *   7. Scripts that do not parse (node --check on app.js and src/lib).
+ *   8. Unbalanced braces in src/styles.css (one unclosed rule once swallowed
+ *      the whole tail of the stylesheet, so later screens lost their styles).
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -57,6 +59,11 @@ report(dupeIds.length === 0, 'no duplicate ids in index.html', dupeIds.slice(0, 
 const symbols = new Set([...html.matchAll(/<symbol id="(i-[a-z0-9-]+)"/g)].map(m => m[1]));
 const iconRefs = [...new Set([...[...html.matchAll(/#(i-[a-z0-9-]+)/g)].map(m => m[1]), ...[...app.matchAll(/#(i-[a-z0-9-]+)/g)].map(m => m[1])])].filter(i => !symbols.has(i) && i !== 'i-w-');
 report(iconRefs.length === 0, 'every icon reference resolves to a symbol', iconRefs.join(', '));
+
+const cssText = fs.readFileSync('src/styles.css', 'utf8');
+let cssDepth = 0;
+for (const ch of cssText) { if (ch === '{') cssDepth++; else if (ch === '}') cssDepth--; }
+report(cssDepth === 0, 'src/styles.css braces balance', cssDepth === 0 ? '' : 'net depth ' + cssDepth);
 
 try {
   execFileSync(process.execPath, ['scripts/theme-contrast.mjs'], { stdio: 'pipe' });

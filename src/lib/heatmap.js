@@ -33,6 +33,15 @@
     return WEEKDAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
   }
 
+  /* date + count for one cell, shown on hover (title) and on tap/focus (heat-day line) */
+  function dayText(day) {
+    if (!day || !day.date) return '';
+    var what = day.future ? 'not yet'
+      : day.due ? day.done + ' of ' + day.due + (day.due === 1 ? ' habit' : ' habits') + ' ticked'
+        : 'no habits yet';
+    return dayLabel(day.date) + ' \u00b7 ' + what;
+  }
+
   function levelFor(done, due) {
     if (!done || !due) return 0;
     var r = done / due;
@@ -149,6 +158,7 @@
     startOfWeek: startOfWeek,
     weekdayOf: weekdayOf,
     dayLabel: dayLabel,
+    dayText: dayText,
     levelFor: levelFor,
     habitHeatmap: habitHeatmap
   };
