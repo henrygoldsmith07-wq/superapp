@@ -521,6 +521,40 @@
         <button class="cta done" id="moveCta"><svg class="ic"><use href="#i-check"/></svg><span id="moveCtaText">Session logged · 35 min</span></button>
         <button class="medal-strip" id="medalStrip" hidden></button>
 
+        <div class="card">
+          <div class="card-head"><span class="card-title">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
+          <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
+        </div>
+
+        <div class="card obj obj-plates">
+          <div class="card-head"><span class="card-title">Weekly sets</span><span class="card-meta">Each plate = 1 set · sample</span></div>
+          <div class="plate-stack" id="setPlates" role="img" aria-label="Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
+          <div class="list" id="exerciseList"></div>
+          <div class="next-load" id="nextLoad"></div>
+        </div>
+
+        <div class="rest" id="moveRest" aria-label="Rest and recall">
+          <div class="rest-head">
+            <span class="card-title">Rest &amp; recall</span>
+            <span class="card-meta" id="restMeta">Between sets · 90s</span>
+          </div>
+          <div class="rest-body">
+            <div class="ring-wrap">
+              <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="52"/>
+                <circle class="ring-arc" id="restArc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div class="ring-mid"><b id="restTime">90</b><span id="restUnit">rest</span></div>
+            </div>
+            <div class="rest-card" id="restCard" aria-live="polite"></div>
+          </div>
+          <button class="rest-cta" id="restCta" type="button">Start rest · 90s</button>
+        </div>
+
         <div class="card test-card" id="testCard">
           <div class="card-head">
             <span class="card-title">Test day</span>
@@ -564,40 +598,6 @@
             </span>
             <span class="medal-dots" id="testMedalDots" aria-hidden="true"></span>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span class="card-title">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
-          <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
-        </div>
-
-        <div class="card obj obj-plates">
-          <div class="card-head"><span class="card-title">Weekly sets</span><span class="card-meta">Each plate = 1 set · sample</span></div>
-          <div class="plate-stack" id="setPlates" role="img" aria-label="Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span class="card-title">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
-          <div class="list" id="exerciseList"></div>
-          <div class="next-load" id="nextLoad"></div>
-        </div>
-
-        <div class="rest" id="moveRest" aria-label="Rest and recall">
-          <div class="rest-head">
-            <span class="card-title">Rest &amp; recall</span>
-            <span class="card-meta" id="restMeta">Between sets · 90s</span>
-          </div>
-          <div class="rest-body">
-            <div class="ring-wrap">
-              <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="ring-track" cx="60" cy="60" r="52"/>
-                <circle class="ring-arc" id="restArc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
-              </svg>
-              <div class="ring-mid"><b id="restTime">90</b><span id="restUnit">rest</span></div>
-            </div>
-            <div class="rest-card" id="restCard" aria-live="polite"></div>
-          </div>
-          <button class="rest-cta" id="restCta" type="button">Start rest · 90s</button>
         </div>
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">

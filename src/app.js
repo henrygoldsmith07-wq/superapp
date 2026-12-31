@@ -1566,7 +1566,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (mvBar) {
       var dayVols = LAST7.map(function (day, i) { return i === LAST7.length - 1 ? d.volumeToday : day.volumeKg; });
       var maxV = Math.max.apply(null, dayVols.concat([1]));
-      var barSvg = '<rect x="4" y="33" width="312" height="3" rx="1.5" fill="rgba(255,255,255,.10)"/>';
+      var barSvg = '<rect class="mv-track" x="4" y="33" width="312" height="3" rx="1.5"/>';
       var barTxt = '';
       dayVols.forEach(function (v, i) {
         var cx = 26 + i * 44;
@@ -1578,7 +1578,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
           barSvg += '<rect x="' + (cx - 4) + '" y="' + (38 - h).toFixed(1) + '" width="8" height="' + Math.max(2, h - 10).toFixed(1) + '" rx="3" fill="rgba(0,0,0,.25)"/>';
           barTxt += dn + ' ' + fmtKg(v) + ' kg; ';
         } else {
-          barSvg += '<rect x="' + (cx - 12) + '" y="29" width="24" height="6" rx="3" fill="rgba(255,255,255,.05)"/>';
+          barSvg += '<rect class="mv-zero" x="' + (cx - 12) + '" y="29" width="24" height="6" rx="3"/>';
         }
         barSvg += '<text x="' + cx + '" y="52" text-anchor="middle" class="mv-day">' + dn + '</text>';
       });
@@ -1629,7 +1629,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       if (e > bestE1rm) bestE1rm = e;
     });
     var next = A.nearestAchievableLoad(bench.weightKg + 2.5, { equipment: 'barbell' });
-    $('#nextLoad').innerHTML = '<span>Next bench <b>' + next.loadKg + ' kg</b> (+' + (next.loadKg - bench.weightKg) + ' kg) · plates ' + next.stack.join(' + ') + '/side</span><span>e1RM <b>' + round1(bestE1rm) + ' kg</b></span>';
+    $('#nextLoad').innerHTML = '<span>Next bench <b>' + next.loadKg + ' kg</b> (+' + (next.loadKg - bench.weightKg) + ')<br>plates ' + next.stack.join(' + ') + '/side</span><span>e1RM <b>' + round1(bestE1rm) + ' kg</b></span>';
 
     var volVals = LAST7.map(function (day, i) {
       return i === LAST7.length - 1 ? d.volumeToday : day.volumeKg;
