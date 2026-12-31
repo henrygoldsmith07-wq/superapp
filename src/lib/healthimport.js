@@ -216,5 +216,79 @@
     return { ok: true, days: days, summary: summary, warnings: warnings, columns: { date: dateIdx, sleep: sleepIdx, steps: stepsIdx, screen: screenIdx } };
   }
 
-  return { parseHealthCsv: parseHealthCsv, parseDate: parseDate, parseDurationMin: parseDurationMin, MAX_DAYS: MAX_DAYS, MIN_DAYS: MIN_DAYS };
+  function parseAppleHealthXml(text, today) {
+    today = parseDate(today) || '2026-12-29';
+    if (typeof text !== 'string') return fail('type', 'That is not an Apple Health export. Pick export.xml from the Health export ZIP.');
+    if (text.indexOf('<Record') === -1) return fail('notxml', 'This does not look like an Apple Health export.xml (no <Record> entries found).');
+    var endMs = Date.parse(today + 'T00:00:00Z');
+    var fromIso = new Date(endMs - (MAX_DAYS - 1) * 86400000).toISOString().slice(0, 10);
+    var byDate = {};
+    function add(d, key, val) {
+      if (!(val > 0) || !isFinite(val)) return;
+      if (!byDate[d]) byDate[d] = { sleepMin: 0, steps: 0, screenMin: 0 };
+      byDate[d][key] += val;
+    }
+    function attr(tag, name) {
+      var m = tag.match(new RegExp(name + '="([^"]*)"'));
+      return m ? m[1] : '';
+    }
+    var re = /<Record\b[^>]*>/g, m;
+    var seen = { steps: 0, sleep: 0 };
+    while ((m = re.exec(text))) {
+      var tag = m[0];
+      var type = attr(tag, 'type');
+      var start = attr(tag, 'startDate');
+      var end = attr(tag, 'endDate');
+      var val = attr(tag, 'value');
+      if (/StepCount/i.test(type)) {
+        var dStep = parseDate(String(start).slice(0, 10));
+        if (!dStep || dStep > today || dStep < fromIso) continue;
+        var n = parseNum(val);
+        if (n > 0) { add(dStep, 'steps', n); seen.steps++; }
+      } else if (/SleepAnalysis/i.test(type)) {
+        var d = parseDate(String(end).slice(0, 10));
+        if (!d || d > today || d < fromIso) continue;
+        if (/InBed|Awake|AsleepCore/i.test(val) && !/Asleep/i.test(val)) continue;
+        if (/InBed|Awake/i.test(val)) continue;
+        var a = Date.parse(String(start).replace(' ', 'T').replace(/ ([+-]\d{2})(\d{2})$/, '$1:$2'));
+        var b = Date.parse(String(end).replace(' ', 'T').replace(/ ([+-]\d{2})(\d{2})$/, '$1:$2'));
+        if (isFinite(a) && isFinite(b) && b > a) {
+          var mins = (b - a) / 60000;
+          if (mins > 0 && mins < 960) { add(d, 'sleepMin', mins); seen.sleep++; }
+        }
+      }
+    }
+    var days = Object.keys(byDate).sort().map(function (k) {
+      var x = byDate[k];
+      return {
+        date: k,
+        sleepMin: Math.min(1440, Math.round(x.sleepMin)),
+        steps: Math.min(200000, Math.round(x.steps)),
+        screenMin: Math.min(1440, Math.round(x.screenMin))
+      };
+    });
+    if (!days.length) return fail('nodata', 'No step or sleep records fell in the last 30 days. Check the export covers recent dates.');
+    var sums = { sleepMin: 0, steps: 0, screenMin: 0 };
+    var counts = { sleepMin: 0, steps: 0, screenMin: 0 };
+    days.forEach(function (x) {
+      ['sleepMin', 'steps', 'screenMin'].forEach(function (k) {
+        if (x[k] > 0) { sums[k] += x[k]; counts[k]++; }
+      });
+    });
+    var summary = {
+      days: days.length,
+      from: days[0].date,
+      to: days[days.length - 1].date,
+      sleepAvgMin: counts.sleepMin ? Math.round(sums.sleepMin / counts.sleepMin) : null,
+      stepsAvg: counts.steps ? Math.round(sums.steps / counts.steps) : null,
+      screenAvgMin: counts.screenMin ? Math.round(sums.screenMin / counts.screenMin) : null,
+      totals: sums
+    };
+    var warnings = [];
+    if (days.length < MIN_DAYS) warnings.push('Only ' + days.length + ' day' + (days.length === 1 ? '' : 's') + ' in the last 30. Import at least 7 for useful averages.');
+    if (!counts.screenMin) warnings.push('Apple Health does not export screen time here, so Screen stays as it is.');
+    return { ok: true, days: days, summary: summary, warnings: warnings, columns: { source: 'apple-health' } };
+  }
+
+  return { parseHealthCsv: parseHealthCsv, parseAppleHealthXml: parseAppleHealthXml, parseDate: parseDate, parseDurationMin: parseDurationMin, MAX_DAYS: MAX_DAYS, MIN_DAYS: MIN_DAYS };
 });

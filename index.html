@@ -526,33 +526,33 @@
         <button class="medal-strip" id="medalStrip" hidden></button>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.volume">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
           <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
         </div>
 
         <div class="card obj obj-plates">
-          <div class="card-head"><span class="card-title">Weekly sets</span><span class="card-meta">Each plate = 1 set · sample</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.weeklySets">Weekly sets</span><span class="card-meta">Each plate = 1 set · sample</span></div>
           <div class="plate-stack" id="setPlates" role="img" aria-label="Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.todayExercises">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
           <div class="list" id="exerciseList"></div>
           <div class="next-load" id="nextLoad"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Records wall</span><span class="card-meta" id="recordsMeta">No lifts</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.recordsWall">Records wall</span><span class="card-meta" id="recordsMeta">No lifts</span></div>
           <div id="recordsWall" aria-live="polite"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">History</span><span class="card-meta" id="historyMeta">0 sessions</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.history">History</span><span class="card-meta" id="historyMeta">0 sessions</span></div>
           <div id="moveHistory" aria-live="polite"></div>
         </div>
 
         <div class="card miles-card">
-          <div class="card-head"><span class="card-title">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.miles">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
           <div class="miles-bal"><span class="miles-num" id="milesWeek">0</span><span class="miles-unit">miles this week</span></div>
           <div class="miles-prices">Move 30 · Screen 20 · Sleep 20 · Supps 10</div>
           <div class="miles-reward">
@@ -563,7 +563,7 @@
         </div>
 
         <div class="card" id="libCard">
-          <div class="card-head"><span class="card-title">Exercise library</span><span class="card-meta" id="libMeta">62 lifts</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.library">Exercise library</span><span class="card-meta" id="libMeta">62 lifts</span></div>
           <div class="lib-chips" id="libChips" role="group" aria-label="Filter by muscle"></div>
           <div class="lib-chips" id="libEqChips" role="group" aria-label="Filter by equipment"></div>
           <div class="list" id="libList" aria-live="polite"></div>
@@ -571,7 +571,7 @@
 
         <div class="rest" id="moveRest" aria-label="Rest and recall">
           <div class="rest-head">
-            <span class="card-title">Rest &amp; recall</span>
+            <span class="card-title" data-i18n="card.rest">Rest &amp; recall</span>
             <span class="card-meta" id="restMeta">Between sets · 90s</span>
           </div>
           <div class="rest-body">
@@ -589,7 +589,7 @@
 
         <div class="card test-card" id="testCard">
           <div class="card-head">
-            <span class="card-title">Test day</span>
+            <span class="card-title" data-i18n="card.testDay">Test day</span>
             <span class="card-meta" id="testMeta">19 days out</span>
           </div>
           <div class="test-top">
@@ -668,7 +668,7 @@
         </div>
 
         <div class="card obj obj-apps">
-          <div class="card-head"><span class="card-title">By app</span><span class="card-meta">Today · sample</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.byApp">By app</span><span class="card-meta">Today · sample</span></div>
           <div class="apps-obj">
             <svg class="app-rings" id="appRings" viewBox="0 0 132 132" role="img" aria-label="Screen time by app: Instagram 48m, YouTube 37m, TikTok 29m, Safari 24m"></svg>
             <div class="app-legend" id="appLegend"></div>
@@ -682,7 +682,7 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Last 7 days</span><span class="card-meta">Today 2h 18m · 3h cap</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.last7days">Last 7 days</span><span class="card-meta">Today 2h 18m · 3h cap</span></div>
           <div class="bars" id="screenBars" aria-label="Daily screen time over the last 7 days"></div>
         </div>
 
@@ -716,7 +716,7 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Sleep score</span><span class="card-meta">Sample formula · 0–100</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.sleepScore">Sleep score</span><span class="card-meta">Sample formula · 0–100</span></div>
           <div class="score-row">
             <div class="score-num"><button class="big why-hit" id="scoreBig" data-why="score" aria-expanded="false" aria-controls="why-score">81</button><span class="unit">/ 100</span></div>
             <div class="score-rows" id="scoreRows"></div>
@@ -728,7 +728,7 @@
         </div>
 
         <div class="card light-card">
-          <div class="card-head"><span class="card-title">Morning light</span><span class="card-meta">Sample · 0–60m scale</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.morningLight">Morning light</span><span class="card-meta">Sample · 0–60m scale</span></div>
           <div class="light-now">
             <div class="light-fig">
               <span class="light-big" id="lightBig">24m</span>
@@ -756,7 +756,7 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Sleep plan</span><span class="card-meta">Moon fills as the night grows</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.sleepPlan">Sleep plan</span><span class="card-meta">Moon fills as the night grows</span></div>
           <div class="moon-wrap">
             <svg class="moon-svg" viewBox="0 0 140 140" aria-hidden="true">
               <defs>
@@ -807,7 +807,7 @@
         </div>
 
         <div class="card obj obj-night">
-          <div class="card-head"><span class="card-title">Stages</span><span class="card-meta">Night arc · 7h 20m asleep</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.stages">Stages</span><span class="card-meta">Night arc · 7h 20m asleep</span></div>
           <svg class="night-arc" id="nightArc" viewBox="0 0 320 150" role="img" aria-label="Night arc from 23:12 to 06:32: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32"></svg>
           <div class="stage-legend">
             <div class="sl-item"><span class="dot sg-deep"></span>Deep<span class="sl-val">1h 32m</span></div>
@@ -818,7 +818,7 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Tonight's wind-down</span><span class="card-meta" id="windCount">0 of 3 done</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.windDown">Tonight's wind-down</span><span class="card-meta" id="windCount">0 of 3 done</span></div>
           <div class="list" id="windList">
             <button class="list-row" data-wind="0"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Screens off</span></span><span class="lr-sub" data-windtime="0">22:30</span></button>
             <button class="list-row" data-wind="1"><span class="lr-check"><svg class="ic"><use href="#i-check"/></svg></span><span class="lr-body"><span class="lr-name">Magnesium 300mg</span></span><span class="lr-sub" data-windtime="1">22:45</span></button>
@@ -917,23 +917,23 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Stack</span><span class="card-meta">Tap a row to log</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.stack">Stack</span><span class="card-meta">Tap a row to log</span></div>
           <div class="list" id="suppList"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">The number behind each pick</span><span class="card-meta">Pulse · 363 days</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.whyEach">The number behind each pick</span><span class="card-meta">Pulse · 363 days</span></div>
           <div class="evidence" id="suppEvidence"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Blood test</span><span class="card-meta">14 Nov · self-entered sample</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.bloodTest">Blood test</span><span class="card-meta">14 Nov · self-entered sample</span></div>
           <div class="blood" id="bloodList"></div>
           <div class="blood-note" id="bloodNote">Vitamin D is below range, so D3 stays in today's stack.</div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Last 7 days</span><span class="card-meta">4 of 4 days count</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.last7days">Last 7 days</span><span class="card-meta">4 of 4 days count</span></div>
           <div class="grid7" id="suppGrid" aria-label="Supplement adherence over the last 7 days"></div>
         </div>
 
@@ -978,12 +978,32 @@
         <div class="word-card" id="studyWord" hidden></div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Study minutes</span><span class="card-meta" id="studyMinMeta">Last 7 days · target 30m</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.studyMinutes">Study minutes</span><span class="card-meta" id="studyMinMeta">Last 7 days · target 30m</span></div>
           <div class="bars" id="studyBars" aria-label="Study minutes over the last 7 days"></div>
         </div>
 
+        <div class="card read-card" id="readCard">
+          <div class="card-head"><span class="card-title">Reading</span><span class="card-meta" id="readMeta">No pages yet</span></div>
+          <div class="read-stats">
+            <div class="read-stat"><span class="read-k">Pages today</span><span class="read-v" id="readToday">0</span></div>
+            <div class="read-stat"><span class="read-k">Time read</span><span class="read-v" id="readTime">0m</span></div>
+            <div class="read-stat"><span class="read-k">Streak</span><span class="read-v" id="readStreak">0d</span></div>
+            <div class="read-stat"><span class="read-k">Speed</span><span class="read-v" id="readSpeed">—</span></div>
+          </div>
+          <div class="read-book">
+            <div class="read-book-top"><span class="read-book-title" id="readBookTitle">No book set</span><span class="read-book-pct" id="readBookPct">0%</span></div>
+            <div class="read-track"><span class="read-fill" id="readBookFill" style="width:0%"></span></div>
+            <div class="read-book-note" id="readBookNote">Log pages below to start a streak.</div>
+          </div>
+          <div class="read-row">
+            <input class="read-input" id="readPages" type="number" inputmode="numeric" min="1" max="500" placeholder="Pages" aria-label="Pages read">
+            <button class="read-btn" id="readAdd" type="button">Log reading</button>
+          </div>
+          <div class="set-status" id="readNote" role="status"></div>
+        </div>
+
         <div class="card">
-          <div class="card-head"><span class="card-title">Decks</span><span class="card-meta" id="deckMeta">Due today</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.decks">Decks</span><span class="card-meta" id="deckMeta">Due today</span></div>
           <div class="list" id="deckList"></div>
         </div>
 
@@ -1047,7 +1067,7 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Theme</span><span class="theme-modes" role="group" aria-label="Automatic theme"><button class="theme-mode" id="themeAuto" aria-pressed="true">System</button><button class="theme-mode" id="themeAutoTime" aria-pressed="false">By time</button></span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.theme">Theme</span><span class="theme-modes" role="group" aria-label="Automatic theme"><button class="theme-mode" id="themeAuto" aria-pressed="true">System</button><button class="theme-mode" id="themeAutoTime" aria-pressed="false">By time</button></span></div>
           <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
             <button class="theme-pick" role="radio" aria-checked="false" data-theme="dusk"><span class="theme-swatch sw-dusk" aria-hidden="true"><i class="ts-line"></i><i class="ts-dot d1"></i><i class="ts-dot d2"></i><i class="ts-dot d3"></i></span><span class="theme-name">Dusk</span></button>
             <button class="theme-pick" role="radio" aria-checked="false" data-theme="dawn"><span class="theme-swatch sw-dawn" aria-hidden="true"><i class="ts-line"></i><i class="ts-dot d1"></i><i class="ts-dot d2"></i><i class="ts-dot d3"></i></span><span class="theme-name">Dawn</span></button>
@@ -1074,7 +1094,7 @@
         <div id="weekFindings"></div>
 
         <section class="card whatif" id="whatIf" aria-label="What-if simulator">
-          <div class="card-head"><span class="card-title">What if&hellip;</span><span class="card-meta">estimated from your days</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.whatIf">What if&hellip;</span><span class="card-meta">estimated from your days</span></div>
           <div class="wi-rows">
             <label class="wi-row" for="wiSleep">
               <span class="wi-top"><span class="wi-name">Sleep more</span><span class="wi-val" id="wiSleepVal">+30m</span></span>
@@ -1200,7 +1220,7 @@
         </div>
 
         <div class="card moodlog">
-          <div class="card-head"><span class="card-title">Last 30 days</span><span class="card-meta">1 cell = 1 day</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.last30">Last 30 days</span><span class="card-meta">1 cell = 1 day</span></div>
           <div class="mstrip" id="moodStrip" role="img" aria-label="Mood heat-strip for the last 30 days"></div>
           <div class="mline" id="moodLine" aria-hidden="true"></div>
           <div class="mkey" id="moodKey"></div>
@@ -1208,18 +1228,18 @@
 
 
         <div class="card m90card">
-          <div class="card-head"><span class="card-title">The last 90 days</span><span class="card-meta" id="m90Meta">1 Oct – 29 Dec · avg 6.5</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.last90">The last 90 days</span><span class="card-meta" id="m90Meta">1 Oct – 29 Dec · avg 6.5</span></div>
           <div class="mline" id="moodLine90" aria-hidden="true"></div>
           <div class="m90-notes" id="m90Notes"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">What moved your mood</span><span class="card-meta" id="moversMeta">8 check-ins · 90 days</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.movedMood">What moved your mood</span><span class="card-meta" id="moversMeta">8 check-ins · 90 days</span></div>
           <div class="movers" id="moversList"></div>
         </div>
 
         <div class="card" id="moodCheckCard">
-          <div class="card-head"><span class="card-title">Today's check-in</span><span class="card-meta" id="moodCheckMeta">30 seconds</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.checkIn">Today's check-in</span><span class="card-meta" id="moodCheckMeta">30 seconds</span></div>
           <div id="moodCheckBody"></div>
         </div>
 
@@ -1335,7 +1355,7 @@
         </div>
 
         <div class="card partner-card" aria-label="Accountability partner">
-          <div class="card-head"><span class="card-title">Accountability partner</span><span class="card-meta" id="partnerStreak">Shared streak &middot; 0 days</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.partner">Accountability partner</span><span class="card-meta" id="partnerStreak">Shared streak &middot; 0 days</span></div>
           <div class="pr-code-row">
             <span class="pr-label">Your code</span>
             <span class="pr-code" id="partnerCode">DAY-••••</span>
@@ -1351,6 +1371,8 @@
           </div>
           <p class="pr-feedback" id="partnerFeedback" aria-live="polite"></p>
         </div>
+        <button class="bk-btn" id="loadSample">Load sample data</button>
+        <button class="bk-btn ghost" id="resetEmpty">Start empty</button>
         <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
       </section>
 
@@ -1400,7 +1422,7 @@
         </div>
 
         <div class="card money-budget">
-          <div class="card-head"><span class="card-title">Budget</span><span class="card-meta" id="budgetMeta">£600.00 a month</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.budget">Budget</span><span class="card-meta" id="budgetMeta">£600.00 a month</span></div>
           <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:66%"></div></div>
           <div class="budget-foot">
             <span class="budget-left-wrap"><span class="budget-left" id="budgetLeft">£205.03</span><span class="budget-lbl" id="budgetLeftLbl">left to spend</span></span>
@@ -1409,13 +1431,13 @@
         </div>
 
         <div class="card money-went">
-          <div class="card-head"><span class="card-title">Where it went</span><span class="card-meta">5 categories</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.whereWent">Where it went</span><span class="card-meta">5 categories</span></div>
           <div class="mstack" id="moneyStack" role="img" aria-label="Spending by category"></div>
           <div class="mkey-list" id="moneyKey"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">vs last month</span><span class="card-meta" id="momMeta">vs November</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.vsLastMonth">vs last month</span><span class="card-meta" id="momMeta">vs November</span></div>
           <div class="mom-total" id="momTotal"></div>
           <div class="mom-legend"><span><i class="mom-sw this"></i>This month</span><span><i class="mom-sw prev"></i>Last month</span></div>
           <div class="mom-list" id="momList"></div>
@@ -1423,12 +1445,12 @@
 
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Top merchants</span><span class="card-meta">This month</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.merchants">Top merchants</span><span class="card-meta">This month</span></div>
           <div class="m-merchants" id="moneyMerchants"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title">Price-drop refunds</span><span class="card-meta" id="pdMeta">2 to claim · £8.00</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.priceDrop">Price-drop refunds</span><span class="card-meta" id="pdMeta">2 to claim · £8.00</span></div>
           <div class="pd-lead"><span class="pd-big" id="pdBig">£8.00</span><span class="pd-lbl" id="pdLbl">back from 2 drops inside the 28-day window</span></div>
           <div class="pd-list" id="pdList"></div>
           <div class="pd-form">
@@ -1445,7 +1467,7 @@
         </div>
 
         <div class="card money-add">
-          <div class="card-head"><span class="card-title">Add spend</span><span class="card-meta">Today · 29 Dec</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.addSpend">Add spend</span><span class="card-meta">Today · 29 Dec</span></div>
           <div class="add-row">
             <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
             <input id="spendMerchant" class="merchant-input" autocomplete="off" placeholder="Merchant (optional)" aria-label="Merchant, optional">
@@ -1470,11 +1492,11 @@
         </div>
         <div class="wx-line"><span class="wx-line-dot"></span><span class="wx-line-t" id="wxLineText">Rain at 18:00 &mdash; walk before it.</span></div>
         <div class="card wx-card">
-          <div class="card-head"><span class="card-title">Next 24 hours</span><span class="card-meta">Temp line &middot; rain bars &middot; sample</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span><span class="card-meta">Temp line &middot; rain bars &middot; sample</span></div>
           <div id="wxHourly"></div>
         </div>
         <div class="card wx-card">
-          <div class="card-head"><span class="card-title">7-day outlook</span><span class="card-meta">Wed 30 Dec &ndash; Tue 5 Jan</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.outlook7">7-day outlook</span><span class="card-meta">Wed 30 Dec &ndash; Tue 5 Jan</span></div>
           <div class="wx-days" id="wxDays"></div>
           <p class="wx-weekline" id="wxWeekLine"></p>
         </div>
@@ -1534,7 +1556,7 @@
           <div class="bill-saved" id="billSaved">$0 saved this year</div>
         </div>
         <div class="card">
-          <div class="card-head"><span class="card-title">Bill lines</span><span class="card-meta">Local only &middot; nothing leaves this device</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.billLines">Bill lines</span><span class="card-meta">Local only &middot; nothing leaves this device</span></div>
           <textarea class="bill-input" id="billText" rows="7" spellcheck="false" autocomplete="off" placeholder="Paste the itemised bill — one charge per line" aria-label="Bill text"></textarea>
           <div class="bill-actions-row">
             <button class="cta bill-cta" id="billCheck" type="button">Check bill</button>
@@ -2014,6 +2036,8 @@
 <script defer src="./src/lib/judges.js"></script>
 <script defer src="./src/lib/pending.js"></script>
 <script defer src="./src/app.js"></script>
+<script defer src="./src/lib/reading.js"></script>
+<script defer src="./src/reading-ui.js"></script>
 <script defer src="./src/install.js"></script>
 <script src="./src/offline.js"></script>
 </body>

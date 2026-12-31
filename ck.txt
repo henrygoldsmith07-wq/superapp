@@ -1,0 +1,8 @@
+PASS  no merge conflict markers in source files
+PASS  src/app.js parses (node --check)
+PASS  every id app.js reaches is mounted — 0 of 565 missing: 
+PASS  no duplicate ids in index.html
+PASS  every icon reference resolves to a symbol
+PASS  theme contrast audit passes
+
+All checks pass — mounted 565/565 ids.

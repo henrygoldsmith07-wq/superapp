@@ -9,6 +9,7 @@ const SHELL = [
   './src/lib/i18n.js',
   './src/lib/flow.js',
   './src/lib/sound.js',
+  './src/lib/loop.js',
   './src/lib/miles.js',
   './src/lib/ask.js',
   './src/lib/keys.js',
@@ -91,6 +92,8 @@ const SHELL = [
   './src/lib/sleepdebt.js',
   './src/lib/station-temp.js',
   './src/lib/whatif.js',
+  './src/lib/reading.js',
+  './src/reading-ui.js',
 ];
 
 self.addEventListener('install', (event) => {

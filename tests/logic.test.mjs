@@ -3754,3 +3754,15 @@ test('fonts: every @font-face is display-safe and the fallback faces carry metri
   assert.match(css, /--font\s*:\s*'Bricolage Grotesque'\s*,\s*'Bricolage Fallback'/, 'display stack names its fallback');
   assert.match(css, /--mono\s*:\s*'DM Mono'\s*,\s*'DM Mono Fallback'/, 'mono stack names its fallback');
 });
+
+test('ask sheet: 44px targets, focus rings, and no gradient on the send button', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ask-close\{[^}]*width:44px;height:44px/, 'the close button is a 44px target');
+  assert.match(css, /\.ask-chip\{[^}]*min-height:44px/, 'chips are 44px tall targets');
+  assert.match(css, /\.ask-send\{[^}]*background:#FFD166;/, 'the send button is flat, not a gradient');
+  assert.match(css, /\.ask-close:focus-visible\{/, 'the close button has a focus ring');
+  assert.match(css, /\.ask-chip:focus-visible\{/, 'chips have a focus ring');
+  assert.match(css, /\.ask-send:focus-visible\{/, 'send has a focus ring');
+  const askRules = css.split('\n').filter((l) => /\.ask-/.test(l)).join('\n');
+  assert.ok(!/gradient/.test(askRules), 'no ask rule uses a gradient');
+});
