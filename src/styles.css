@@ -6371,3 +6371,26 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic{position:relative}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+/* ---- account + sync (D14 cloud): one accent (screen --sun), tinted surfaces only ---- */
+.acct{margin:14px 0 4px;padding:14px;border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);display:grid;gap:8px}
+.acct-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.acct-title{margin:0;font-size:15px;font-weight:700;color:var(--t-strong)}
+.acct-status{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted)}
+.acct-note{margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
+.acct-label{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.acct-input{width:100%;min-height:40px;padding:9px 11px;border-radius:var(--r-inner);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
+.acct-input:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.acct-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.acct-btn{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;font-weight:600}
+.acct-btn.primary{background:var(--sun);color:var(--ink);border-color:transparent}
+.acct-btn:disabled{opacity:.45}
+.acct-social{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acct-prov{min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border-radius:var(--r-inner);border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;font-weight:600;transition:background .16s,transform .12s var(--ease-out)}
+.acct-prov:active{transform:scale(.97)}
+.acct-glyph{width:14px;height:14px;flex:none}
+.acct-link{justify-self:start;padding:4px 0;border:0;background:none;color:var(--sun);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.acct-msg{margin:0;min-height:16px;font-size:12px;line-height:1.4;color:var(--muted)}
+.acct-msg.bad{color:var(--warn)}
+.acct-msg.good{color:var(--supps)}
+@media (prefers-reduced-motion:reduce){.acct-prov{transition:none}}
