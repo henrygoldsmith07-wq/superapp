@@ -44,12 +44,9 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
-<<<<<<< HEAD
   var RM = window.DaywardReminders;
-=======
   var CRS = window.DaywardCourses;
   var CANON = window.CANON || [];
->>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -115,18 +112,19 @@
     }
   };
 
-  function defaults() {
+  function freshDefaults() {
     return {
       version: B.SCHEMA,
       dayKey: TODAY,
       onboarded: false,
+      sample: false,
       focus: [true, true, true, true],
       movePick: 'Push day',
       mood: 'steady',
-      supps: TODAY_DATA.supps.slice(),
-      exercises: DEMO.exercises.map(function () { return true; }),
+      supps: [false, false, false, false],
+      exercises: DEMO.exercises.map(function () { return false; }),
       screenLogged: false,
-      screenTodayMin: TODAY_DATA.screenMin,
+      screenTodayMin: 0,
       curfew: true,
       light: false,
       reviewOpen: false,
@@ -137,25 +135,25 @@
       foodOrderOpen: false,
       sleepPlan: { bedtimeMin: DEMO.sleepPlan.bedtimeMin, wakeMin: DEMO.sleepPlan.wakeMin },
       excuses: [],
-      notes: N.normalise(DEMO.notes),
+      notes: {},
       checkins: {},
       challenge: null,
-      spend: DEMO.spend.entries.map(function (e) { return { date: e.date, merchant: e.merchant, category: e.category, amount: e.amount }; }),
-      pricedrops: PD.normalise(DEMO.pricedrops),
-      decks: cloneDecks(DEMO.study.decks),
-      reviewLog: DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); }),
+      spend: [],
+      pricedrops: [],
+      decks: [],
+      reviewLog: [],
       studyDone: false,
       theme: null,
       lang: 'en',
       sessions: [],
-      routines: R.normalise(null, DEMO.routines),
+      routines: R.normalise(null, []),
       routineTemplate: null,
       autoTime: false,
       foodFridge: false,
       sessionDraft: null,
       medals: [],
       runs: [],
-      foodCooked: (F.sampleCooked ? F.sampleCooked(TODAY) : {}),
+      foodCooked: {},
       foodWeekShift: 0,
       foodQuery: '',
       foodSlot: 'all',
@@ -168,7 +166,7 @@
       miles: { byDay: {}, total: 0, week: 0, claimed: false },
       streakRepairs: [],
       streakDeclines: [],
-      habits: (HB && HB.seed ? HB.seed(HISTORY) : []),
+      habits: [],
       health: null,
       word: { date: '', pick: null },
       learned: {},
@@ -179,12 +177,34 @@
       partner: { code: '', linked: '' },
       testDay: { date: '2027-01-17', result: null },
       billSaved: 0,
-      water: (W && W.normaliseWeek ? W.normaliseWeek(DEMO.water) : []),
+      water: [0, 0, 0, 0, 0, 0, 0],
       quietMin: 0,
       courses: {},
       tomorrow: null,
       aiKey: ''
     };
+  }
+
+  function sampleSeed(s) {
+    s.sample = true;
+    s.supps = TODAY_DATA.supps.slice();
+    s.exercises = DEMO.exercises.map(function () { return true; });
+    s.screenTodayMin = TODAY_DATA.screenMin;
+    s.notes = N.normalise(DEMO.notes);
+    s.spend = DEMO.spend.entries.map(function (e) { return { date: e.date, merchant: e.merchant, category: e.category, amount: e.amount }; });
+    s.pricedrops = PD.normalise(DEMO.pricedrops);
+    s.decks = cloneDecks(DEMO.study.decks);
+    s.reviewLog = DEMO.study.reviewLog.map(function (e) { return Object.assign({}, e); });
+    s.routines = R.normalise(null, DEMO.routines);
+    s.foodCooked = (F.sampleCooked ? F.sampleCooked(TODAY) : {});
+    s.habits = (HB && HB.seed ? HB.seed(HISTORY) : []);
+    s.water = (W && W.normaliseWeek ? W.normaliseWeek(DEMO.water) : [0, 0, 0, 0, 0, 0, 0]);
+    return s;
+  }
+
+  function defaults(sample) {
+    var s = freshDefaults();
+    return sample ? sampleSeed(s) : s;
   }
 
   function cleanCheckins(raw) {
@@ -336,6 +356,7 @@
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
+      if (typeof saved.sample === 'boolean') next.sample = saved.sample;
       return next;
     } catch (e) { return base; }
   }
@@ -4567,10 +4588,33 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   $('#resetDemo').addEventListener('click', function () {
     store.remove(STORE_KEY);
-    state = defaults();
+    state = defaults(true);
     studyState.extra = [];
     endRest();
     save('reset demo');
+    applyTheme();
+    applyLang();
+    setTab('today');
+  });
+
+  $('#loadSample').addEventListener('click', function () {
+    state = sampleSeed(freshDefaults());
+    studyState.extra = [];
+    endRest();
+    save('load sample');
+    renderAll();
+    applyTheme();
+    applyLang();
+    setTab('today');
+  });
+
+  $('#resetEmpty').addEventListener('click', function () {
+    store.remove(STORE_KEY);
+    state = freshDefaults();
+    studyState.extra = [];
+    endRest();
+    save('reset empty');
+    renderAll();
     applyTheme();
     applyLang();
     setTab('today');
