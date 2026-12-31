@@ -23,6 +23,7 @@ const REC = require('../src/lib/arise-records.js');
 const PT = require('../src/lib/partner.js');
 const ACO = require('../src/lib/arise-coach.js');
 const COU = require('../src/lib/courses.js');
+const AIP = require('../src/lib/aiplan.js');
 const L = require('../src/lib/learn.js');
 const DEMO = require('../src/demo-data.js');
 const ID = require('../src/data/ideoglyph.js');
@@ -3974,4 +3975,66 @@ test('sources-parse: parseFile dispatches on the file, merge keeps the best numb
   assert.deepEqual(Object.keys(n), ['2026-12-29']);
   assert.equal(n['2026-12-29'].steps, 120);
   assert.equal(n['2026-12-29'].sleepMin, 0);
+});
+
+
+test('aiplan: prompt pins the exact JSON shape and the goal text', () => {
+  const p = AIP.buildPrompt('sleep earlier, train 3x a week');
+  assert.match(p, /^Return ONLY this JSON shape, no explanation, no markdown: \{/);
+  assert.ok(p.includes('"focus":["move"]'));
+  assert.ok(p.includes('"habits":["Walk 20 minutes","No phone in bed"]'));
+  assert.ok(p.includes('Fill it for the goal: sleep earlier, train 3x a week.'));
+  assert.ok(p.includes('Push day'));
+  assert.ok(AIP.buildPrompt('   ').includes('Fill it for the goal: feel better every day.'));
+});
+
+test('aiplan: parseResponse validates ranges, focus and habits', () => {
+  const r = AIP.parseResponse('here you go' + String.fromCharCode(10) + '{"focus":["move","move","junk"],"movePick":"Leg day","bedtimeMin":1380,"wakeMin":420,"screenCapH":2,"habits":["Walk 20 minutes","ax","No phone in bed","Extra one","More"]}');
+  assert.deepEqual(r.focus, ['move']);
+  assert.equal(r.movePick, 'Leg day');
+  assert.equal(r.screenCapH, 2);
+  assert.deepEqual(r.habits, ['Walk 20 minutes', 'No phone in bed', 'Extra one']);
+  assert.equal(AIP.parseResponse('{"focus":[],"bedtimeMin":100,"wakeMin":900}'), null);
+  assert.equal(AIP.parseResponse('not json'), null);
+});
+
+test('aiplan: a rate-limited free tier is reported busy, fast, with the keyword fallback', async () => {
+  const t0 = Date.now();
+  const limited = await AIP.requestPlan('sleep earlier', { timeoutMs: 5000, fetch: async () => ({ ok: false, status: 402, text: async () => 'Free limit reached: 1 reply every 45 seconds per network.' }) });
+  assert.equal(limited.source, 'fallback');
+  assert.equal(limited.reason, 'busy');
+  assert.ok(Date.now() - t0 < 1000);
+  assert.ok(limited.plan.focus.includes('sleep'));
+  const bodyLimit = await AIP.requestPlan('sleep earlier', { timeoutMs: 5000, fetch: async () => ({ ok: true, status: 200, text: async () => 'Free limit reached: 1 reply every 45 seconds per network.' }) });
+  assert.equal(bodyLimit.reason, 'busy');
+  const tooMany = await AIP.requestPlan('sleep earlier', { timeoutMs: 5000, fetch: async () => ({ ok: false, status: 429, text: async () => '' }) });
+  assert.equal(tooMany.reason, 'busy');
+});
+
+test('aiplan: a clean JSON reply is used as the plan', async () => {
+  const json = JSON.stringify({ focus: ['sleep', 'screen'], movePick: 'Walk only', bedtimeMin: 1350, wakeMin: 420, screenCapH: 2, habits: ['No phone in bed', 'Lights out by 23:00'] });
+  const res = await AIP.requestPlan('sleep earlier', { timeoutMs: 5000, fetch: async () => ({ ok: true, status: 200, text: async () => json }) });
+  assert.equal(res.source, 'ai');
+  assert.deepEqual(res.plan.focus, ['sleep', 'screen']);
+  assert.equal(res.plan.movePick, 'Walk only');
+  assert.equal(res.plan.bedtimeMin, 1350);
+  assert.equal(res.plan.habits.length, 2);
+});
+
+test('aiplan: junk prose, silence and a thrown fetch all fall back cleanly', async () => {
+  const junk = await AIP.requestPlan('train 3x a week', { timeoutMs: 5000, fetch: async () => ({ ok: true, text: async () => 'Sure! Try going to bed earlier.' }) });
+  assert.equal(junk.source, 'fallback');
+  assert.equal(junk.reason, 'unparseable');
+  const slow = await AIP.requestPlan('train 3x a week', { timeoutMs: 30, fetch: () => new Promise(() => {}) });
+  assert.equal(slow.source, 'fallback');
+  assert.equal(slow.reason, 'timeout');
+  const thrown = await AIP.requestPlan('train 3x a week', { timeoutMs: 5000, fetch: () => { throw new Error('offline'); } });
+  assert.equal(thrown.reason, 'fetch-threw');
+});
+
+test('aiplan: applyFocus replaces the selection so AI picks show up on the focus step', () => {
+  assert.deepEqual(AIP.applyFocus(['sleep'], ['move', 'screen', 'sleep', 'supps']), [false, false, true, false]);
+  assert.deepEqual(AIP.applyFocus(['move', 'sleep']), [true, false, true, false]);
+  assert.deepEqual(AIP.applyFocus([], ['move', 'sleep']), [false, false]);
+  assert.deepEqual(AIP.applyFocus(null), [false, false, false, false]);
 });

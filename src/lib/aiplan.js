@@ -23,16 +23,11 @@
   function buildPrompt(text) {
     var goal = clean(text, MAX_CHARS);
     return [
-      'Turn one health goal into a Dayward setup. Reply with JSON only - no prose, no markdown.',
-      'Shape: {"focus":["move"],"movePick":"Push day","bedtimeMin":1380,"wakeMin":420,"screenCapH":2,"habits":["Walk 20 minutes","No phone in bed"]}',
-      'Rules:',
-      '- focus: 1 to 4 of move, screen, sleep, supps.',
-      '- movePick: exactly one of: ' + MOVE_PICKS.join(', ') + '.',
-      '- bedtimeMin and wakeMin: minutes after midnight, 0 to 1439; sleep lasts 4 to 10 hours.',
-      '- screenCapH: 2 or 3.',
-      '- habits: 2 or 3 short daily actions, each under 32 characters.',
-      'Their goal: ' + (goal || 'feel better every day')
-    ].join('\n');
+      'Return ONLY this JSON shape, no explanation, no markdown: {"focus":["move"],"movePick":"Push day","bedtimeMin":1380,"wakeMin":420,"screenCapH":2,"habits":["Walk 20 minutes","No phone in bed"]}.',
+      'Fill it for the goal: ' + (goal || 'feel better every day') + '.',
+      'focus: 1 to 4 of move, screen, sleep, supps. movePick: one of ' + MOVE_PICKS.join(', ') + '.',
+      'bedtimeMin and wakeMin: minutes after midnight, sleep 4 to 10 hours. screenCapH: 2 or 3. habits: 2 or 3 daily actions, each under 32 characters.'
+    ].join(' ');
   }
 
   function firstJson(text) {
@@ -89,6 +84,12 @@
     return { focus: focus, movePick: movePick, bedtimeMin: bed, wakeMin: wake, screenCapH: screenCapH, habits: habits.slice(0, 3) };
   }
 
+  function applyFocus(chosen, order) {
+    var keys = Array.isArray(order) && order.length ? order : FOCUS;
+    var pick = Array.isArray(chosen) ? chosen : [];
+    return keys.map(function (k) { return pick.indexOf(k) >= 0; });
+  }
+
   function requestPlan(text, opts) {
     opts = opts || {};
     var fetchFn = opts.fetch || (typeof fetch === 'function' ? fetch : null);
@@ -110,11 +111,24 @@
       return Promise.resolve({ plan: fallbackPlan, source: 'fallback', reason: 'fetch-threw' });
     }
     var body = Promise.resolve(call).then(function (r) {
-      if (!r) return null;
-      if (typeof r.ok === 'boolean' && !r.ok) return null;
-      return typeof r.text === 'function' ? r.text() : (typeof r.text === 'string' ? r.text : null);
+      if (!r) return { kind: 'empty' };
+      var status = typeof r.status === 'number' ? r.status : 200;
+      if (status === 402 || status === 429) return { kind: 'busy' };
+      if (typeof r.ok === 'boolean' && !r.ok) return { kind: 'empty' };
+      var text = typeof r.text === 'function' ? r.text() : (typeof r.text === 'string' ? r.text : null);
+      return Promise.resolve(text).then(function (t) {
+        if (typeof t === 'string' && /free limit reached|rate.?limit/i.test(t)) return { kind: 'busy' };
+        return { kind: 'text', text: t };
+      });
     });
-    return Promise.race([body, timeout]).then(function (raw) {
+    return Promise.race([body, timeout]).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (!res) return { plan: fallbackPlan, source: 'fallback', reason: 'timeout' };
+      if (res.kind === 'busy') return { plan: fallbackPlan, source: 'fallback', reason: 'busy' };
+      var parsed = res.kind === 'text' && res.text ? parseResponse(res.text) : null;
+      if (parsed) return { plan: parsed, source: 'ai' };
+      return { plan: fallbackPlan, source: 'fallback', reason: res.kind === 'text' ? 'unparseable' : 'error' };
+    }).catch(function () {
       if (timer) clearTimeout(timer);
       var parsed = raw ? parseResponse(raw) : null;
       if (parsed) return { plan: parsed, source: 'ai' };
@@ -128,6 +142,6 @@
   return {
     ENDPOINT: ENDPOINT, TIMEOUT_MS: TIMEOUT_MS, MAX_CHARS: MAX_CHARS, FOCUS: FOCUS,
     MOVE_PICKS: MOVE_PICKS, AI_NOTE: AI_NOTE,
-    buildPrompt: buildPrompt, parseResponse: parseResponse, fallback: fallback, requestPlan: requestPlan
+    buildPrompt: buildPrompt, parseResponse: parseResponse, fallback: fallback, applyFocus: applyFocus, requestPlan: requestPlan
   };
 });
