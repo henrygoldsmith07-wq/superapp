@@ -9589,4 +9589,16 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (ev.target.closest('#chgChange')) { challengeChange(); return; }
     });
   }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('#openBill,#billBack,#billCheck,#billSample,#billCopy,#billSavedBtn') : null;
+    if (!t) return;
+    var id = t.id;
+    if (id === 'openBill') { openBill(); return; }
+    if (id === 'billBack') { var navEl = $('#nav'); if (navEl) navEl.classList.remove('hidden'); setTab('money'); return; }
+    if (id === 'billCheck') { runBillCheck(); return; }
+    if (id === 'billSample') { var ta = $('#billText'); var BILL = window.DaywardBill; if (ta && BILL) { ta.value = BILL.SAMPLE_BILL; runBillCheck(); } return; }
+    if (id === 'billCopy') { copyBillLetter(); return; }
+    if (id === 'billSavedBtn') { markBillSaved(); return; }
+  });
+
 })();

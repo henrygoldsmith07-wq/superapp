@@ -6301,3 +6301,9 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 .course-body,.quiz{background:var(--w-1);border:1px solid var(--line)}
 .course-foot .ls-done.next{background:var(--study);color:#221019;box-shadow:none}
 .cl-title{color:var(--t-title)}
+
+/* ---------- bill check screen ---------- */
+.bill-lbl{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.bill-text{width:100%;min-height:120px;resize:vertical;background:var(--w-1);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:1.5;color:var(--text)}
+.bill-text:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px}
+.bill-saved{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.1;color:var(--sun);font-variant-numeric:tabular-nums}

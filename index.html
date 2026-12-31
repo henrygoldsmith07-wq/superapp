@@ -1359,6 +1359,37 @@
         </div>
       </section>
 
+      <!-- ================= BILL CHECK ================= -->
+      <section class="screen bill" data-screen="bill" aria-label="Bill check" style="--ac:127,227,196;--acrgb:127,227,196">
+        <header class="area-top">
+          <button class="back-btn" id="billBack" type="button"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg>Money</button>
+          <span class="area-kicker">Bill check</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2>Fight a bill</h2>
+            <span class="area-source">Paste the text<br>to flag duplicates and one-off charges</span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label">Saved</div>
+            <div class="anchor-num"><span class="bill-saved" id="billSaved">0 saved this year</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <label class="bill-lbl" for="billText">Bill text</label>
+          <textarea class="bill-text" id="billText" rows="6" placeholder="Paste your bill here" autocomplete="off"></textarea>
+          <div class="bill-actions">
+            <button class="cta bill-cta" id="billCheck" type="button">Check this bill</button>
+            <button class="text-btn bill-save-btn" id="billSample" type="button">Try a sample</button>
+          </div>
+        </div>
+
+        <div id="billResult"></div>
+        <div id="billLetter"></div>
+      </section>
+
       <section class="screen" data-screen="weather" aria-label="Weather" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
           <button class="back-btn" id="wxBack"><svg class="ic"><use href="#i-left"/></svg>Week</button>
