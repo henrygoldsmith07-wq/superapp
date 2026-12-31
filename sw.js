@@ -44,6 +44,7 @@ const SHELL = [
   './src/lib/session.js',
   './src/lib/store.js',
   './src/lib/study.js',
+  './src/lib/fsrs.js',
   './src/lib/reminders.js',
   './src/fonts/bricolage.woff2',
   './src/fonts/dmmono-400.woff2',
