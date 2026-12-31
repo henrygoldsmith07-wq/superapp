@@ -53,57 +53,49 @@ function ratio(a, b) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-const PAIRS = [
-  ['text', 'bg', 4.5, 'text / bg'],
-  ['text', 'surface', 4.5, 'text / surface'],
-  ['text', 'card-top', 4.5, 'text / card'],
-  ['t-strong', 'card-top', 4.5, 'strong / card'],
-  ['t-title', 'card-top', 4.5, 'title / card'],
-  ['t-body', 'card-top', 4.5, 'body / card'],
-  ['t-quiet', 'card-top', 4.5, 'quiet / card'],
-  ['muted', 'bg', 4.5, 'muted / bg'],
-  ['muted', 'surface', 4.5, 'muted / surface'],
-  ['muted', 'card-top', 4.5, 'muted / card'],
-  ['dim', 'bg', 4.5, 'dim / bg'],
-  ['dim', 'card-top', 4.5, 'dim / card'],
-  ['move', 'bg', 4.5, 'move / bg'],
-  ['screen', 'bg', 4.5, 'screen / bg'],
-  ['sleep', 'bg', 4.5, 'sleep / bg'],
-  ['supps', 'bg', 4.5, 'supps / bg'],
-  ['move', 'card-top', 4.5, 'move / card'],
-  ['screen', 'card-top', 4.5, 'screen / card'],
-  ['sleep', 'card-top', 4.5, 'sleep / card'],
-  ['supps', 'card-top', 4.5, 'supps / card'],
-  ['sun', 'bg', 4.5, 'sun / bg'],
-  ['sun', 'card-top', 4.5, 'sun / card'],
-  ['warn', 'bg', 4.5, 'warn / bg'],
-  ['warn', 'card-top', 4.5, 'warn / card'],
+const TEXT_TOKENS = ['text', 'muted', 'dim', 't-strong', 't-title', 't-body', 't-quiet'];
+const GROUNDS = ['bg', 'surface', 'surface-2', 'surface-3', 'card-top', 'card-bot', 'card-hi-top', 'card-hi-bot', 'panel-top', 'panel-bot', 'disc-top', 'disc-bot', 'stage-1', 'stage-2', 'stage-3', 'onboard-1', 'onboard-2', 'onboard-3', 'nav-bg'];
+const ACCENTS = ['move', 'screen', 'sleep', 'supps', 'study', 'food', 'sun', 'warn'];
+const PAIRS = [];
+for (const fg of TEXT_TOKENS) for (const bk of GROUNDS) PAIRS.push([fg, bk, 4.5, fg + ' / ' + bk]);
+for (const fg of ACCENTS) for (const bk of GROUNDS) PAIRS.push([fg, bk, 4.5, fg + ' / ' + bk]);
+for (const fg of ACCENTS) PAIRS.push(['ink', fg, 4.5, 'ink on ' + fg]);
+PAIRS.push(
   ['wr-lime-fg', 'wr-lime-bg', 4.5, 'wrapped lime'],
   ['wr-forest-fg', 'wr-forest-bg', 4.5, 'wrapped forest'],
   ['wr-black-fg', 'wr-black-bg', 4.5, 'wrapped black'],
   ['wr-cream-fg', 'wr-cream-bg', 4.5, 'wrapped cream'],
   ['wr-done-fg', 'wr-done-bg', 4.5, 'wrapped done button']
-];
+);
 
+const notes = [];
 let failures = 0;
+function fail(msg) { failures++; notes.push('FAIL ' + msg); }
 
-// the no-JS / pre-paint light fallback must mirror the paper preset exactly
 const paperBlock = parseVars(blockFor('html[data-theme="paper"]'));
-const mediaBlock = parseVars(blockFor('html:not([data-theme])') );
+const mediaBlock = parseVars(blockFor('html:not([data-theme])'));
 const drift = Object.keys(paperBlock).filter((k) => mediaBlock[k] !== paperBlock[k]);
-if (drift.length) { failures++; console.log('FAIL light fallback drift between paper and @media: ' + drift.join(', ')); }
+if (drift.length) fail('light fallback drift between paper and @media: ' + drift.join(', '));
 
-// identity guard: dusk keeps the Dayward four day hues and the ink-blue ground
 const HUES = ['#FF9560', '#6CCBFF', '#9A97FF', '#B9E87A'];
 const duskHues = ['move', 'screen', 'sleep', 'supps'].map((k) => themes.dusk[k].toUpperCase());
-if (duskHues.join() !== HUES.join() || themes.dusk.bg.toUpperCase() !== '#0B0E14') { failures++; console.log('FAIL dusk identity drifted: ' + duskHues.join(', ')); }
+if (duskHues.join() !== HUES.join() || themes.dusk.bg.toUpperCase() !== '#0B0E14') fail('dusk identity drifted: ' + duskHues.join(', '));
 
-// every theme must define the full token set
-const REQUIRED = ['bg', 'surface', 'surface-2', 'surface-3', 'line', 'line-strong', 'text', 'muted', 'dim', 'move', 'move-rgb', 'screen', 'screen-rgb', 'sleep', 'sleep-rgb', 'supps', 'supps-rgb', 'sun', 'sun-rgb', 'warn', 'ink', 't-strong', 't-title', 't-body', 't-quiet', 'stage-1', 'stage-2', 'stage-3', 'card-top', 'card-bot', 'card-hi-top', 'card-hi-bot', 'panel-top', 'panel-bot', 'disc-top', 'disc-bot', 'nav-bg', 'nav-line', 'onboard-1', 'onboard-2', 'onboard-3', 'w-1', 'w-2', 'w-3', 'w-4', 'w-5', 'glow-rgb', 'traveller', 'wr-lime-bg', 'wr-lime-fg', 'wr-forest-bg', 'wr-forest-fg', 'wr-black-bg', 'wr-black-fg', 'wr-cream-bg', 'wr-cream-fg', 'wr-done-bg', 'wr-done-fg', 'wr-dot-1', 'wr-dot-2', 'wr-dot-3', 'wr-glow-rgb'];
+const REQUIRED = ['bg', 'surface', 'surface-2', 'surface-3', 'line', 'line-strong', 'text', 'muted', 'dim', 'move', 'move-rgb', 'screen', 'screen-rgb', 'sleep', 'sleep-rgb', 'supps', 'supps-rgb', 'study', 'study-rgb', 'food', 'food-rgb', 'sun', 'sun-rgb', 'warn', 'ink', 't-strong', 't-title', 't-body', 't-quiet', 'stage-1', 'stage-2', 'stage-3', 'card-top', 'card-bot', 'card-hi-top', 'card-hi-bot', 'panel-top', 'panel-bot', 'disc-top', 'disc-bot', 'nav-bg', 'nav-line', 'onboard-1', 'onboard-2', 'onboard-3', 'w-1', 'w-2', 'w-3', 'w-4', 'w-5', 'glow-rgb', 'traveller', 'wr-lime-bg', 'wr-lime-fg', 'wr-forest-bg', 'wr-forest-fg', 'wr-black-bg', 'wr-black-fg', 'wr-cream-bg', 'wr-cream-fg', 'wr-done-bg', 'wr-done-fg', 'wr-dot-1', 'wr-dot-2', 'wr-dot-3', 'wr-glow-rgb'];
 for (const name of THEME_NAMES) {
   const missing = REQUIRED.filter((k) => !(k in themes[name]));
-  if (missing.length) { failures++; console.log('FAIL ' + name + ' missing tokens: ' + missing.join(', ')); }
+  if (missing.length) fail(name + ' missing tokens: ' + missing.join(', '));
 }
+
+const blockRe = /html\[data-theme="(dusk|dawn|forest|paper)"\]\s*\{([^}]*)\}/g;
+const firstBlock = {};
+let bm;
+while ((bm = blockRe.exec(css))) {
+  const body = bm[2].trim();
+  if (!(bm[1] in firstBlock)) firstBlock[bm[1]] = body;
+  else if (firstBlock[bm[1]] !== body) fail('duplicate theme block drift for ' + bm[1]);
+}
+
 const rows = [];
 for (const name of THEME_NAMES) {
   const t = themes[name];
@@ -112,21 +104,33 @@ for (const name of THEME_NAMES) {
   for (const [fgKey, bgKey, min, label] of PAIRS) {
     const r = ratio(paint(fgKey), paint(bgKey));
     const ok = r >= min;
-    if (!ok) failures++;
+    if (!ok) { failures++; notes.push('FAIL ' + name + ' ' + label + ' ' + r.toFixed(2) + ' (min ' + min + ')'); }
     rows.push({ theme: name, pair: label, ratio: r.toFixed(2), min, ok });
   }
-  // nav ground is translucent over bg: check text + muted on the composited ground
-  for (const fgKey of ['text', 'muted', 'dim']) {
-    const r = ratio(paint(fgKey), paint('nav-bg'));
+}
+
+const overrideRe = /html\[data-theme="paper"\]\s*([^{]+)\{([^{}]*)\}/g;
+let om;
+while ((om = overrideRe.exec(css))) {
+  const sel = om[1].trim();
+  const body = om[2];
+  const colM = body.match(/(?:^|;|\s)color:\s*(#[0-9a-fA-F]{3,6})/);
+  const bgM = body.match(/background:\s*([^;]+)/);
+  if (!colM || !bgM) continue;
+  const spec = bgM[1].replace(/var\(--([a-z0-9-]+)\)/g, (_, k) => themes.paper[k] || '');
+  const stops = spec.match(/#[0-9a-fA-F]{3,6}/g) || [];
+  for (const stop of stops) {
+    const r = ratio(parseColor(colM[1]), parseColor(stop));
     const ok = r >= 4.5;
-    if (!ok) failures++;
-    rows.push({ theme: name, pair: fgKey + ' / nav', ratio: r.toFixed(2), min: 4.5, ok });
+    if (!ok) { failures++; notes.push('FAIL paper ' + sel + ' fill ' + r.toFixed(2)); }
+    rows.push({ theme: 'paper', pair: sel + ' fill', ratio: r.toFixed(2), min: 4.5, ok });
   }
 }
 
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify(rows));
 } else {
+  for (const n of notes) console.log(n);
   let current = '';
   for (const r of rows) {
     if (r.theme !== current) { current = r.theme; console.log('\n' + current.toUpperCase()); }

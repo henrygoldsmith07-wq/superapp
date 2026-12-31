@@ -11,7 +11,7 @@
   --line-strong:rgba(255,255,255,.13);
   --text:#E7EBF3;
   --muted:#939DB2;
-  --dim:#7A85A0;
+  --dim:#8691AC;
   --move:#FF9560;
   --move-rgb:255,149,96;
   --screen:#6CCBFF;
@@ -2393,7 +2393,7 @@ html[data-theme="dawn"]{
   color-scheme:dark;
   --bg:#16110D;--surface:#211A14;--surface-2:#2A2118;--surface-3:#342A1F;
   --line:rgba(255,232,214,.08);--line-strong:rgba(255,232,214,.15);
-  --text:#F0E7DC;--muted:#B3A391;--dim:#94846F;
+  --text:#F0E7DC;--muted:#B3A391;--dim:#A3937E;
   --sun:#FF8A4C;--sun-rgb:255,138,76;--ink:#16110D;
   --t-strong:#F8F1E8;--t-title:#E8DCCE;--t-body:#D0C0AE;--t-quiet:#B3A391;
   --stage-1:#2A1F16;--stage-2:#0C0907;--stage-3:#060403;
@@ -2410,7 +2410,7 @@ html[data-theme="forest"]{
   color-scheme:dark;
   --bg:#08120D;--surface:#0F1D16;--surface-2:#15291E;--surface-3:#1B3427;
   --line:rgba(200,255,226,.075);--line-strong:rgba(200,255,226,.14);
-  --text:#E4EFE7;--muted:#9CB3A4;--dim:#7B9486;
+  --text:#E4EFE7;--muted:#9CB3A4;--dim:#88A193;
   --sun:#C9E87A;--sun-rgb:201,232,122;--ink:#08120D;
   --t-strong:#EFF8F1;--t-title:#D5E5D9;--t-body:#B4C7BA;--t-quiet:#9CB3A4;
   --stage-1:#12241B;--stage-2:#050C08;--stage-3:#030705;
@@ -2427,11 +2427,11 @@ html[data-theme="paper"]{
   color-scheme:light;
   --bg:#F3F5F7;--surface:#FFFFFF;--surface-2:#ECEFF3;--surface-3:#E1E6EC;
   --line:rgba(11,18,28,.10);--line-strong:rgba(11,18,28,.18);
-  --text:#10161F;--muted:#48536A;--dim:#5C6880;
-  --move:#B4441A;--move-rgb:180,68,26;
+  --text:#10161F;--muted:#48536A;--dim:#58637A;
+  --move:#AC3F17;--move-rgb:172,63,23;
   --screen:#0D5FA6;--screen-rgb:13,95,166;
   --sleep:#4B45B5;--sleep-rgb:75,69,181;
-  --supps:#3F6B12;--supps-rgb:63,107,18;
+  --supps:#3F6B12;--supps-rgb:63,107,18;--study:#9B2C5A;--study-rgb:155,44,90;--food:#A33A2A;--food-rgb:163,58,42;
   --sun:#94560A;--sun-rgb:148,86,10;--warn:#A34A00;--ink:#FFFFFF;
   --t-strong:#0D131B;--t-title:#1B2430;--t-body:#33404F;--t-quiet:#4A576B;
   --stage-1:#FFFFFF;--stage-2:#EEF1F5;--stage-3:#E8ECF1;
@@ -2449,11 +2449,11 @@ html[data-theme="paper"]{
     color-scheme:light;
     --bg:#F3F5F7;--surface:#FFFFFF;--surface-2:#ECEFF3;--surface-3:#E1E6EC;
     --line:rgba(11,18,28,.10);--line-strong:rgba(11,18,28,.18);
-    --text:#10161F;--muted:#48536A;--dim:#5C6880;
-    --move:#B4441A;--move-rgb:180,68,26;
+    --text:#10161F;--muted:#48536A;--dim:#58637A;
+    --move:#AC3F17;--move-rgb:172,63,23;
     --screen:#0D5FA6;--screen-rgb:13,95,166;
     --sleep:#4B45B5;--sleep-rgb:75,69,181;
-    --supps:#3F6B12;--supps-rgb:63,107,18;
+    --supps:#3F6B12;--supps-rgb:63,107,18;--study:#9B2C5A;--study-rgb:155,44,90;--food:#A33A2A;--food-rgb:163,58,42;
     --sun:#94560A;--sun-rgb:148,86,10;--warn:#A34A00;--ink:#FFFFFF;
     --t-strong:#0D131B;--t-title:#1B2430;--t-body:#33404F;--t-quiet:#4A576B;
     --stage-1:#FFFFFF;--stage-2:#EEF1F5;--stage-3:#E8ECF1;
@@ -2468,10 +2468,10 @@ html[data-theme="paper"]{
   }
 }
 /* light ground: the selected mood disc keeps a readable icon on the amber fill */
-html[data-theme="paper"] .mood-btn.sel .disc{background:#B8731F;color:#FFF6E3}
-html[data-theme="paper"] .cta{background:#D2672B;color:#FFF8F0}
+html[data-theme="paper"] .mood-btn.sel .disc{background:#8F5710;color:#FFF6E3}
+html[data-theme="paper"] .cta{background:#A84814;color:#FFF8F0}
 html[data-theme="paper"] .cta.done{background:rgba(var(--move-rgb),.1);color:var(--move)}
-html[data-theme="paper"] .ob-cta{background:#B8731F;color:#FFF6E3}
+html[data-theme="paper"] .ob-cta{background:#8F5710;color:#FFF6E3}
 
 /* ---------- theme picker (Week) ---------- */
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -2633,7 +2633,7 @@ html[data-theme="paper"] .ob-cta{background:#B8731F;color:#FFF6E3}
 .wc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .insight-line{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 /* === r4 explain-and-temp === */
-  --dim:#7A85A0;
+  --dim:#8691AC;
   --t-strong:#F4F6FA;
   --t-title:#DCE1EB;
   --t-body:#BCC5D6;
@@ -2773,7 +2773,7 @@ html[data-theme="dawn"]{
   color-scheme:dark;
   --bg:#16110D;--surface:#211A14;--surface-2:#2A2118;--surface-3:#342A1F;
   --line:rgba(255,232,214,.08);--line-strong:rgba(255,232,214,.15);
-  --text:#F0E7DC;--muted:#B3A391;--dim:#94846F;
+  --text:#F0E7DC;--muted:#B3A391;--dim:#A3937E;
   --sun:#FF8A4C;--sun-rgb:255,138,76;--ink:#16110D;
   --t-strong:#F8F1E8;--t-title:#E8DCCE;--t-body:#D0C0AE;--t-quiet:#B3A391;
   --stage-1:#2A1F16;--stage-2:#0C0907;--stage-3:#060403;
@@ -2790,7 +2790,7 @@ html[data-theme="forest"]{
   color-scheme:dark;
   --bg:#08120D;--surface:#0F1D16;--surface-2:#15291E;--surface-3:#1B3427;
   --line:rgba(200,255,226,.075);--line-strong:rgba(200,255,226,.14);
-  --text:#E4EFE7;--muted:#9CB3A4;--dim:#7B9486;
+  --text:#E4EFE7;--muted:#9CB3A4;--dim:#88A193;
   --sun:#C9E87A;--sun-rgb:201,232,122;--ink:#08120D;
   --t-strong:#EFF8F1;--t-title:#D5E5D9;--t-body:#B4C7BA;--t-quiet:#9CB3A4;
   --stage-1:#12241B;--stage-2:#050C08;--stage-3:#030705;
@@ -2807,11 +2807,11 @@ html[data-theme="paper"]{
   color-scheme:light;
   --bg:#F3F5F7;--surface:#FFFFFF;--surface-2:#ECEFF3;--surface-3:#E1E6EC;
   --line:rgba(11,18,28,.10);--line-strong:rgba(11,18,28,.18);
-  --text:#10161F;--muted:#48536A;--dim:#5C6880;
-  --move:#B4441A;--move-rgb:180,68,26;
+  --text:#10161F;--muted:#48536A;--dim:#58637A;
+  --move:#AC3F17;--move-rgb:172,63,23;
   --screen:#0D5FA6;--screen-rgb:13,95,166;
   --sleep:#4B45B5;--sleep-rgb:75,69,181;
-  --supps:#3F6B12;--supps-rgb:63,107,18;
+  --supps:#3F6B12;--supps-rgb:63,107,18;--study:#9B2C5A;--study-rgb:155,44,90;--food:#A33A2A;--food-rgb:163,58,42;
   --sun:#94560A;--sun-rgb:148,86,10;--warn:#A34A00;--ink:#FFFFFF;
   --t-strong:#0D131B;--t-title:#1B2430;--t-body:#33404F;--t-quiet:#4A576B;
   --stage-1:#FFFFFF;--stage-2:#EEF1F5;--stage-3:#E8ECF1;
@@ -2829,11 +2829,11 @@ html[data-theme="paper"]{
     color-scheme:light;
     --bg:#F3F5F7;--surface:#FFFFFF;--surface-2:#ECEFF3;--surface-3:#E1E6EC;
     --line:rgba(11,18,28,.10);--line-strong:rgba(11,18,28,.18);
-    --text:#10161F;--muted:#48536A;--dim:#5C6880;
-    --move:#B4441A;--move-rgb:180,68,26;
+    --text:#10161F;--muted:#48536A;--dim:#58637A;
+    --move:#AC3F17;--move-rgb:172,63,23;
     --screen:#0D5FA6;--screen-rgb:13,95,166;
     --sleep:#4B45B5;--sleep-rgb:75,69,181;
-    --supps:#3F6B12;--supps-rgb:63,107,18;
+    --supps:#3F6B12;--supps-rgb:63,107,18;--study:#9B2C5A;--study-rgb:155,44,90;--food:#A33A2A;--food-rgb:163,58,42;
     --sun:#94560A;--sun-rgb:148,86,10;--warn:#A34A00;--ink:#FFFFFF;
     --t-strong:#0D131B;--t-title:#1B2430;--t-body:#33404F;--t-quiet:#4A576B;
     --stage-1:#FFFFFF;--stage-2:#EEF1F5;--stage-3:#E8ECF1;
@@ -2848,10 +2848,10 @@ html[data-theme="paper"]{
   }
 }
 /* light ground: the selected mood disc keeps a readable icon on the amber fill */
-html[data-theme="paper"] .mood-btn.sel .disc{background:linear-gradient(180deg,#B8731F,var(--sun));color:#FFF6E3}
-html[data-theme="paper"] .cta{background:linear-gradient(180deg,#D2672B,#B4441A);color:#FFF8F0}
+html[data-theme="paper"] .mood-btn.sel .disc{background:linear-gradient(180deg,#8F5710,var(--sun));color:#FFF6E3}
+html[data-theme="paper"] .cta{background:linear-gradient(180deg,#A84814,#AC3F17);color:#FFF8F0}
 html[data-theme="paper"] .cta.done{background:rgba(var(--move-rgb),.1);color:var(--move)}
-html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#B8731F,var(--sun));color:#FFF6E3}
+html[data-theme="paper"] .ob-cta{background:linear-gradient(180deg,#8F5710,var(--sun));color:#FFF6E3}
 
 /* ---------- theme picker (Week) ---------- */
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}

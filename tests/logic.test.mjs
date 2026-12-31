@@ -523,6 +523,18 @@ test('themes: every token pairing passes WCAG AA (dusk, dawn, forest, paper)', a
   assert.match(out, /All \d+ pairings pass WCAG AA/);
 });
 
+test('themes: raised surfaces, accents and paper buttons pass AA', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const rows = JSON.parse(execFileSync(process.execPath, ['scripts/theme-contrast.mjs', '--json'], { encoding: 'utf8' }));
+  assert.deepEqual(rows.filter((r) => Number(r.ratio) < r.min), [], 'every audited pairing clears AA');
+  for (const theme of ['dusk', 'dawn', 'forest', 'paper']) {
+    assert.ok(rows.some((r) => r.theme === theme && r.pair === 'dim / surface-3'), theme + ': dim on raised surface audited');
+    assert.ok(rows.some((r) => r.theme === theme && r.pair === 'study / bg'), theme + ': study accent audited');
+    assert.ok(rows.some((r) => r.theme === theme && r.pair === 'food / bg'), theme + ': food accent audited');
+  }
+  assert.ok(rows.filter((r) => r.theme === 'paper' && / fill$/.test(r.pair)).length >= 4, 'paper button fills audited');
+});
+
 test('icon sprite, favicon and app icon family are complete', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const ids = [...html.matchAll(/<symbol id="i-([a-z-]+)"/g)].map(m => m[1]);
