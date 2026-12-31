@@ -1354,6 +1354,14 @@
           <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
         </div>
 
+        <div class="card bk-card src-card" aria-label="Connections">
+          <div class="card-head"><span class="card-title">Connections</span><span class="card-meta" id="sourcesMeta">0 connected</span></div>
+          <p class="src-note" id="sourcesNote">Dayward only reads health and screen data with your permission. A browser can&rsquo;t &mdash; import an export instead.</p>
+          <div class="src-list" id="sourcesList"></div>
+          <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
+          <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
+        </div>
+
         <div class="card partner-card" aria-label="Accountability partner">
           <div class="card-head"><span class="card-title" data-i18n="card.partner">Accountability partner</span><span class="card-meta" id="partnerStreak">Shared streak &middot; 0 days</span></div>
           <div class="pr-code-row">
@@ -1993,6 +2001,7 @@
 <script defer src="./src/lib/sound.js"></script>
 <script defer src="./src/lib/miles.js"></script>
 <script defer src="./src/lib/ask.js"></script>
+<script defer src="./src/lib/sources.js"></script>
 <script defer src="./src/weather-data.js"></script>
 <script defer src="./src/lib/weather.js"></script>
 <script defer src="./src/lib/money.js"></script>

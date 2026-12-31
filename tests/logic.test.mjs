@@ -3766,3 +3766,105 @@ test('ask sheet: 44px targets, focus rings, and no gradient on the send button',
   const askRules = css.split('\n').filter((l) => /\.ask-/.test(l)).join('\n');
   assert.ok(!/gradient/.test(askRules), 'no ask rule uses a gradient');
 });
+
+/* ================= connections: honest sources ================= */
+const SRC = require('../src/lib/sources.js');
+
+test('sources: five sources, each with what it reads, a permission and an import route', () => {
+  assert.deepEqual(SRC.LIST.map(s => s.id), ['apple-health', 'health-connect', 'android-screen', 'fitbit', 'garmin']);
+  for (const s of SRC.LIST) {
+    assert.ok(s.name && s.reads.length > 12 && s.permission.length > 8, s.id + ' explains itself');
+    assert.ok(s.importLabel && s.importHint, s.id + ' offers an import route');
+    assert.ok(['ios', 'android', 'any'].includes(s.platform));
+  }
+  assert.equal(SRC.byId('apple-health').plugin, '@capacitor-community/health');
+  assert.equal(SRC.byId('health-connect').plugin, '@capacitor-community/health-connect');
+  assert.equal(SRC.byId('fitbit').plugin, null);
+  assert.equal(SRC.byId('nope'), null);
+});
+
+test('sources: a browser can never read health or screen data — every source falls back to import', () => {
+  const web = { native: false, platform: 'web', plugins: {} };
+  for (const s of SRC.LIST) {
+    const c = SRC.capability(s, web);
+    assert.ok(['needs-app', 'import-only', 'other-platform'].includes(c.status), s.id + ' on web is never available');
+    assert.equal(c.action, 'import', s.id + ' offers import on web');
+    assert.match(c.note, /browser|import/i);
+  }
+  assert.match(SRC.capability(SRC.byId('apple-health'), web).note, /export\.xml/);
+});
+
+test('sources: native capability depends on platform and the plugin being present', () => {
+  const ios = { native: true, platform: 'ios', plugins: { '@capacitor-community/health': {} } };
+  assert.equal(SRC.capability(SRC.byId('apple-health'), ios).status, 'available');
+  assert.equal(SRC.capability(SRC.byId('apple-health'), ios).action, 'connect');
+  assert.equal(SRC.capability(SRC.byId('health-connect'), ios).status, 'other-platform');
+  assert.equal(SRC.capability(SRC.byId('android-screen'), ios).status, 'other-platform');
+  assert.equal(SRC.capability(SRC.byId('fitbit'), ios).status, 'import-only');
+  assert.equal(SRC.capability(SRC.byId('garmin'), ios).status, 'import-only');
+  const and = { native: true, platform: 'android', plugins: { '@capacitor-community/health-connect': {}, UsageStats: {} } };
+  assert.equal(SRC.capability(SRC.byId('health-connect'), and).status, 'available');
+  assert.equal(SRC.capability(SRC.byId('android-screen'), and).status, 'available');
+  assert.equal(SRC.capability(SRC.byId('apple-health'), and).status, 'other-platform');
+  const bare = { native: true, platform: 'android', plugins: {} };
+  assert.equal(SRC.capability(SRC.byId('android-screen'), bare).status, 'needs-app');
+  assert.equal(SRC.capability(SRC.byId('android-screen'), bare).action, 'import');
+});
+
+test('sources: permission outcomes map to a status, never to fake data', () => {
+  assert.equal(SRC.afterRequest('granted'), 'connected');
+  assert.equal(SRC.afterRequest(true), 'connected');
+  assert.equal(SRC.afterRequest('denied'), 'denied');
+  assert.equal(SRC.afterRequest(false), 'denied');
+  assert.equal(SRC.afterRequest('unsupported'), 'needs-app');
+  assert.equal(SRC.label('connected'), 'Connected');
+  assert.equal(SRC.label('denied'), 'Permission denied');
+  assert.equal(SRC.label('needs-app'), 'Needs the native app');
+  assert.equal(SRC.label('other-platform'), 'Not on this platform');
+  assert.equal(SRC.label('import-only'), 'File import only');
+});
+
+test('sources: last-synced stamps read plainly and start at Never synced', () => {
+  assert.equal(SRC.stamp(null, '2026-12-29T10:00:00Z'), 'Never synced');
+  assert.equal(SRC.stamp('2026-12-29T10:00:00Z', '2026-12-29T10:00:00Z'), 'Synced just now');
+  assert.equal(SRC.stamp('2026-12-29T09:35:00Z', '2026-12-29T10:00:00Z'), 'Synced 25 min ago');
+  assert.equal(SRC.stamp('2026-12-29T07:00:00Z', '2026-12-29T10:00:00Z'), 'Synced 3 h ago');
+  assert.equal(SRC.stamp('2026-12-26T10:00:00Z', '2026-12-29T10:00:00Z'), 'Synced 3 d ago');
+  assert.equal(SRC.stamp('nonsense', '2026-12-29T10:00:00Z'), 'Never synced');
+});
+
+test('sources: file names identify their source, unknown files are refused', () => {
+  assert.equal(SRC.detectImport('export.xml'), 'apple-health');
+  assert.equal(SRC.detectImport('apple_health_export.zip'), 'apple-health');
+  assert.equal(SRC.detectImport('Takeout 2026.zip'), 'health-connect');
+  assert.equal(SRC.detectImport('digital_wellbeing.csv'), 'android-screen');
+  assert.equal(SRC.detectImport('fitbit-export.csv'), 'fitbit');
+  assert.equal(SRC.detectImport('Garmin Connect.csv'), 'garmin');
+  assert.equal(SRC.detectImport('random.csv'), null);
+  assert.equal(SRC.detectImport(''), null);
+});
+
+test('sources: stored connections keep only known ids and statuses, and count as connected', () => {
+  const clean = SRC.normalise({ 'apple-health': { status: 'connected', lastSync: '2026-12-29T10:00:00Z' }, nope: { status: 'connected' }, fitbit: { status: 'bogus' }, garmin: { status: 'imported', lastSync: '2026-12-28T10:00:00Z' } });
+  assert.deepEqual(Object.keys(clean).sort(), ['apple-health', 'garmin']);
+  assert.equal(clean.fitbit, undefined);
+  assert.equal(SRC.connectedCount(clean), 2);
+  assert.equal(SRC.connectedCount({}), 0);
+  assert.equal(SRC.connectedCount({ fitbit: { status: 'denied' } }), 0);
+});
+
+test('connections: the card keeps Dayward design rules — no gradients, 44px targets, a focus ring', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const at = css.indexOf('Connections (Settings)');
+  assert.ok(at > 0, 'Connections CSS block exists');
+  const block = css.slice(at);
+  assert.ok(!/gradient/.test(block), 'no gradients in the Connections card');
+  assert.match(block, /\.src-btn\{[^}]*min-height:44px/, 'connect/import buttons are 44px tall');
+  assert.match(block, /\.src-btn:focus-visible\{/, 'buttons have a focus ring');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="sourcesList"/, 'the list is mounted in the Settings screen');
+  assert.match(html, /id="sourceFile" accept="\.xml,\.csv,\.json,\.zip"/, 'the import picker accepts the export formats');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /renderSources\(\);/, 'renderSettings calls renderSources');
+  assert.match(app, /if \(SRC\) next\.connections = SRC\.normalise\(saved\.connections\);/, 'stored connections are normalised on load');
+});
