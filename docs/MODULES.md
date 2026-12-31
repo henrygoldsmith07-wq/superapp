@@ -127,6 +127,10 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | `canon-thinking.js` | Thinking and reasoning (35 courses) |
 | `canon-wjec-as-languages.js` | WJEC AS and languages |
 | `ideoglyph.js` | Concept list: 26 fields, 316 concepts, `fieldBySlug`, `byField`, `byId` |
+| Digest | `src/lib/digest.js` | Today in one glance: one plain sentence from saved state and today's dataset (streak, stops done/left, next stop, one nudge) | `todayDigest`, `streakOf`, `stations` | — | `tests/logic.test.mjs` (3) |
+| Wins | `src/lib/wins.js` | This week's real wins from habits, training, study, mood, sleep, reflections, notes, supps and screen (7 days, capped at 6) | `weekWins`, `addDays`, `MAX_WINS`, `SLEEP_TARGET_MIN`, `SCREEN_CAP_MIN` | — | `tests/logic.test.mjs` (3) |
+| Learn recap | `src/lib/learn-recap.js` | What the user has learned: lessons read, topics covered, cards reviewed, weak spot | `learnRecap` | `learned` | `tests/logic.test.mjs` (4) |
+| Heatmap | `src/lib/heatmap.js` | Streak calendar: a week-by-week habit completion grid with day levels 0-4, streaks, month labels and a habit filter | `habitHeatmap`, `levelFor`, `dayLabel`, `addDays`, `startOfWeek`, `weekdayOf`, `MONTHS`, `WEEKDAYS` | — | `tests/logic.test.mjs` (3) |
 
 ## Storage keys
 
@@ -145,7 +149,7 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 
 | File | Tests | Covers |
 |---|---|---|
-| `tests/logic.test.mjs` | 114 | Every lib module above, demo-data consistency, the WCAG AA theme check, the icon sprite |
+| `tests/logic.test.mjs` | 183 | Every lib module above, demo-data consistency, the WCAG AA theme check, the icon sprite |
 | `tests/icons.test.mjs` | 1 | Every `<use href="#i-…">` resolves to a sprite symbol |
 | `tests/pwa.test.mjs` | 3 | Playwright: offline shell reload, install chip, outbox flush (skipped without Playwright) |
 | `tests/aicontext.test.mjs` | 5 | Context shape, ≤ 1200 bytes, determinism, no secrets, Settings preview/copy/download (last one Playwright) |

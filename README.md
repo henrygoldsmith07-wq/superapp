@@ -24,7 +24,7 @@ Themes: `dusk` (default), `dawn`, `forest` and `paper` (light), picked in Week �
 
 ```bash
 node --test tests/logic.test.mjs
-# 212 tests, 212 pass (node 24.19.0, 2026-12-31) — pure logic, demo data, WCAG AA tokens, icons
+# 234 tests, 234 pass (node 24.19.0, 2026-12-31) — pure logic, demo data, WCAG AA tokens, icons
 
 node --test tests/icons.test.mjs tests/pwa.test.mjs tests/aicontext.test.mjs tests/healthimport.test.mjs
 # 14 tests: 9 pass, 5 skipped without Playwright
@@ -70,25 +70,12 @@ src/food-data.js      meals, recipes and pantry seed for Food
 src/weather-data.js   24 h temps + rain, 5-day forecast, UV (seeded sample)
 src/install.js        service worker registration + install chip
 src/offline.js        offline outbox queue (dayward.outbox.v1 → dayward.synced.v1)
-src/lib/*.js          81 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          61 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          59 pure UMD modules, one per feature (see docs/MODULES.md)
-src/lib/*.js          62 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          85 pure UMD modules, one per feature (see docs/MODULES.md)
 src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
 src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
-src/lib/*.js          67 pure UMD modules, one per feature (see docs/MODULES.md)
-src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept listsrc/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
-icons/                icon-192.png, icon-512.png, icon-maskable-512.png, icon.svg
-favicon.svg / .ico, icon.svg, icon-1024.png, icon-192.png, icon-512.png, apple-touch-icon.png, apple-touch-icon-120.png
->>>>>>> 96382d5 (Study: Reading screen ported from openreads (shelves, progress by page, ratings, notes, yearly goal))
 manifest.webmanifest  PWA manifest (name, theme #0B0E14, 4 icons)
 site.webmanifest      earlier manifest kept for reference
-sw.js                 service worker: precaches SHELL, serves cache-first (VERSION dayward-shell-v6)
+sw.js                 service worker: precaches SHELL, serves cache-first (VERSION dayward-shell-v16)
 scripts/              make-icons.mjs, perf-budget.mjs, shell-rev.mjs, theme-contrast.mjs, vendor.sh
 tests/                6 node:test files + roundtrip.mjs (Playwright export/import flow)
 docs/                 MODULES.md, DESIGN.md, AI-CONTEXT.md, ITERATIONS.md, STYLE-DIRECTIONS.md, REVISE-PORT.md, widget-spec.md, screenshots/, icon-sheet.png

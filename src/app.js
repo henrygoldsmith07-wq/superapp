@@ -38,7 +38,9 @@
   var CO = window.DaywardCoach;
   var HB = window.DaywardHabits;
   var LOOP = window.DaywardLoop;
+  var HT = window.DaywardHeatmap;
   var L = window.DaywardLearn;
+  var RC = window.DaywardRecap;
   var LIB = window.DaywardLibrary;
   var EXD = window.DaywardExerciseData;
   var REC = window.DaywardRecords;
@@ -53,6 +55,7 @@
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
+  var DG = window.DaywardDigest;
   var AC = window.DaywardAchievements;
   var BODY = window.DaywardBody;
   var BGT = window.DaywardBudget;
@@ -1820,6 +1823,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#doneCount').textContent = currentLang() === 'cy'
       ? (done + rp.done) + ' o ' + (5 + rp.total) + " wedi'u gwneud"
       : (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
+    var digestText = $('#digestText');
+    if (digestText && DG) digestText.textContent = DG.todayDigest(state, DEMO, { studyLeft: d.studyLeft, m: m });
     renderNoteAffordance();
     renderTodayHealth();
 
@@ -2649,6 +2654,28 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     host.innerHTML = html;
   }
 
+  function renderWeekWins() {
+    var el = $('#weekWins');
+    if (!el) return;
+    var WN = window.DaywardWins;
+    var wins = (WN && WN.weekWins) ? WN.weekWins(Object.assign({}, state, { history: HISTORY }), TODAY) : [];
+    var head = '<div class="wins-head"><h3 class="wins-title" id="winsTitle">This week\'s wins</h3>' +
+      '<span class="wins-count">' + (wins.length ? wins.length + (wins.length === 1 ? ' win' : ' wins') : 'None yet') + '</span></div>';
+    if (!wins.length) {
+      el.innerHTML = '<section class="wins" aria-labelledby="winsTitle">' + head +
+        '<p class="wins-empty">Nothing logged this week yet. Check in on Today and the first win lands here.</p></section>';
+      return;
+    }
+    var html = '';
+    wins.forEach(function (w) {
+      html += '<li class="wins-row"><span class="wins-mark" aria-hidden="true"><svg class="ic"><use href="#' + esc(w.icon || 'i-spark') + '"/></svg></span>' +
+        '<span class="wins-label">' + esc(w.label) + '</span>' +
+        '<span class="wins-detail">' + esc(w.detail) + '</span></li>';
+    });
+    el.innerHTML = '<section class="wins" aria-labelledby="winsTitle">' + head +
+      '<ul class="wins-list">' + html + '</ul></section>';
+  }
+
   function renderWeek() {
     var d = derive();
     var first = LAST7[0].date, last = LAST7[LAST7.length - 1].date;
@@ -2703,6 +2730,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
     var w = wrappedStats();
     $('#wrapTeaser').textContent = w.logged + ' days logged · ' + w.checkins + ' check-ins';
+    renderWeekWins();
     renderNotes();
     renderChallengeTeaser();
     renderBestDay();
@@ -4064,7 +4092,7 @@ function studyExtra() {
     reader.readAsText(f);
   });
 
-  var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
+  var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, learn: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
@@ -4076,6 +4104,7 @@ function studyExtra() {
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); renderWhatIf(); }
     else if (name === 'study') renderStudy();
     else if (name === 'courses') renderCourses();
+    else if (name === 'learn') renderLearn();
     else if (name === 'money') renderMoney();
     else if (name === 'food') renderFoodScreen();
     else if (name === 'yearlog') renderYearlog();
@@ -4750,21 +4779,17 @@ $('#studyReview').addEventListener('click', function (ev) {
     }
   });
   var learnCardEl = $('#learnCard');
-  if (learnCardEl) learnCardEl.addEventListener('click', openLearn);
+  if (learnCardEl) learnCardEl.addEventListener('click', openLearnScreen);
+  var learnCardSEl = $('#learnCardS');
+  if (learnCardSEl) learnCardSEl.addEventListener('click', openLearn);
+  var closeLearnScreenEl = $('#closeLearnScreen');
+  if (closeLearnScreenEl) closeLearnScreenEl.addEventListener('click', closeLearnScreen);
   var lsCloseEl = $('#lsClose');
   if (lsCloseEl) lsCloseEl.addEventListener('click', closeLearn);
   var lsScrimEl = $('#learnScrim');
   if (lsScrimEl) lsScrimEl.addEventListener('click', closeLearn);
   var lsDoneEl = $('#lsDone');
-  if (lsDoneEl) lsDoneEl.addEventListener('click', function () {
-    var l = todayLesson();
-    if (!l) return;
-    state.learned = L.markDone(state.learned, TODAY, l.id);
-    save();
-    $('#lsDone').classList.add('done');
-    $('#lsDoneText').textContent = 'Done';
-    renderLearn();
-  });
+  if (lsDoneEl) lsDoneEl.addEventListener('click', markLearnDone);
   var lsLinkEl = $('#lsLink');
   if (lsLinkEl) lsLinkEl.addEventListener('click', function () {
     var l = todayLesson();
@@ -9604,6 +9629,119 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#habitDoneToday').textContent = doneTodayN;
     $('#habitOf').textContent = 'of ' + list.length;
     $('#habitMeta').textContent = 'week of ' + CAL.fmtDayLong(H.startOfWeek(TODAY, 1)).split(' ').slice(1).join(' ');
+    renderHabitHeat();
+  }
+
+  /* ---------- habits: streak calendar ---------- */
+  var heatPickId = null;
+
+  function renderHabitHeat() {
+    var host = $('#habitHeat');
+    if (!host || !HT) return;
+    var list = state.habits || [];
+    var g = HT.habitHeatmap({ habits: list }, TODAY, { weeks: 20, habitId: heatPickId || null });
+    host.classList.toggle('is-empty', !list.length);
+    var em = $('#heatEmpty');
+    if (em) em.hidden = list.length > 0;
+    var pick = $('#heatPick');
+    if (pick) {
+      var opts = '<option value="">All ' + list.length + ' habit' + (list.length === 1 ? '' : 's') + '</option>';
+      g.picker.forEach(function (p) {
+        opts += '<option value="' + esc(p.id) + '"' + (p.id === heatPickId ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+      });
+      pick.innerHTML = opts;
+      pick.disabled = list.length < 2;
+    }
+    var st = g.stats;
+    $('#heatCurrent').textContent = String(st.current);
+    var sub;
+    if (!list.length) sub = 'Add a habit below. Each tick fills a day.';
+    else if (!g.hasData) sub = 'Nothing ticked in the last 20 weeks. Today is still open.';
+    else if (st.activeDays === st.openDays) sub = 'Longest ' + st.longest + ' days \u00b7 a tick on all ' + st.openDays + ' days so far.';
+    else sub = 'Longest ' + st.longest + ' days \u00b7 ticked on ' + st.activeDays + ' of ' + st.openDays + ' days (' + Math.round(st.rate * 100) + '%).';
+    $('#heatSub').textContent = sub;
+    var weekSub = $('#openHabitsSub');
+    if (weekSub) weekSub.textContent = 'Last 20 weeks \u00b7 ' + list.length + ' habit' + (list.length === 1 ? '' : 's');
+
+    var names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var dows = '';
+    for (var r = 0; r < 7; r++) {
+      var wd = names[(g.weekStart + r) % 7];
+      dows += '<span>' + (r === 0 || r === 2 || r === 4 ? wd : '') + '</span>';
+    }
+    $('#heatDows').innerHTML = dows;
+    var mon = '';
+    g.months.forEach(function (m) {
+      if (m.col >= g.weeks.length - 2) mon += '<span style="grid-column:' + (g.weeks.length - 1) + '/span 2;justify-self:end">' + m.label + '</span>';
+      else mon += '<span style="grid-column:' + (m.col + 1) + '">' + m.label + '</span>';
+    });
+    $('#heatMonths').innerHTML = mon;
+    var gridEl = $('#heatGrid');
+    host.style.setProperty('--weeks', String(g.weeks.length));
+    var cells = '';
+    var latest = null;
+    g.weeks.forEach(function (w) {
+      w.days.forEach(function (d) {
+        var what = d.future ? 'not yet' : (d.due ? d.done + ' of ' + d.due + ' habit' + (d.due === 1 ? '' : 's') + ' ticked' : 'no habits yet');
+        if (d.done > 0) latest = d.date;
+        cells += '<button type="button" class="heat-cell lv' + d.level + (d.today ? ' today' : '') + (d.future ? ' future' : '') + '"' +
+          ' data-heat="' + d.date + '" aria-label="' + HT.dayLabel(d.date) + ': ' + what + '" tabindex="' + (d.today ? '0' : '-1') + '"></button>';
+      });
+    });
+    gridEl.innerHTML = cells;
+    gridEl.setAttribute('aria-label', 'Habit completions by day, ' + HT.dayLabel(g.start) + ' to ' + HT.dayLabel(g.end));
+    heatSay(latest || TODAY);
+  }
+
+  function heatSay(date) {
+    var out = $('#heatDay');
+    if (!out || !HT) return;
+    var list = state.habits || [];
+    var pool = heatPickId ? list.filter(function (h) { return h.id === heatPickId; }) : list;
+    var ticked = pool.filter(function (h) { return h.done && h.done[date]; }).map(function (h) { return h.name; });
+    var txt = HT.dayLabel(date) + ' \u00b7 ';
+    if (date > TODAY) txt += 'not here yet';
+    else if (!pool.length) txt += 'no habits yet';
+    else if (!ticked.length) txt += 'nothing ticked';
+    else txt += ticked.length + ' of ' + pool.length + ' ticked: ' + ticked.join(', ');
+    out.textContent = txt;
+  }
+
+  function heatEditable() {
+    if (!HT) return;
+    var gridEl = $('#heatGrid');
+    if (!gridEl) return;
+    gridEl.addEventListener('focusin', function (ev) {
+      var cell = ev.target.closest('.heat-cell');
+      if (!cell) return;
+      $$('#heatGrid .heat-cell[tabindex="0"]').forEach(function (c) { if (c !== cell) c.setAttribute('tabindex', '-1'); });
+      cell.setAttribute('tabindex', '0');
+      heatSay(cell.getAttribute('data-heat'));
+    });
+    gridEl.addEventListener('click', function (ev) {
+      var cell = ev.target.closest('.heat-cell');
+      if (cell) heatSay(cell.getAttribute('data-heat'));
+    });
+    gridEl.addEventListener('keydown', function (ev) {
+      var cell = ev.target.closest('.heat-cell');
+      if (!cell) return;
+      var all = $$('#heatGrid .heat-cell');
+      var i = all.indexOf(cell);
+      var step = 0;
+      if (ev.key === 'ArrowLeft') step = -7;
+      else if (ev.key === 'ArrowRight') step = 7;
+      else if (ev.key === 'ArrowUp') step = -1;
+      else if (ev.key === 'ArrowDown') step = 1;
+      else if (ev.key === 'Home') { step = -i; }
+      else if (ev.key === 'End') { step = all.length - 1 - i; }
+      if (!step) return;
+      var n = Math.max(0, Math.min(all.length - 1, i + step));
+      if (n === i) return;
+      ev.preventDefault();
+      cell.setAttribute('tabindex', '-1');
+      all[n].setAttribute('tabindex', '0');
+      all[n].focus();
+    });
   }
 
   function toggleHabit(id) {
@@ -9749,6 +9887,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         }
       });
     }
+    var heatPickSel = $('#heatPick');
+    if (heatPickSel) heatPickSel.addEventListener('change', function () {
+      heatPickId = heatPickSel.value || null;
+      renderHabitHeat();
+    });
+    heatEditable();
   })();
 
   function renderWord() {
@@ -9782,6 +9926,39 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     return L.lessonFor(TODAY, L.LESSONS);
   }
 
+  function fmtRecapDay(iso) {
+    var p = String(iso).split('-');
+    return (+p[2]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][(+p[1]) - 1];
+  }
+
+  function renderLearnRecap() {
+    var el = $('#learnRecap');
+    if (!el) return;
+    var r = RC.learnRecap(state, DEMO, TODAY);
+    if (!r.hasData) {
+      el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">Nothing yet</span></div>' +
+        '<p class="rc-empty">Read today\'s lesson or review a card and your recap starts here.</p>';
+      return;
+    }
+    var lr = r.lessons;
+    var anchorNum = lr.read || r.cards.reviewed;
+    var anchorUnit = lr.read ? (lr.read === 1 ? 'lesson read' : 'lessons read') : (r.cards.reviewed === 1 ? 'card reviewed' : 'cards reviewed');
+    var rows = [];
+    if (lr.topicCount) rows.push(['Topics', lr.topics.map(function (t) { return t.label; }).join(', ')]);
+    if (lr.recent) rows.push(['Latest', lr.recent.title + ' \u00b7 ' + lr.recent.label + ' \u00b7 ' + fmtRecapDay(lr.recent.date)]);
+    if (r.cards.reviewed) {
+      rows.push(['Cards', r.cards.reviewed + (r.cards.reviewed === 1 ? ' review' : ' reviews') + ' \u00b7 ' + r.cards.distinct + (r.cards.distinct === 1 ? ' card' : ' cards') +
+        (r.cards.recallPct != null ? ' \u00b7 ' + r.cards.recallPct + '% recall' : '')]);
+    }
+    if (r.weakSpot) rows.push(['Weak spot', r.weakSpot.topic + ' \u00b7 ' + r.weakSpot.misses + (r.weakSpot.misses === 1 ? ' miss' : ' misses') + ' in ' + r.weakSpot.reviews]);
+    el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">' +
+      'All time' + '</span></div>' +
+      '<div class="rc-anchor"><span class="rc-num">' + anchorNum + '</span><span class="rc-unit">' + anchorUnit + '</span></div>' +
+      '<div class="rc-rows">' + rows.map(function (rw) {
+        return '<div class="rc-row"><span class="rc-k">' + rw[0] + '</span><span class="rc-v">' + escapeHtml(rw[1]) + '</span></div>';
+      }).join('') + '</div>';
+  }
+
   function renderLearn() {
     var card = $('#learnCard');
     if (!card) return;
@@ -9796,6 +9973,42 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#learnSub').textContent = done ? 'Read today · the next lesson arrives tomorrow' : 'A short lesson a day · tap to read';
     $('#learnOpenText').textContent = done ? 'Read again' : 'Open lesson';
     card.classList.toggle('done', done);
+    var cardS = $('#learnCardS');
+    if (cardS) {
+      cardS.hidden = false;
+      cardS.classList.toggle('done', done);
+      var kS = $('#learnKickerS');
+      if (kS) kS.textContent = 'Learn · ' + L.SECTOR_LABEL[l.sector];
+      var tS = $('#learnTitleS');
+      if (tS) tS.textContent = l.title;
+      var stS = $('#learnStreakS');
+      if (stS) stS.textContent = st ? (st + '-day streak') : 'First lesson';
+      var sbS = $('#learnSubS');
+      if (sbS) sbS.textContent = done ? 'Read today · the next lesson arrives tomorrow' : 'A short lesson a day · tap to read';
+      var otS = $('#learnOpenTextS');
+      if (otS) otS.textContent = done ? 'Read again' : 'Open lesson';
+    }
+    renderLearnRecap();
+  }
+
+  function openLearnScreen() {
+    if (DIRTY.learn) renderLearn();
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'learn'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    var scr = $('.screen[data-screen="learn"]');
+    if (scr) scr.scrollTop = 0;
+    var back = $('#closeLearnScreen');
+    if (back) back.focus();
+  }
+  function closeLearnScreen() { setTab('study'); }
+  function markLearnDone() {
+    var l = todayLesson();
+    if (!l || L.isDone(state.learned, TODAY)) return;
+    state.learned = L.markDone(state.learned, TODAY, l.id);
+    save('learn');
+    openLearn();
+    renderLearn();
   }
 
   function openLearn() {
