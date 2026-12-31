@@ -83,6 +83,28 @@
 
   function isDue(card, today) { return !!card && card.due <= today; }
 
+  /* What a grade promises, in plain words. Again brings the card back later
+     in this same session, so it never reads as a bare day count. */
+  function intervalText(days) {
+    var d = Math.max(1, Math.round(Number(days) || 1));
+    if (d === 1) return '1 day';
+    if (d < 30) return d + ' days';
+    if (d < 60) return '1 month';
+    return Math.round(d / 30) + ' months';
+  }
+
+  function gradeOutcome(grade, days) {
+    if (grade === 'again') return 'back this session';
+    return 'in ' + intervalText(days);
+  }
+
+  function gradeShort(grade, days) {
+    if (grade === 'again') return 'later';
+    var d = Math.max(1, Math.round(Number(days) || 1));
+    if (d < 30) return 'in ' + d + 'd';
+    return 'in ' + Math.round(d / 30) + 'mo';
+  }
+
   function allCards(decks) {
     var out = [];
     (decks || []).forEach(function (d) {
@@ -228,6 +250,7 @@
     addDays: addDays, daysBetween: daysBetween,
     newCard: newCard, schedule: schedule, preview: preview,
     isDue: isDue, allCards: allCards, dueQueue: dueQueue, dueCount: dueCount, deckDue: deckDue,
+    intervalText: intervalText, gradeOutcome: gradeOutcome, gradeShort: gradeShort,
     gradeCard: gradeCard, logEntry: logEntry,
     minutesOn: minutesOn, weekMinutes: weekMinutes, retention: retention, nextDue: nextDue, requeue: requeue, wordOfDay: wordOfDay, dayOfYear: dayOfYear,
     forecast: forecast, leeches: leeches, undoLast: undoLast

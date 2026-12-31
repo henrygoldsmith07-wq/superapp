@@ -9,12 +9,12 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var UNKNOWN = 'I can only read your day so far — ask about sleep, study, kcal, screen, move, mood, money or water.';
+  var UNKNOWN = 'I only read your own log — ask about sleep, food, screen, move or mood.';
 
   var NO_DATA = {
-    money: 'No money log in Dayward yet — nothing to read.',
-    weather: 'No weather in Dayward yet — I can only read your own log.',
-    hydra: 'No water log yet — nothing to read.'
+    money: "You haven't logged any money yet — nothing to read.",
+    weather: 'Dayward has no weather yet — I only read your log.',
+    hydra: "You haven't logged any water yet — nothing to read."
   };
 
   var TOPICS = [
@@ -49,10 +49,17 @@
   function moveCoach(m) {
     if (!m) return null;
     var sessions = m.sessions || 0, target = m.targetSessions || 0;
-    var text = target ? (sessions + ' of ' + target + ' sessions') : (sessions + (sessions === 1 ? ' session' : ' sessions'));
-    if (Number.isFinite(m.weekVolumeKg) && m.weekVolumeKg > 0) text += ' · ' + num(m.weekVolumeKg) + ' kg';
-    if (m.prs > 0) text += ' · ' + m.prs + (m.prs === 1 ? ' PR' : ' PRs');
-    return out(text, (m.done || (target && sessions >= target)) ? 'good' : 'nudge');
+    var hit = !!(m.done || (target && sessions >= target));
+    var left = target ? Math.max(0, target - sessions) : 0;
+    var head;
+    if (!target) head = sessions + (sessions === 1 ? ' session' : ' sessions');
+    else if (left === 0) head = 'All ' + target + ' sessions done this week';
+    else if (hit) head = sessions + ' of ' + target + ' sessions this week';
+    else head = sessions + ' of ' + target + ' sessions — ' + left + ' more to go';
+    var tail = [];
+    if (Number.isFinite(m.weekVolumeKg) && m.weekVolumeKg > 0) tail.push(num(m.weekVolumeKg) + ' kg');
+    if (m.prs > 0) tail.push(m.prs + (m.prs === 1 ? ' PR' : ' PRs'));
+    return out(head + (tail.length ? ' · ' + tail.join(' · ') : ''), (hit || !target) ? 'good' : 'nudge');
   }
 
   function foodCoach(f) {
@@ -60,19 +67,28 @@
     var kcal = Math.round(f.kcal || 0), target = Math.round(f.targetKcal || 0);
     var protein = Math.round(f.protein || 0);
     var over = target > 0 && kcal > target;
-    var text = target > 0
-      ? (over ? ((kcal - target) + ' kcal over ' + num(target)) : (num(kcal) + ' of ' + num(target) + ' kcal'))
-      : num(kcal) + ' kcal';
-    if (protein > 0) text += ' · ' + protein + ' g protein';
-    var tone = over ? 'warn' : (f.targetProtein && protein < f.targetProtein ? 'nudge' : 'good');
+    var short = f.targetProtein ? Math.max(0, Math.round(f.targetProtein) - protein) : 0;
+    var text, tone;
+    if (over) {
+      text = (kcal - target) + ' kcal over your ' + num(target) + ' target — keep the next meal light';
+      tone = 'warn';
+    } else if (short > 0) {
+      text = num(kcal) + (target > 0 ? ' of ' + num(target) : '') + ' kcal · ' + protein + ' g protein — ' + short + ' g short, top up next meal';
+      tone = 'nudge';
+    } else {
+      text = num(kcal) + (target > 0 ? ' of ' + num(target) : '') + ' kcal';
+      if (protein > 0) text += ' · ' + protein + ' g protein';
+      tone = 'good';
+    }
     return out(text, tone);
   }
 
   function studyCoach(s) {
     if (!s) return null;
     var due = s.due || 0;
-    var text = due ? (due + (due === 1 ? ' card due' : ' cards due')) : 'Nothing due';
+    var text = due ? (due + (due === 1 ? ' card due' : ' cards due')) : 'Nothing due today';
     if (Number.isFinite(s.retentionPct)) text += ' · ' + Math.round(s.retentionPct) + '% recall';
+    if (due) text += ' — clear them today';
     return out(text, due ? 'nudge' : 'good');
   }
 
@@ -80,9 +96,11 @@
     if (!s) return null;
     var avg = Math.round(s.avgMin || 0), target = Math.round(s.targetMin || 450);
     var diff = avg - target;
-    var text = fmtMin(avg) + ' avg · ' + (diff >= 0 ? '+' : '−') + fmtMin(Math.abs(diff)) + ' vs target';
-    if (Number.isFinite(s.lightAvgMin)) text += ' · light ' + Math.round(s.lightAvgMin) + 'm';
+    var gap = Math.abs(diff);
+    var text = fmtMin(avg) + ' average · ' + (diff >= 0 ? fmtMin(gap) + ' over' : fmtMin(gap) + ' short of') + ' ' + fmtMin(target);
     var tone = diff >= -15 ? 'good' : (diff >= -45 ? 'nudge' : 'warn');
+    if (Number.isFinite(s.lightAvgMin)) text += ' · ' + Math.round(s.lightAvgMin) + 'm light';
+    if (diff < -15) text += ' — lights out ' + fmtMin(gap) + ' earlier';
     return out(text, tone);
   }
 
@@ -92,44 +110,56 @@
     var left = cap - used;
     var text, tone;
     if (left >= 0) {
-      text = fmtMin(used) + ' used · ' + left + 'm left of ' + fmtMin(cap);
+      text = fmtMin(used) + ' used · ' + fmtMin(left) + ' left of your ' + fmtMin(cap) + ' cap';
       tone = left > cap * 0.25 ? 'good' : 'nudge';
+      if (s.topApp) text += ' · ' + s.topApp;
+      if (tone === 'nudge') text += ' — put the phone down';
     } else {
-      text = Math.abs(left) + 'm over the ' + fmtMin(cap) + ' cap';
+      text = fmtMin(Math.abs(left)) + ' over your ' + fmtMin(cap) + ' cap';
+      if (s.topApp) text += ' · ' + s.topApp;
+      text += ' — take a screen break';
       tone = 'warn';
     }
-    if (s.topApp) text += ' · ' + s.topApp;
     return out(text, tone);
   }
 
   function moneyCoach(m) {
     if (!m || !Number.isFinite(m.budgetLeft)) return null;
-    var text = '£' + num(m.budgetLeft) + ' left';
-    if (m.topCategory) text += ' · top: ' + m.topCategory;
-    return out(text, m.budgetLeft > 0 ? 'good' : 'warn');
+    var left = Math.round(m.budgetLeft);
+    var text = left > 0 ? '£' + num(left) + ' left'
+      : (left === 0 ? '£0 left' : '£' + num(Math.abs(left)) + ' over budget');
+    if (m.topCategory) text += ' · ' + m.topCategory + ' is your top spend';
+    if (left <= 0) text += ' — pause spending today';
+    return out(text, left > 0 ? 'good' : 'warn');
   }
 
   function moodCoach(m) {
     if (!m || !Number.isFinite(m.weekAvg)) return null;
-    var text = 'Week avg ' + m.weekAvg.toFixed(1);
-    if (m.topMover) text += ' · ' + m.topMover + ' moved it most';
     var tone = m.weekAvg >= 6.5 ? 'good' : (m.weekAvg >= 5.8 ? 'nudge' : 'warn');
+    var text = 'Mood ' + m.weekAvg.toFixed(1) + ' this week';
+    if (m.topMover) {
+      text += ' · ' + m.topMover + ' moves it most';
+      if (tone !== 'good') text += ' — start there';
+    }
     return out(text, tone);
   }
 
   function weatherCoach(w) {
     if (!w || !Number.isFinite(w.tempC)) return null;
     var text = Math.round(w.tempC) + '°C' + (w.condition ? ' ' + w.condition : '');
-    if (Number.isFinite(w.lightMin)) text += ' · ' + Math.round(w.lightMin) + 'm daylight';
+    if (!Number.isFinite(w.lightMin)) return out(text, 'good');
+    var light = Math.round(w.lightMin);
+    text += ' · ' + light + 'm daylight';
+    if (light < 20) return out(text + ' — get outside before 10:00', 'nudge');
     return out(text, 'good');
   }
 
   function hydraCoach(h) {
     if (!h || !Number.isFinite(h.leftMl)) return null;
-    var text = h.leftMl > 0
-      ? (num(h.leftMl) + ' ml to go' + (h.targetMl ? ' of ' + num(h.targetMl) + ' ml' : ''))
-      : 'Water target hit';
-    return out(text, h.leftMl > 0 ? 'nudge' : 'good');
+    if (h.leftMl > 0) {
+      return out(num(h.leftMl) + ' ml to go' + (h.targetMl ? ' of ' + num(h.targetMl) + ' ml' : '') + ' — have a glass now', 'nudge');
+    }
+    return out('Water target hit' + (h.targetMl ? ' · ' + num(h.targetMl) + ' ml' : ''), 'good');
   }
 
   /* ---------- the one derived score the Today top bar asks about ---------- */
@@ -146,12 +176,14 @@
   function energyAnswer(c) {
     var score = energyScore(c);
     if (score == null) return null;
-    var bits = [];
-    if (c.mood) bits.push('mood ' + c.mood.weekAvg.toFixed(1) + '/10');
-    if (c.sleep) bits.push(fmtMin(c.sleep.avgMin) + ' sleep avg');
-    if (c.screen) bits.push(fmtMin(c.screen.usedMin) + ' screen');
     var tone = score >= 65 ? 'good' : (score >= 50 ? 'nudge' : 'warn');
-    return out('Energy ' + score + ': ' + bits.join(', '), tone);
+    var bits = ['mood ' + c.mood.weekAvg.toFixed(1)];
+    var sleepTarget = c.sleep ? (c.sleep.targetMin || 450) : 0;
+    if (c.sleep && c.sleep.avgMin < sleepTarget) bits.push('sleep ' + fmtMin(sleepTarget - c.sleep.avgMin) + ' short');
+    if (c.screen && c.screen.capMin && c.screen.usedMin > c.screen.capMin) bits.push('screen ' + fmtMin(c.screen.usedMin - c.screen.capMin) + ' over cap');
+    if (c.food && c.food.targetKcal && c.food.kcal > c.food.targetKcal) bits.push(num(c.food.kcal - c.food.targetKcal) + ' kcal over target');
+    if (bits.length === 1) bits.push('all else on target');
+    return out('Energy ' + score + ' — ' + bits.join(', ') + '.', tone);
   }
 
   /* ---------- the keyword router ---------- */
@@ -173,11 +205,11 @@
 
   function route(question, ctx) {
     var q = String(question == null ? '' : question).trim();
-    if (!q) return { topic: 'empty', text: 'Ask me about today — sleep, study, kcal, screen or move.', tone: 'nudge' };
+    if (!q) return { topic: 'empty', text: 'Ask about today — sleep, study, food, screen or move.', tone: 'nudge' };
     var topic = topicFor(q);
     if (!topic) return { topic: 'unknown', text: UNKNOWN, tone: 'nudge' };
     var answer = answerForTopic(topic, ctx);
-    if (!answer) return { topic: topic, text: NO_DATA[topic] || 'Nothing logged for that yet — the coach reads it once it exists.', tone: 'nudge' };
+    if (!answer) return { topic: topic, text: NO_DATA[topic] || 'Nothing logged for that yet — log it and ask again.', tone: 'nudge' };
     return { topic: topic, text: answer.text, tone: answer.tone };
   }
 
