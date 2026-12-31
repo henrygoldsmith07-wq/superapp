@@ -60,7 +60,8 @@
     'ob.ai.thinking': { en: "Thinking...", cy: "Meddwl..." },
     'ob.ai.apply': { en: "Use the selected suggestions", cy: "Defnyddio'r rhai a ddewiswyd" },
     'ob.ai.added': { en: "Added to your setup. You can still change it in the next steps.", cy: "Wedi'i ychwanegu. Gelli newid nesaf." },
-    'ob.ai.failed': { en: "The AI did not answer in time - here is a plain keyword guess you can edit.", cy: "Ni atebodd yr AI mewn pryd. Dyma ddyfaliad allweddair i'w olygu." },
+    'ob.ai.failed': { en: "The AI could not make a plan - here is a plain keyword guess you can edit.", cy: "Ni allai'r AI wneud cynllun - dyma ddylaliad allweddair i'w olygu." },
+    'ob.ai.busy': { en: "The free AI is busy right now - here is a quick keyword guess you can edit.", cy: "Mae'r AI am ddim yn brysur rwan - dyma ddylaliad allweddair sydyn i'w olygu." },
 
     'card.volume': { en: "Volume", cy: "Cyfaint" },
     'card.weeklySets': { en: "Weekly sets", cy: "Setiau wythnosol" },

@@ -7951,7 +7951,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     ai: null,
     aiStatus: 'idle',
     aiSel: {},
-    aiApplied: false
+    aiApplied: false,
+    aiReason: ''
   };
   var FOCUS_ITEMS = [
     { key: 'move', name: 'Move', sub: 'Workouts, volume, weekly sets', rgb: '255,149,96', icon: 'i-move' },
@@ -8027,6 +8028,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     AIP.requestPlan(OB.wish).then(function (res) {
       OB.ai = res.plan;
       OB.aiStatus = res.source === 'ai' ? 'done' : 'error';
+      OB.aiReason = res.reason || '';
       OB.aiSel = {};
       res.plan.focus.forEach(function (k) { OB.aiSel['f:' + k] = true; });
       if (res.plan.movePick) OB.aiSel.m = true;
@@ -8040,10 +8042,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function applyAi() {
     var p = OB.ai; if (!p) return;
     var sel = OB.aiSel || {};
-    p.focus.forEach(function (k) {
-      if (!sel['f:' + k]) return;
-      FOCUS_ITEMS.forEach(function (f, i) { if (f.key === k) OB.focus[i] = true; });
-    });
+    var focusKeys = p.focus.filter(function (k) { return !!sel['f:' + k]; });
+    if (focusKeys.length) OB.focus = AIP.applyFocus(focusKeys, FOCUS_ITEMS.map(function (f) { return f.key; }));
     if (sel.m && p.movePick) OB.movePick = p.movePick;
     if (sel.s && typeof p.bedtimeMin === 'number') OB.sleep = { bedtimeMin: p.bedtimeMin, wakeMin: p.wakeMin };
     if (sel.c && p.screenCapH) OB.mood = p.screenCapH === 2 ? 'flat' : 'steady';
@@ -8085,7 +8085,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   "Thinking...": "ob.ai.thinking",
   "Use the selected suggestions": "ob.ai.apply",
   "Added to your setup. You can still change it in the next steps.": "ob.ai.added",
-  "The AI did not answer in time - here is a plain keyword guess you can edit.": "ob.ai.failed"
+  "The AI could not make a plan - here is a plain keyword guess you can edit.": "ob.ai.failed",
+  "The free AI is busy right now - here is a quick keyword guess you can edit.": "ob.ai.busy"
 };
   function translateOb() {
     if (currentLang() !== 'cy') return;
@@ -8144,7 +8145,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<textarea class="ai-input" id="obWish" rows="2" maxlength="' + AIP.MAX_CHARS + '" placeholder="sleep earlier, train 3x a week, stop scrolling at night">' + obEsc(OB.wish) + '</textarea>';
       html += '<button class="ai-go" id="obWishGo" data-ob-wish-go="1" type="button"' + (OB.aiStatus === 'loading' ? ' disabled aria-busy="true"' : '') + '>' + (OB.aiStatus === 'loading' ? 'Thinking...' : 'Suggest with AI') + '</button>';
       html += '<p class="ai-note">' + obEsc(AIP.AI_NOTE) + ' Nothing is saved until you confirm.</p>';
-      if (OB.aiStatus === 'error') html += '<p class="ai-msg" role="status">The AI did not answer in time - here is a plain keyword guess you can edit.</p>';
+      if (OB.aiStatus === 'error' && !OB.aiApplied) html += '<p class="ai-msg" role="status">' + (OB.aiReason === 'busy' ? 'The free AI is busy right now - here is a quick keyword guess you can edit.' : 'The AI could not make a plan - here is a plain keyword guess you can edit.') + '</p>';
       if (OB.ai) {
         html += '<div class="ai-plan" role="group" aria-label="Suggested setup">';
         html += '<div class="ai-chips">';
@@ -8273,7 +8274,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     OB.movePick = state.movePick || 'Push day';
     OB.mood = state.mood || 'steady';
     OB.sleep = { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin };
-    OB.habits = []; OB.wish = ''; OB.ai = null; OB.aiStatus = 'idle'; OB.aiSel = {}; OB.aiApplied = false;
+    OB.habits = []; OB.wish = ''; OB.ai = null; OB.aiStatus = 'idle'; OB.aiSel = {}; OB.aiApplied = false; OB.aiReason = '';
     var ob = $('#onboard');
     ob.className = 'onboard open';
     ob.setAttribute('aria-hidden', 'false');
