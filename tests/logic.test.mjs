@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
+const WHY = require('../src/lib/why.js');
 const A = require('../src/lib/arise.js');
 const H = require('../src/lib/habit.js');
 const P = require('../src/lib/pulse.js');
@@ -3912,4 +3913,465 @@ test('connections: the card keeps Dayward design rules — no gradients, 44px ta
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /renderSources\(\);/, 'renderSettings calls renderSources');
   assert.match(app, /if \(SRC\) next\.connections = SRC\.normalise\(saved\.connections\);/, 'stored connections are normalised on load');
+});
+
+
+const MWX = require('../src/lib/moodweather.js');
+
+test('moodweather: sample weather is deterministic and covers wet, cloudy and sunny days', () => {
+  const a = MWX.dayWeather('2026-12-29');
+  const b = MWX.dayWeather('2026-12-29');
+  assert.deepEqual(a, b);
+  assert.ok(['rain', 'cloud', 'sun'].includes(a.cond));
+  assert.ok(Number.isFinite(a.hi) && Number.isFinite(a.lo) && a.hi > a.lo);
+  assert.equal(a.band, MWX.bandFor(a.hi));
+  assert.equal(MWX.bandFor(4), 'cold');
+  assert.equal(MWX.bandFor(12), 'mild');
+  assert.equal(MWX.bandFor(20), 'warm');
+  const conds = new Set();
+  const dates = DEMO.history.map(d => d.date);
+  for (const date of dates) conds.add(MWX.dayWeather(date).cond);
+  assert.deepEqual([...conds].sort(), ['cloud', 'rain', 'sun']);
+});
+
+test('moodweather: sparse data is reported honestly and shows no finding', () => {
+  const empty = MWX.summarise([]);
+  assert.equal(empty.ready, false);
+  assert.equal(empty.n, 0);
+  assert.ok(/Not enough days yet/.test(empty.message));
+  assert.equal(empty.finding, undefined);
+  const junk = MWX.summarise([null, { date: '', mood: 7 }, { date: '2026-12-29', mood: NaN }]);
+  assert.equal(junk.n, 0);
+  assert.equal(junk.ready, false);
+
+  // One side under the 8-day gate: only the wet days are missing.
+  const all = MWX.summarise(DEMO.history);
+  const wetDays = DEMO.history.filter(d => MWX.dayWeather(d.date).cond === 'rain');
+  const dryDays = DEMO.history.filter(d => MWX.dayWeather(d.date).cond !== 'rain');
+  assert.ok(wetDays.length >= 8 && dryDays.length >= 8);
+
+  const dryOnly = MWX.summarise(dryDays.slice(0, 20));
+  assert.equal(dryOnly.ready, false);
+  assert.equal(dryOnly.reason, 'not-enough');
+  assert.equal(dryOnly.n, 20);
+  assert.equal(dryOnly.wet.n, 0);
+  assert.equal(dryOnly.dry.n, 20);
+  assert.equal(dryOnly.need.wet, 8);
+  assert.equal(dryOnly.need.dry, 0);
+  assert.ok(dryOnly.message.includes('0 wet and 20 dry days'));
+  assert.equal(dryOnly.finding, undefined);
+
+  // Seven wet days is still one short.
+  const sevenWet = MWX.summarise(wetDays.slice(0, 7).concat(dryDays.slice(0, 10)));
+  assert.equal(sevenWet.ready, false);
+  assert.equal(sevenWet.need.wet, 1);
+  // Eight wet and eight dry is enough.
+  const eight = MWX.summarise(wetDays.slice(0, 8).concat(dryDays.slice(0, 8)));
+  assert.equal(eight.ready, true);
+  assert.equal(eight.n, 16);
+  // The gate follows minPerGroup.
+  const high = MWX.summarise(DEMO.history, { minPerGroup: 500 });
+  assert.equal(high.ready, false);
+  assert.equal(high.minPerGroup, 500);
+});
+
+test('moodweather: compares wet vs dry mood with the real sample size', () => {
+  const r = MWX.summarise(DEMO.history, { createdAt: DEMO.TODAY });
+  assert.equal(r.ready, true);
+  assert.equal(r.n, DEMO.history.length);
+  assert.equal(r.wet.n + r.dry.n, r.n);
+  assert.equal(r.byCond.reduce((s, c) => s + c.n, 0), r.n);
+  assert.equal(r.byBand.reduce((s, b) => s + b.n, 0), r.n);
+  const wetDays = DEMO.history.filter(d => MWX.dayWeather(d.date).cond === 'rain');
+  const wetMean = wetDays.reduce((s, d) => s + d.mood, 0) / wetDays.length;
+  assert.ok(Math.abs(r.wet.mean - wetMean) < 0.051);
+  assert.equal(r.diff, Math.round((r.wet.mean - r.dry.mean) * 10) / 10);
+  assert.equal(r.finding.sampleSize, r.n);
+  assert.equal(r.finding.effect.nA, r.wet.n);
+  assert.equal(r.finding.effect.nB, r.dry.n);
+  assert.equal(r.finding.effect.value, r.diff);
+  assert.equal(r.finding.evidence[0].eventCount, r.n);
+  assert.deepEqual(P.validateFinding(r.finding), []);
+  assert.equal(r.finding.metricIds.includes('mood'), true);
+  assert.equal(r.finding.causalityNote.includes('Tends to, not a rule'), true);
+  assert.ok(r.say.includes('Wet days'));
+  assert.ok(/^[+−]?\d\.\d$/.test(r.gapText));
+});
+
+test('moodweather: copy follows the gap, flat gaps read as the same', () => {
+  const wetDates = DEMO.history.filter(d => MWX.dayWeather(d.date).cond === 'rain').slice(0, 12).map(d => d.date);
+  const dryDates = DEMO.history.filter(d => MWX.dayWeather(d.date).cond !== 'rain').slice(0, 12).map(d => d.date);
+  const same = MWX.summarise(wetDates.map(d => ({ date: d, mood: 7 })).concat(dryDates.map(d => ({ date: d, mood: 7 }))));
+  assert.equal(same.ready, true);
+  assert.equal(same.diff, 0);
+  assert.equal(same.same, true);
+  assert.equal(same.gapText, '0.0');
+  assert.ok(/about the same/.test(same.say));
+
+  const higher = MWX.summarise(wetDates.map(d => ({ date: d, mood: 8 })).concat(dryDates.map(d => ({ date: d, mood: 6 }))));
+  assert.equal(higher.diff, 2);
+  assert.equal(higher.same, false);
+  assert.equal(higher.gapText, '+2.0');
+  assert.ok(/higher/.test(higher.say));
+  assert.ok(higher.statement.includes('8.0') && higher.statement.includes('6.0'));
+
+  const lower = MWX.summarise(wetDates.map(d => ({ date: d, mood: 5 })).concat(dryDates.map(d => ({ date: d, mood: 8 }))));
+  assert.equal(lower.diff, -3);
+  assert.equal(lower.gapText, '−3.0');
+  assert.ok(/lower/.test(lower.say));
+});
+
+
+test('why: every anchor key has an explanation with value, how and inputs', () => {
+  const ctx = {
+    energy: 59, energyParts: [{ label: 'Sleep', value: 98 }, { label: 'Strain', value: 80 }, { label: 'Screen', value: 23 }, { label: 'Supps', value: 75 }],
+    waterMl: 750, waterTarget: 2000, kcal: 1430, protein: 102, meals: [{ name: 'Breakfast', kcal: 420 }, { name: 'Lunch', kcal: 520 }, { name: 'Dinner', kcal: 490 }],
+    exercises: [{ name: 'Bench', sets: 4, reps: 8, weightKg: 70 }, { name: 'Incline DB', sets: 3, reps: 10, weightKg: 24, perHand: true }],
+    sessions: 3, moveVolume: 18520, testDays: 19, testDate: 'Sun 17 Jan 2027',
+    screenMin: 138, capMin: 180, capLabel: '3h', pickups: 41,
+    bedtimeMin: 1392, wakeMin: 392, wakeups: 2, avg7: 439, sleepMin: 440,
+    score: 81, scoreParts: [{ label: 'Duration', value: 83 }, { label: 'Consistency', value: 76 }, { label: 'Wake-ups', value: 82 }],
+    lightMin: 24, targetMin: 20, lightAvg: 26, planHours: 450, bedMin: 1380, wakePlanMin: 390, moonPct: 70,
+    taken: ['Creatine', 'D3', 'Magnesium'], missed: ['Omega 3'], total: 4,
+    due: 18, queue: 18, extra: 0, decks: 3, cards: 26, recall: { pct: 83, reviews: 120 },
+    lead: '+42m', range: '23 – 29 Dec', target: 'Screens under 2h 30m a day',
+    avg: 6.4, yearAvg: 6.3, today: 7.4, todayBand: 'Wired', high: 7.7, low: 4.5,
+    month: 'December', logged: 27, days: 29, daysSoFar: 29, perfect: 4,
+    totalLabel: '£394.97', count: 26, budgetLabel: '£600', leftLabel: '£205.03 left', daysLeft: 2, monthName: 'December',
+    wrappedIndex: 3, wrappedStats: { days: 363, logged: 318, checkins: 628, pct: 88, perfect: 17, bestRun: 30, topName: 'Move', topCount: 245, avgSleep: 436 },
+    session: { volumeKg: 6830, minutes: 35, sets: 13, exercises: [{ name: 'Bench', sets: 4, reps: 8, weightKg: 70 }], bestE1rm: 88.7, bestE1rmName: 'Bench' }
+  };
+  assert.equal(WHY.KEYS.length, 19);
+  for (const key of WHY.KEYS) {
+    const d = WHY.explain(key, ctx);
+    assert.ok(d, key + ' returns an explanation');
+    assert.equal(d.key, key);
+    assert.ok(d.kicker && d.title && d.value && d.what && d.how, key + ' has plain copy');
+    assert.ok(d.inputs.length > 0, key + ' lists the inputs behind it');
+    assert.ok(d.inputs.every(r => r.label && r.value), key + ' rows have label and value');
+  }
+  assert.equal(WHY.explain('nope', ctx), null);
+});
+
+test('why: the arithmetic behind the anchors matches the screens', () => {
+  assert.equal(WHY.fmtMin(WHY.duration(1392, 392)), '7h 20m');
+  assert.equal(WHY.fmtMin(WHY.duration(1380, 390)), '7h 30m');
+  assert.equal(WHY.volume([{ sets: 4, reps: 8, weightKg: 70 }, { sets: 3, reps: 10, weightKg: 24, perHand: true }]), 3680);
+  assert.equal(WHY.volume([{ sets: 4, reps: 8, weightKg: 70, done: false }]), 0);
+  assert.equal(WHY.pct(318, 363), 88);
+  assert.equal(WHY.pct(5, 0), 0);
+  assert.equal(WHY.average([6, 7, 8]), 7);
+  assert.equal(WHY.fmtL(1250), '1.25 L');
+  const water = WHY.explain('today-water', { waterMl: 750, waterTarget: 2000 });
+  assert.equal(water.value, '1.25 L left');
+  assert.deepEqual(water.inputs.find(r => r.label === 'Left'), { label: 'Left', value: '1.25 L' });
+  const screen = WHY.explain('screen', { screenMin: 138, capMin: 180, capLabel: '3h', pickups: 41 });
+  assert.equal(screen.value, '2h 18m');
+  assert.equal(screen.inputs.find(r => r.label === 'Left').value, '42m');
+  const over = WHY.explain('screen', { screenMin: 200, capMin: 180, capLabel: '3h', pickups: 50 });
+  assert.equal(over.inputs.find(r => r.label === 'Over').value, '20m');
+  const supps = WHY.explain('supps', { taken: ['Creatine', 'D3', 'Magnesium'], missed: ['Omega 3'], total: 4 });
+  assert.equal(supps.value, '3 / 4');
+  const cal = WHY.explain('calendar', { month: 'December', logged: 27, days: 29, daysSoFar: 29, perfect: 4 });
+  assert.equal(cal.value, '93%');
+  assert.equal(cal.inputs.find(r => r.label === 'Days logged').value, '27 of 29');
+  const study = WHY.explain('study', { due: 18, queue: 18, extra: 0, decks: 3, cards: 26 });
+  assert.equal(study.value, '18 cards due');
+  assert.equal(WHY.explain('study', { due: 0, queue: 0, extra: 0, decks: 3, cards: 26 }).value, 'All caught up');
+  const wk = WHY.explain('wrapped', { wrappedIndex: 3, wrappedStats: { days: 363, logged: 318, checkins: 628, pct: 88, perfect: 17, bestRun: 30, topName: 'Move', topCount: 245, avgSleep: 436 } });
+  assert.equal(wk.value, '628');
+  assert.equal(wk.inputs.find(r => r.label === 'Average per day').value, '2');
+});
+
+
+/* ---------- memories: on this day across years ---------- */
+const MEM = require('../src/lib/memories.js');
+
+test('memories: sameDayInYear keeps the month-day and refuses 29 Feb in a common year', () => {
+  assert.equal(MEM.sameDayInYear('2026-12-30', 2025), '2025-12-30');
+  assert.equal(MEM.sameDayInYear('2024-02-29', 2023), null);
+  assert.equal(MEM.sameDayInYear('2024-02-29', 2020), '2020-02-29');
+  assert.equal(MEM.sameDayInYear('2026-12-30', 2026), '2026-12-30');
+});
+
+test('memories: parse rejects impossible dates and labels read cleanly', () => {
+  assert.equal(MEM.parse('2025-02-30'), null);
+  assert.equal(MEM.parse('nope'), null);
+  assert.deepEqual(MEM.parse('2025-12-30'), { y: 2025, m: 12, d: 30 });
+  assert.equal(MEM.monthDay('2025-12-30'), '12-30');
+  assert.equal(MEM.dayLabel('2025-12-30'), '30 Dec');
+  assert.equal(MEM.dayName('2025-12-30'), '30 December');
+  assert.equal(MEM.fullLabel('2025-12-30'), 'Tue 30 Dec 2025');
+  assert.equal(MEM.agoLabel(1), 'last year');
+  assert.equal(MEM.agoLabel(4), '4 years ago');
+  assert.equal(MEM.agoLabel(0), 'this year');
+});
+
+test('memories: facts formats mood, sleep, move, screen and supps', () => {
+  const f = MEM.facts({ mood: 7.44, sleepMin: 440, volumeKg: 6830, screenMin: 138, supps: [true, true, false, true] });
+  assert.deepEqual(f.map((x) => x.key), ['mood', 'sleep', 'move', 'screen', 'supps']);
+  assert.equal(f[0].value, '7.4');
+  assert.equal(f[1].value, '7h 20m');
+  assert.equal(f[2].value, '6,830 kg');
+  assert.equal(f[3].value, '2h 18m');
+  assert.equal(f[4].value, '3/4');
+  assert.deepEqual(MEM.facts({ moveDone: true }), [{ key: 'move', label: 'Move', value: 'Trained' }]);
+  assert.deepEqual(MEM.facts(null), []);
+});
+
+test('memories: build matches this month-day in earlier years, newest first, with gap rows', () => {
+  const days = [
+    { date: '2026-12-30', mood: 8 },
+    { date: '2025-12-30', mood: 7.4, sleepMin: 440, volumeKg: 6830, screenMin: 138, supps: [true, true, false, true] },
+    { date: '2025-12-29', mood: 3 },
+    { date: '2024-12-31', mood: 5 },
+    { date: '2023-12-30', mood: 6, sleepMin: 400 }
+  ];
+  const m = MEM.build({ days }, '2026-12-30');
+  assert.equal(m.hasHistory, true);
+  assert.equal(m.filledYears, 2);
+  assert.equal(m.gapYears, 1);
+  assert.deepEqual(m.years.map((y) => y.year), [2025, 2024, 2023]);
+  assert.equal(m.years[0].filled, true);
+  assert.equal(m.years[0].ago, 1);
+  assert.equal(m.years[0].agoLabel, 'last year');
+  assert.equal(m.years[0].facts.find((f) => f.key === 'mood').value, '7.4');
+  assert.equal(m.years[1].filled, false);
+  assert.equal(m.years[1].gap, true);
+  assert.equal(m.years[2].filled, true);
+  assert.equal(m.years[2].ago, 3);
+});
+
+test('memories: build is empty when nothing matches and ignores the anchor year', () => {
+  const m = MEM.build({ days: [{ date: '2026-12-30', mood: 8 }, { date: '2025-12-29', mood: 5 }] }, '2026-12-30');
+  assert.equal(m.hasHistory, false);
+  assert.deepEqual(m.years, []);
+  assert.equal(m.filledYears, 0);
+  assert.equal(m.monthDay, '12-30');
+  assert.equal(m.label, '30 Dec');
+});
+
+test('memories: notes and finished check-ins stand as a memory on their own', () => {
+  const m = MEM.build({
+    days: [],
+    notes: { '2022-12-30': '  Walked the ridge in the fog  ', '2022-12-29': 'no', '2026-12-30': 'today' },
+    checkins: {
+      '2024-12-30': { done: true, happened: 'Skipped the session, sat at the desk' },
+      '2025-12-30': { done: false, happened: 'draft' }
+    }
+  }, '2026-12-30');
+  assert.deepEqual(m.years.map((y) => y.year), [2025, 2024, 2023, 2022]);
+  assert.equal(m.years[0].filled, false);
+  assert.equal(m.years[1].note, 'Skipped the session, sat at the desk');
+  assert.equal(m.years[2].filled, false);
+  assert.equal(m.years[3].note, 'Walked the ridge in the fog');
+  assert.equal(m.filledYears, 2);
+});
+
+test('memories: a 29 Feb anchor skips common years as no-date gaps', () => {
+  const m = MEM.build({ days: [{ date: '2020-02-29', mood: 7 }, { date: '2024-02-29', mood: 6 }] }, '2024-02-29');
+  assert.deepEqual(m.years.map((y) => y.year), [2023, 2022, 2021, 2020]);
+  assert.equal(m.years[0].noDate, true);
+  assert.equal(m.years[0].filled, false);
+  assert.equal(m.years[3].filled, true);
+  assert.equal(m.years[3].date, '2020-02-29');
+  assert.equal(m.filledYears, 1);
+  assert.equal(m.gapYears, 3);
+  const m2 = MEM.build({ days: [{ date: '2024-02-29', mood: 6 }] }, '2024-02-29');
+  assert.equal(m2.hasHistory, false);
+});
+
+test('memories: day records may come as a date-keyed map', () => {
+  const m = MEM.build({ days: { '2025-12-30': { mood: 6, sleepMin: 400 } } }, '2026-12-30');
+  assert.equal(m.hasHistory, true);
+  assert.equal(m.years[0].facts.length, 2);
+});
+
+test('memories: an invalid anchor returns an empty model instead of throwing', () => {
+  assert.equal(MEM.build({ days: [] }, 'not-a-date').hasHistory, false);
+  assert.equal(MEM.build({ days: [] }, '2026-02-30').years.length, 0);
+});
+
+const BDA = require('../src/lib/bestday.js');
+const EN = require('../src/lib/energy.js');
+
+test('best day: an empty week has no score and says so', () => {
+  const none = BDA.week([]);
+  assert.equal(none.empty, true);
+  assert.equal(none.best, null);
+  assert.equal(none.days, 0);
+  assert.equal(none.why, 'No days logged this week yet. Tick a habit on Today and your best day shows up here.');
+  const quiet = BDA.week([{ date: '2026-12-23', logged: false }, { date: '2026-12-24', volumeKg: 0, screenMin: 0, sleepMin: 0 }]);
+  assert.equal(quiet.empty, true);
+});
+
+test('best day: reuses the energy bank score and breaks it into its four parts', () => {
+  const day = { date: '2026-12-28', logged: true, sleepMin: 480, volumeKg: 0, screenMin: 156, supps: [true, true, true, true], suppsCount: 4, screenOk: true, sleepOk: true, suppsAll: true, moveDone: false, mood: 7.0 };
+  const b = BDA.scoreDay(day, { avgVolumeKg: 2000, screenCapMin: 180, suppsTotal: 4 });
+  const bank = EN.bank({ sleepMin: 480, volumeKg: 0, avgVolumeKg: 2000, screenMin: 156, screenCapMin: 180, suppsTaken: 4, suppsTotal: 4 });
+  assert.equal(b.score, bank.score);
+  assert.equal(b.score, 83);
+  assert.deepEqual(b.parts.map(p => p.id), ['sleep', 'strain', 'screen', 'supps']);
+  assert.deepEqual(b.parts.map(p => p.max), [40, 25, 20, 15]);
+  assert.ok(Math.abs(b.parts.reduce((s, p) => s + p.points, 0) - b.score) <= 1);
+  assert.equal(b.contributors[0].id, 'sleep');
+});
+
+test('best day: picks the top day of the demo week and ranks the rest', () => {
+  const H = DEMO.history;
+  const r = BDA.week(H.slice(-7), { history: H, screenCapMin: 180, suppsTotal: 4 });
+  assert.equal(r.empty, false);
+  assert.equal(r.days, 7);
+  assert.equal(r.best.date, '2026-12-27');
+  assert.equal(r.best.label, 'Sun 27 Dec');
+  assert.equal(r.best.score, 84);
+  assert.equal(r.best.parts.reduce((s, p) => s + p.points, 0), r.best.score);
+  assert.equal(r.best.ticks.count, 2);
+  assert.equal(r.best.mood, 6.9);
+  assert.equal(r.margin, 1);
+  assert.equal(r.runnerUp.date, '2026-12-28');
+  assert.equal(r.ranked.length, 7);
+  for (let i = 1; i < r.ranked.length; i++) assert.ok(r.ranked[i - 1].score >= r.ranked[i].score);
+  assert.match(r.why, /did most of it — 1 clear of Mon 28 Dec\.$/);
+});
+
+test('best day: a tie goes to the later day, a single day has no margin', () => {
+  const a = { date: '2026-12-24', sleepMin: 480, volumeKg: 0, screenMin: 90, supps: [true, true, true, true], suppsCount: 4, mood: 7, moveDone: false, screenOk: true, sleepOk: true, suppsAll: true, logged: true };
+  const b = Object.assign({}, a, { date: '2026-12-26' });
+  const tie = BDA.week([a, b], { suppsTotal: 4 });
+  assert.equal(tie.margin, 0);
+  assert.equal(tie.best.date, '2026-12-26');
+  assert.equal(tie.why, 'Level with Thu 24 Dec on ' + tie.best.score + ' — the later day takes it.');
+  const one = BDA.week([a], { suppsTotal: 4 });
+  assert.equal(one.days, 1);
+  assert.equal(one.margin, null);
+  assert.equal(one.runnerUp, null);
+  assert.equal(one.why, 'The only logged day this week.');
+  assert.equal(one.best.ticks.count, 3);
+  assert.equal(one.best.mood, 7);
+});
+
+test('design guard: D20 insight UI uses no gradients and inherits the screen accent', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const d20 = css.split('\n').filter(l => /\.(mem-|mw-|bd-|why-)/.test(l)).join('\n');
+  assert.ok(d20.length > 500, 'D20 CSS blocks exist');
+  assert.ok(!/gradient/i.test(d20), 'D20 blocks use no gradients');
+  assert.ok(!/mw-card"[^>]*--ac:255,209,102/.test(app), 'mood-weather card inherits the Week accent instead of hard-coding sun');
+  assert.ok(!/why-hit::after/.test(css), 'no decorative dot pseudo-element on why-hit anchors');
+});
+
+test('body: openScale port — BMI, BMR, TDEE, caliper fat, smoothing', () => {
+  const BODY = require('../src/lib/body.js');
+  assert.equal(BODY.bmi(70, 175), 22.9);
+  assert.equal(BODY.bmi(0, 175), null);
+  assert.equal(BODY.bmiBand(22.9).key, 'normal');
+  assert.equal(BODY.bmiBand(17).key, 'under');
+  assert.equal(BODY.bmiBand(27).key, 'over');
+  assert.equal(BODY.bmiBand(31).key, 'obese');
+  assert.equal(BODY.bmr({ weightKg: 80, heightCm: 180, age: 30, sex: 'male' }), 1780);
+  assert.equal(BODY.bmr({ weightKg: 80, heightCm: 180, age: 30, sex: 'female' }), 1614);
+  assert.equal(BODY.bmr({ weightKg: 80, heightCm: 180, age: 30, sex: 'male', formula: 'katch', lbmKg: 60 }), 1666);
+  assert.equal(BODY.tdee(1780, 'moderate'), 2759);
+  assert.equal(BODY.tdee(1780, 'nope'), null);
+  assert.equal(BODY.whr(80, 100), 0.8);
+  assert.equal(BODY.whtr(80, 175), 0.46);
+  const fat = BODY.caliperFat({ c1: 10, c2: 10, c3: 10, age: 30, sex: 'male' });
+  assert.ok(fat > 40 && fat < 50, 'three-site caliper fat in range, got ' + fat);
+  assert.deepEqual(BODY.smooth([10, 20], 0.5), [10, 15]);
+  assert.deepEqual(BODY.sma([1, 2, 3, 4], 2), [1.5, 2.5, 3.5]);
+});
+
+test('body: weight entries, CSV import and goal progress', () => {
+  const BODY = require('../src/lib/body.js');
+  const rows = BODY.parseCsv('date,kg,fat,muscle,water\n2026-12-01,81.0,18.2,41.1,55.2\n2026-12-08,80.4,18.0,41.3,55.4\nnonsense\n');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].date, '2026-12-01');
+  assert.equal(rows[1].kg, 80.4);
+  const merged = BODY.upsert(rows, { date: '2026-12-08', kg: 80.1 });
+  assert.equal(merged.length, 2);
+  assert.equal(merged[1].kg, 80.1);
+  const s = BODY.summary(merged, { heightCm: 178, goalKg: 78 });
+  assert.equal(s.empty, false);
+  assert.equal(s.n, 2);
+  assert.equal(s.latest.kg, 80.1);
+  assert.equal(s.change7, -0.9);
+  assert.equal(s.toGoal, 2.1);
+  assert.equal(s.progress, 30);
+  assert.equal(s.bmi, 25.3);
+  assert.equal(BODY.summary([], { heightCm: 178 }).empty, true);
+  const sample = BODY.sample('2026-12-29', 80.2, 7);
+  assert.equal(sample.length, 30);
+  assert.equal(sample[sample.length - 1].date, '2026-12-29');
+  assert.equal(BODY.sample('2026-12-29', 80.2, 7)[0].kg, sample[0].kg);
+});
+
+test('reading: openreads port — shelves, progress by page, ratings, notes', () => {
+  const RD = require('../src/lib/openreads.js');
+  let books = RD.add([], { title: 'Deep Work', author: 'Cal Newport', pages: 300 });
+  assert.equal(books.length, 1);
+  assert.equal(books[0].shelf, 'want');
+  assert.equal(RD.progressPct(books[0]), 0);
+  books = RD.setShelf(books, books[0].id, 'reading');
+  books = RD.setProgress(books, books[0].id, 150, '2026-12-29');
+  assert.equal(RD.progressPct(books[0]), 50);
+  books = RD.setProgress(books, books[0].id, 400, '2026-12-29');
+  assert.equal(books[0].shelf, 'read');
+  assert.equal(books[0].finished, '2026-12-29');
+  books = RD.rate(books, books[0].id, 4.5);
+  assert.equal(books[0].rating, 4.5);
+  books = RD.note(books, books[0].id, 'Quit social media');
+  assert.equal(books[0].note, 'Quit social media');
+  const s = RD.stats(books, '2026');
+  assert.equal(s.read, 1);
+  assert.equal(s.pages, 300);
+  assert.equal(RD.byShelf(books, 'read').length, 1);
+});
+
+test('reading: yearly goal progress and demo shelves', () => {
+  const RD = require('../src/lib/openreads.js');
+  const books = RD.demo('2026-12-29');
+  const s = RD.stats(books, '2026');
+  assert.equal(s.read, 3);
+  assert.equal(s.reading, 1);
+  assert.equal(s.want, 2);
+  assert.equal(s.avgRating, 4.3);
+  const g = RD.goal(books, '2026', 24);
+  assert.equal(g.read, 3);
+  assert.equal(g.left, 21);
+  assert.equal(g.pct, 13);
+  assert.match(g.message, /3 of 24 books/);
+  assert.equal(RD.goal(books, '2026', 0).target, 0);
+});
+
+test('budget: paisa port — envelopes, rollover, velocity, recurring bills, savings', () => {
+  const BG = require('../src/lib/budget.js');
+  const entries = [
+    { date: '2026-11-05', merchant: 'Tesco', category: 'groceries', amount: 25000 },
+    { date: '2026-11-12', merchant: 'Netflix', category: 'other', amount: 1099 },
+    { date: '2026-12-03', merchant: 'Tesco', category: 'groceries', amount: 22000 },
+    { date: '2026-12-12', merchant: 'Netflix', category: 'other', amount: 1099 },
+    { date: '2026-12-14', merchant: 'Spotify', category: 'other', amount: 1099 }
+  ];
+  const env = BG.envelopes(entries, BG.DEFAULT_LIMITS, '2026-12');
+  const gro = env.find(e => e.key === 'groceries');
+  assert.equal(gro.spent, 22000);
+  assert.equal(gro.rollover, 5000);
+  assert.equal(gro.available, 5000 + 30000 - 22000);
+  assert.equal(gro.over, false);
+  const oth = env.find(e => e.key === 'other');
+  assert.equal(oth.spent, 2198);
+  assert.equal(oth.rollover, 6000 - 1099);
+  const v = BG.velocity(entries, '2026-12', '2026-12-15');
+  assert.equal(v.day, 15);
+  assert.equal(v.daysInMonth, 31);
+  assert.equal(v.spent, 24198);
+  assert.ok(v.projected > v.spent);
+  const rec = BG.recurring(entries);
+  assert.ok(rec.some(r => r.merchant === 'Netflix' && r.amount === 1099), 'Netflix flagged monthly');
+  const sv = BG.savings(100000, 40000, 20000);
+  assert.equal(sv.pct, 40);
+  assert.equal(sv.left, 60000);
+  assert.equal(sv.months, 3);
+  assert.equal(BG.envelopes([], BG.DEFAULT_LIMITS, '2026-12').every(e => e.spent === 0), true);
 });

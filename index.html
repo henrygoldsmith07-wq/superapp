@@ -282,7 +282,7 @@
           <div class="en-top">
             <span class="en-label" data-i18n="today.energy">Energy</span>
             <b class="en-num" id="energyNum">59</b>
-            <span class="en-den">/ 100</span>
+            <span class="en-den">/ 100</span><button type="button" class="why-btn" data-why-open="today" aria-label="Why this number? Energy bank" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
             <span class="en-batwrap" aria-hidden="true"><span class="en-bat"><i id="energyFill"></i></span><span class="en-nub"></span></span>
           </div>
           <div class="en-sub" id="energySub">Sleep 7h 20m · Strain 2.7× · Screen 77% · Supps 3/4</div>
@@ -429,7 +429,7 @@
           <div class="wt-main">
             <div class="wt-top">
               <span class="wt-left" id="waterLeft">1.25 L left</span>
-              <span class="wt-target" id="waterTarget">2.0 L target</span>
+              <span class="wt-target" id="waterTarget">2.0 L target</span><button type="button" class="why-btn" data-why-open="today-water" aria-label="Why this number? Water left" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
             </div>
             <div class="wt-row">
               <div class="wt-bars" id="waterBars" aria-hidden="true"></div>
@@ -453,7 +453,7 @@
           </div>
           <div class="fc-anchor" aria-live="polite">
             <span class="fc-total"><span class="fc-kcal" id="foodKcal">1,430</span><span class="fc-unit">kcal</span></span>
-            <span class="fc-pro"><span id="foodProtein">102 g</span> protein</span>
+            <span class="fc-pro"><span id="foodProtein">102 g</span> protein</span><button type="button" class="why-btn" data-why-open="today-food" aria-label="Why this number? Calories today" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
           </div>
           <div class="fc-split" id="foodSplit" aria-hidden="true"></div>
           <div class="fc-meals" id="foodMeals"></div>
@@ -509,7 +509,7 @@
           </div>
           <div class="anchor">
             <div class="anchor-label">Lifted this week</div>
-            <div class="anchor-num"><span class="big" id="moveVol">18,520</span><span class="unit">kg</span></div>
+            <div class="anchor-num"><span class="big" id="moveVol">18,520</span><span class="unit">kg</span><button type="button" class="why-btn" data-why-open="move" aria-label="Why this number? Lifted this week" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></div>
             <div class="mv-bar-wrap"><svg class="mv-bar" id="moveBar" viewBox="0 0 320 58" role="img" aria-label="Daily lifted volume on a bar"></svg></div>
             <div class="anchor-sub" id="moveSub"><b>3 sessions</b> · chest leads with 14 of 16 weekly sets</div>
             <div class="why-line" id="why-move" hidden></div>
@@ -517,6 +517,23 @@
         </div>
 
         <button class="cta done" id="moveCta"><svg class="ic"><use href="#i-check"/></svg><span id="moveCtaText">Session logged · 35 min</span></button>
+        <div class="card body-card" id="bodyCard" aria-label="Body metrics">
+          <div class="card-head"><span class="card-title">Body</span><span class="card-meta" id="bodyMeta">Sample scale</span></div>
+          <div class="body-anchor"><span class="body-w"><span class="big" id="bodyWeight">–</span><span class="unit">kg</span></span><span class="body-meta" id="bodyDelta"></span></div>
+          <svg class="body-trend" id="bodyTrend" viewBox="0 0 300 46" role="img" aria-label="Weight trend, last 30 days"></svg>
+          <div class="body-tiles" id="bodyTiles"></div>
+          <div class="body-goal" id="bodyGoal"></div>
+          <div class="body-form">
+            <label class="body-lbl" for="bodyKg">Weight</label>
+            <input class="body-input" id="bodyKg" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="80.2" aria-label="Weight today in kg">
+            <button class="body-add" id="bodyAdd" type="button">Log weigh-in</button>
+          </div>
+          <details class="body-csv">
+            <summary>Import scale CSV</summary>
+            <textarea class="body-csv-in" id="bodyCsv" rows="3" placeholder="date,kg,fat%,muscle%,water%" aria-label="Scale export CSV"></textarea>
+            <button class="body-import" id="bodyImport" type="button">Import rows</button>
+          </details>
+        </div>
         <button class="medal-strip" id="medalStrip" hidden></button>
 
         <div class="card" id="strainCard">
@@ -595,7 +612,7 @@
           <div class="test-top">
             <div class="test-count" aria-live="polite">
               <span class="test-count-num" id="testCount">19</span>
-              <span class="test-count-unit" id="testCountUnit">days</span>
+              <span class="test-count-unit" id="testCountUnit">days</span><button type="button" class="why-btn" data-why-open="move-test" aria-label="Why this number? Test day" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
             </div>
             <div class="test-when">
               <label class="test-label" for="testDate">Scheduled for</label>
@@ -650,7 +667,7 @@
 
         <div class="area-head">
           <div class="area-title">
-            <h2><button class="why-hit" id="screenBig" data-why="screen" aria-expanded="false" aria-controls="why-screen">2h 18m</button></h2>
+            <h2><button class="why-hit" id="screenBig" data-why-open="screen">2h 18m</button><button type="button" class="why-btn" data-why-open="screen" aria-label="Why this number? Screen time today" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></h2>
             <span class="area-source">Tue 29 Dec<br>41 pickups</span>
           </div>
           <div class="anchor">
@@ -705,7 +722,7 @@
 
         <div class="area-head">
           <div class="area-title">
-            <h2><button class="why-hit" id="sleepBig" data-why="sleep" aria-expanded="false" aria-controls="why-sleep">7h 20m</button></h2>
+            <h2><button class="why-hit" id="sleepBig" data-why-open="sleep">7h 20m</button><button type="button" class="why-btn" data-why-open="sleep" aria-label="Why this number? Last night’s sleep" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></h2>
             <span class="area-source">Tue 29 Dec<br><span id="sleepSource">7-day avg 7h 19m</span></span>
           </div>
           <div class="anchor">
@@ -718,7 +735,7 @@
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.sleepScore">Sleep score</span><span class="card-meta">Sample formula · 0–100</span></div>
           <div class="score-row">
-            <div class="score-num"><button class="big why-hit" id="scoreBig" data-why="score" aria-expanded="false" aria-controls="why-score">81</button><span class="unit">/ 100</span></div>
+            <div class="score-num"><button class="big why-hit" id="scoreBig" data-why-open="sleep-score">81</button><span class="unit">/ 100</span><button type="button" class="why-btn" data-why-open="sleep-score" aria-label="Why this number? Sleep score" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></div>
             <div class="score-rows" id="scoreRows"></div>
           </div>
           <p class="stip-line" id="sleepTip"></p>
@@ -753,7 +770,7 @@
           <div class="light-now">
             <div class="light-fig">
               <span class="light-big" id="lightBig">24m</span>
-              <span class="light-unit">daylight today</span>
+              <span class="light-unit">daylight today</span><button type="button" class="why-btn" data-why-open="sleep-light" aria-label="Why this number? Morning light" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
             </div>
             <svg class="light-arc" viewBox="0 0 152 96" aria-hidden="true">
               <path class="la-track" d="M8 80 A68 68 0 0 1 144 80"/>
@@ -801,7 +818,7 @@
             </svg>
             <div class="moon-copy">
               <span class="moon-eyebrow">Every night, you get</span>
-              <span class="moon-hours" id="planHours">7h 30m</span>
+              <span class="moon-hours" id="planHours">7h 30m</span><button type="button" class="why-btn" data-why-open="sleep-plan" aria-label="Why this number? Tonight’s sleep plan" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
               <span class="moon-sub" id="planSub">23:00 → 06:30 · sample plan</span>
             </div>
           </div>
@@ -930,7 +947,7 @@
           <div class="anchor anchor-row">
             <div>
               <div class="anchor-label">Taken today</div>
-              <div class="anchor-num"><button class="big why-hit" id="suppCount" data-why="supps" aria-expanded="false" aria-controls="why-supps">3 / 4</button></div>
+              <div class="anchor-num"><button class="big why-hit" id="suppCount" data-why-open="supps">3 / 4</button><button type="button" class="why-btn" data-why-open="supps" aria-label="Why this number? Supplements taken" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></div>
             </div>
             <div class="caps" id="caps" aria-hidden="true"></div>
           </div>
@@ -978,12 +995,12 @@
 
         <div class="area-head">
           <div class="area-title">
-            <h2 id="studyBig">18 cards due</h2>
+            <h2><span id="studyBig">18 cards due</span><button type="button" class="why-btn" data-why-open="study" aria-label="Why this number? Cards due" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></h2>
             <span class="area-source">Tue 29 Dec<br><span id="studySource">3 decks · 26 cards</span></span>
           </div>
           <div class="anchor">
             <div class="anchor-label" id="studyRecallLabel">Recall</div>
-            <div class="anchor-num"><span class="big" id="studyRecall">83</span><span class="unit">%</span></div>
+            <div class="anchor-num"><span class="big" id="studyRecall">83</span><span class="unit">%</span><button type="button" class="why-btn" data-why-open="study-recall" aria-label="Why this number? Recall" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></div>
           </div>
         </div>
 
@@ -1004,7 +1021,7 @@
         </div>
 
         <div class="card read-card" id="readCard">
-          <div class="card-head"><span class="card-title">Reading</span><span class="card-meta" id="readMeta">No pages yet</span></div>
+          <div class="card-head"><span class="card-title">Reading</span><span class="card-meta" id="rdMeta">No pages yet</span></div>
           <div class="read-stats">
             <div class="read-stat"><span class="read-k">Pages today</span><span class="read-v" id="readToday">0</span></div>
             <div class="read-stat"><span class="read-k">Time read</span><span class="read-v" id="readTime">0m</span></div>
@@ -1017,8 +1034,8 @@
             <div class="read-book-note" id="readBookNote">Log pages below to start a streak.</div>
           </div>
           <div class="read-row">
-            <input class="read-input" id="readPages" type="number" inputmode="numeric" min="1" max="500" placeholder="Pages" aria-label="Pages read">
-            <button class="read-btn" id="readAdd" type="button">Log reading</button>
+            <input class="read-input" id="rdPages" type="number" inputmode="numeric" min="1" max="500" placeholder="Pages" aria-label="Pages read">
+            <button class="read-btn" id="rdAdd" type="button">Log reading</button>
           </div>
           <div class="set-status" id="readNote" role="status"></div>
         </div>
@@ -1027,6 +1044,15 @@
           <div class="card-head"><span class="card-title" data-i18n="card.decks">Decks</span><span class="card-meta" id="deckMeta">Due today</span></div>
           <div class="list" id="deckList"></div>
         </div>
+
+        <button class="courses-link" id="readLink" type="button">
+          <span class="cl-body">
+            <span class="cl-kicker">Reading</span>
+            <span class="cl-title">Shelves and the yearly goal</span>
+            <span class="cl-prog" id="readLinkMeta">Reading list</span>
+          </span>
+          <svg class="ic cl-go" aria-hidden="true"><use href="#i-right"/></svg>
+        </button>
 
         <button class="courses-link" id="coursesLink" type="button">
           <span class="cl-body">
@@ -1087,6 +1113,8 @@
           </div>
         </div>
 
+        <div class="card" id="weekBest" aria-label="Best day of the week"></div>
+
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.theme">Theme</span><span class="theme-modes" role="group" aria-label="Automatic theme"><button class="theme-mode" id="themeAuto" aria-pressed="true">System</button><button class="theme-mode" id="themeAutoTime" aria-pressed="false">By time</button></span></div>
           <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
@@ -1114,6 +1142,9 @@
 
         <div id="weekFindings"></div>
 
+        <div id="moodWeather"></div>
+
+
         <section class="card whatif" id="whatIf" aria-label="What-if simulator">
           <div class="card-head"><span class="card-title" data-i18n="card.whatIf">What if&hellip;</span><span class="card-meta">estimated from your days</span></div>
           <div class="wi-rows">
@@ -1137,6 +1168,7 @@
           <p class="wi-note" id="wiNote">363 days · observational, not causal</p>
         </section>
 
+<script src="./src/lib/why.js"></script>
 
         <section class="memory" id="onThisDay" aria-label="On this day" hidden>
           <div class="mem-head">
@@ -1238,6 +1270,7 @@
             <div class="ywk-spark" id="weekSpark"></div>
             <span class="ywk-val" id="ywkVal">0.0</span>
           </div>
+<script src="./src/lib/why.js"></script>
         </div>
 
         <div class="card moodlog">
@@ -1268,6 +1301,10 @@
           <span class="insight-dot"></span>
           <span class="insight-text">The five bands split the 0–10 mood score into the same feels as Today. Sample year log · 363 days.</span>
         </div>
+              <button class="card mem-entry" id="openMemories" type="button">
+          <span class="mem-entry-k">Memories</span>
+          <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
+        </button>
       </section>
       <!-- ================= YEAR LOG / CALENDAR ================= -->
       <section class="screen cal" data-screen="calendar" aria-label="2026 year log calendar" style="--ac:255,209,102;--acrgb:255,209,102">
@@ -1294,6 +1331,54 @@
         <div class="cal-areas" id="calAreas"></div>
         <div class="cal-cons" id="calCons"></div>
         <div class="cal-foot" id="calFoot"></div>
+      </section>
+      <!-- ================= MEMORIES ================= -->
+      <section class="screen memories" data-screen="memories" aria-label="Memories — on this day across years" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeMemories"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker" id="memKicker">Memories</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title"><h2 id="memTitle">On this day</h2><span class="area-source" id="memSource">Earlier years</span></div>
+        </div>
+
+        <div class="anchor">
+          <div class="anchor-label">On this day</div>
+          <div class="anchor-num"><span class="big" id="memCount">0</span><span class="unit" id="memCountUnit">years on record</span></div>
+          <div class="anchor-sub" id="memSub"></div>
+        </div>
+
+        <ol class="mem-stack" id="memStack" aria-live="polite"></ol>
+        <div class="mem-foot" id="memFoot"></div>
+      </section>
+
+      <!-- ================= READING ================= -->
+      <section class="screen read" data-screen="read" aria-label="Reading shelves and yearly goal" style="--ac:255,143,168;--acrgb:255,143,168">
+        <header class="area-top">
+          <button class="back-btn" id="closeRead"><svg class="ic"><use href="#i-left"/></svg>Study</button>
+          <span class="area-kicker">Reading</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>Reading</h2><span class="area-source" id="readMeta">This year</span></div>
+          <div class="anchor">
+            <div class="anchor-label">Read this year</div>
+            <div class="anchor-num"><span class="big" id="readGoalNum">0</span><span class="unit" id="readGoalUnit">of 24 books</span></div>
+            <div class="anchor-sub" id="readGoalSub"></div>
+          </div>
+        </div>
+        <div class="read-shelves" role="group" aria-label="Filter by shelf">
+          <button class="read-tab is-on" data-shelf="reading" aria-pressed="true">Reading <i id="readCountReading">0</i></button>
+          <button class="read-tab" data-shelf="want" aria-pressed="false">Want to read <i id="readCountWant">0</i></button>
+          <button class="read-tab" data-shelf="read" aria-pressed="false">Read <i id="readCountRead">0</i></button>
+        </div>
+        <ul class="rd-list" id="readList"></ul>
+        <div class="rd-add">
+          <input class="rd-in" id="readTitle" placeholder="Title" aria-label="Book title">
+          <input class="rd-in" id="readAuthor" placeholder="Author" aria-label="Author">
+          <input class="rd-in rd-pages" id="readPages" type="number" inputmode="numeric" min="1" placeholder="Pages" aria-label="Total pages">
+          <button class="rd-btn" id="readAdd" type="button">Add book</button>
+        </div>
       </section>
 
       <!-- ================= 30-DAY CHALLENGE ================= -->
@@ -1445,6 +1530,7 @@
           <div class="anchor-label">Spent this month</div>
           <div class="anchor-num money-hero-num">
             <h2 class="big" id="moneyBig">£394.97</h2>
+<script src="./src/lib/why.js"></script>
             <span class="area-source">December<br><span id="moneyCount">26 entries</span></span>
           </div>
           <div class="anchor-sub" id="moneySub">of the £600.00 budget · 2 days to go</div>
@@ -1477,6 +1563,8 @@
           <div class="card-head"><span class="card-title" data-i18n="card.merchants">Top merchants</span><span class="card-meta">This month</span></div>
           <div class="m-merchants" id="moneyMerchants"></div>
         </div>
+
+        <div class="card" id="moneyBudget" aria-label="Budget envelopes"></div>
 
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.priceDrop">Price-drop refunds</span><span class="card-meta" id="pdMeta">2 to claim · £8.00</span></div>
@@ -2026,7 +2114,11 @@
 <script defer src="./src/lib/sources.js"></script>
 <script defer src="./src/weather-data.js"></script>
 <script defer src="./src/lib/weather.js"></script>
+<script defer src="./src/lib/moodweather.js"></script>
+<script defer src="./src/lib/body.js"></script>
+<script defer src="./src/lib/budget.js"></script>
 <script defer src="./src/lib/money.js"></script>
+<script defer src="./src/lib/bestday.js"></script>
 <script src="./src/lib/pricedrop.js"></script>
 <script defer src="./src/food-data.js"></script>
 <script defer src="./src/data/canon-careers.js"></script>
@@ -2069,8 +2161,28 @@
 <script defer src="./src/lib/aiplan.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
+<script defer src="./src/lib/openreads.js"></script>
+<script defer src="./src/openreads-ui.js"></script>
 <script defer src="./src/reading-ui.js"></script>
 <script defer src="./src/install.js"></script>
+<script defer src="./src/lib/why.js"></script>
+<script defer src="./src/lib/memories.js"></script>
+<script defer src="./src/memories-ui.js"></script>
 <script src="./src/offline.js"></script>
+    <div class="why-sheet" id="whySheet" role="dialog" aria-modal="true" aria-labelledby="whyTitle" aria-hidden="true">
+      <button type="button" class="why-scrim" id="whyScrim" tabindex="-1" aria-label="Close explanation"></button>
+      <div class="why-panel" role="document">
+        <span class="why-grip" aria-hidden="true"></span>
+        <div class="why-head">
+          <div class="why-head-main"><span class="why-kicker" id="whyKicker"></span><h2 class="why-title" id="whyTitle"></h2></div>
+          <button type="button" class="why-close" id="whyClose" aria-label="Close explanation"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="why-value" id="whyValue"></div>
+        <p class="why-what" id="whyWhat"></p>
+        <div class="why-block"><h3 class="why-h">How it’s worked out</h3><p class="why-how" id="whyHow"></p></div>
+        <div class="why-block" id="whyInputsBlock"><h3 class="why-h">Your inputs</h3><ul class="why-inputs" id="whyInputs"></ul></div>
+        <p class="why-note" id="whyNote"></p>
+      </div>
+    </div>
 </body>
 </html>

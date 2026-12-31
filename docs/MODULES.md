@@ -137,3 +137,13 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | `tests/roundtrip.mjs` | 2 | Playwright export/import round trip (manual: `SHOTS_DIR=shots/export-import node --test tests/roundtrip.mjs`) |
 
 | Icons | docs/ICONS.md | 40-icon Lucide (ISC) subset replacing the hand-drawn sprite; mapping table + licence | i-* symbols in index.html | sprite | — |
+## Insights pass (D20)
+| Dayward module | Source | What is new |
+|---|---|---|
+| **Mood vs weather** | no Henry app existed | `src/lib/moodweather.js` — wet-vs-dry mood gap with sample size n and Cohen d; sample weather series (deterministic, no network); Week card |
+| **Why this number** | no Henry app existed | `src/lib/why.js` — plain-language helper sheet behind every big-numeral anchor on all screens |
+| **Memories** | no Henry app existed | `src/lib/memories.js` + `src/memories-ui.js` — on this day across years, built from day log, notes and check-ins |
+| **Best day** | no Henry app existed | `src/lib/bestday.js` — the Week best day from the Energy Bank formula with its four contributors |
+| **Body** | **openScale** (oliexdev/openScale, GPL-3.0) | `src/lib/body.js` — BMI + bands, WHR/WHtR, BMR (Mifflin-St Jeor, Harris-Benedict revised, Katch-McArdle), TDEE activity factors, three-site Jackson-Pollock caliper body fat, EMA/SMA smoothing, CSV import, goal progress; Move card with weight anchor, trend line and goal |
+| **Reading** | **openreads** (mateusz-bak/openreads, GPL-2.0) | `src/lib/openreads.js` + `src/openreads-ui.js` — shelves (reading / want / read), progress by page, star rating, per-book note, yearly book goal; Study link opens the Read screen |
+| **Budget envelopes** | **paisa** (ananthakumaran/paisa, AGPL-3.0) | `src/lib/budget.js` — monthly budget per category, rollover of positive remainders, per-day velocity + month projection, recurring-bill detection, savings goal; Money screen Envelopes card |
