@@ -181,9 +181,110 @@
     return { topic: topic, text: answer.text, tone: answer.tone };
   }
 
+  /* ---------- per-station coach tips: one curated list per Today station, rotated daily ---------- */
+
+  var STATION_TIPS = {
+    move: [
+      'Warm up with the empty bar: a light first set plus 5 minutes of easy movement raises muscle temperature before the working sets.',
+      'Leave one or two reps in reserve on the last set — the first sets supply most of the growth stimulus with far less fatigue.',
+      'Rest about two minutes between heavy sets: trials show more total reps and more muscle growth than a 60-second rest.',
+      'Add 2.5 kg only when you hit the top of your rep range on every set; small jumps are how weekly PRs keep coming.',
+      'Spread protein across the day — 25–40 g per meal beats cramming it all into one shake after training.',
+      'A brisk 10-minute walk after a meal helps steady blood sugar, and it counts toward the 150 minutes a week the NHS advises.'
+    ],
+    suppsAM: [
+      'Creatine works by saturation: 3–5 g every single day matters more than the time you take it — with a meal it absorbs a little better.',
+      'Skip the loading phase: 3–5 g a day fills muscle stores in about 3–4 weeks without the stomach upset of a 20 g-a-day ramp.',
+      'Vitamin D is fat-soluble: take D3 with a meal that has some fat in it — absorption is measurably better than on an empty stomach.',
+      'One missed creatine dose barely dents muscle stores — they fall slowly, so just take the next one as normal.',
+      'UK advice says everyone should consider 10 µg (400 IU) of vitamin D a day in autumn and winter; sunlight is too weak to make it.',
+      'Creatine is one of the most studied supplements in sport: 500+ trials back it for strength and muscle, with a strong safety record at 3–5 g a day.'
+    ],
+    screen: [
+      'The 20-20-20 rule: every 20 minutes, look at something 20 feet away for 20 seconds to ease eye strain.',
+      'Every interruption costs around 20 minutes to fully get your focus back — turn off the notifications you do not need.',
+      'Charge the phone outside the bedroom tonight: an alarm across the room beats willpower at bedtime.',
+      'Decide your cap before you open the app — a limit set in advance is what stops a short scroll stretching into an hour.',
+      'Grayscale mode takes the reward out of the feed: a study found it cut daily phone time by around 40 minutes.',
+      'iOS Screen Time and Android Digital Wellbeing can lock an app when its timer runs out — give the cap teeth.'
+    ],
+    study: [
+      'Say the answer out loud before you flip the card — active recall is what makes the fact stick, not re-reading.',
+      'One fact per card: if a card takes longer than about 10 seconds, split it into two.',
+      'Spacing works best just before you would forget — Again brings the card back in minutes, Easy pushes it out to days.',
+      'Sleep after a study session consolidates it: memory is moved into longer-term storage during the night.',
+      'Interleave two topics in one session — it feels harder now but makes the memories stick longer.',
+      'The testing effect is real: one recall attempt strengthens a memory more than three re-reads.'
+    ],
+    suppsPM: [
+      'Magnesium glycinate is gentle on the stomach; magnesium oxide is poorly absorbed and more likely to loosen your bowels.',
+      'Zinc, calcium and magnesium compete for absorption — take magnesium apart from a large calcium or zinc dose.',
+      'Food counts: pumpkin seeds, spinach and dark chocolate are among the richest sources of magnesium.',
+      'Take magnesium about an hour before bed with a glass of water — the routine cue is what makes the habit stick.',
+      'UK adults need about 300 mg of magnesium a day — a 300 mg tablet plus a normal diet comfortably covers it.',
+      'If you miss an evening dose, skip it — doubling up gains nothing and a double dose may upset your stomach.'
+    ],
+    sleep: [
+      'Keep your wake time fixed, even after a late night — a steady ring time is the strongest signal to your body clock.',
+      'Most people sleep best in a bedroom around 16–19°C: your core temperature has to fall before you can nod off.',
+      'Caffeine half-life is about 5 hours — the 13:30 coffee is still about 30% in your system at 23:00.',
+      'Sunlight in the first hour after waking anchors your body clock, making lights-out at 23:00 easier.',
+      'Alcohol helps you fall asleep but cuts REM and wakes you in the second half of the night — a nightcap is a bad trade.',
+      'Keep the bed for sleep: if you are still awake after 20 minutes, get up until you feel drowsy — the standard CBT-I advice.'
+    ]
+  };
+
+  var STATION_LABELS = {
+    move: 'Move', suppsAM: 'Supps', screen: 'Screen', study: 'Study', suppsPM: 'Supps', sleep: 'Sleep'
+  };
+
+  function tipDay(date) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date == null ? '' : date));
+    if (!m) return 0;
+    var ms = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    return Math.floor(ms / 86400000);
+  }
+
+  function tipKeyHash(station) {
+    var h = 0, s = String(station == null ? '' : station);
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  function tipList(station) {
+    var list = STATION_TIPS[station];
+    return Array.isArray(list) ? list : [];
+  }
+
+  /* Pick one tip from any list, deterministic per station and per day. A list of one
+     always returns that tip; an empty or missing list returns null. Stepping to the next
+     tip (or the one before) wraps around so the sheet can browse the whole cycle. */
+  function rotateTips(list, station, date, step) {
+    if (!Array.isArray(list) || !list.length) return null;
+    var n = list.length;
+    var offset = n > 1 ? (tipKeyHash(station) % n) : 0;
+    var delta = Number(step) || 0;
+    var index = (((tipDay(date) + offset + delta) % n) + n) % n;
+    return { text: list[index], index: index, count: n };
+  }
+
+  function tipFor(station, date, step) {
+    var res = rotateTips(tipList(station), station, date, step || 0);
+    if (!res) return null;
+    res.station = station;
+    res.label = STATION_LABELS[station] || String(station == null ? '' : station);
+    return res;
+  }
+
   var API = {
     UNKNOWN: UNKNOWN,
     TOPICS: TOPICS,
+    STATION_TIPS: STATION_TIPS,
+    STATION_LABELS: STATION_LABELS,
+    tipDay: tipDay,
+    tipList: tipList,
+    rotateTips: rotateTips,
+    tipFor: tipFor,
     fmtMin: fmtMin,
     moveCoach: moveCoach,
     foodCoach: foodCoach,

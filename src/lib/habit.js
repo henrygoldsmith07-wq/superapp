@@ -158,7 +158,108 @@
     return currentStreak(Array.from(set), today);
   }
 
+  /* ---------- streak repair ----------
+   * A break is one missed day that sits inside a run (the day before was done,
+   * the day after is done or is today), so filling that single day reconnects it.
+   * Repairs are offered for REPAIR_WINDOW_DAYS days after the missed day, one per
+   * calendar month, and only when the broken run was at least REPAIR_MIN_STREAK days.
+   */
+  var REPAIR_WINDOW_DAYS = 2;
+  var REPAIRS_PER_MONTH = 1;
+  var REPAIR_MIN_STREAK = 2;
+  var REPAIR_LOOKBACK_DAYS = 7;
+
+  function dayDiff(fromISO, toISO) {
+    return Math.round((parseISO(toISO) - parseISO(fromISO)) / 86400000);
+  }
+
+  function repairedDays(repairs) {
+    return (repairs || []).filter(function (r) { return r && typeof r.day === 'string'; }).map(function (r) { return r.day; });
+  }
+
+  function repairsThisMonth(repairs, today) {
+    var month = String(today).slice(0, 7);
+    var n = 0;
+    (repairs || []).forEach(function (r) {
+      if (r && typeof r.appliedOn === 'string' && r.appliedOn.slice(0, 7) === month) n += 1;
+    });
+    return n;
+  }
+
+  function repairSuggestion(completedDays, today, opts) {
+    opts = opts || {};
+    var repairs = opts.repairs || [];
+    var declines = opts.declines || [];
+    var windowDays = opts.windowDays == null ? REPAIR_WINDOW_DAYS : opts.windowDays;
+    var perMonth = opts.perMonth == null ? REPAIRS_PER_MONTH : opts.perMonth;
+    var minStreak = opts.minStreak == null ? REPAIR_MIN_STREAK : opts.minStreak;
+    var lookback = opts.lookbackDays == null ? REPAIR_LOOKBACK_DAYS : opts.lookbackDays;
+
+    var done = new Set((completedDays || []).concat(repairedDays(repairs)));
+    var missedDay = null, streakBefore = 0, forward = 0;
+    var horizon = Math.max(windowDays, 0) + lookback;
+    for (var offset = 1; offset <= horizon; offset += 1) {
+      var d = addDays(today, -offset);
+      if (done.has(d)) continue;
+      var prev = addDays(d, -1), next = addDays(d, 1);
+      if (!done.has(prev)) continue;
+      var before = runBackwards(done, prev);
+      if (before < minStreak) continue;
+      if (next !== today && !done.has(next)) continue;
+      missedDay = d; streakBefore = before;
+      var cur = next, fwd = 0;
+      while (cur <= today && done.has(cur)) { fwd += 1; cur = addDays(cur, 1); }
+      forward = fwd;
+      break;
+    }
+    if (!missedDay) {
+      return { status: 'none', missedDay: null, expiresOn: null, daysLeft: 0, streakBefore: 0, streakAfter: 0, usedThisMonth: repairsThisMonth(repairs, today), perMonth: perMonth };
+    }
+    var expiresOn = addDays(missedDay, windowDays);
+    var daysLeft = dayDiff(today, expiresOn);
+    var used = repairsThisMonth(repairs, today);
+    var status = 'eligible';
+    if (declines.indexOf(missedDay) !== -1) status = 'declined';
+    else if (daysLeft < 0) status = 'expired';
+    else if (used >= perMonth) status = 'used';
+    return {
+      status: status,
+      missedDay: missedDay,
+      expiresOn: expiresOn,
+      daysLeft: daysLeft,
+      streakBefore: streakBefore,
+      streakAfter: streakBefore + 1 + forward,
+      usedThisMonth: used,
+      perMonth: perMonth
+    };
+  }
+
+  function applyRepair(completedDays, repairs, missedDay, today, habit) {
+    if (!missedDay) return { done: (completedDays || []).slice(), repairs: (repairs || []).slice(), streak: 0 };
+    var entry = { day: missedDay, appliedOn: today };
+    if (habit) entry.habit = habit;
+    var nextRepairs = (repairs || []).slice();
+    nextRepairs.push(entry);
+    var nextDone = (completedDays || []).slice();
+    if (nextDone.indexOf(missedDay) === -1) nextDone.push(missedDay);
+    return { done: nextDone, repairs: nextRepairs, streak: currentStreak(nextDone, today) };
+  }
+
+  function declineRepair(declines, missedDay) {
+    var next = (declines || []).slice();
+    if (missedDay && next.indexOf(missedDay) === -1) next.push(missedDay);
+    return next;
+  }
+
   return {
+    REPAIR_WINDOW_DAYS: REPAIR_WINDOW_DAYS,
+    REPAIRS_PER_MONTH: REPAIRS_PER_MONTH,
+    REPAIR_MIN_STREAK: REPAIR_MIN_STREAK,
+    repairedDays: repairedDays,
+    repairsThisMonth: repairsThisMonth,
+    repairSuggestion: repairSuggestion,
+    applyRepair: applyRepair,
+    declineRepair: declineRepair,
     MIN_TARGET: MIN_TARGET,
     MAX_TARGET: MAX_TARGET,
     addDays: addDays,

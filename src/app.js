@@ -16,6 +16,7 @@
   var R = window.DaywardRoutine;
   var DEMO = window.DaywardDemo;
   var N = window.DaywardNotes;
+  var CH = window.DaywardChallenge;
  var RV = window.DaywardReview;
   var B = window.DaywardBackup;
   var T = window.DaywardTheme;
@@ -130,6 +131,7 @@
       excuses: [],
       notes: N.normalise(DEMO.notes),
       checkins: {},
+      challenge: null,
       spend: DEMO.spend.entries.map(function (e) { return { date: e.date, merchant: e.merchant, category: e.category, amount: e.amount }; }),
       pricedrops: PD.normalise(DEMO.pricedrops),
       decks: cloneDecks(DEMO.study.decks),
@@ -155,6 +157,8 @@
       sound: true,
       dayTemp: false,
       miles: { byDay: {}, total: 0, week: 0, claimed: false },
+      streakRepairs: [],
+      streakDeclines: [],
       habits: (HB && HB.seed ? HB.seed(HISTORY) : []),
       health: null,
       word: { date: '', pick: null },
@@ -301,6 +305,7 @@
           .map(function (e) { return { date: e.date.slice(0, 10), text: e.text.slice(0, 120), real: !!e.real }; });
       }
       if (saved.notes && typeof saved.notes === 'object') next.notes = N.normalise(saved.notes);
+      if (saved.challenge) next.challenge = CH ? CH.normalise(saved.challenge) : null;
       if (Number.isFinite(saved.foodVariant)) next.foodVariant = Math.max(0, Math.min(F.VARIANTS - 1, Math.round(saved.foodVariant)));
       if (typeof saved.foodOrderOpen === 'boolean') next.foodOrderOpen = saved.foodOrderOpen;
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
@@ -1155,14 +1160,103 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     }
   }
 
+  /* ---------- per-station coach tips: one rotating tip per station, opened from its Dayline time ---------- */
+  var tipKey = null;
+  var tipStep = 0;
+  var tipRefocus = null;
+
+  function renderStationTips() {
+    if (!C || !C.tipFor) return;
+    $$('#dayline .station .st-tip').forEach(function (btn) {
+      var key = btn.getAttribute('data-tip');
+      var tip = C.tipFor(key, TODAY);
+      btn.classList.toggle('no-tip', !tip);
+      btn.disabled = !tip;
+      btn.setAttribute('tabindex', tip ? '0' : '-1');
+      if (!tip) return;
+      var title = $('[data-f="title"]', btn.closest('.station'));
+      btn.setAttribute('aria-label', 'Coach tip for ' + (title && title.textContent ? title.textContent : tip.label) + ', tip ' + (tip.index + 1) + ' of ' + tip.count);
+    });
+  }
+
+  function paintTipSheet(tip, station) {
+    var panel = $('#tipPanel');
+    if (!panel || !tip || !station) return;
+    panel.setAttribute('data-area', station.getAttribute('data-area') || 'move');
+    $('#tipKicker').textContent = 'Coach tip · ' + tip.label;
+    var title = $('[data-f="title"]', station);
+    $('#tipTitle').textContent = title && title.textContent ? title.textContent : tip.label;
+    $('#tipText').textContent = tip.text;
+    $('#tipCount').textContent = 'Tip ' + (tip.index + 1) + ' of ' + tip.count + ' · rotates daily';
+  }
+
+  function tipTick() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    playTick(ctx, ctx.currentTime + 0.002, SND.tickFreq(0));
+  }
+
+  function openTip(key, trigger) {
+    if (!C || !C.tipFor) return;
+    var tip = C.tipFor(key, TODAY);
+    var station = $('#dayline .station[data-key="' + key + '"]');
+    if (!tip || !station) return;
+    tipKey = key; tipStep = 0;
+    paintTipSheet(tip, station);
+    var el = $('#tipSheet');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    tipRefocus = trigger || null;
+    if ($('#tipClose')) $('#tipClose').focus();
+    tipTick();
+  }
+
+  function closeTip() {
+    var el = $('#tipSheet');
+    if (!el || !el.classList.contains('open')) return;
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    if (tipRefocus && document.body.contains(tipRefocus) && tipRefocus.focus) tipRefocus.focus();
+    tipRefocus = null;
+    tipKey = null;
+  }
+
+  function nextTip() {
+    if (!tipKey || !C || !C.tipFor) return;
+    tipStep += 1;
+    var tip = C.tipFor(tipKey, TODAY, tipStep);
+    var station = $('#dayline .station[data-key="' + tipKey + '"]');
+    if (tip && station) paintTipSheet(tip, station);
+    tipTick();
+  }
+
   function askReply(question) {
-    var res = C.route(question, coachCtx());
-    var el = $('#askAnswer');
-    if (el) {
-      el.textContent = res.text;
-      el.setAttribute('data-tone', res.tone);
+    var res = ASK.answer(question, askContext());
+    if (res.fallback && res.reason !== 'empty') {
+      var c = C.route(question, coachCtx());
+      if (c && c.topic && c.topic !== 'unknown' && c.topic !== 'empty' && c.text) {
+        return { intent: c.topic, text: c.text, tone: c.tone || 'nudge', fallback: false, reason: null, confidence: 1, nearest: null, boundary: null, examples: [] };
+      }
     }
     return res;
+  }
+
+  function askTick() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    playTick(ctx, ctx.currentTime, 1380);
+  }
+
+  function askReset() {
+    var log = $('#askLog');
+    if (log) log.innerHTML = '';
+    var res = ASK.answer('', askContext());
+    askAddBubble('bot', res.text);
+    renderAskChips(res.examples);
+    var bound = $('#askBoundary');
+    if (bound) bound.textContent = res.boundary || ASK.BOUNDARY_SHORT;
   }
 
   function openAsk() {
@@ -1170,7 +1264,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!el) return;
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
-    askReply('');
+    askReset();
     var inp = $('#askInput');
     if (inp) inp.focus();
   }
@@ -1189,21 +1283,43 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (st) st.textContent = state.aiKey ? 'Key saved on this device only · never sent anywhere' : 'No key saved · local coach works without one';
   }
 
+  var daylineEl = $('#dayline');
+  if (daylineEl) daylineEl.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('.st-tip[data-tip]');
+    if (!btn || btn.disabled) return;
+    openTip(btn.getAttribute('data-tip'), btn);
+  });
+  var tipScrimEl = $('#tipScrim'); if (tipScrimEl) tipScrimEl.addEventListener('click', closeTip);
+  var tipCloseEl = $('#tipClose'); if (tipCloseEl) tipCloseEl.addEventListener('click', closeTip);
+  var tipNextEl = $('#tipNext'); if (tipNextEl) tipNextEl.addEventListener('click', nextTip);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('#tipSheet') && $('#tipSheet').classList.contains('open')) closeTip();
+  });
+
   $('#askBtn').addEventListener('click', openAsk);
   $('#askClose').addEventListener('click', closeAsk);
   $('#askBackdrop').addEventListener('click', closeAsk);
   $('#askChips').addEventListener('click', function (ev) {
     var chip = ev.target.closest('[data-ask]');
-    if (!chip) return;
-    var q = chip.getAttribute('data-ask');
-    var inp = $('#askInput');
-    if (inp) inp.value = q;
-    askReply(q);
+    if (chip) askSend(chip.getAttribute('data-ask'));
+  });
+  $('#askLog').addEventListener('click', function (ev) {
+    var chip = ev.target.closest('[data-ask]');
+    if (chip) askSend(chip.getAttribute('data-ask'));
   });
   $('#askForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var inp = $('#askInput');
-    askReply(inp ? inp.value : '');
+    if (!inp) return;
+    if (!String(inp.value || '').trim()) { inp.focus(); return; }
+    var q = inp.value;
+    inp.value = '';
+    askSend(q);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var el = $('#ask');
+    if (el && el.classList.contains('open')) closeAsk();
   });
   $('#aiKeyInput').addEventListener('input', function () {
     state.aiKey = String(this.value || '').trim().slice(0, 120);
@@ -1313,6 +1429,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         $('#todayLightInsight').innerHTML = 'Light before 10:00 → <b>' + Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier</b> asleep · ' + fLight.sampleSize + ' days';
       }
     }
+    renderStationTips();
   }
 
   /* morning-light reminder: the Screen station is in its morning state until its check is ticked
@@ -1876,9 +1993,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
     var grid = $('#suppGrid');
     grid.innerHTML = '';
+    var magDone = magDoneDays();
     LAST7.forEach(function (day, di) {
       var isToday = di === LAST7.length - 1;
       var ticks = isToday ? state.supps.map(Boolean) : day.supps.slice();
+      if (!isToday && magDone.indexOf(day.date) !== -1) ticks[3] = true;
       var el = document.createElement('div');
       el.className = 'g7-col' + (isToday ? ' today' : '');
       var dots = '<div class="g7-dots">';
@@ -1895,6 +2014,66 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (fStack) {
       $('#suppInsight').innerHTML = 'Stack on all 4: mood <b>+' + fStack.effect.value + '</b> · ' + fStack.sampleSize + ' days';
     }
+    renderStreakRepair();
+  }
+
+  var repairFlash = null;
+  var repairFlashTimer = null;
+
+  function magDoneDays() {
+    var days = HISTORY.filter(function (day) { return day.supps[3]; }).map(function (day) { return day.date; });
+    if (state.supps[3]) {
+      if (days.indexOf(TODAY) === -1) days.push(TODAY);
+    } else {
+      days = days.filter(function (x) { return x !== TODAY; });
+    }
+    (state.streakRepairs || []).forEach(function (r) {
+      if (r && r.habit === 'mag' && r.day && r.day <= TODAY && days.indexOf(r.day) === -1) days.push(r.day);
+    });
+    return days;
+  }
+
+  function magRepairSuggestion() {
+    return H.repairSuggestion(magDoneDays(), TODAY, {
+      repairs: state.streakRepairs || [],
+      declines: state.streakDeclines || []
+    });
+  }
+
+  function renderStreakRepair() {
+    var el = $('#streakRepair');
+    if (!el) return;
+    var html = '', cls = '';
+    if (repairFlash) {
+      html = '<div class="srep-top"><span class="srep-kicker">Streak repaired</span><span class="srep-meta">Magnesium</span></div>' +
+        '<div class="srep-run"><span class="srep-num">' + repairFlash.streak + '</span><span class="srep-run-lbl">day run restored</span></div>' +
+        '<p class="srep-copy"><b>' + fmtDateShort(repairFlash.day) + '</b> is back in the run. One repair a month.</p>' +
+        '<p class="srep-foot">Next repair frees up next month</p>';
+      cls = ' srep-done';
+    } else {
+      var s = magRepairSuggestion();
+      var head = '<div class="srep-top"><span class="srep-kicker">Streak repair</span><span class="srep-meta">Magnesium · ' + s.streakBefore + ' day run</span></div>';
+      var run = '<div class="srep-run"><span class="srep-num">' + s.streakBefore + '</span><span class="srep-run-lbl">day run broke on ' + fmtDateShort(s.missedDay || TODAY) + '</span></div>';
+      if (s.status === 'eligible') {
+        var when = s.daysLeft === 0 ? 'Last chance — ends today' : (s.daysLeft === 1 ? 'Offer ends tomorrow' : 'Offer ends ' + fmtDateShort(s.expiresOn));
+        html = head + run +
+          '<p class="srep-copy">One missed day. Repair <b>' + fmtDateShort(s.missedDay) + '</b> and the run carries on as <b>' + s.streakAfter + ' days</b>.</p>' +
+          '<div class="srep-actions">' +
+            '<button type="button" class="srep-apply" data-repair="apply">Repair ' + fmtDateShort(s.missedDay) + '</button>' +
+            '<button type="button" class="srep-later" data-repair="decline">Not now</button>' +
+          '</div>' +
+          '<p class="srep-foot">' + when + ' · 1 repair a month</p>';
+      } else if (s.status === 'used') {
+        html = head + run +
+          '<p class="srep-copy">This month\'s repair is already used, so ' + fmtDateShort(s.missedDay) + ' stays missed. The run starts again today.</p>' +
+          '<button type="button" class="srep-apply" disabled>Repair used this month</button>' +
+          '<p class="srep-foot">1 repair a month · free again next month</p>';
+      }
+    }
+    if (!html) { el.hidden = true; el.className = 'card srep-card'; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.className = 'card srep-card' + cls;
+    el.innerHTML = html;
   }
 
   function findingCard(f, opts) {
@@ -1964,6 +2143,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var w = wrappedStats();
     $('#wrapTeaser').textContent = w.logged + ' days logged · ' + w.checkins + ' check-ins';
     renderNotes();
+    renderChallengeTeaser();
   }
 
   /* ---------- day notes: the memory line ---------- */
@@ -2940,7 +3120,7 @@ function studyExtra() {
     renderAiKey();
   }
 
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'food') renderFoodScreen();
@@ -2955,6 +3135,7 @@ function studyExtra() {
     else if (name === 'calendar') renderCalendar();
     else if (name === 'medals') renderMedals();
     else if (name === 'settings') renderSettings();
+    else if (name === 'challenge') renderChallenge();
     DIRTY[name] = false;
   }
   function renderAll() {
@@ -3223,6 +3404,16 @@ function studyExtra() {
       g.gain.exponentialRampToValueAtTime(0.0001, when + p[2]);
       o.connect(g); g.connect(audio.master);
       o.start(when); o.stop(when + p[2] + 0.05);
+    });
+  }
+
+  function playRepairCue() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    [SND.chimeFreq(4), SND.chimeFreq(1), SND.chimeFreq(0)].forEach(function (f, i) {
+      playChime(ctx, t + i * 0.13, f);
     });
   }
 
@@ -3709,6 +3900,29 @@ document.addEventListener('keydown', function (ev) {
     state.supps[i] = !state.supps[i];
     save('supp ' + (i + 1)); renderAll();
   });
+  $('#streakRepair').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-repair]');
+    if (!b) return;
+    var s = magRepairSuggestion();
+    if (s.status !== 'eligible') return;
+    if (b.getAttribute('data-repair') === 'apply') {
+      var res = H.applyRepair(magDoneDays(), state.streakRepairs || [], s.missedDay, TODAY, 'mag');
+      state.streakRepairs = res.repairs;
+      repairFlash = { day: s.missedDay, streak: res.streak };
+      save('streak repair');
+      playRepairCue();
+      renderAll();
+      if (repairFlashTimer) clearTimeout(repairFlashTimer);
+      repairFlashTimer = setTimeout(function () {
+        repairFlash = null; repairFlashTimer = null;
+        renderSupps();
+      }, 6000);
+    } else {
+      state.streakDeclines = H.declineRepair(state.streakDeclines || [], s.missedDay);
+      save('streak repair declined');
+      renderAll();
+    }
+  });
   $('#bedMinus').addEventListener('click', function () { stepSleepPlan('bed', -15); });
   $('#bedPlus').addEventListener('click', function () { stepSleepPlan('bed', 15); });
   $('#wakeMinus').addEventListener('click', function () { stepSleepPlan('wake', -15); });
@@ -4174,15 +4388,15 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
     var sets = rec.sets != null ? rec.sets : tot.sets;
     var html = '';
-    html += '<header class="sr-top">' +
+    html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
-      '<span class="sr-top-title">Session complete</span>' +
-      '<span class="sr-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
+      '<span class="srep-top-title">Session complete</span>' +
+      '<span class="srep-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
       '</header>';
     html += '<section class="sr-sum">' +
       '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + '</span>' +
       '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
-      '<p class="sr-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
+      '<p class="srep-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
       '</section>';
     var dotsHtml = '';
     for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
@@ -4236,23 +4450,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
     var html = '';
 
-    html += '<header class="sr-top">' +
+    html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
-      '<span class="sr-top-title">' + derive().moveTitle + '</span>' +
-      '<span class="sr-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
+      '<span class="srep-top-title">' + derive().moveTitle + '</span>' +
+      '<span class="srep-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
       '</header>';
 
     if (cur) {
       html += '<section class="sr-head">' +
         '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
         '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
-        '<p class="sr-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
+        '<p class="srep-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
         '</section>';
     } else {
       html += '<section class="sr-head">' +
         '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
         '<h2 class="sr-name">All sets logged.</h2>' +
-        '<p class="sr-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
+        '<p class="srep-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
         '</section>';
     }
 
@@ -4283,12 +4497,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }
     var inCard = resting && runner.card;
     var centre = inCard
-      ? '<button class="sr-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
-          '<span class="sr-card-sub">' + runner.card.subject + ' · recall</span>' +
-          '<span class="sr-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
-          '<span class="sr-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
+      ? '<button class="srep-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
+          '<span class="srep-card-sub">' + runner.card.subject + ' · recall</span>' +
+          '<span class="srep-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
+          '<span class="srep-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
         '</button>'
-      : '<div class="sr-mid"><span class="sr-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
+      : '<div class="sr-mid"><span class="srep-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
     html += '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
       '<div class="sr-ringwrap">' +
         '<svg class="sr-ring" viewBox="0 0 160 160" aria-hidden="true">' +
@@ -4836,15 +5050,15 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
     var sets = rec.sets != null ? rec.sets : tot.sets;
     var html = '';
-    html += '<header class="sr-top">' +
+    html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
-      '<span class="sr-top-title">Session complete</span>' +
-      '<span class="sr-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
+      '<span class="srep-top-title">Session complete</span>' +
+      '<span class="srep-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
       '</header>';
     html += '<section class="sr-sum">' +
       '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + (rec.prSets ? ' · ' + rec.prSets + ' PR' : '') + '</span>' +
       '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
-      '<p class="sr-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
+      '<p class="srep-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
       '</section>';
     var dotsHtml = '';
     for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
@@ -4902,23 +5116,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
     var html = '';
 
-    html += '<header class="sr-top">' +
+    html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
-      '<span class="sr-top-title">' + derive().moveTitle + '</span>' +
-      '<span class="sr-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
+      '<span class="srep-top-title">' + derive().moveTitle + '</span>' +
+      '<span class="srep-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
       '</header>';
 
     if (cur) {
       html += '<section class="sr-head">' +
         '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
         '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
-        '<p class="sr-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
+        '<p class="srep-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
         '</section>';
     } else {
       html += '<section class="sr-head">' +
         '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
         '<h2 class="sr-name">All sets logged.</h2>' +
-        '<p class="sr-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
+        '<p class="srep-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
         '</section>';
     }
 
@@ -4952,12 +5166,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }
     var inCard = resting && runner.card;
     var centre = inCard
-      ? '<button class="sr-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
-          '<span class="sr-card-sub">' + runner.card.subject + ' · recall</span>' +
-          '<span class="sr-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
-          '<span class="sr-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
+      ? '<button class="srep-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
+          '<span class="srep-card-sub">' + runner.card.subject + ' · recall</span>' +
+          '<span class="srep-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
+          '<span class="srep-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
         '</button>'
-      : '<div class="sr-mid"><span class="sr-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
+      : '<div class="sr-mid"><span class="srep-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
     html += '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
       '<div class="sr-ringwrap">' +
         '<svg class="sr-ring" viewBox="0 0 160 160" aria-hidden="true">' +
@@ -5566,15 +5780,15 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var mins = Math.max(1, Math.round((rec.seconds || 0) / 60));
     var sets = rec.sets != null ? rec.sets : tot.sets;
     var html = '';
-    html += '<header class="sr-top">' +
+    html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close summary"><svg class="ic"><use href="#i-close"/></svg></button>' +
-      '<span class="sr-top-title">Session complete</span>' +
-      '<span class="sr-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
+      '<span class="srep-top-title">Session complete</span>' +
+      '<span class="srep-top-meta">' + fmtDateShort(rec.date || TODAY) + '</span>' +
       '</header>';
     html += '<section class="sr-sum">' +
       '<span class="sr-eyebrow"><i class="sr-dot"></i>' + mins + ' min · ' + sets + (sets === 1 ? ' set' : ' sets') + (rec.prSets ? ' · ' + rec.prSets + ' PR' : '') + '</span>' +
       '<div class="sr-sum-vol"><span class="sr-big">' + fmtKg(rec.volumeKg) + '</span><span class="sr-unit">kg</span></div>' +
-      '<p class="sr-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
+      '<p class="srep-meta">Lifted this session · ' + (rec.exercises || []).length + ((rec.exercises || []).length === 1 ? ' exercise' : ' exercises') + '</p>' +
       '</section>';
     var dotsHtml = '';
     for (var di = 0; di < sets; di++) dotsHtml += '<i style="animation-delay:' + (di * 45) + 'ms"></i>';
@@ -5632,17 +5846,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
     var html = '';
 
-    html += '<header class="sr-top">' +
+    html += '<header class="srep-top">' +
       '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
-      '<span class="sr-top-title">' + derive().moveTitle + '</span>' +
-      '<span class="sr-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
+      '<span class="srep-top-title">' + derive().moveTitle + '</span>' +
+      '<span class="srep-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + DEMO.exercises.length : 'All sets logged') + '</span>' +
       '</header>';
 
     if (cur) {
       html += '<section class="sr-head">' +
         '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
         '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
-        '<p class="sr-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
+        '<p class="srep-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
         '</section>';
       if (cur.set === 0 && CO) {
         var wu = CO.warmupSets({ targetLoad: cur.ex.bodyweight ? 0 : cur.ex.weightKg, targetReps: cur.ex.reps });
@@ -5653,7 +5867,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<section class="sr-head">' +
         '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
         '<h2 class="sr-name">All sets logged.</h2>' +
-        '<p class="sr-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
+        '<p class="srep-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
         '</section>';
     }
 
@@ -5687,12 +5901,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }
     var inCard = resting && runner.card;
     var centre = inCard
-      ? '<button class="sr-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
-          '<span class="sr-card-sub">' + runner.card.subject + ' · recall</span>' +
-          '<span class="sr-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
-          '<span class="sr-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
+      ? '<button class="srep-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
+          '<span class="srep-card-sub">' + runner.card.subject + ' · recall</span>' +
+          '<span class="srep-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
+          '<span class="srep-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
         '</button>'
-      : '<div class="sr-mid"><span class="sr-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
+      : '<div class="sr-mid"><span class="srep-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
     html += '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
       '<div class="sr-ringwrap">' +
         '<svg class="sr-ring" viewBox="0 0 160 160" aria-hidden="true">' +
@@ -7851,6 +8065,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function askAddBubble(who, text) {
     var log = $('#askLog');
+    if (!log) return;
     var el = document.createElement('div');
     el.className = 'ask-msg ' + who;
     el.textContent = text;
@@ -7858,28 +8073,75 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     log.scrollTop = log.scrollHeight;
   }
 
-  function askSend(text) {
-    var q = String(text || '').trim();
-    if (!q) return;
-    askTurns.push(q);
-    askAddBubble('me', q);
-    var res = ASK.answer(q, askContext());
-    askAddBubble('bot', res.text);
+  function askFallbackCard(res) {
+    var log = $('#askLog');
+    if (!log) return;
+    var card = document.createElement('div');
+    card.className = 'ask-fallback';
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-label', 'Ask me anything');
+    var kick = document.createElement('span');
+    kick.className = 'af-kicker';
+    kick.textContent = 'Ask me anything';
+    card.appendChild(kick);
+    var line = document.createElement('p');
+    line.className = 'af-line';
+    line.textContent = res.nearest
+      ? 'Type your own question below, or start with ' + res.nearest.label + '.'
+      : 'Type your own question below.';
+    card.appendChild(line);
+    if (res.nearest) {
+      var go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'af-go';
+      go.setAttribute('data-ask', res.nearest.q);
+      var span = document.createElement('span');
+      span.textContent = 'Ask about ' + res.nearest.label;
+      go.appendChild(span);
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'ic');
+      svg.setAttribute('aria-hidden', 'true');
+      var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', '#i-right');
+      svg.appendChild(use);
+      go.appendChild(svg);
+      card.appendChild(go);
+    }
+    log.appendChild(card);
+    log.scrollTop = log.scrollHeight;
   }
 
-  function renderAskChips() {
+  function renderAskChips(list) {
     var box = $('#askChips');
+    if (!box) return;
     box.innerHTML = '';
-    ASK.suggestions.forEach(function (s) {
+    (list && list.length ? list : ASK.suggestions).forEach(function (s) {
       var b = document.createElement('button');
       b.className = 'ask-chip';
       b.type = 'button';
       b.textContent = s.label;
       b.setAttribute('data-ask', s.q);
-      b.addEventListener('click', function () { askSend(s.q); });
       box.appendChild(b);
     });
   }
+
+  function askSend(text) {
+    var q = String(text == null ? '' : text).trim();
+    if (!q) return;
+    askAddBubble('me', q);
+    var res = askReply(q);
+    askAddBubble('bot', res.text);
+    if (res.fallback) {
+      askFallbackCard(res);
+      renderAskChips(res.examples);
+      var bound = $('#askBoundary');
+      if (bound) bound.textContent = res.boundary || ASK.BOUNDARY_SHORT;
+    } else {
+      renderAskChips(ASK.suggestions);
+    }
+    askTick();
+  }
+
 
   function ttDefault() {
     var t = (state.tomorrow && state.tomorrow.setOn === TODAY) ? state.tomorrow : null;
@@ -8132,5 +8394,267 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       $('#cheatsheetScrim').addEventListener('click', function () { closeCheatsheet(); });
       $('#cheatsheetClose').addEventListener('click', function () { closeCheatsheet(); });
     }
+  }
+
+  /* ---------- 30-day challenge ---------- */
+  var chgConfirm = '';
+  var chgConfirmTimer = null;
+  var chgLastChecked = 0;
+
+  function chgDef() { return state.challenge && CH ? CH.byId(state.challenge.id) : null; }
+
+  function chgSound(kind) {
+    if (!soundOn()) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    if (kind === 'complete') {
+      [392, 523.25, 659.25, 783.99].forEach(function (f, i) { playChime(ctx, t + i * 0.14, f); });
+    } else {
+      playTick(ctx, t, kind === 'pick' ? 880 : 1040);
+    }
+  }
+
+  function renderChallengeTeaser() {
+    var el = $('#challengeTeaser');
+    if (!el || !CH) return;
+    var ch = state.challenge, def = chgDef();
+    if (!ch || !def) { el.textContent = 'Pick a challenge · one check a day'; return; }
+    var p = CH.progress(ch, TODAY);
+    if (!p || p.status === 'upcoming') { el.textContent = def.name + ' · starts ' + fmtDateShort(ch.start); return; }
+    if (p.status === 'complete') el.textContent = def.name + ' · complete · 30 of 30';
+    else if (p.status === 'ended') el.textContent = def.name + ' · ended · ' + p.done + ' of 30';
+    else if (p.status === 'paused') el.textContent = def.name + ' · paused before day ' + p.day;
+    else el.textContent = def.name + ' · day ' + p.day + ' of 30 · ' + p.done + ' done';
+  }
+
+  function chgEmptyHtml() {
+    var rows = CH.LIST.map(function (c) {
+      return '<button type="button" class="chg-pick" data-chg="' + c.id + '" style="--p-ac:' + c.rgb + '">' +
+        '<span class="chg-pick-dot" aria-hidden="true"></span>' +
+        '<span class="chg-pick-body"><span class="chg-pick-name">' + esc(c.name) + '</span>' +
+        '<span class="chg-pick-line">' + esc(c.line) + '</span></span>' +
+        '<svg class="ic"><use href="#i-right"/></svg></button>';
+    }).join('');
+    return '<div class="area-head"><div class="area-title"><h2>Pick a challenge</h2></div></div>' +
+      '<div class="anchor">' +
+        '<div class="anchor-label">One check a day</div>' +
+        '<div class="anchor-num"><span class="big">30</span><span class="unit">days</span></div>' +
+        '<div class="anchor-sub">Pick one. Check in once a day. The grid fills in behind you.</div>' +
+      '</div>' +
+      '<div class="chg-picks">' + rows + '</div>';
+  }
+
+  function renderChallenge() {
+    if (!CH) return;
+    var scr = $('.screen[data-screen="challenge"]');
+    var body = $('#chgBody');
+    if (!scr || !body) return;
+    var def = chgDef();
+    var rgb = def ? def.rgb : '255,209,102';
+    scr.style.setProperty('--ac', rgb);
+    scr.style.setProperty('--acrgb', rgb);
+    var kicker = $('#chgKicker');
+    if (kicker) kicker.textContent = def ? def.kicker + ' · 30-day challenge' : '30-day challenge';
+
+    var ch = state.challenge;
+    if (!ch || !def) { body.innerHTML = chgEmptyHtml(); return; }
+    var p = CH.progress(ch, TODAY);
+    if (!p) { state.challenge = null; body.innerHTML = chgEmptyHtml(); return; }
+
+    var paused = p.status === 'paused';
+    var complete = p.status === 'complete';
+    var ended = p.status === 'ended';
+    var todayCell = null;
+    p.cells.forEach(function (c) { if (c.date === TODAY) todayCell = c; });
+
+    var source = complete ? 'Complete' : paused ? 'Paused' : ended ? 'Window closed' : p.status === 'upcoming' ? ('Starts ' + fmtDateShort(ch.start)) : ('Day ' + p.day + ' of 30');
+
+    var cells = p.cells.map(function (c) {
+      var cls = 'chg-cell ' + c.status + (c.n === chgLastChecked ? ' pop' : '');
+      var glyph = c.status === 'done'
+        ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>'
+        : '<span class="chg-n">' + c.n + '</span>';
+      if (c.status === 'today') {
+        return '<button type="button" class="' + cls + '" data-chg-check="1" aria-label="Day ' + c.n + ', today. Check in">' + glyph + '</button>';
+      }
+      return '<span class="' + cls + '" aria-hidden="true">' + glyph + '</span>';
+    }).join('');
+
+    var html = '<div class="area-head">' +
+      '<div class="area-title"><h2>' + esc(def.name) + '</h2><span class="area-source">' + source + '</span></div>' +
+    '</div>';
+
+    if (complete) {
+      html += '<div class="anchor">' +
+        '<div class="anchor-label">Days done</div>' +
+        '<div class="anchor-num"><span class="big">30</span><span class="unit">/ 30</span></div>' +
+        '<div class="anchor-sub"><b>Complete.</b> ' + fmtDateShort(ch.start) + ' → ' + fmtDateShort(p.end) + '</div>' +
+      '</div>';
+    } else if (ended) {
+      html += '<div class="anchor">' +
+        '<div class="anchor-label">Days done</div>' +
+        '<div class="anchor-num"><span class="big">' + p.done + '</span><span class="unit">/ 30</span></div>' +
+        '<div class="anchor-sub">' + p.missed + ' missed · the window closed on ' + fmtDateShort(p.end) + '</div>' +
+      '</div>';
+    } else {
+      html += '<div class="anchor">' +
+        '<div class="anchor-label">' + (paused ? 'Paused before day' : 'Day') + '</div>' +
+        '<div class="anchor-num"><span class="big">' + p.day + '</span><span class="unit">/ 30</span></div>' +
+        '<div class="anchor-sub"><b>' + p.done + ' done</b> · ' + p.missed + ' missed · ' + p.left + ' left' + (paused ? ' · clock frozen' : '') + '</div>' +
+      '</div>';
+    }
+
+    var chgKey = '<span class="chg-ki"><i class="k-done"></i>Done</span>' +
+      (paused ? '<span class="chg-ki"><i class="k-paused"></i>Paused</span>' : '<span class="chg-ki"><i class="k-today"></i>Today</span>') +
+      '<span class="chg-ki"><i class="k-missed"></i>Missed</span>';
+    html += '<div class="chg-gridcard">' +
+      '<div class="card-head"><span class="card-title">The 30 days</span><span class="card-meta">' + p.done + ' done · ' + p.missed + ' missed</span></div>' +
+      '<div class="chg-grid" role="group" aria-label="30-day grid, ' + p.done + ' done, ' + p.missed + ' missed' + (todayCell && todayCell.status === 'today' ? ', today open' : '') + '">' + cells + '</div>' +
+      '<div class="chg-key">' + chgKey + '</div>' +
+    '</div>';
+
+    if (complete) {
+      html += '<div class="chg-goal chg-goal-done">' +
+        '<span class="chg-goal-kicker">30 of 30</span>' +
+        '<p class="chg-goal-text">A full 30 days, checked in. Restart it whenever you want another run.</p>' +
+      '</div>';
+    } else if (ended) {
+      html += '<div class="chg-goal chg-goal-done">' +
+        '<span class="chg-goal-kicker">Run closed</span>' +
+        '<p class="chg-goal-text">The 30 days ran out with ' + p.done + ' checked in. Restart to take another run at it.</p>' +
+      '</div>';
+    } else {
+      html += '<div class="chg-goal">' +
+        '<span class="chg-goal-kicker">' + (paused ? 'Paused at day ' + p.day : 'Day ' + p.day + ' · ' + fmtDateShort(TODAY)) + '</span>' +
+        '<p class="chg-goal-text">' + esc(CH.goalFor(ch, p.day)) + '</p>' +
+      '</div>';
+    }
+
+    if (paused) {
+      html += '<button type="button" class="chg-cta" id="chgResume">Resume challenge</button>';
+    } else if (todayCell && todayCell.status === 'today') {
+      html += '<button type="button" class="chg-cta" id="chgCheck">Check in for day ' + p.day + '</button>';
+    } else if (todayCell && todayCell.status === 'done' && !complete) {
+      html += '<div class="chg-caught"><svg class="ic"><use href="#i-check"/></svg><span>Checked in today · day ' + p.day + '</span></div>';
+    }
+
+    var controls = '';
+    if (p.status === 'active') controls += '<button type="button" class="chg-btn" id="chgPause">Pause</button>';
+    controls += '<button type="button" class="chg-btn' + (chgConfirm === 'restart' ? ' armed' : '') + '" id="chgRestart">' + (chgConfirm === 'restart' ? 'Tap again to restart' : 'Restart') + '</button>';
+    if (p.done > 0) controls += '<button type="button" class="chg-btn' + (chgConfirm === 'change' ? ' armed' : '') + '" id="chgChange">' + (chgConfirm === 'change' ? 'Tap again to change' : 'Change challenge') + '</button>';
+    html += '<div class="chg-controls">' + controls + '</div>';
+
+    html += '<div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">' +
+      '<span class="insight-dot"></span>' +
+      '<span class="insight-text">One check a day, only on the day. Missed days stay missed — pause freezes the clock.</span>' +
+    '</div>';
+
+    body.innerHTML = html;
+  }
+
+  function openChallenge() {
+    chgConfirm = '';
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'challenge'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderChallenge();
+    var scr = $('.screen[data-screen="challenge"]');
+    if (scr) scr.scrollTop = 0;
+    var back = $('#closeChallenge');
+    if (back) back.focus();
+  }
+
+  function chgArm(kind) {
+    chgConfirm = kind;
+    if (chgConfirmTimer) clearTimeout(chgConfirmTimer);
+    chgConfirmTimer = setTimeout(function () {
+      if (!chgConfirm) return;
+      chgConfirm = '';
+      var s = $('.screen[data-screen="challenge"]');
+      if (s && s.classList.contains('active')) renderChallenge();
+    }, 3200);
+  }
+
+  function challengePick(id) {
+    var next = CH.start(id, TODAY);
+    if (!next) return;
+    state.challenge = next;
+    save('challenge');
+    chgConfirm = ''; chgLastChecked = 0;
+    chgSound('pick');
+    renderChallenge(); renderChallengeTeaser();
+  }
+
+  function challengeCheck() {
+    var ch = state.challenge;
+    if (!ch) return;
+    var next = CH.checkIn(ch, TODAY, TODAY);
+    if (next === ch) return;
+    state.challenge = next;
+    save('challenge');
+    var p = CH.progress(next, TODAY);
+    var n = 0;
+    if (p) p.cells.forEach(function (c) { if (c.date === TODAY) n = c.n; });
+    chgLastChecked = n;
+    chgConfirm = '';
+    chgSound(p && p.status === 'complete' ? 'complete' : 'tap');
+    renderChallenge(); renderChallengeTeaser();
+    chgLastChecked = 0;
+  }
+
+  function challengePause() {
+    var ch = state.challenge;
+    if (!ch) return;
+    var next = CH.pause(ch, TODAY);
+    if (next === ch) return;
+    state.challenge = next; save('challenge'); chgConfirm = ''; chgSound('tap');
+    renderChallenge(); renderChallengeTeaser();
+  }
+
+  function challengeResume() {
+    var ch = state.challenge;
+    if (!ch) return;
+    var next = CH.resume(ch, TODAY);
+    if (next === ch) return;
+    state.challenge = next; save('challenge'); chgConfirm = ''; chgSound('tap');
+    renderChallenge(); renderChallengeTeaser();
+  }
+
+  function challengeRestart() {
+    var ch = state.challenge;
+    if (!ch) return;
+    if (chgConfirm !== 'restart') { chgArm('restart'); renderChallenge(); return; }
+    chgConfirm = '';
+    state.challenge = CH.restart(ch, TODAY);
+    save('challenge');
+    chgLastChecked = 0;
+    chgSound('tap');
+    renderChallenge(); renderChallengeTeaser();
+  }
+
+  function challengeChange() {
+    var ch = state.challenge;
+    if (!ch) return;
+    if (chgConfirm !== 'change') { chgArm('change'); renderChallenge(); return; }
+    chgConfirm = '';
+    state.challenge = null;
+    save('challenge');
+    chgSound('tap');
+    renderChallenge(); renderChallengeTeaser();
+  }
+
+  if ($('#openChallenge')) $('#openChallenge').addEventListener('click', openChallenge);
+  if ($('#closeChallenge')) $('#closeChallenge').addEventListener('click', openWeek);
+  if ($('#chgBody')) {
+    $('#chgBody').addEventListener('click', function (ev) {
+      var pick = ev.target.closest('[data-chg]');
+      if (pick) { challengePick(pick.getAttribute('data-chg')); return; }
+      if (ev.target.closest('#chgCheck') || ev.target.closest('[data-chg-check]')) { challengeCheck(); return; }
+      if (ev.target.closest('#chgPause')) { challengePause(); return; }
+      if (ev.target.closest('#chgResume')) { challengeResume(); return; }
+      if (ev.target.closest('#chgRestart')) { challengeRestart(); return; }
+      if (ev.target.closest('#chgChange')) { challengeChange(); return; }
+    });
   }
 })();

@@ -316,7 +316,7 @@
         <div class="dayline" id="dayline">
           <span class="rail-traveller" id="traveller" aria-hidden="true"></span>
           <div class="station" data-key="move" data-area="move" data-done="true">
-            <div class="st-time"><span data-f="time">07:10</span></div>
+            <button class="st-time st-tip" type="button" data-tip="move" aria-label="Coach tip for Move"><span data-f="time">07:10</span><span class="st-meta"><span class="st-tip-k">Tip</span></span></button>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
               <button class="st-main" data-goto="move">
@@ -329,7 +329,7 @@
             <div class="substeps" data-substeps="morning" hidden></div>
           </div>
           <div class="station" data-key="suppsAM" data-area="supps" data-done="true">
-            <div class="st-time"><span data-f="time">08:00</span></div>
+            <button class="st-time st-tip" type="button" data-tip="suppsAM" aria-label="Coach tip for Supps"><span data-f="time">08:00</span><span class="st-meta"><span class="st-tip-k">Tip</span></span></button>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
               <button class="st-main" data-goto="supps">
@@ -340,7 +340,7 @@
             </div>
           </div>
           <div class="station now" data-key="screen" data-area="screen" data-done="false">
-            <div class="st-time"><span data-f="time">15:10</span><span class="now-tag">Now</span></div>
+            <button class="st-time st-tip" type="button" data-tip="screen" aria-label="Coach tip for Screen"><span data-f="time">15:10</span><span class="st-meta"><span class="now-tag">Now</span><span class="st-tip-k">Tip</span></span></button>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
               <button class="st-main" data-goto="screen">
@@ -351,7 +351,7 @@
             </div>
           </div>
           <div class="station" data-key="study" data-area="study" data-done="false">
-            <div class="st-time"><span data-f="time">17:30</span></div>
+            <button class="st-time st-tip" type="button" data-tip="study" aria-label="Coach tip for Study"><span data-f="time">17:30</span><span class="st-meta"><span class="st-tip-k">Tip</span></span></button>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
               <button class="st-main" data-goto="study" aria-label="Open Study">
@@ -362,7 +362,7 @@
             </div>
           </div>
           <div class="station" data-key="suppsPM" data-area="supps" data-done="false">
-            <div class="st-time"><span data-f="time">21:00</span></div>
+            <button class="st-time st-tip" type="button" data-tip="suppsPM" aria-label="Coach tip for Supps"><span data-f="time">21:00</span><span class="st-meta"><span class="st-tip-k">Tip</span></span></button>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
               <button class="st-main" data-goto="supps">
@@ -373,7 +373,7 @@
             </div>
           </div>
           <div class="station" data-key="sleep" data-area="sleep" data-done="false">
-            <div class="st-time"><span data-f="time">23:00</span></div>
+            <button class="st-time st-tip" type="button" data-tip="sleep" aria-label="Coach tip for Sleep"><span data-f="time">23:00</span><span class="st-meta"><span class="st-tip-k">Tip</span></span></button>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
             <div class="st-card">
               <button class="st-main" data-goto="sleep">
@@ -896,6 +896,8 @@
           <div class="grid7" id="suppGrid" aria-label="Supplement adherence over the last 7 days"></div>
         </div>
 
+        <div class="card srep-card" id="streakRepair" role="region" aria-label="Streak repair" aria-live="polite" hidden></div>
+
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot" style="background:var(--supps);box-shadow:0 0 8px rgba(var(--supps-rgb),.6)"></span>
           <span class="insight-text" id="suppInsight">Stack on all 4: mood <b>+0.6</b> · 363 days</span>
@@ -1018,6 +1020,11 @@
           <span class="yc-sub" id="medalsTeaser">Achievements · 24 milestones</span>
         </button>
 
+        <button class="year-card" id="openChallenge" aria-label="Open the 30-day challenge">
+          <span class="yc-top"><span class="sec-label">30-day challenge</span><span class="yc-go">Open <svg class="ic"><use href="#i-right"/></svg></span></span>
+          <span class="yc-sub" id="challengeTeaser">Pick a challenge · one check a day</span>
+        </button>
+
         <button class="wrap-card" id="openWrapped">
           <span class="wrap-ic"><svg class="ic"><use href="#i-spark"/></svg></span>
           <span class="wrap-body">
@@ -1125,6 +1132,15 @@
         <div class="cal-areas" id="calAreas"></div>
         <div class="cal-cons" id="calCons"></div>
         <div class="cal-foot" id="calFoot"></div>
+      </section>
+
+      <!-- ================= 30-DAY CHALLENGE ================= -->
+      <section class="screen chg" data-screen="challenge" aria-label="30-day challenge" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeChallenge"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker" id="chgKicker">30-day challenge</span>
+        </header>
+        <div id="chgBody"></div>
       </section>
 
       <!-- ================= SETTINGS / BACKUP ================= -->
@@ -1240,6 +1256,27 @@
 
     </main><!-- /screens -->
 
+    <!-- coach tip sheet: today's rotating tip for one station, opened from its time on the Dayline -->
+    <div class="tip-sheet" id="tipSheet" aria-hidden="true">
+      <div class="tip-scrim" id="tipScrim"></div>
+      <div class="tip-panel" id="tipPanel" role="dialog" aria-modal="true" aria-labelledby="tipTitle">
+        <span class="tip-grip" aria-hidden="true"></span>
+        <div class="tip-head">
+          <span class="tip-mark" aria-hidden="true"><svg class="ic"><use href="#i-coach"/></svg></span>
+          <span class="tip-titles">
+            <span class="tip-kicker" id="tipKicker">Coach tip · Move</span>
+            <span class="tip-title" id="tipTitle">Push day</span>
+          </span>
+          <button class="icon-btn tip-close" id="tipClose" type="button" aria-label="Close coach tip"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <p class="tip-text" id="tipText"></p>
+        <div class="tip-foot">
+          <span class="tip-count" id="tipCount">Tip 1 of 6</span>
+          <button class="tip-next" id="tipNext" type="button">Another tip<svg class="ic"><use href="#i-right"/></svg></button>
+        </div>
+      </div>
+    </div>
+
     <!-- cook sheet: opens from a meal row -->
     <div class="cook" id="cook" aria-hidden="true">
       <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
@@ -1267,27 +1304,30 @@
     </div>
 
 
-    <!-- Ask Dayward: the local coach sheet (no network) -->
+    <!-- Ask Dayward: one local coach sheet, no network. Matched topics answer from the log; anything else shows the ask-me-anything fallback. -->
     <div class="ask" id="ask" aria-hidden="true">
       <button type="button" class="ask-backdrop" id="askBackdrop" aria-label="Close Ask Dayward" tabindex="-1"></button>
-      <section class="ask-sheet" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+      <section class="ask-panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
         <span class="ask-grip" aria-hidden="true"></span>
         <div class="ask-head">
-          <span class="ask-kicker">Local coach · on this device</span>
+          <span class="ask-av" aria-hidden="true"><svg class="ic"><use href="#i-ask"/></svg></span>
+          <span class="ask-titles">
+            <span class="ask-name" id="askTitle">Ask Dayward</span>
+            <span class="ask-sub">Local coach · on this device</span>
+          </span>
           <button type="button" class="ask-close" id="askClose" aria-label="Close Ask Dayward"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
-        <h3 class="ask-title" id="askTitle">Ask Dayward</h3>
+        <div class="ask-log" id="askLog" aria-live="polite"></div>
         <div class="ask-chips" id="askChips" role="group" aria-label="Suggested questions">
-          <button type="button" class="ask-chip" data-ask="How's my sleep?">How's my sleep?</button>
-          <button type="button" class="ask-chip" data-ask="What should I study?">What should I study?</button>
+          <button type="button" class="ask-chip" data-ask="How's my sleep this week?">How's my sleep?</button>
           <button type="button" class="ask-chip" data-ask="Kcal left?">Kcal left?</button>
-          <button type="button" class="ask-chip" id="askChipEnergy" data-ask="Why is my energy 59?">Why is my energy 59?</button>
+          <button type="button" class="ask-chip" data-ask="How was my mood this week?">Mood this week?</button>
         </div>
-        <p class="ask-answer" id="askAnswer" data-tone="nudge" aria-live="polite">Ask about today — the coach reads your own log.</p>
         <form class="ask-form" id="askForm" autocomplete="off">
-          <input class="ask-input" id="askInput" type="text" maxlength="120" placeholder="Ask about your day" aria-label="Ask Dayward" enterkeyhint="send" spellcheck="false">
-          <button class="ask-send" id="askSend" type="submit" aria-label="Ask Dayward"><svg class="ic"><use href="#i-right"/></svg></button>
+          <input class="ask-input" id="askInput" type="text" maxlength="120" placeholder="Ask me anything…" aria-label="Ask me anything" enterkeyhint="send" spellcheck="false">
+          <button class="ask-send" id="askSend" type="submit" aria-label="Send question"><svg class="ic"><use href="#i-right"/></svg></button>
         </form>
+        <p class="ask-boundary" id="askBoundary">Reads only what Dayward logs on this phone · no web, no general chat, no advice.</p>
       </section>
     </div>
 
@@ -1383,25 +1423,6 @@
       </div>
     </div>
 
-    <!-- ask dayward: bottom sheet, local question router over the app's own numbers (no network) -->
-    <div class="ask" id="askSheet" aria-hidden="true">
-      <div class="ask-backdrop" id="askBackdrop"></div>
-      <div class="ask-panel" role="dialog" aria-modal="true" aria-label="Ask Dayward">
-        <span class="ask-grip" aria-hidden="true"></span>
-        <div class="ask-head">
-          <span class="ask-av" aria-hidden="true"><svg class="ic"><use href="#i-ask"/></svg></span>
-          <span class="ask-titles"><span class="ask-name">Ask Dayward</span><span class="ask-sub">Reads your data on this phone — no network</span></span>
-          <button class="icon-btn ask-close" id="askClose" aria-label="Close Ask Dayward"><svg class="ic"><use href="#i-close"/></svg></button>
-        </div>
-        <div class="ask-log" id="askLog" aria-live="polite"></div>
-        <div class="ask-chips" id="askChips"></div>
-        <form class="ask-form" id="askForm">
-          <input class="ask-input" id="askInput" type="text" placeholder="Ask about sleep, screens, mood…" autocomplete="off" maxlength="90" aria-label="Your question">
-          <button class="ask-send" id="askSend" type="submit" aria-label="Send"><svg class="ic"><use href="#i-right"/></svg></button>
-        </form>
-      </div>
-    </div>
-
     <!-- onboarding: one question per screen, progress top, sticky CTA (appkittie-onboarding) -->
     <div class="onboard" id="onboard" role="dialog" aria-modal="true" aria-label="Dayward setup" tabindex="-1" aria-hidden="true">
       <div class="ob-top">
@@ -1464,6 +1485,7 @@
 <script src="./src/lib/pulse.js"></script>
 <script src="./src/lib/excuse.js"></script>
 <script src="./src/lib/notes.js"></script>
+<script src="./src/lib/challenge.js"></script>
 <script src="./src/lib/moodlog.js"></script>
 <script src="./src/lib/review.js"></script>
 <script src="./src/lib/food.js"></script>

@@ -28,6 +28,7 @@ const ID = require('../src/data/ideoglyph.js');
 const CANON = require('../src/data/canon-ideoglyph.js');
 const K = require('../src/lib/keys.js');
 const GV = require('../src/lib/goalvideo.js');
+const CH = require('../src/lib/challenge.js');
 
 test('arise: Epley 1RM and rep parsing (ported)', () => {
   assert.equal(A.parseReps('8-10'), 8);
@@ -1236,6 +1237,80 @@ test('coach: the keyword router answers the four chips and fails soft on anythin
   assert.match(app, /function renderCoach\(\)/);
   assert.match(app, /C\.route\(question, coachCtx\(\)\)/);
   assert.match(app, /aiKey: ''/);
+});
+
+test('coach tips: one deterministic tip per station per day, no repeat on consecutive days', () => {
+  const days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
+  for (const station of ['move', 'suppsAM', 'screen', 'study', 'suppsPM', 'sleep']) {
+    const seen = days.map((d) => CO.tipFor(station, d));
+    for (const t of seen) {
+      assert.ok(t, station + ' has no tip');
+      assert.equal(t.station, station);
+      assert.equal(typeof t.text, 'string');
+      assert.ok(t.text.length >= 40);
+      assert.ok(t.count === CO.STATION_TIPS[station].length);
+    }
+    for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i].text, seen[i - 1].text, station + ' repeated on consecutive days');
+    assert.deepEqual(CO.tipFor(station, '2026-12-30'), CO.tipFor(station, '2026-12-30'));
+  }
+});
+
+test('coach tips: a full cycle covers every curated tip exactly once and wraps around', () => {
+  const start = Date.UTC(2026, 11, 30) / 86400000;
+  const iso = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+  for (const [station, list] of Object.entries(CO.STATION_TIPS)) {
+    assert.ok(list.length >= 2, station + ' needs at least two tips');
+    assert.equal(new Set(list).size, list.length, station + ' has duplicate tips');
+    const out = [];
+    for (let i = 0; i < list.length; i++) out.push(CO.tipFor(station, iso(start + i)).text);
+    assert.deepEqual([...out].sort(), [...list].sort());
+    assert.equal(CO.tipFor(station, iso(start + list.length)).text, out[0], station + ' should wrap after a full cycle');
+  }
+});
+
+test('coach tips: single-tip station, empty and unknown stations, and bad dates fail soft', () => {
+  const one = CO.rotateTips(['Only tip'], 'solo', '2026-12-30');
+  assert.equal(one.text, 'Only tip');
+  assert.equal(one.count, 1);
+  assert.equal(one.index, 0);
+  assert.deepEqual(CO.rotateTips(['Only tip'], 'solo', '2026-12-31'), one);
+  assert.equal(CO.rotateTips(['Only tip'], 'solo', '2026-12-30', 5).text, 'Only tip');
+  assert.equal(CO.rotateTips([], 'none', '2026-12-30'), null);
+  assert.equal(CO.tipFor('nope', '2026-12-30'), null);
+  assert.deepEqual(CO.tipList('nope'), []);
+  assert.equal(CO.tipFor(null, '2026-12-30'), null);
+  const bad = CO.tipFor('move', 'not-a-date');
+  assert.ok(bad && bad.count === CO.STATION_TIPS.move.length);
+  assert.ok(CO.tipFor('move', null).text);
+  const all = CO.STATION_TIPS.move;
+  const seen = all.map((_, i) => CO.tipFor('move', '2026-12-30', i).text);
+  assert.deepEqual([...seen].sort(), [...all].sort());
+  assert.equal(CO.tipFor('move', '2026-12-30', -1).text, CO.tipFor('move', '2026-12-30', all.length - 1).text);
+  assert.deepEqual(Object.keys(CO.STATION_TIPS).sort(), ['move', 'screen', 'sleep', 'study', 'suppsAM', 'suppsPM']);
+  for (const list of Object.values(CO.STATION_TIPS)) {
+    for (const t of list) assert.ok(t.length <= 160, 'tip too long for the sheet: ' + t.length + ' ' + t);
+  }
+});
+
+test('coach tips: the Today stations carry a tip opener and an accessible tip sheet', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  for (const key of ['move', 'suppsAM', 'screen', 'study', 'suppsPM', 'sleep']) {
+    assert.match(html, new RegExp('data-tip="' + key + '"'));
+  }
+  assert.match(html, /id="tipSheet"/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="tipTitle"/);
+  assert.match(html, /id="tipNext"/);
+  assert.match(app, /C\.tipFor\(/);
+  assert.match(app, /function renderStationTips\(\)/);
+  assert.match(app, /function openTip\(/);
+  assert.match(app, /SND\.tickFreq\(0\)/);
+  const tipCss = css.slice(css.indexOf('coach tips: rotating per-station tip'));
+  assert.ok(tipCss.length > 200);
+  assert.ok(!/gradient/.test(tipCss), 'the tip sheet must not use gradients');
+  assert.match(tipCss, /min-height:44px/);
+  assert.match(tipCss, /prefers-reduced-motion/);
 });
 
 test('store: built-in self-test toggles a quota fault and asserts the queue flushes', () => {
@@ -2450,4 +2525,388 @@ test('keys: palette searches commands and the cheatsheet lists every binding', (
   assert.ok(K.match('Keyboard shortcuts').some(c => c.action.type === 'cheatsheet'));
   assert.ok(K.SHORTCUTS.length >= 5);
   assert.ok(K.SHORTCUTS.every(s => Array.isArray(s.keys) && s.keys.length && s.label));
+});
+
+const ASKF = require('../src/lib/ask.js');
+const ASKF_CTX = {
+  mood: { label: 'Steady', weekAvg: 7.1, delta: 1, readout: 'Push day. Screens off 22:30.' },
+  sleep: { avg: 434, nights7: 5, today: 440, score: 81, bed: '23:00', wake: '06:30' },
+  screen: { today: 138, cap: 180, left: 42, avg: 163, under: 5 },
+  move: { sessions: 3, volume: 18520, todayTitle: 'Push day', todayVolume: 6830, exercises: 4, done: false },
+  supps: { taken: 3, total: 4, missing: ['Magnesium'], fullDays: 4, days: 7 },
+  week: { sessions: 3, fullDays: 4, mood: 7.1 }
+};
+
+test('ask fallback: no match answers from the closest metric and names its boundary', () => {
+  const f = ASKF.answer('Who won the match?', ASKF_CTX);
+  assert.equal(f.intent, 'fallback');
+  assert.equal(f.fallback, true);
+  assert.equal(f.reason, 'off-topic');
+  assert.equal(f.confidence, 0);
+  assert.match(f.text, /^I can\u2019t answer that, but here\u2019s what I can read about Week from today\u2019s numbers: 3 sessions \u00b7 7h 14m sleep/);
+  assert.equal(f.boundary, ASKF.BOUNDARY);
+  assert.match(f.boundary, /^Boundary: /);
+  assert.match(f.boundary, /browse the web/);
+  assert.match(f.boundary, /general chat/);
+  assert.match(f.boundary, /medical advice/);
+  assert.deepEqual(Object.keys(f.nearest).sort(), ['id', 'label', 'q', 'route']);
+  assert.equal(f.nearest.id, 'week');
+  assert.equal(f.nearest.route, 'Week');
+  assert.ok(f.examples.length >= 2 && f.examples.length <= 3);
+  assert.ok(f.examples.every(e => ASKF.answer(e.q, ASKF_CTX).fallback === false));
+});
+
+test('ask fallback: a low-confidence typo finds the nearest metric instead of dead-ending', () => {
+  const c = ASKF.classify('scren');
+  assert.equal(c.intent, 'fallback');
+  assert.equal(c.reason, 'low-confidence');
+  assert.equal(c.nearest, 'screen');
+  assert.ok(c.confidence >= 0.35 && c.confidence < 0.8);
+  const a = ASKF.answer('scren', ASKF_CTX);
+  assert.equal(a.intent, 'fallback');
+  assert.equal(a.nearest.id, 'screen');
+  assert.match(a.text, /^Not sure what you meant \u2014 closest I can read is Screen: 42m left of your 3h cap today\.$/);
+  assert.equal(a.examples[0].id, 'screen');
+  const s = ASKF.answer('slep', ASKF_CTX);
+  assert.equal(s.reason, 'low-confidence');
+  assert.equal(s.nearest.id, 'sleep');
+  assert.match(s.text, /7h 14m a night this week/);
+  // a confident word or a stem match still answers directly
+  assert.equal(ASKF.answer('sleeping', ASKF_CTX).intent, 'sleep');
+  assert.equal(ASKF.answer('how many steps did I walk?', ASKF_CTX).intent, 'move');
+});
+
+test('ask fallback: unknown and gibberish questions never get a wrong topic answer', () => {
+  const u = ASKF.classify('flibbertigibbet');
+  assert.equal(u.intent, 'fallback');
+  assert.equal(u.reason, 'off-topic');
+  assert.equal(u.confidence, 0);
+  const g = ASKF.answer('zzqx', ASKF_CTX);
+  assert.equal(g.intent, 'fallback');
+  assert.equal(g.reason, 'gibberish');
+  assert.match(g.text, /didn\u2019t catch that/);
+  assert.ok(g.boundary);
+  assert.equal(g.nearest.id, 'week');
+  assert.equal(ASKF.classify('asdfgh').reason, 'gibberish');
+  assert.equal(ASKF.classify('this is fine').intent, 'fallback');
+  assert.equal(ASKF.classify('blah blah').confidence, 0);
+});
+
+test('ask fallback: empty input is the default ask-me-anything state with examples', () => {
+  for (const q of ['', '   ', null, undefined]) {
+    const r = ASKF.answer(q, ASKF_CTX);
+    assert.equal(r.intent, 'empty');
+    assert.equal(r.reason, 'empty');
+    assert.equal(r.fallback, true);
+    assert.match(r.text, /^Ask me anything/);
+    assert.equal(r.boundary, ASKF.BOUNDARY_SHORT);
+    assert.deepEqual(r.examples, ASKF.suggestions);
+    assert.equal(r.nearest, null);
+  }
+  assert.equal(ASKF.classify('   ').intent, 'empty');
+  assert.match(ASKF.EMPTY_TEXT, /Sleep, Screen, Mood, Move, Supps/);
+});
+
+test('ask fallback: every reply has the same shape and a real topic is never a fallback', () => {
+  const samples = ['Who won the match?', 'scren', 'zzqx', '', "How's my sleep this week?", 'hi'];
+  const shape = ['boundary', 'confidence', 'examples', 'fallback', 'intent', 'nearest', 'reason', 'text', 'tone'];
+  for (const q of samples) {
+    const r = ASKF.answer(q, ASKF_CTX);
+    assert.deepEqual(Object.keys(r).sort(), shape);
+    assert.equal(typeof r.text, 'string');
+    assert.ok(r.text.length > 10);
+    assert.equal(r.tone, 'nudge');
+    assert.equal(typeof r.confidence, 'number');
+    assert.ok(r.confidence >= 0 && r.confidence <= 1);
+    assert.ok(Array.isArray(r.examples));
+    if (r.fallback) assert.ok(r.boundary);
+  }
+  const real = ASKF.answer("How's my sleep this week?", ASKF_CTX);
+  assert.equal(real.fallback, false);
+  assert.equal(real.reason, null);
+  assert.equal(real.boundary, null);
+  assert.equal(real.intent, 'sleep');
+  assert.match(real.text, /^Sleep averaged 7h 14m/);
+  // the fallback never invents a topic: every example chip really routes
+  for (const ex of ASKF.answer('Who won the match?', ASKF_CTX).examples) {
+    assert.equal(ASKF.answer(ex.q, ASKF_CTX).fallback, false);
+  }
+  // shared exports for the coach layer and a bare context fail soft
+  assert.equal(typeof ASKF.fallback, 'function');
+  assert.equal(typeof ASKF.nearestTopic, 'function');
+  assert.equal(ASKF.nearestTopic('scren').id, 'screen');
+  assert.equal(ASKF.summaryFor('sleep', {}), '');
+  assert.ok(ASKF.answer('Who won the match?', {}).text.length > 10);
+});
+
+/* ================= 30-day challenge ================= */
+test('challenge: four challenges, 30 concrete daily goals each', () => {
+  assert.equal(CH.LIST.length, 4);
+  assert.deepEqual(CH.LIST.map(c => c.id), ['move', 'screen', 'sleep', 'supps']);
+  for (const c of CH.LIST) {
+    assert.ok(c.name.includes('30 days'), c.id + ' names the 30 days');
+    assert.equal(c.goals.length, 30, c.id + ' has 30 goals');
+    assert.ok(c.goals.every(g => typeof g === 'string' && g.length >= 8), c.id + ' goals are concrete');
+    assert.equal(new Set(c.goals).size, 30, c.id + ' goals are distinct');
+    assert.match(c.rgb, /^\d+,\d+,\d+$/);
+  }
+  assert.equal(CH.byId('move').goals[0], '20-minute walk outside');
+  assert.equal(CH.byId('nope'), null);
+});
+
+test('challenge: day indexing across 2026->2027 and over a leap day', () => {
+  const y = CH.start('move', '2026-12-31');
+  assert.deepEqual(CH.cells(y, '2026-12-31')[0], { n: 1, date: '2026-12-31', status: 'today' });
+  const cs = CH.cells(y, '2026-12-31');
+  assert.equal(cs[1].date, '2027-01-01');
+  assert.equal(cs[2].date, '2027-01-02');
+  assert.equal(cs[29].date, '2027-01-29');
+  assert.equal(CH.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(CH.diffDays('2026-12-31', '2027-01-01'), 1);
+  assert.equal(CH.addDays('2028-02-28', 1), '2028-02-29');
+  assert.equal(CH.addDays('2028-02-29', 1), '2028-03-01');
+  const leap = CH.start('sleep', '2028-02-20');
+  const cs2 = CH.cells(leap, '2028-02-20');
+  assert.equal(cs2[8].date, '2028-02-28');
+  assert.equal(cs2[9].date, '2028-02-29');
+  assert.equal(cs2[10].date, '2028-03-01');
+  assert.equal(cs2[29].date, '2028-03-20');
+  const fromLeap = CH.start('supps', '2028-02-29');
+  assert.equal(CH.cells(fromLeap, '2028-02-29')[0].date, '2028-02-29');
+  assert.equal(CH.cells(fromLeap, '2028-02-29')[29].date, '2028-03-29');
+  assert.equal(CH.validISO('2026-02-30'), false);
+  assert.equal(CH.validISO('2026-13-01'), false);
+  assert.equal(CH.parseISO('2026-2-3'), null);
+});
+
+test('challenge: check-in once a day; duplicates, future and out-of-window are refused', () => {
+  let ch = CH.start('move', '2026-12-29');
+  const day1 = '2026-12-29';
+  assert.equal(CH.checkIn(ch, '2026-12-30', day1), ch, 'future date is refused');
+  assert.equal(CH.checkIn(ch, '2026-12-28', day1), ch, 'before the start is refused');
+  ch = CH.checkIn(ch, day1, day1);
+  assert.equal(ch.checks[day1], true);
+  const again = CH.checkIn(ch, day1, day1);
+  assert.equal(again, ch, 'duplicate check-in returns the same state');
+  assert.equal(Object.keys(again.checks).length, 1);
+  assert.equal(CH.canCheck(ch, day1, day1), false);
+  // the day after the 30th day is out of window
+  assert.equal(CH.canCheck(ch, '2027-01-28', '2027-01-28'), false);
+  assert.equal(CH.checkIn(ch, '2027-01-28', '2027-01-28'), ch);
+  // the 30th day itself is still inside
+  assert.equal(CH.canCheck(ch, '2027-01-27', '2027-01-27'), true);
+  // the original state is not mutated
+  assert.deepEqual(Object.keys(CH.start('move', '2026-12-29').checks), []);
+});
+
+test('challenge: missed count and cell grid statuses', () => {
+  let ch = CH.start('move', '2026-12-20');
+  ['2026-12-20', '2026-12-21', '2026-12-24', '2026-12-28', '2026-12-29'].forEach(d => {
+    ch = CH.checkIn(ch, d, d);
+  });
+  const p = CH.progress(ch, '2026-12-29');
+  assert.equal(p.status, 'active');
+  assert.equal(p.day, 10);
+  assert.equal(p.done, 5);
+  assert.equal(p.missed, 5);
+  assert.equal(p.left, 25);
+  assert.equal(p.pct, 17);
+  assert.equal(p.cells.length, 30);
+  assert.deepEqual(p.cells.map(c => c.status), [
+    'done', 'done', 'missed', 'missed', 'done', 'missed', 'missed', 'missed', 'done', 'done',
+    'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming',
+    'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming'
+  ]);
+  assert.equal(p.cells[0].date, '2026-12-20');
+  assert.equal(p.cells[29].date, '2027-01-18');
+  assert.equal(p.cells[9].status, 'done');
+  // the day the window closes with misses
+  const ended = CH.progress(ch, '2027-01-19');
+  assert.equal(ended.status, 'ended');
+  assert.equal(ended.day, 30);
+  assert.equal(ended.missed, 25);
+  assert.equal(ended.pct, 17);
+});
+
+test('challenge: 100% completion on day 30', () => {
+  let ch = CH.start('sleep', '2026-12-29');
+  for (let i = 0; i < 30; i++) {
+    const d = CH.addDays('2026-12-29', i);
+    ch = CH.checkIn(ch, d, d);
+  }
+  const p = CH.progress(ch, '2027-01-27');
+  assert.equal(p.status, 'complete');
+  assert.equal(p.done, 30);
+  assert.equal(p.missed, 0);
+  assert.equal(p.left, 0);
+  assert.equal(p.pct, 100);
+  assert.equal(p.day, 30);
+  assert.ok(p.cells.every(c => c.status === 'done'));
+  assert.equal(CH.canCheck(ch, '2027-01-27', '2027-01-27'), false);
+  assert.equal(CH.pause(ch, '2027-01-27'), ch, 'a complete challenge cannot be paused');
+});
+
+test('challenge: pause freezes the clock and resume shifts the end', () => {
+  let ch = CH.start('move', '2026-12-29');
+  ch = CH.checkIn(ch, '2026-12-29', '2026-12-29');
+  ch = CH.checkIn(ch, '2026-12-30', '2026-12-30');
+  ch = CH.pause(ch, '2026-12-31');
+  assert.equal(CH.isPaused(ch), true);
+  assert.equal(CH.checkIn(ch, '2026-12-31', '2026-12-31'), ch, 'no check-in while paused');
+  const frozen = CH.progress(ch, '2027-01-01');
+  assert.equal(frozen.status, 'paused');
+  assert.equal(frozen.day, 3);
+  assert.equal(frozen.missed, 0, 'paused days are never missed');
+  assert.equal(frozen.cells[2].status, 'paused');
+  assert.equal(frozen.cells[2].date, null);
+  assert.equal(frozen.cells[3].date, null);
+  // resume two days later: Dec 31 and Jan 1 were paused, Jan 2 is day 3
+  ch = CH.resume(ch, '2027-01-02');
+  assert.equal(CH.isPaused(ch), false);
+  const after = CH.progress(ch, '2027-01-02');
+  assert.equal(after.status, 'active');
+  assert.equal(after.day, 3);
+  assert.equal(after.missed, 0);
+  assert.equal(after.cells[2].date, '2027-01-02');
+  assert.equal(after.cells[2].status, 'today');
+  assert.equal(after.cells[29].date, '2027-01-29', 'the end shifts by the two paused days');
+  assert.equal(after.end, '2027-01-29');
+  assert.equal(CH.canCheck(ch, '2027-01-02', '2027-01-02'), true);
+  // a same-day pause + resume leaves no trace
+  const same = CH.resume(CH.pause(CH.start('move', '2026-12-29'), '2026-12-29'), '2026-12-29');
+  assert.equal(same.pauses.length, 0);
+  assert.equal(CH.progress(same, '2026-12-29').cells[0].date, '2026-12-29');
+});
+
+test('challenge: started late counts the earlier days as missed', () => {
+  const ch = CH.start('screen', '2026-12-20');
+  const p = CH.progress(ch, '2026-12-24');
+  assert.equal(p.day, 5);
+  assert.equal(p.missed, 4);
+  assert.equal(p.done, 0);
+  assert.equal(p.cells[4].status, 'today');
+  assert.equal(CH.canCheck(ch, '2026-12-21', '2026-12-24'), false, 'past days cannot be back-filled');
+  const late = CH.checkIn(ch, '2026-12-24', '2026-12-24');
+  assert.equal(CH.progress(late, '2026-12-24').done, 1);
+  assert.equal(CH.progress(late, '2026-12-24').missed, 4);
+  // starting on a future date is not active yet
+  const future = CH.progress(CH.start('supps', '2027-01-01'), '2026-12-29');
+  assert.equal(future.status, 'upcoming');
+  assert.equal(future.day, 1);
+});
+
+test('challenge: normalise repairs junk and rejects bad state', () => {
+  for (const bad of [null, undefined, 42, 'move', [], {}, { id: 'nope', start: '2026-12-29' },
+    { id: 'move' }, { id: 'move', start: 'not-a-date' }, { id: 'move', start: '2026-02-30' },
+    { id: 'move', start: '29-12-2026' }]) {
+    assert.equal(CH.normalise(bad), null, JSON.stringify(bad) + ' must be rejected');
+  }
+  const clean = CH.normalise({
+    id: 'move', start: '2026-12-29',
+    checks: { '2026-12-29': true, '2026-12-30': 'yes', 'garbage': true, '2026-12-31': false, '2027-02-01': true },
+    pauses: [{ from: '2027-01-02', to: '2027-01-04' }, { from: '2027-01-05', to: '2027-01-01' }, { from: 'bad', to: null }, { from: '2027-01-06', to: null }],
+    restarts: 2.4, version: 99
+  });
+  assert.deepEqual(Object.keys(clean.checks).sort(), ['2026-12-29', '2027-02-01']);
+  assert.deepEqual(clean.pauses, [{ from: '2027-01-02', to: '2027-01-04' }, { from: '2027-01-06', to: null }]);
+  assert.equal(clean.restarts, 2);
+  assert.equal(CH.isPaused(clean), true);
+  // two open pauses cannot both survive
+  const twoOpen = CH.normalise({ id: 'move', start: '2026-12-29', pauses: [{ from: '2027-01-02', to: null }, { from: '2027-01-05', to: null }] });
+  assert.equal(twoOpen.pauses.length, 1);
+  // a restart resets the window and keeps the count
+  const re = CH.restart({ id: 'move', start: '2026-12-29', checks: { '2026-12-29': true }, pauses: [], restarts: 1 }, '2027-01-10');
+  assert.equal(re.start, '2027-01-10');
+  assert.deepEqual(re.checks, {});
+  assert.equal(re.restarts, 2);
+  // round trip is lossless
+  assert.deepEqual(CH.normalise(clean), clean);
+});
+
+test('streak repair: no broken streak means no suggestion', () => {
+  const today = '2026-12-29';
+  assert.equal(H.repairSuggestion(['2026-12-27', '2026-12-28'], today).status, 'none');
+  assert.equal(H.repairSuggestion(['2026-12-28', '2026-12-29'], today).status, 'none');
+  assert.equal(H.repairSuggestion([], today).status, 'none');
+  assert.equal(H.repairSuggestion(['2026-12-27'], today).status, 'none');
+  assert.equal(H.repairSuggestion(['2026-12-28'], today).missedDay, null);
+});
+
+test('streak repair: an eligible break is offered within the window', () => {
+  const done = ['2026-12-25', '2026-12-26', '2026-12-27'];
+  const s = H.repairSuggestion(done, '2026-12-29');
+  assert.equal(s.status, 'eligible');
+  assert.equal(s.missedDay, '2026-12-28');
+  assert.equal(s.streakBefore, 3);
+  assert.equal(s.streakAfter, 4);
+  assert.equal(s.expiresOn, '2026-12-30');
+  assert.equal(s.daysLeft, 1);
+  assert.equal(s.perMonth, 1);
+  assert.equal(s.usedThisMonth, 0);
+  // completing today keeps the offer and promises the full run back
+  const withToday = H.repairSuggestion(done.concat('2026-12-29'), '2026-12-29');
+  assert.equal(withToday.status, 'eligible');
+  assert.equal(withToday.streakAfter, 5);
+  // the last day of the window is still eligible, the day after it expires
+  const gap = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-28', '2026-12-29'];
+  const lastDay = H.repairSuggestion(gap, '2026-12-30', { windowDays: 3 });
+  assert.equal(lastDay.status, 'eligible');
+  assert.equal(lastDay.missedDay, '2026-12-27');
+  assert.equal(lastDay.daysLeft, 0);
+  const dayAfter = H.repairSuggestion(gap.concat('2026-12-30'), '2026-12-31', { windowDays: 3 });
+  assert.equal(dayAfter.status, 'expired');
+  assert.equal(dayAfter.missedDay, '2026-12-27');
+});
+
+test('streak repair: the offer expires after the window', () => {
+  const done = ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-26', '2026-12-27', '2026-12-28'];
+  const s = H.repairSuggestion(done, '2026-12-29');
+  assert.equal(s.status, 'expired');
+  assert.equal(s.missedDay, '2026-12-25');
+  assert.equal(s.expiresOn, '2026-12-27');
+  assert.ok(s.daysLeft < 0);
+});
+
+test('streak repair: one repair per calendar month, already used blocks a new break', () => {
+  const done = ['2026-12-25', '2026-12-26', '2026-12-27'];
+  const dec = [{ day: '2026-12-05', appliedOn: '2026-12-10' }];
+  const used = H.repairSuggestion(done, '2026-12-29', { repairs: dec });
+  assert.equal(used.status, 'used');
+  assert.equal(used.usedThisMonth, 1);
+  assert.equal(used.missedDay, '2026-12-28');
+  assert.equal(H.repairsThisMonth(dec, '2026-12-01'), 1);
+  assert.equal(H.repairsThisMonth(dec, '2027-01-02'), 0);
+  // a repair from last month does not block this month's offer
+  const nov = [{ day: '2026-11-27', appliedOn: '2026-11-29' }];
+  assert.equal(H.repairSuggestion(done, '2026-12-29', { repairs: nov }).status, 'eligible');
+});
+
+test('streak repair: applying it fills the missed day and restores the run', () => {
+  const done = ['2026-12-25', '2026-12-26', '2026-12-27'];
+  const res = H.applyRepair(done, [], '2026-12-28', '2026-12-29');
+  assert.equal(res.streak, 4);
+  assert.deepEqual(res.repairs, [{ day: '2026-12-28', appliedOn: '2026-12-29' }]);
+  assert.ok(res.done.includes('2026-12-28'));
+  assert.equal(H.currentStreak(res.done, '2026-12-29'), 4);
+  // once repaired the break no longer offers
+  assert.equal(H.repairSuggestion(res.done, '2026-12-29', { repairs: res.repairs }).status, 'none');
+  // repaired days feed streak maths directly
+  assert.equal(H.currentStreak(done.concat(H.repairedDays(res.repairs)), '2026-12-29'), 4);
+  // if today is already done the restored run carries on through today
+  const res2 = H.applyRepair(done.concat('2026-12-29'), [], '2026-12-28', '2026-12-29', 'mag');
+  assert.equal(res2.streak, 5);
+  assert.equal(res2.repairs[0].habit, 'mag');
+});
+
+test('streak repair: declining hides that break and is not recorded twice', () => {
+  const done = ['2026-12-25', '2026-12-26', '2026-12-27'];
+  const declines = H.declineRepair([], '2026-12-28');
+  assert.deepEqual(declines, ['2026-12-28']);
+  assert.deepEqual(H.declineRepair(declines, '2026-12-28'), ['2026-12-28']);
+  const s = H.repairSuggestion(done, '2026-12-29', { declines });
+  assert.equal(s.status, 'declined');
+  assert.equal(s.missedDay, '2026-12-28');
+  // another break is still offered
+  const other = H.repairSuggestion(done, '2026-12-29', { declines: ['2026-12-20'] });
+  assert.equal(other.status, 'eligible');
 });
