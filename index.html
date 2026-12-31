@@ -1257,30 +1257,81 @@
         </div>
       </section>
       <!-- ================= YEAR LOG / CALENDAR ================= -->
-      <section class="screen cal" data-screen="calendar" aria-label="2026 year log calendar" style="--ac:255,209,102;--acrgb:255,209,102">
+      <section class="screen cal" data-screen="calendar" aria-label="Calendar" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
-          <button class="back-btn" id="closeCalendar"><svg class="ic"><use href="#i-left"/></svg>Last 7 days</button>
-          <span class="area-kicker">Year log � 2026</span>
+          <button class="back-btn" id="closeCalendar"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker">Calendar</span>
         </header>
-        <div class="area-head">
-          <div class="area-title"><h2 id="calTitle">December</h2><span class="area-source" id="calMeta"></span></div>
+        <div class="fseg cal-tabs" id="calTabs" role="tablist" aria-label="Calendar view">
+          <button class="fseg-btn on" type="button" data-cal-tab="events" role="tab" aria-selected="true">Events</button>
+          <button class="fseg-btn" type="button" data-cal-tab="log" role="tab" aria-selected="false">Year log</button>
         </div>
-        <div class="cal-nav">
-          <button class="icon-btn" id="calPrev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
-          <div class="cal-months" id="calMonths" role="group" aria-label="Jump to month"></div>
-          <button class="icon-btn" id="calNext" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+
+        <div class="cal-events" id="calEvents" role="tabpanel" aria-label="Events calendar">
+          <div class="area-head">
+            <div class="area-title"><h2 id="evTitle">December</h2><span class="area-source" id="evMeta"></span></div>
+          </div>
+          <div class="fseg ev-views" id="evViews" role="group" aria-label="Month or week">
+            <button class="fseg-btn on" type="button" data-ev-view="month" aria-pressed="true">Month</button>
+            <button class="fseg-btn" type="button" data-ev-view="week" aria-pressed="false">Week</button>
+          </div>
+          <div class="ec-nav">
+            <button class="icon-btn" id="evPrev" type="button" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+            <span class="ec-range" id="evRange"></span>
+            <button class="icon-btn" id="evNext" type="button" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+          </div>
+          <div class="ec-dows" id="evDows" aria-hidden="true"></div>
+          <div class="ec-grid" id="evGrid" role="group" aria-label="Days of the month"></div>
+          <div class="ec-day-cap" id="evDayCap">
+            <span class="ec-day-title" id="evDayTitle"></span>
+            <span class="ec-day-meta" id="evDayMeta"></span>
+          </div>
+          <div class="ec-list" id="evList"></div>
+          <div class="ec-week" id="evWeek" hidden></div>
+
+          <form class="ec-add" id="evForm" autocomplete="off">
+            <label class="ec-add-label" for="evInput">Quick add</label>
+            <div class="ec-add-row">
+              <input class="ec-input" id="evInput" maxlength="80" type="text" placeholder="Dentist tomorrow 9:30" aria-describedby="evHint" />
+              <button class="ec-submit" id="evAdd" type="submit">Add</button>
+            </div>
+            <div class="ec-add-opts">
+              <label class="ec-opt"><span class="ec-opt-l">Date</span><input class="ec-date" id="evDate" type="date" /></label>
+              <label class="ec-opt"><span class="ec-opt-l">Repeats</span>
+                <select class="ec-repeat" id="evRepeat">
+                  <option value="none">Once</option>
+                  <option value="daily">Every day</option>
+                  <option value="weekly">Every week</option>
+                  <option value="weekdays">Weekdays</option>
+                  <option value="monthly">Every month</option>
+                </select>
+              </label>
+            </div>
+            <p class="ec-hint" id="evHint" role="status" aria-live="polite">Try “Dentist tomorrow 9:30” or “Gym every Mon, Wed 18:00”.</p>
+          </form>
         </div>
-        <div class="cal-dows" id="calDows" aria-hidden="true"></div>
-        <div class="cal-grid" id="calGrid" role="group" aria-label="Days of the month"></div>
-        <div class="weave-key cal-key">
-          <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
-          <span class="wk-item"><i style="background:var(--screen)"></i>Screen</span>
-          <span class="wk-item"><i style="background:var(--sleep)"></i>Sleep</span>
-          <span class="wk-item"><i style="background:var(--supps)"></i>Supps</span>
+
+        <div class="cal-log" id="calLog" role="tabpanel" aria-label="Year log" hidden>
+          <div class="area-head">
+            <div class="area-title"><h2 id="calTitle">December</h2><span class="area-source" id="calMeta"></span></div>
+          </div>
+          <div class="cal-nav">
+            <button class="icon-btn" id="calPrev" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+            <div class="cal-months" id="calMonths" role="group" aria-label="Jump to month"></div>
+            <button class="icon-btn" id="calNext" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
+          </div>
+          <div class="cal-dows" id="calDows" aria-hidden="true"></div>
+          <div class="cal-grid" id="calGrid" role="group" aria-label="Days of the month"></div>
+          <div class="weave-key cal-key">
+            <span class="wk-item"><i style="background:var(--move)"></i>Move</span>
+            <span class="wk-item"><i style="background:var(--screen)"></i>Screen</span>
+            <span class="wk-item"><i style="background:var(--sleep)"></i>Sleep</span>
+            <span class="wk-item"><i style="background:var(--supps)"></i>Supps</span>
+          </div>
+          <div class="cal-areas" id="calAreas"></div>
+          <div class="cal-cons" id="calCons"></div>
+          <div class="cal-foot" id="calFoot"></div>
         </div>
-        <div class="cal-areas" id="calAreas"></div>
-        <div class="cal-cons" id="calCons"></div>
-        <div class="cal-foot" id="calFoot"></div>
       </section>
 
       <!-- ================= 30-DAY CHALLENGE ================= -->
@@ -1993,6 +2044,7 @@
 <script defer src="./src/lib/study.js"></script>
 <script defer src="./src/lib/session.js"></script>
 <script defer src="./src/lib/calendar.js"></script>
+<script defer src="./src/lib/calviews.js"></script>
 <script defer src="./src/lib/routine.js"></script>
 <script defer src="./src/lib/theme.js"></script>
 <script defer src="./src/lib/i18n.js"></script>

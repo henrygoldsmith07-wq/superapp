@@ -28,6 +28,7 @@ const SHELL = [
   './src/demo-data.js',
   './src/lib/backup.js',
   './src/lib/calendar.js',
+  './src/lib/calviews.js',
   './src/lib/excuse.js',
   './src/lib/food.js',
   './src/lib/moodlog.js',

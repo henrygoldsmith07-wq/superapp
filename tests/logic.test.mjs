@@ -30,6 +30,7 @@ const CANON = require('../src/data/canon-ideoglyph.js');
 const K = require('../src/lib/keys.js');
 const GV = require('../src/lib/goalvideo.js');
 const CH = require('../src/lib/challenge.js');
+const CV = require('../src/lib/calviews.js');
 
 test('arise: Epley 1RM and rep parsing (ported)', () => {
   assert.equal(A.parseReps('8-10'), 8);
@@ -3912,4 +3913,161 @@ test('connections: the card keeps Dayward design rules — no gradients, 44px ta
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(app, /renderSources\(\);/, 'renderSettings calls renderSources');
   assert.match(app, /if \(SRC\) next\.connections = SRC\.normalise\(saved\.connections\);/, 'stored connections are normalised on load');
+});
+
+/* ================= calviews: calendar views (port of Nextcloud Calendar + Fossify Calendar) ================= */
+
+test('calviews: RRULE subset parses, normalises and labels (Nextcloud RRULE fields)', () => {
+  const r = CV.parseRRule('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=6');
+  assert.equal(r.freq, 'WEEKLY');
+  assert.equal(r.interval, 2);
+  assert.deepEqual(r.byday, [{ n: 0, day: 'MO' }, { n: 0, day: 'WE' }]);
+  assert.equal(r.count, 6);
+  assert.equal(CV.rruleString(r), 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=6');
+  assert.equal(CV.rruleString(CV.parseRRule('FREQ=MONTHLY;BYDAY=-1FR')), 'FREQ=MONTHLY;BYDAY=-1FR');
+  assert.equal(CV.rruleString(CV.parseRRule('FREQ=DAILY;UNTIL=20270131')), 'FREQ=DAILY;UNTIL=20270131');
+  assert.equal(CV.parseRRule('FREQ=HOURLY'), null);
+  assert.equal(CV.parseRRule('BYDAY=MO'), null);
+  assert.equal(CV.parseRRule(''), null);
+  assert.equal(CV.repeatRule('weekly', '2026-12-31'), 'FREQ=WEEKLY;BYDAY=TH');
+  assert.equal(CV.repeatRule('monthly', '2026-12-31'), 'FREQ=MONTHLY;BYMONTHDAY=31');
+  assert.equal(CV.repeatRule('weekdays', '2026-12-31'), 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+  assert.equal(CV.repeatRule('none', '2026-12-31'), null);
+  assert.equal(CV.repeatLabel(null), 'Once');
+  assert.equal(CV.repeatLabel('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'), 'Every weekday');
+  assert.equal(CV.repeatLabel('FREQ=WEEKLY;BYDAY=MO,WE'), 'Every Mon, Wed');
+  assert.equal(CV.repeatLabel('FREQ=WEEKLY;INTERVAL=2;BYDAY=TH'), 'Every 2 weeks on Thu');
+  assert.equal(CV.repeatLabel('FREQ=MONTHLY;BYDAY=2TU'), 'Every month on the 2nd Tuesday');
+  assert.equal(CV.repeatLabel('FREQ=MONTHLY;BYDAY=-1FR'), 'Every month on the last Friday');
+  assert.equal(CV.repeatLabel('FREQ=DAILY'), 'Every day');
+});
+
+test('calviews: daily + weekly expansion, COUNT, UNTIL and EXDATE (Fossify exceptions)', () => {
+  const daily = { id: 'd', title: 'Vitamins', date: '2026-12-29', start: '08:00', end: '08:10', rrule: 'FREQ=DAILY;COUNT=4', exdates: ['2026-12-31'] };
+  assert.deepEqual(CV.occurrences([daily], '2026-12-01', '2027-01-31').map(o => o.date), ['2026-12-29', '2026-12-30', '2027-01-01']);
+  const until = { id: 'u', title: 'Course', date: '2026-12-01', rrule: 'FREQ=DAILY;UNTIL=20261203' };
+  assert.deepEqual(CV.occurrences([until], '2026-12-01', '2026-12-31').map(o => o.date), ['2026-12-01', '2026-12-02', '2026-12-03']);
+  const weekly = { id: 'w', title: 'Gym', date: '2026-12-29', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;COUNT=5' };
+  const got = CV.occurrences([weekly], '2026-12-01', '2027-02-01');
+  assert.deepEqual(got.map(o => o.date), ['2026-12-30', '2027-01-04', '2027-01-06', '2027-01-11', '2027-01-13']);
+  assert.equal(got[0].allDay, false);
+  assert.equal(got[0].start, '18:00');
+  // a window that starts after the series began still honours COUNT
+  assert.deepEqual(CV.occurrences([weekly], '2027-01-05', '2027-02-01').map(o => o.date), ['2027-01-06', '2027-01-11', '2027-01-13']);
+});
+
+test('calviews: every-2-weeks keeps its week parity (Fossify isOnProperWeek, Monday week start)', () => {
+  const ev = { id: 'b', title: 'Bin day', date: '2026-12-31', rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH,MO' };
+  assert.deepEqual(CV.occurrences([ev], '2026-12-01', '2027-02-01').map(o => o.date),
+    ['2026-12-31', '2027-01-11', '2027-01-14', '2027-01-25', '2027-01-28']);
+  const wkst = { id: 's', title: 'Sunday run', date: '2026-12-29', rrule: 'FREQ=WEEKLY;WKST=SU;BYDAY=SU,SA' };
+  assert.deepEqual(CV.occurrences([wkst], '2026-12-28', '2027-01-05').map(o => o.date), ['2027-01-02', '2027-01-03']);
+});
+
+test('calviews: monthly — the 31st skips short months, nth/last weekday, negative BYMONTHDAY', () => {
+  const rent = { id: 'r', title: 'Rent', date: '2026-12-31', rrule: 'FREQ=MONTHLY;BYMONTHDAY=31' };
+  assert.deepEqual(CV.occurrences([rent], '2026-12-01', '2027-07-01').map(o => o.date),
+    ['2026-12-31', '2027-01-31', '2027-03-31', '2027-05-31']);
+  const club = { id: 'c', title: 'Book club', date: '2026-12-29', rrule: 'FREQ=MONTHLY;BYDAY=-1FR' };
+  assert.deepEqual(CV.occurrences([club], '2026-12-01', '2027-04-01').map(o => o.date), ['2027-01-29', '2027-02-26', '2027-03-26']);
+  const quiz = { id: 't', title: 'Quiz', date: '2026-12-29', rrule: 'FREQ=MONTHLY;BYDAY=3TU' };
+  assert.deepEqual(CV.occurrences([quiz], '2026-12-01', '2027-03-01').map(o => o.date), ['2027-01-19', '2027-02-16']);
+  const payday = { id: 'p', title: 'Payday', date: '2026-12-01', rrule: 'FREQ=MONTHLY;BYMONTHDAY=-1' };
+  assert.deepEqual(CV.occurrences([payday], '2026-12-01', '2027-03-01').map(o => o.date), ['2026-12-31', '2027-01-31', '2027-02-28']);
+  const sameDay = { id: 's', title: 'Sub', date: '2026-12-31', rrule: 'FREQ=MONTHLY' };
+  assert.deepEqual(CV.occurrences([sameDay], '2026-12-01', '2027-04-01').map(o => o.date), ['2026-12-31', '2027-01-31', '2027-03-31']);
+});
+
+test('calviews: agenda groups days in order, all-day first then timed, week fills 7 days', () => {
+  const events = [
+    { id: 'e1', title: 'Dentist', date: '2026-12-31', start: '09:30' },
+    { id: 'e2', title: 'Party', date: '2026-12-31', start: null },
+    { id: 'e3', title: 'Dinner', date: '2026-12-31', start: '19:00', end: '21:00' },
+    { id: 'e4', title: 'Standup', date: '2026-12-31', start: '09:30' },
+    { id: 'e5', title: 'Gym', date: '2026-12-29', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=TU,TH' }
+  ];
+  const week = CV.weekAgenda(events, '2026-12-31', '2026-12-31');
+  assert.equal(week.length, 7);
+  assert.equal(week[0].date, '2026-12-28');
+  assert.equal(week[0].dow, 'Mon');
+  assert.equal(week[6].date, '2027-01-03');
+  const thu = week[3];
+  assert.equal(thu.isToday, true);
+  assert.deepEqual(thu.allDay.map(o => o.title), ['Party']);
+  assert.deepEqual(thu.timed.map(o => o.title), ['Dentist', 'Standup', 'Gym', 'Dinner']);
+  assert.deepEqual(week[1].timed.map(o => o.title), ['Gym']);
+  const filled = CV.agenda(events, '2026-12-29', '2026-12-31', { fill: false });
+  assert.deepEqual(filled.map(d => d.date), ['2026-12-29', '2026-12-31']);
+  const day = CV.dayAgenda(events, '2026-12-31');
+  assert.equal(day.allDay[0].allDay, true);
+  assert.equal(day.allDay[0].start, null);
+  const dots = CV.monthDots(events, '2026-12');
+  assert.equal(dots['2026-12-31'], 5);
+  assert.equal(dots['2026-12-29'], 1);
+  assert.equal(dots['2026-12-30'] || 0, 0);
+});
+
+test('calviews: quick add reads time, date and repeat out of ordinary text', () => {
+  const t = '2026-12-29';
+  assert.deepEqual(CV.parseQuickAdd('Dentist tomorrow 9:30', t),
+    { title: 'Dentist', date: '2026-12-30', start: '09:30', end: null, allDay: false, rrule: null });
+  assert.deepEqual(CV.parseQuickAdd('Gym every Mon, Wed 18:00', t),
+    { title: 'Gym', date: '2026-12-30', start: '18:00', end: null, allDay: false, rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  assert.equal(CV.parseQuickAdd('Standup daily 9am', t).rrule, 'FREQ=DAILY');
+  assert.equal(CV.parseQuickAdd('Standup daily 9am', t).start, '09:00');
+  assert.equal(CV.parseQuickAdd('Water plants every 3 days', t).rrule, 'FREQ=DAILY;INTERVAL=3');
+  assert.equal(CV.parseQuickAdd('Water plants every 3 days', t).allDay, true);
+  assert.equal(CV.parseQuickAdd('Bin out 2027-01-05', t).date, '2027-01-05');
+  assert.equal(CV.parseQuickAdd('Call mum friday 7pm', t).date, '2027-01-01');
+  assert.equal(CV.parseQuickAdd('Call mum friday 7pm', t).start, '19:00');
+  assert.equal(CV.parseQuickAdd('Call mum friday 7pm', t).title, 'Call mum');
+  assert.equal(CV.parseQuickAdd('Team sync every weekday 10:00', t).rrule, 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+  assert.equal(CV.parseQuickAdd('   ', t), null);
+  assert.equal(CV.parseQuickAdd('9:30', t), null);
+  assert.equal(CV.parseQuickAdd('Big 31st party', t).title, 'Big 31st party');
+  assert.equal(CV.parseQuickAdd('Big 31st party', t).allDay, true);
+});
+
+test('calviews: makeEvent normalises, snaps to the first occurrence, and junk is dropped', () => {
+  const ev = CV.makeEvent({ id: 'x1', title: '  Standup  ', date: '2026-12-29', start: '9:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' });
+  assert.equal(ev.title, 'Standup');
+  assert.equal(ev.start, null);
+  assert.equal(ev.date, '2026-12-29');
+  const sat = CV.makeEvent({ id: 'x2', title: 'Weekday run', date: '2026-12-26', rrule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' });
+  assert.equal(sat.date, '2026-12-28');
+  assert.equal(sat.rrule, 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+  assert.equal(CV.makeEvent({ title: '', date: '2026-12-29' }), null);
+  assert.equal(CV.makeEvent({ title: 'No date', date: '29/12/2026' }), null);
+  const list = CV.normaliseEvents([
+    { id: 'a', title: 'Dentist', date: '2026-12-31', start: '09:30', rrule: 'FREQ=WEEKLY;BYDAY=NOPE' },
+    { id: 'a', title: 'Copy', date: '2027-01-02', start: '25:00' },
+    null, 'nope', { title: '', date: '2026-12-29' }, { title: 'Bad date', date: '2026-02-31x' }
+  ]);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].id, 'a');
+  assert.equal(list[0].rrule, null);
+  assert.notEqual(list[1].id, 'a');
+  assert.equal(list[1].start, null);
+  const added = CV.addEvent(list, { id: 'z', title: 'Party', date: '2027-01-03' });
+  assert.equal(added.length, 3);
+  assert.equal(added[2].title, 'Party');
+  const noDup = CV.addEvent(list, { id: 'z', title: 'Party', date: '2027-01-03' });
+  assert.equal(noDup.length, 3);
+});
+
+test('calviews: month and week geometry, labels and the empty range', () => {
+  const m = CV.monthMatrix('2026-12-01', 1);
+  assert.equal(m.dim, 31);
+  assert.equal(m.days[0], '2026-11-30');
+  assert.equal(m.rows * 7, m.days.length);
+  assert.equal(CV.weekRangeLabel('2026-12-31'), '28 Dec \u2013 3 Jan');
+  assert.equal(CV.weekRangeLabel('2027-01-07'), '4\u201310 Jan');
+  assert.equal(CV.dayLabel('2026-12-29', '2026-12-29'), 'Today');
+  assert.equal(CV.dayLabel('2026-12-30', '2026-12-29'), 'Tomorrow');
+  assert.equal(CV.dayLabel('2027-01-05', '2026-12-29'), 'Tue 5 Jan');
+  assert.deepEqual(CV.occurrences([], '2026-12-01', '2026-12-31'), []);
+  assert.deepEqual(CV.agenda([], '2026-12-29', '2026-12-31').map(d => d.date), ['2026-12-29', '2026-12-30', '2026-12-31']);
+  const empty = CV.dayAgenda([], '2026-12-29');
+  assert.deepEqual(empty.allDay, []);
+  assert.deepEqual(empty.timed, []);
 });

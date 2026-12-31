@@ -111,7 +111,7 @@ Implementation: WebAudio inside `src/app.js` (no asset files) — `soundOn()` ga
 | Money | the month total + category split | mint `#7FE3C4` |
 | Week | the weave + top 3 ranked Pulse findings + Sunday review | outcome hue |
 | Year log | 30-day mood strip + average line + check-in | sun |
-| Calendar | the 2026 month grid | sun |
+| Calendar | the month grid (Events) — the week agenda in week view; the year log grid under the Year log tab | sun |
 | Settings | backup card + AI context | sun |
 
 Overlays: Wrapped (7 full-bleed slides, dot-matrix numerals), onboarding (7 screens), check-in sheet, Ask Dayward, medal screen, routine builder sheet, cook sheet, note sheet, day detail sheet.
