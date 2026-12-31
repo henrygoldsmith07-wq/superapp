@@ -3913,3 +3913,65 @@ test('connections: the card keeps Dayward design rules — no gradients, 44px ta
   assert.match(app, /renderSources\(\);/, 'renderSettings calls renderSources');
   assert.match(app, /if \(SRC\) next\.connections = SRC\.normalise\(saved\.connections\);/, 'stored connections are normalised on load');
 });
+
+/* ================= sources parse: export.xml + CSV -> real days ================= */
+const SP = require('../src/lib/sources-parse.js');
+
+test('sources-parse: Apple Health export.xml becomes steps, sleep and workouts per day', () => {
+  const xml = [
+    '<HealthData locale="en_GB">',
+    '  <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone" startDate="2026-12-28 08:00:00 +0000" endDate="2026-12-28 09:00:00 +0000" value="4120"/>',
+    '  <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Watch" startDate="2026-12-28 12:00:00 +0000" endDate="2026-12-28 13:00:00 +0000" value="2080"/>',
+    '  <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone" startDate="2026-12-29 08:00:00 +0000" endDate="2026-12-29 09:00:00 +0000" value="6000"/>',
+    '  <Record type="HKCategoryTypeIdentifierSleepAnalysis" value="HKCategoryValueSleepAnalysisAsleepCore" startDate="2026-12-28 23:00:00 +0000" endDate="2026-12-29 06:30:00 +0000"/>',
+    '  <Record type="HKCategoryTypeIdentifierSleepAnalysis" value="HKCategoryValueSleepAnalysisInBed" startDate="2026-12-28 22:30:00 +0000" endDate="2026-12-29 06:45:00 +0000"/>',
+    '  <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="30" durationUnit="min" startDate="2026-12-29 07:00:00 +0000" endDate="2026-12-29 07:30:00 +0000"/>',
+    '</HealthData>'
+  ].join('\n');
+  const r = SP.parseExportXml(xml);
+  assert.equal(r.ok, true);
+  assert.equal(r.source, 'apple-health');
+  assert.equal(r.days['2026-12-28'].steps, 6200);
+  assert.equal(r.days['2026-12-29'].steps, 6000);
+  assert.equal(r.days['2026-12-28'].sleepMin, 450, 'only Asleep rows count toward sleep');
+  assert.equal(r.days['2026-12-29'].workouts, 1);
+  assert.equal(r.summary.days, 2);
+  assert.equal(r.summary.avgSteps, 6100);
+  assert.equal(r.summary.workouts, 1);
+  assert.equal(r.summary.from, '2026-12-28');
+  assert.equal(r.summary.to, '2026-12-29');
+  assert.match(SP.headline(r.summary), /2 days/);
+  assert.match(SP.headline(r.summary), /6,100 steps a day/);
+});
+
+test('sources-parse: Fitbit/Garmin CSV reads date + steps + sleep, refuses bad files', () => {
+  const csv = 'Date,Calories Burned,Steps,Sleep Minutes\n2026-12-28,2100,8450,420\n29/12/2026,2250,9100,455\n';
+  const r = SP.parseCsv(csv, 'fitbit');
+  assert.equal(r.ok, true);
+  assert.equal(r.days['2026-12-28'].steps, 8450);
+  assert.equal(r.days['2026-12-29'].steps, 9100);
+  assert.equal(r.days['2026-12-29'].sleepMin, 455);
+  assert.equal(r.summary.stepsTotal, 17550);
+  assert.equal(SP.parseCsv('', 'fitbit').error, 'empty');
+  assert.equal(SP.parseCsv('hello\nworld', 'fitbit').error, 'no-header');
+  assert.equal(SP.parseCsv('Date,Steps\nnot-a-date,100', 'garmin').error, 'no-rows');
+});
+
+test('sources-parse: parseFile dispatches on the file, merge keeps the best number per day, normalise is strict', () => {
+  assert.equal(SP.parseFile('export.xml', '<HealthData></HealthData>').error, 'no-days');
+  assert.equal(SP.parseFile('notes.pdf', 'x').error, 'unsupported');
+  assert.equal(SP.dayOf('2026-12-29T10:00:00Z'), '2026-12-29');
+  assert.equal(SP.dayOf('1/2/2026'), '2026-01-02');
+  assert.equal(SP.dayOf('nope'), null);
+  const a = { '2026-12-28': { steps: 4000, sleepMin: 400, workouts: 0 } };
+  const b = { '2026-12-28': { steps: 5000, sleepMin: 380, workouts: 1 }, '2026-12-29': { steps: 7000, sleepMin: 0, workouts: 0 } };
+  const m = SP.merge(a, b);
+  assert.equal(m['2026-12-28'].steps, 5000);
+  assert.equal(m['2026-12-28'].sleepMin, 400);
+  assert.equal(m['2026-12-28'].workouts, 1);
+  assert.equal(m['2026-12-29'].steps, 7000);
+  const n = SP.normalise({ '2026-12-29': { steps: '120.4', sleepMin: -2, workouts: 1 }, bad: { steps: 1 }, '2026-12-28': null });
+  assert.deepEqual(Object.keys(n), ['2026-12-29']);
+  assert.equal(n['2026-12-29'].steps, 120);
+  assert.equal(n['2026-12-29'].sleepMin, 0);
+});

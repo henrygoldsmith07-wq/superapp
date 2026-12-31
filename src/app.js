@@ -40,6 +40,7 @@
   var WL = window.DaywardWeatherLib;
   var ASK = window.DaywardAsk;
   var SRC = window.DaywardSources;
+  var SRCP = window.DaywardSourcesParse;
   var ST = window.DaywardStationTemp;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
@@ -145,6 +146,7 @@
       checkins: {},
       challenge: null,
       connections: {},
+      sourceDays: {},
       spend: [],
       pricedrops: [],
       decks: [],
@@ -175,7 +177,6 @@
       streakDeclines: [],
       habits: [],
       health: null,
-      recLog: {},
       word: { date: '', pick: null },
       learned: {},
       flow: { enabled: true, strictness: 'full', vocab: [] },
@@ -344,6 +345,7 @@
       if (saved.notes && typeof saved.notes === 'object') next.notes = N.normalise(saved.notes);
       if (saved.challenge) next.challenge = CH ? CH.normalise(saved.challenge) : null;
       if (SRC) next.connections = SRC.normalise(saved.connections);
+      if (SRCP) next.sourceDays = SRCP.normalise(saved.sourceDays);
       if (Number.isFinite(saved.foodVariant)) next.foodVariant = Math.max(0, Math.min(F.VARIANTS - 1, Math.round(saved.foodVariant)));
       if (typeof saved.foodOrderOpen === 'boolean') next.foodOrderOpen = saved.foodOrderOpen;
       if (Array.isArray(saved.decks) && saved.decks.length && saved.decks.every(function (d) { return d && typeof d.id === 'string' && Array.isArray(d.cards); })) next.decks = saved.decks;
@@ -365,18 +367,6 @@
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
-      if (saved.recLog && typeof saved.recLog === 'object' && !Array.isArray(saved.recLog)) {
-        var rl = {};
-        Object.keys(saved.recLog).forEach(function (k) {
-          var e = saved.recLog[k];
-          if (!e || typeof e !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
-          var o = {};
-          if (Number.isFinite(e.hrvMs) && e.hrvMs >= 5 && e.hrvMs <= 300) o.hrvMs = Math.round(e.hrvMs);
-          if (Number.isFinite(e.restingHr) && e.restingHr >= 25 && e.restingHr <= 220) o.restingHr = Math.round(e.restingHr);
-          if (o.hrvMs || o.restingHr) rl[k] = o;
-        });
-        next.recLog = rl;
-      }
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
       return next;
     } catch (e) { return base; }
@@ -3455,6 +3445,7 @@ function studyExtra() {
     }).join('');
     var meta = $('#sourcesMeta');
     if (meta) meta.textContent = SRC.connectedCount(map) + ' connected';
+    renderSourcePreview();
     var note = $('#sourcesNote');
     if (note) note.textContent = env.native
       ? 'Tap Connect to ask this phone for permission. Nothing is read until you allow it.'
@@ -3489,9 +3480,40 @@ function studyExtra() {
       setSourcesStatus(s.name + ' could not ask for permission on this build.');
     }
   }
+  /* ---------- source import preview: parse first, apply only on tap ---------- */
+  var pendingImport = null;
+  function renderSourcePreview() {
+    var empty = $('#sourcesEmpty');
+    var hasDays = !!(state.sourceDays && Object.keys(state.sourceDays).length);
+    if (empty) empty.hidden = hasDays;
+    var box = $('#sourcePreview');
+    if (!box) return;
+    if (!pendingImport) { box.hidden = true; box.innerHTML = ''; return; }
+    var s = SRC.byId(pendingImport.id);
+    var sum = pendingImport.res.summary;
+    var warn = pendingImport.res.warnings && pendingImport.res.warnings.length ? '<p class="src-pv-sub">' + escHtml(pendingImport.res.warnings.join(' ')) + '</p>' : '';
+    box.hidden = false;
+    box.innerHTML = '<p class="src-pv-line">' + escHtml(s.name + ' \u00b7 ' + SRCP.headline(sum)) + '</p>' +
+      '<p class="src-pv-sub">' + escHtml((sum.from || '') + ' \u2192 ' + (sum.to || '')) + '</p>' + warn +
+      '<div class="src-foot"><button type="button" class="src-btn" data-apply-import="1">Use this data</button>' +
+      '<button type="button" class="src-btn ghost" data-drop-import="1">Not this file</button></div>';
+  }
+  function applyPendingImport() {
+    if (!pendingImport) return;
+    state.sourceDays = SRCP.merge(state.sourceDays || {}, pendingImport.res.days);
+    save('connections');
+    var id = pendingImport.id;
+    var days = pendingImport.res.summary.days;
+    markSource(id, 'imported', 'file');
+    setSourcesStatus('Imported ' + days + (days === 1 ? ' day.' : ' days.'));
+    pendingImport = null;
+    renderSourcePreview();
+  }
   document.addEventListener('click', function (ev) {
     var c = ev.target && ev.target.closest ? ev.target.closest('[data-connect]') : null;
     if (c) { connectSource(c.getAttribute('data-connect')); return; }
+    if (ev.target && ev.target.closest && ev.target.closest('[data-apply-import]')) { applyPendingImport(); return; }
+    if (ev.target && ev.target.closest && ev.target.closest('[data-drop-import]')) { pendingImport = null; renderSourcePreview(); setSourcesStatus('Nothing imported.'); return; }
     var i = ev.target && ev.target.closest ? ev.target.closest('[data-import]') : null;
     if (i) {
       var fileEl = $('#sourceFile');
@@ -3502,14 +3524,22 @@ function studyExtra() {
     var el = ev.target;
     if (!el || el.id !== 'sourceFile' || !el.files || !el.files.length) return;
     var f = el.files[0];
-    var id = SRC && SRC.detectImport(f.name);
     var want = el.getAttribute('data-for');
-    if (id && want && id !== want) id = want;
-    if (!id) { setSourcesStatus('Could not tell which source ' + f.name + ' is from \u2014 name the file after it (export.xml, Fitbit CSV, Takeout).'); el.value = ''; return; }
-    var s = SRC.byId(id);
-    markSource(id, 'imported', 'file');
-    setSourcesStatus('Read ' + s.name + ' from ' + f.name + '.');
+    var id = want || (SRC && SRC.detectImport(f.name));
     el.value = '';
+    if (!id) { setSourcesStatus('Could not tell which source ' + f.name + ' is from \u2014 name the file after it (export.xml, Fitbit CSV, Takeout).'); return; }
+    var s = SRC.byId(id);
+    if (!SRCP || !window.FileReader) { markSource(id, 'imported', 'file'); setSourcesStatus('Read ' + s.name + ' from ' + f.name + '.'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var res = SRCP.parseFile(f.name, String(reader.result || ''), id);
+      if (!res.ok) { setSourcesStatus('Could not read ' + f.name + ' (' + res.error + ') \u2014 export it again from ' + s.name + '.'); return; }
+      pendingImport = { id: id, name: f.name, res: res };
+      renderSourcePreview();
+      setSourcesStatus('Read ' + f.name + ' \u2014 check the preview, then use it.');
+    };
+    reader.onerror = function () { setSourcesStatus('Could not open ' + f.name + '.'); };
+    reader.readAsText(f);
   });
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
@@ -8170,81 +8200,33 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     sessions: [{ minutes: 45, avgHr: 135 }]
   };
 
-  function recLogDates() {
-    var log = state.recLog || {};
-    return Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
-  }
-  function recToday() {
-    var log = state.recLog || {};
-    return log[TODAY] || null;
-  }
-  function recBaseline(key) {
-    var RC = window.DaywardRecovery;
-    var log = state.recLog || {};
-    var vals = recLogDates().filter(function (d) { return d !== TODAY && Number.isFinite(log[d][key]); }).slice(-7).map(function (d) { return log[d][key]; });
-    if (vals.length < 3) return null;
-    return RC.baseline(vals, 7);
-  }
-  function recStrainToday() {
-    var RC = window.DaywardRecovery;
-    if (!RC) return null;
-    return RC.strain(REC_SAMPLE.sessions.map(function (s) {
-      return { minutes: s.minutes, avgHr: s.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 };
-    }));
-  }
-  var REC_LABEL = 'computed from your inputs';
   function renderRecovery() {
     var RC = window.DaywardRecovery;
     var big = $('#recBig');
     if (!RC || !big) return;
-    var r = recToday();
-    if (r && r.hrvMs) $('#recHrv').value = r.hrvMs;
-    if (r && r.restingHr) $('#recRhr').value = r.restingHr;
-    var rec = r ? RC.recovery({
-      hrvMs: r.hrvMs || null,
-      hrvBase: recBaseline('hrvMs'),
-      restingHr: r.restingHr || null,
-      restingHrBase: recBaseline('restingHr'),
+    var rec = RC.recovery({
+      hrvMs: REC_SAMPLE.hrvMs,
+      hrvBase: RC.baseline(REC_SAMPLE.hrv, 7),
+      restingHr: REC_SAMPLE.restingHr,
+      restingHrBase: RC.baseline(REC_SAMPLE.rhr, 7),
       sleepScore: sleepScore().score
-    }) : null;
-    if (!rec || !rec.score) {
+    });
+    if (!rec) {
       big.textContent = '\u2014';
       $('#recBand').textContent = '';
       $('#recParts').innerHTML = '';
-      $('#recBasis').textContent = 'No HRV or resting HR logged today \u00b7 enter them below to score recovery \u00b7 ' + REC_LABEL;
+      $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
       $('#devLine').textContent = RC.deviceLine(null).text;
-    } else {
-      big.textContent = String(rec.score);
-      $('#recBand').textContent = rec.band;
-      $('#recParts').innerHTML = rec.parts.map(function (p) {
-        return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
-      }).join('');
-      $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_LABEL;
-      $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
+      return;
     }
-    var loadEl = $('#recLoadLine');
-    if (loadEl) {
-      var st = recStrainToday();
-      loadEl.textContent = st && st.strain != null
-        ? 'Load so far \u00b7 strain ' + st.strain.toFixed(1) + ' of 21 \u00b7 ' + REC_LABEL
-        : '';
-    }
+    big.textContent = String(rec.score);
+    $('#recBand').textContent = rec.band;
+    $('#recParts').innerHTML = rec.parts.map(function (p) {
+      return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
+    }).join('');
+    $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session logged';
+    $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
   }
-  function saveRecInputs() {
-    var stEl = $('#recLogStatus');
-    var h = parseInt($('#recHrv').value, 10), r = parseInt($('#recRhr').value, 10);
-    var okH = Number.isFinite(h) && h >= 5 && h <= 300;
-    var okR = Number.isFinite(r) && r >= 25 && r <= 220;
-    if (!okH && !okR) { if (stEl) stEl.textContent = 'Enter HRV in ms or resting HR in bpm \u2014 one is enough.'; return; }
-    if (!state.recLog || typeof state.recLog !== 'object') state.recLog = {};
-    var cur = state.recLog[TODAY] || {};
-    state.recLog[TODAY] = { hrvMs: okH ? h : (cur.hrvMs || null), restingHr: okR ? r : (cur.restingHr || null) };
-    save('recovery inputs');
-    if (stEl) stEl.textContent = 'Saved today\u2019s inputs \u00b7 stays on this device';
-    renderRecovery();
-  }
-  var recSaveEl = $('#recSave');
-  if (recSaveEl) recSaveEl.addEventListener('click', saveRecInputs);
 
   function renderStrain() {
     var RC = window.DaywardRecovery;
@@ -9101,6 +9083,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var btn = $('#noteMic'), hint = $('#noteHint');
     if (btn) { btn.classList.toggle('listening', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     if (hint) hint.textContent = on ? 'Listening…' : '';
+    var stopBtn = $('#noteStop');
+    if (stopBtn) stopBtn.hidden = !on;
   }
 
   function stopVoice() {
@@ -9143,6 +9127,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!SpeechRec) { btn.hidden = true; return; }
     btn.hidden = false;
     btn.addEventListener('click', toggleVoice);
+    var stopBtn = $('#noteStop');
+    if (stopBtn) stopBtn.addEventListener('click', stopVoice);
   }
 
   var coursesView = { strandId: null, courseId: null, pick: null, lesson: 0 };
