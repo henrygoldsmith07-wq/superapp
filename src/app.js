@@ -42,6 +42,7 @@
   var ST = window.DaywardStationTemp;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
+  var CONN = window.DaywardConnections;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
   var RM = window.DaywardReminders;
@@ -165,6 +166,7 @@
       foodPantry: (F.FRIDGE || []).slice(),
       rests: [],
       sound: true,
+      connections: {},
       dayTemp: false,
       miles: { byDay: {}, total: 0, week: 0, claimed: false },
       streakRepairs: [],
@@ -3358,6 +3360,106 @@ function studyExtra() {
     el.className = 'set-status' + (tone ? ' ' + tone : '');
   }
 
+  function connEnv() {
+    var cap = window.Capacitor;
+    var nativeShell = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    var plat = 'web';
+    if (nativeShell) {
+      var p = (typeof cap.getPlatform === 'function' && cap.getPlatform()) || 'unknown';
+      plat = p === 'ios' ? 'ios' : (p === 'android' ? 'android' : 'other');
+    }
+    var plugins = {};
+    ['Health', 'HealthConnect', 'UsageStats'].forEach(function (n) {
+      if (cap && cap.Plugins && cap.Plugins[n]) plugins[n] = true;
+    });
+    return { native: nativeShell, platform: plat, plugins: plugins };
+  }
+
+  function connSaved(id) { return (state.connections || {})[id] || null; }
+
+  function renderConnections() {
+    var el = $('#connList');
+    if (!el || !CONN) return;
+    var env = connEnv();
+    var lead = $('#connLead');
+    if (lead) lead.textContent = env.native ? 'Connect a source to read its data on this device.' : CONN.webTruth();
+    el.innerHTML = CONN.SOURCES.map(function (src) {
+      var saved = connSaved(src.id);
+      var st = CONN.statusOf(src, { native: env.native, platform: env.platform, plugins: env.plugins, saved: saved });
+      var sync = CONN.lastSyncText(saved);
+      var btn = '';
+      if (st === 'ready') btn = '<button class="conn-btn" type="button" data-connect="' + src.id + '">Connect</button>';
+      else if (st === 'denied') btn = '<button class="conn-btn" type="button" data-connect="' + src.id + '">Try again</button>';
+      else if (st === 'requesting') btn = '<button class="conn-btn" type="button" disabled>Connecting</button>';
+      else if (st === 'web' && src.importName) btn = '<button class="conn-btn" type="button" data-import="1">Import file</button>';
+      var meta = src.permission + (sync ? ' \u00b7 ' + sync : '');
+      var sub = st === 'web'
+        ? (src.importName ? 'Uses ' + src.importName : 'No export file: live read needs the native app')
+        : src.note;
+      return '<div class="conn-row" role="listitem" data-id="' + src.id + '">' +
+        '<div class="conn-body">' +
+          '<span class="conn-name">' + src.name + '</span>' +
+          '<span class="conn-status" data-s="' + st + '">' + CONN.statusText(st) + '</span>' +
+          '<span class="conn-reads">' + src.reads + '</span>' +
+          '<span class="conn-meta">' + meta + ' \u00b7 ' + sub + '</span>' +
+        '</div>' + btn +
+      '</div>';
+    }).join('');
+  }
+
+  function requestConnection(id) {
+    if (!CONN) return;
+    var src = CONN.sourceById(id);
+    if (!src || !src.live) return;
+    var env = connEnv();
+    if (!env.native) return;
+    var cap = window.Capacitor;
+    var plugin = cap && cap.Plugins && cap.Plugins[src.pluginName];
+    if (!plugin) return;
+    state.connections = state.connections || {};
+    state.connections[id] = { status: 'requesting' };
+    renderConnections();
+    var call;
+    try {
+      call = src.method === 'requestAuthorization' && typeof plugin.requestAuthorization === 'function'
+        ? plugin.requestAuthorization({ read: src.scope || [] })
+        : (typeof plugin.requestPermission === 'function' ? plugin.requestPermission() : null);
+    } catch (e) { call = Promise.reject(e); }
+    if (!call) {
+      state.connections[id] = { status: 'not-supported' };
+      save();
+      renderConnections();
+      return;
+    }
+    Promise.resolve(call).then(function () {
+      state.connections[id] = { status: 'connected', syncedAt: TODAY };
+      save('connect ' + id);
+      renderConnections();
+    }).catch(function (err) {
+      var msg = String((err && (err.message || err)) || '');
+      var denied = /denied|not authori|permission/i.test(msg);
+      state.connections[id] = { status: denied ? 'denied' : 'error', error: msg.slice(0, 120) };
+      save();
+      renderConnections();
+    });
+  }
+
+  (function initConnections() {
+    var list = $('#connList');
+    if (!list) return;
+    list.addEventListener('click', function (ev) {
+      var imp = ev.target.closest ? ev.target.closest('[data-import]') : null;
+      if (imp) {
+        var file = $('#healthFile'), drop = $('#healthDrop');
+        if (drop && drop.scrollIntoView) drop.scrollIntoView({ block: 'center' });
+        if (file) file.click();
+        return;
+      }
+      var b = ev.target.closest ? ev.target.closest('[data-connect]') : null;
+      if (b) requestConnection(b.getAttribute('data-connect'));
+    });
+  })();
+
   function renderSettings() {
     var d = derive();
     var rows = [
@@ -3376,6 +3478,7 @@ function studyExtra() {
     $('#backupExtra').textContent = extras.length ? 'Also in the file: ' + extras.join(', ') : '';
     renderAiKey();
     renderLangToggle();
+    renderConnections();
   }
 
   var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
@@ -3531,18 +3634,6 @@ function studyExtra() {
   if (excuseInput) {
     excuseInput.addEventListener('input', function () {
       $('#excuseSend').disabled = !excuseInput.value.trim();
-    });
-    $('#excuseForm').addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var text = excuseInput.value.trim().replace(/\s+/g, ' ');
-      if (!text) return;
-      var res = X.check(text, excuseCtx());
-      state.excuses.push({ date: TODAY, text: text.slice(0, 120), real: !!(res && res.real) });
-      save();
-      excuseInput.value = '';
-      $('#excuseSend').disabled = true;
-      excuseListAll = false;
-      renderExcuse();
     });
   }
 
@@ -4225,12 +4316,6 @@ document.addEventListener('keydown', function (ev) {
   $('#openWeek2').addEventListener('click', openWeek);
   $('#closeWeek').addEventListener('click', closeWeek);
 
-  $('#moveCta').addEventListener('click', function () {
-    var done = derive().moveDone;
-    state.exercises = state.exercises.map(function () { return !done; });
-    save('move session');
-    renderAll();
-  });
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
   $('#ciCta').addEventListener('click', function () {
@@ -4274,14 +4359,6 @@ document.addEventListener('keydown', function (ev) {
     var i = parseInt(row.getAttribute('data-wind'), 10);
     state.wind[i] = !state.wind[i];
     save('wind-down ' + (i + 1)); renderAll();
-  });
-  $('#lightRemind').addEventListener('click', function () {
-    state.light = !state.light;
-    save(); renderAll();
-  });
-  $('#lightNudge').addEventListener('click', function () {
-    state.light = true;
-    save(); renderAll();
   });
   $('#lightRemind').addEventListener('click', function () {
     state.light = !state.light;
@@ -5016,18 +5093,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.innerHTML = html;
   }
 
-  $('#runner').addEventListener('click', function (ev) {
-    var t = ev.target.closest ? ev.target.closest('button') : null;
-    if (!t) return;
-    if (t.id === 'srClose') { closeRunner(); return; }
-    if (t.id === 'srMedalOpen') { var em = runner && runner.summary && runner.summary.earned && runner.summary.earned[0]; openMedalScreen(em ? em.id : null); return; }
-    if (t.id === 'srLog') { onRunnerLog(); return; }
-    if (t.id === 'srCard') { toggleRunnerCard(); return; }
-    if (t.id === 'srGot') { gotRunnerCard(); return; }
-    if (t.id === 'srSkip') { endRunnerRest(false); return; }
-    if (t.id === 'srEarly') { finishRunner(); return; }
-    if (t.id === 'srDone') { closeRunner(); }
-  });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
     if ($('#medalScreen').classList.contains('open')) { closeMedalScreen(); return; }
@@ -5246,41 +5311,9 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       '<svg class="ic ms-strip-go"><use href="#i-right"/></svg>';
   }
 
-  $('#medalStrip').addEventListener('click', function () { openMedalScreen(); });
-  $('#medalScreen').addEventListener('click', function (ev) {
-    var t = ev.target.closest ? ev.target.closest('button') : null;
-    if (!t) return;
-    if (t.id === 'msClose') { closeMedalScreen(); return; }
-    if (t.id === 'msSave') { saveMedalPng(); return; }
-    if (t.id === 'msRunPlus') { medalRunKm = Math.min(42, Math.round((medalRunKm + 0.5) * 10) / 10); renderMedalScreen(); return; }
-    if (t.id === 'msRunMinus') { medalRunKm = Math.max(0.5, Math.round((medalRunKm - 0.5) * 10) / 10); renderMedalScreen(); return; }
-    if (t.id === 'msRunLog') { logMedalRun(); return; }
-    var d = t.getAttribute('data-medal');
-    if (d != null) { medalSel = parseInt(d, 10) || 0; renderMedalScreen(); }
-  });
 
   /* ---------- settings sheet: export, restore, clear ---------- */
-  $('#openSettings').addEventListener('click', openSettings);
-  $('#openSettingsTop').addEventListener('click', openSettings);
-  $('#closeSettings').addEventListener('click', function () { setTab('today'); });
 
-  $('#exportBtn').addEventListener('click', function () {
-    var now = new Date();
-    var json = B.stringify(state, now);
-    var name = B.fileName(now);
-    try {
-      var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    } catch (e) { /* no download route: the JSON box still holds the backup */ }
-    $('#backupJson').value = json;
-    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + Math.max(0.1, new Blob([json]).size / 1024).toFixed(1) + ' KB', 'ok');
-  });
 
   function restoreBackup(text) {
     try {
@@ -5296,41 +5329,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }
   }
 
-  $('#importBtn').addEventListener('click', function () { restoreBackup($('#backupJson').value); });
-  $('#pickFile').addEventListener('click', function () { $('#backupFile').click(); });
-  $('#backupFile').addEventListener('change', function (ev) {
-    var input = ev.target;
-    var file = input.files && input.files[0];
-    if (!file) return;
-    var pend = DaywardPending.begin('import', {
-      onShow: function (c) {
-        var st = $('#importStatus');
-        if (st) { st.innerHTML = DaywardPending.bars(2) + '<span>' + c.busy + '</span>'; st.classList.add('is-busy'); }
-        var box = $('#backupJson');
-        if (box) box.setAttribute('aria-busy', 'true');
-      },
-      onHide: function () {
-        var st = $('#importStatus');
-        if (st) st.classList.remove('is-busy');
-        var box = $('#backupJson');
-        if (box) box.setAttribute('aria-busy', 'false');
-      }
-    });
-    var reader = new FileReader();
-    reader.onload = function () {
-      var text = String(reader.result || '');
-      $('#backupJson').value = text;
-      restoreBackup(text);
-      pend.finish();
-      input.value = '';
-    };
-    reader.onerror = function () {
-      setStatus($('#importStatus'), 'Could not read that file.', 'err');
-      pend.finish();
-      input.value = '';
-    };
-    reader.readAsText(file);
-  });
 
   var clearTimer = 0;
   function disarmClear() {
@@ -5340,24 +5338,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     b.classList.remove('armed');
     b.textContent = I18n.t('settings.clearDevice', currentLang());
   }
-  $('#clearBtn').addEventListener('click', function () {
-    var b = $('#clearBtn');
-    if (!clearTimer) {
-      b.classList.add('armed');
-      b.textContent = I18n.t('settings.clearArm', currentLang());
-      clearTimer = setTimeout(disarmClear, 4000);
-      return;
-    }
-    disarmClear();
-    try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
-    state = defaults();
-    state.onboarded = true;
-    save();
-    applyTheme();
-    renderAll();
-    setStatus($('#importStatus'), '', '');
-    setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
-  });
 
   /* ================= Move session runner ================= */
   var SE = window.DaywardSession;
@@ -5792,18 +5772,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.innerHTML = html;
   }
 
-  $('#runner').addEventListener('click', function (ev) {
-    var t = ev.target.closest ? ev.target.closest('button') : null;
-    if (!t) return;
-    if (t.id === 'srClose') { closeRunner(); return; }
-    if (t.id === 'srMedalOpen') { var em = runner && runner.summary && runner.summary.earned && runner.summary.earned[0]; openMedalScreen(em ? em.id : null); return; }
-    if (t.id === 'srLog') { onRunnerLog(); return; }
-    if (t.id === 'srCard') { toggleRunnerCard(); return; }
-    if (t.id === 'srGot') { gotRunnerCard(); return; }
-    if (t.id === 'srSkip') { endRunnerRest(false); return; }
-    if (t.id === 'srEarly') { finishRunner(); return; }
-    if (t.id === 'srDone') { closeRunner(); }
-  });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
     if ($('#medalScreen').classList.contains('open')) { closeMedalScreen(); return; }
@@ -6022,23 +5990,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       '<svg class="ic ms-strip-go"><use href="#i-right"/></svg>';
   }
 
-  $('#medalStrip').addEventListener('click', function () { openMedalScreen(); });
-  $('#medalScreen').addEventListener('click', function (ev) {
-    var t = ev.target.closest ? ev.target.closest('button') : null;
-    if (!t) return;
-    if (t.id === 'msClose') { closeMedalScreen(); return; }
-    if (t.id === 'msSave') { saveMedalPng(); return; }
-    if (t.id === 'msRunPlus') { medalRunKm = Math.min(42, Math.round((medalRunKm + 0.5) * 10) / 10); renderMedalScreen(); return; }
-    if (t.id === 'msRunMinus') { medalRunKm = Math.max(0.5, Math.round((medalRunKm - 0.5) * 10) / 10); renderMedalScreen(); return; }
-    if (t.id === 'msRunLog') { logMedalRun(); return; }
-    var d = t.getAttribute('data-medal');
-    if (d != null) { medalSel = parseInt(d, 10) || 0; renderMedalScreen(); }
-  });
 
   /* ---------- settings sheet: export, restore, clear ---------- */
-  $('#openSettings').addEventListener('click', openSettings);
-  $('#openSettingsTop').addEventListener('click', openSettings);
-  $('#closeSettings').addEventListener('click', function () { setTab('today'); });
 
   function downloadJson(json, name) {
     try {
@@ -6053,29 +6006,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     } catch (e) { /* no download route: the JSON box still holds the backup */ }
   }
 
-  $('#exportBtn').addEventListener('click', function () {
-    var now = new Date();
-    var json = B.stringify(state, now);
-    var name = B.fileName(now);
-    downloadJson(json, name);
-    $('#backupJson').value = json;
-    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + Math.max(0.1, new Blob([json]).size / 1024).toFixed(1) + ' KB', 'ok');
-  });
 
-  $('#exportSettingsBtn').addEventListener('click', function () {
-    var settings = B.settingsOf(state);
-    var keys = Object.keys(settings);
-    if (!keys.length) {
-      setStatus($('#exportStatus'), 'No settings saved on this device yet', '');
-      return;
-    }
-    var now = new Date();
-    var json = B.stringifySettings(state, now);
-    var name = B.settingsFileName(now);
-    downloadJson(json, name);
-    $('#backupJson').value = json;
-    setStatus($('#exportStatus'), 'Exported ' + name + ' · ' + keys.length + (keys.length === 1 ? ' setting' : ' settings'), 'ok');
-  });
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -6133,41 +6064,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }
   }
 
-  $('#importBtn').addEventListener('click', function () { restoreBackup($('#backupJson').value); });
-  $('#pickFile').addEventListener('click', function () { $('#backupFile').click(); });
-  $('#backupFile').addEventListener('change', function (ev) {
-    var input = ev.target;
-    var file = input.files && input.files[0];
-    if (!file) return;
-    var pend = DaywardPending.begin('import', {
-      onShow: function (c) {
-        var st = $('#importStatus');
-        if (st) { st.innerHTML = DaywardPending.bars(2) + '<span>' + c.busy + '</span>'; st.classList.add('is-busy'); }
-        var box = $('#backupJson');
-        if (box) box.setAttribute('aria-busy', 'true');
-      },
-      onHide: function () {
-        var st = $('#importStatus');
-        if (st) st.classList.remove('is-busy');
-        var box = $('#backupJson');
-        if (box) box.setAttribute('aria-busy', 'false');
-      }
-    });
-    var reader = new FileReader();
-    reader.onload = function () {
-      var text = String(reader.result || '');
-      $('#backupJson').value = text;
-      restoreBackup(text);
-      pend.finish();
-      input.value = '';
-    };
-    reader.onerror = function () {
-      setStatus($('#importStatus'), 'Could not read that file.', 'err');
-      pend.finish();
-      input.value = '';
-    };
-    reader.readAsText(file);
-  });
 
   var clearTimer = 0;
   function disarmClear() {
@@ -6177,24 +6073,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     b.classList.remove('armed');
     b.textContent = I18n.t('settings.clearDevice', currentLang());
   }
-  $('#clearBtn').addEventListener('click', function () {
-    var b = $('#clearBtn');
-    if (!clearTimer) {
-      b.classList.add('armed');
-      b.textContent = I18n.t('settings.clearArm', currentLang());
-      clearTimer = setTimeout(disarmClear, 4000);
-      return;
-    }
-    disarmClear();
-    try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
-    state = defaults();
-    state.onboarded = true;
-    save();
-    applyLang();
-    $('#restoreDiff').innerHTML = '';
-    setStatus($('#importStatus'), '', '');
-    setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
-  });
 
   /* ================= Move session runner ================= */
   var SE = window.DaywardSession;
@@ -6970,7 +6848,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   });
 
   /* ---------- settings sheet: export, restore, clear ---------- */
-  $('#openSettings').addEventListener('click', openSettings);
   $('#openSettingsTop').addEventListener('click', openSettings);
   $('#closeSettings').addEventListener('click', function () { setTab('today'); });
 
@@ -8192,38 +8069,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#habitsAdd').setAttribute('aria-expanded', 'false');
   }
 
-  function saveHabit() {
-    var nameEl = $('#habitName');
-    var name = (nameEl.value || '').trim();
-    if (!name) { nameEl.setAttribute('aria-invalid', 'true'); nameEl.focus(); return; }
-    var h = HB.newHabit({ name: name, days: hfDays, icon: hfIcon }, TODAY, (state.habits || []).length);
-    if (!h) return;
-    state.habits = (state.habits || []).concat([h]);
-    save();
-    closeHabitForm();
-    renderHabits();
-  }
-
-  (function initHabits() {
-    var add = $('#habitsAdd');
-    if (add) add.addEventListener('click', function () { if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm(); });
-    var form = $('#habitForm');
-    if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); saveHabit(); });
-    var cancel = $('#habitCancel');
-    if (cancel) cancel.addEventListener('click', closeHabitForm);
-    var plus = $('#habitDaysPlus');
-    if (plus) plus.addEventListener('click', function () { hfDays = Math.min(7, hfDays + 1); syncHabitForm(); });
-    var minus = $('#habitDaysMinus');
-    if (minus) minus.addEventListener('click', function () { hfDays = Math.max(1, hfDays - 1); syncHabitForm(); });
-    var icons = $('#habitIcons');
-    if (icons) icons.addEventListener('click', function (ev) {
-      var b = ev.target.closest ? ev.target.closest('.hf-ic') : null;
-      if (!b) return;
-      hfIcon = b.getAttribute('data-icon');
-      syncHabitForm();
-    });
+  (function initHabitTemplates() {
     var tpls = $('#habitTemplates');
-    if (tpls) tpls.addEventListener('click', function (ev) {
+    if (!tpls) return;
+    tpls.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('.hf-tpl') : null;
       if (!b) return;
       var id = b.getAttribute('data-tpl');
@@ -8235,13 +8084,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       hfIcon = t.icon;
       $$('#habitTemplates .hf-tpl').forEach(function (x) { x.classList.toggle('on', x === b); });
       syncHabitForm();
-    });
-    var list = $('#habitList');
-    if (list) list.addEventListener('click', function (ev) {
-      var t = ev.target.closest ? ev.target.closest('.hb-tick') : null;
-      if (!t) return;
-      var row = t.closest ? t.closest('.habit') : null;
-      if (row) toggleHabit(row.getAttribute('data-id'));
     });
   })();
 

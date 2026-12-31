@@ -6371,3 +6371,30 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic{position:relative}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+
+/* === Connections (Settings): health + screen-time sources === */
+.conn-lead{margin:0 0 12px;font-size:12.5px;line-height:1.45;color:var(--t-body)}
+.conn-list{display:flex;flex-direction:column;gap:10px}
+.conn-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card-top)}
+.conn-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.conn-name{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--t-title);line-height:1.25}
+.conn-status{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);line-height:1.3}
+.conn-status[data-s="connected"]{color:rgb(185,232,122)}
+.conn-status[data-s="denied"],.conn-status[data-s="error"]{color:var(--warn)}
+.conn-reads{font-size:12px;line-height:1.35;color:var(--t-body)}
+.conn-meta{font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--dim)}
+.conn-btn{appearance:none;flex:none;min-width:84px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(255,255,255,.03);color:var(--text);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer}
+.conn-btn:disabled{opacity:.45;cursor:default}
+.conn-btn:not(:disabled):active{transform:scale(.97)}
+.conn-import{margin-top:12px;padding:12px;border-radius:14px;border:1px dashed var(--line-strong);display:flex;flex-direction:column;gap:4px}
+.conn-import.over{border-color:var(--sun)}
+.conn-import-title{font-size:12.5px;font-weight:600;color:var(--t-title)}
+.conn-import-sub{font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--muted)}
+.conn-summary{margin-top:10px;font-size:12px;color:var(--t-body)}
+.conn-days{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+html[data-theme="paper"] .conn-row,html[data-theme="paper"] .conn-import{background:var(--card-top)}
+html[data-theme="paper"] .conn-btn{background:rgba(0,0,0,.03);color:var(--text)}

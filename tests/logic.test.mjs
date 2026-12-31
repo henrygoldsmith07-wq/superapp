@@ -3754,3 +3754,39 @@ test('fonts: every @font-face is display-safe and the fallback faces carry metri
   assert.match(css, /--font\s*:\s*'Bricolage Grotesque'\s*,\s*'Bricolage Fallback'/, 'display stack names its fallback');
   assert.match(css, /--mono\s*:\s*'DM Mono'\s*,\s*'DM Mono Fallback'/, 'mono stack names its fallback');
 });
+
+test('connections: five honest sources, never connected in a browser', () => {
+  const C = require('../src/lib/connections.js');
+  assert.equal(C.SOURCES.length, 5);
+  assert.deepEqual(C.SOURCES.map(s => s.id), ['apple-health', 'health-connect', 'android-screen', 'fitbit', 'garmin']);
+  for (const s of C.SOURCES) assert.ok(s.name && s.reads && s.permission, s.id);
+  assert.equal(C.sourceById('apple-health').plugin, '@capacitor-community/health');
+  assert.equal(C.sourceById('fitbit').live, false);
+  assert.equal(C.sourceById('garmin').live, false);
+  for (const s of C.SOURCES) {
+    assert.equal(C.statusOf(s, { native: false, platform: 'web' }), 'web');
+    assert.equal(C.canConnect(s, { native: false, platform: 'web' }), false);
+  }
+  const ios = { native: true, platform: 'ios', plugins: { Health: true } };
+  assert.equal(C.statusOf(C.sourceById('apple-health'), ios), 'ready');
+  assert.equal(C.statusOf(C.sourceById('health-connect'), ios), 'not-supported');
+  assert.equal(C.statusOf(C.sourceById('fitbit'), ios), 'not-supported');
+  assert.equal(C.statusOf(C.sourceById('apple-health'), { native: true, platform: 'ios', plugins: {} }), 'not-supported');
+  const android = { native: true, platform: 'android', plugins: { HealthConnect: true, UsageStats: true } };
+  assert.equal(C.statusOf(C.sourceById('health-connect'), android), 'ready');
+  assert.equal(C.statusOf(C.sourceById('android-screen'), android), 'ready');
+  assert.equal(C.statusOf(C.sourceById('apple-health'), { native: false, platform: 'web', saved: { status: 'connected', syncedAt: '2026-12-29' } }), 'connected');
+  assert.equal(C.statusOf(C.sourceById('apple-health'), { native: true, platform: 'ios', plugins: { Health: true }, saved: { status: 'denied' } }), 'denied');
+  assert.equal(C.statusText('web'), 'Not available in browser');
+  assert.equal(C.lastSyncText({ syncedAt: '2026-12-29' }), 'Last synced 29 Dec 2026');
+  assert.match(C.webTruth(), /cannot read/i);
+});
+
+test('connections: SOURCES.md carries the capability matrix and the iOS Screen Time truth', () => {
+  const doc = fs.readFileSync(new URL('../docs/SOURCES.md', import.meta.url), 'utf8');
+  for (const name of ['Apple Health', 'Google Health Connect', 'Android Screen Time', 'Fitbit', 'Garmin']) {
+    assert.ok(doc.includes(name), name);
+  }
+  assert.match(doc, /Family Controls/);
+  assert.match(doc, /cannot read/i);
+});

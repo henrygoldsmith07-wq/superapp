@@ -122,3 +122,9 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | `tests/healthimport.test.mjs` | 5 | Daily CSV, Apple Health event rows, duration formats, friendly errors, Settings drop zone (last one Playwright) |
 | `tests/pwa-shell.test.mjs` | 4 | `sw.js` SHELL covers `index.html`, every precached file exists, manifest icon sizes match the PNG headers, offline queue wired |
 | `tests/roundtrip.mjs` | 2 | Playwright export/import round trip (manual: `SHOTS_DIR=shots/export-import node --test tests/roundtrip.mjs`) |
+
+## Connections (Settings)
+
+| Dayward module | Source app(s) | What was reused (real code) | What is new |
+|---|---|---|---|
+| **Connections** | none | `src/lib/connections.js` capability matrix (5 sources) + `src/lib/healthimport.js` CSV parser | Settings card per source (Apple Health, Google Health Connect, Android Screen Time, Fitbit, Garmin): Connect calls the Capacitor plugin only in the native shell with permission; browser states it cannot read health/screen data and offers CSV import. Capability matrix in docs/SOURCES.md. |

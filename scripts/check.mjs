@@ -55,6 +55,15 @@ const symbols = new Set([...html.matchAll(/<symbol id="(i-[a-z0-9-]+)"/g)].map(m
 const iconRefs = [...new Set([...[...html.matchAll(/#(i-[a-z0-9-]+)/g)].map(m => m[1]), ...[...app.matchAll(/#(i-[a-z0-9-]+)/g)].map(m => m[1])])].filter(i => !symbols.has(i) && i !== 'i-w-');
 report(iconRefs.length === 0, 'every icon reference resolves to a symbol', iconRefs.join(', '));
 
+// Miss class: two listeners wired to the same control after a merge (open/close toggles cancel out).
+const listenerCounts = {};
+for (const m of app.matchAll(/\$\('#([A-Za-z0-9_-]+)'\)\.addEventListener\('([a-z]+)'/g)) {
+  const key = m[1] + ':' + m[2];
+  listenerCounts[key] = (listenerCounts[key] || 0) + 1;
+}
+const dupListeners = Object.keys(listenerCounts).filter(k => listenerCounts[k] > 1);
+report(dupListeners.length === 0, 'no control has two identical listeners', dupListeners.join(', '));
+
 try {
   execFileSync(process.execPath, ['scripts/theme-contrast.mjs'], { stdio: 'pipe' });
   report(true, 'theme contrast audit passes');
