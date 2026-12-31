@@ -4737,3 +4737,13 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
+
+test('strain: logged minutes without heart rate use the moderate-effort curve and stay capped at 21', () => {
+  const R = require('../src/lib/recovery.js');
+  const a = R.strainFromMinutes(45);
+  assert.equal(a.load, 55);
+  assert.equal(a.strain, 9.9);
+  assert.equal(a.band, 'Light');
+  assert.deepEqual(R.strainFromMinutes(0), { load: 0, strain: 0, band: 'Rest' });
+  assert.equal(R.strainFromMinutes(100000).strain, 21);
+});

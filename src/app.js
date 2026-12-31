@@ -9525,13 +9525,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var RC = window.DaywardRecovery;
     var big = $('#strainBig');
     if (!RC || !big) return;
-    if (!state.sample) { big.textContent = '—'; $('#strainBand').textContent = ''; $('#strainBasis').textContent = 'No sessions logged yet'; return; }
-    var st = RC.strain(REC_SAMPLE.sessions.map(function (s) {
-      return { minutes: s.minutes, avgHr: s.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 };
-    }));
+    var todays = (state.sessions || []).filter(function (s) { return s && s.date === TODAY; });
+    var mins = todays.reduce(function (n, s) {
+      var sec = Number(s.seconds);
+      if (Number.isFinite(sec) && sec > 0) return n + Math.max(1, Math.round(sec / 60));
+      if (s.startedAt && s.finishedAt && s.finishedAt > s.startedAt) return n + Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000));
+      return n;
+    }, 0);
+    if (!mins) {
+      big.textContent = '—';
+      $('#strainBand').textContent = '';
+      $('#strainBasis').textContent = 'No sessions logged today · finish a Move session to score strain';
+      return;
+    }
+    var st = RC.strainFromMinutes(mins);
     big.textContent = st.strain.toFixed(1);
     $('#strainBand').textContent = st.band;
-    $('#strainBasis').textContent = 'TRIMP ' + st.load + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session \u00b7 computed from your inputs';
+    $('#strainBasis').textContent = 'TRIMP ' + st.load + ' · computed from ' + todays.length + (todays.length === 1 ? ' session' : ' sessions') + ' · ' + mins + ' min at assumed moderate effort';
   }
 
   function renderWhatIf() {
