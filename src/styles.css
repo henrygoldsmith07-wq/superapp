@@ -6454,3 +6454,15 @@ input,textarea,select{font-size:max(16px,1em) !important}
 .src-btn.ghost{background:transparent;border-color:var(--line-strong);color:var(--muted)}
 .src-btn:focus-visible{outline:2px solid rgb(var(--acrgb,255,209,102));outline-offset:2px}
 .src-sync{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+/* ---------- recovery inputs: two honest fields, saved on this device ---------- */
+.rec-log{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rec-log-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rec-log-lbl{font-size:13px;color:var(--t-body)}
+.rec-log-lbl span{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rec-log-in{width:104px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--mono);font-size:13px;text-align:right}
+.rec-log-in:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.rec-log-save{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--sun);color:#10161F;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer}
+.rec-log-save:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.rec-log-note{margin:0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.rec-log-note:empty{display:none}
+.rec-load{margin-top:8px}
