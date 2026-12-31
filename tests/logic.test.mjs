@@ -5651,3 +5651,4 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
