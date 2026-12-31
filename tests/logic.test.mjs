@@ -3464,3 +3464,15 @@ test('deep work: finishing logs one session per block and today sums by date', (
   assert.equal(DWT.normalise(null).status, 'idle');
   assert.equal(DWT.normalise({ status: 'running', presetMin: 60 }).status, 'paused');
 });
+
+test('D18 screens: one accent each, no gradients, no glow text', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  for (const m of ['/* ---------- sleep: compare with last month', '/* ============ annual overview: 12 months in numbers', '/* ===== Screen quit (Screen station tool) ===== */', '/* ===== Deep work timer (Screen) ===== */']) {
+    assert.ok(css.includes(m), 'missing D18 CSS section: ' + m);
+  }
+  const d18 = css.split('\n').filter(l => /^(\.cmp-|\.ar-|\.quit|\.qt-|\.qc-|\.ql-|\.qchain|\.qday|\.qlabel|\.deepwork|\.dw-)/.test(l));
+  assert.ok(d18.length > 30, 'D18 CSS rules found: ' + d18.length);
+  assert.ok(d18.every(l => !/gradient/i.test(l)), 'gradient in D18 CSS');
+  assert.ok(d18.every(l => !/text-shadow/i.test(l)), 'glow text in D18 CSS');
+  assert.ok(d18.every(l => !/var\(--move\)|var\(--supps\)|var\(--study\)/.test(l)), 'second accent colour in D18 CSS');
+});
