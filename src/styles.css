@@ -6147,6 +6147,7 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .chg-btn:active{transform:scale(.97)}
 .chg-btn.armed{border-color:var(--warn);color:var(--warn)}
 
+<<<<<<< HEAD
 /* ---------- streak repair (Supps) ---------- */
 .srep-card[hidden]{display:none}
 .srep-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -6245,3 +6246,61 @@ html[data-theme="paper"] .lang-btn[aria-pressed="true"]{color:#5A3304}
 @keyframes jd-card-up{from{opacity:0;transform:translateY(12px) rotate(-8deg)}to{opacity:1;transform:none}}
 .rv-judges-cap{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 @media (prefers-reduced-motion: reduce){.jd,.jd-card{animation:none}}
+=======
+
+/* ===== ROUND 5: Courses + Learn polish ===== */
+.learn-card,.courses-link,.course-body,.quiz,.word-card{background:var(--card-top);box-shadow:inset 0 1px 0 var(--w-2)}
+.learn-card{margin-top:12px;padding:15px 16px}
+.lc-title,.lc-sub{display:block}
+.lc-title{font-size:18px;line-height:1.2}
+.lc-streak{color:var(--muted)}
+.courses-link{padding:14px 15px}
+.cl-title{font-size:14px}
+.cl-go{width:16px;height:16px;color:var(--dim)}
+.learn-card:focus-visible,.courses-link:focus-visible,.strand-row:focus-visible,.course-row:focus-visible,.qz-opt:focus-visible,.ls-close:focus-visible,.ls-link:focus-visible,.ls-done:focus-visible{outline:2px solid var(--study);outline-offset:2px}
+.strand-row,.course-row{min-height:52px}
+.sr-name{font-size:14.5px}
+.sr-blurb{font-size:12px;line-height:1.35}
+.sr-prog b{font-size:10px}
+.cr-title{font-size:14px}
+.cr-sub{font-size:10px;color:var(--muted)}
+.course-row.next .cr-sub{color:var(--study)}
+.strand-meta{font-size:12.5px}
+.course-meta{margin-top:10px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--study)}
+.course-body{margin-top:8px;padding:16px;font-size:15.5px;line-height:1.55;color:var(--t-title)}
+.quiz{padding:16px}
+.qz-q{font-size:14.5px;line-height:1.35}
+.qz-opt{min-height:44px;font-size:13.5px}
+.qz-fb{font-size:13px;line-height:1.4}
+.ls-close{width:44px;height:44px;border-radius:12px}
+.ls-title{font-size:25px;line-height:1.15}
+.ls-body{font-size:15.5px;line-height:1.55;color:var(--t-title)}
+.ls-try p{font-size:14px;line-height:1.45}
+.ls-link,.ls-done{min-height:48px}
+.ls-done{background:var(--study);color:#221019;box-shadow:0 10px 20px -14px rgba(var(--study-rgb),.7)}
+.ls-done.done{background:rgba(var(--supps-rgb),.18);color:#E6F8C9}
+.courses-empty{padding:20px 2px;display:flex;flex-direction:column;gap:4px}
+.courses-empty b{font-size:14px;color:var(--t-title)}
+.courses-empty span{font-size:12.5px;color:var(--muted)}
+.word-card{margin-top:12px;padding:14px 15px;border-radius:var(--r-card);border:1px solid var(--line)}
+.word-card[hidden]{display:none}
+
+/* ===== ROUND 5b: Courses + Learn theme tokens ===== */
+@media (prefers-color-scheme:light){html:not([data-theme]){--study:#B02A52;--study-rgb:176,42,82}}
+.lc-title,.sr-name,.cr-title,.qz-q,.ls-title{color:var(--t-strong)}
+.lc-sub,.sr-blurb,.cl-prog{color:var(--muted)}
+.course-body,.ls-body{color:var(--t-title)}
+.ls-kicker,.course-meta,.lc-kicker{color:var(--study)}
+.ls-close{background:var(--w-1);border-color:var(--line-strong);color:var(--text)}
+.ls-link{background:var(--w-1);border-color:var(--line-strong);color:var(--text)}
+.ls-link:hover{background:var(--w-2)}
+.qz-opt{background:var(--w-1);border-color:var(--line-strong);color:var(--text)}
+.qz-opt:hover{background:var(--w-2)}
+.qz-opt.right{color:#E6F8C9}
+.qz-opt.wrong{color:#FFD3A6}
+.sr-prog i{background:var(--w-3)}
+.sheet-panel{background:var(--panel-top);border-color:var(--line-strong);box-shadow:inset 0 1px 0 var(--w-3),0 30px 60px -30px rgba(0,0,0,.6)}
+.course-body,.quiz{background:var(--w-1);border:1px solid var(--line)}
+.course-foot .ls-done.next{background:var(--study);color:#221019;box-shadow:none}
+.cl-title{color:var(--t-title)}
+>>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)

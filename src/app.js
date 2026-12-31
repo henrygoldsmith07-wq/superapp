@@ -44,7 +44,12 @@
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
   var AC = window.DaywardAchievements;
+<<<<<<< HEAD
   var RM = window.DaywardReminders;
+=======
+  var CRS = window.DaywardCourses;
+  var CANON = window.CANON || [];
+>>>>>>> 9ed3034 (Mount Learn/Courses screens in index.html with courses CSS block)
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -3015,6 +3020,8 @@ var card = due[0] || extra[0];
   }
 
   function renderStudy() {
+    renderLearn();
+    renderWord();
 var due = S.dueQueue(state.decks, TODAY);
     var all = S.allCards(state.decks);
     var studyLeftN = due.length + studyExtra().length;
@@ -3368,7 +3375,8 @@ function studyExtra() {
     renderLangToggle();
   }
 
-  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };  function renderScreen(name) {
+  var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true };
+  function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
@@ -3378,6 +3386,7 @@ function studyExtra() {
     else if (name === 'supps') renderSupps();
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); }
     else if (name === 'study') renderStudy();
+    else if (name === 'courses') renderCourses();
     else if (name === 'money') renderMoney();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
@@ -3578,6 +3587,17 @@ function studyExtra() {
     renderSettings();
     var scr = $('.screen[data-screen="settings"]');
     if (scr) scr.scrollTop = 0;
+  }
+
+  function openCourses() {
+    coursesView = { strandId: null, courseId: null, pick: null };
+    renderCourses();
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'courses'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    var scr = $('.screen[data-screen="courses"]');
+    if (scr) scr.scrollTop = 0;
+    renderNudge();
   }
 
   /* ---------- wrapped sound: a soft WebAudio bed, no asset files ---------- */
@@ -4001,6 +4021,65 @@ $('#studyReview').addEventListener('click', function (ev) {
     if (ev.target.closest('#studyReveal')) { studyState.revealed = true; renderStudy(); return; }
     var g = ev.target.closest('.rv-grade');
     if (g) gradeStudyCard(g.getAttribute('data-grade'));
+  });
+  var coursesLinkEl = $('#coursesLink');
+  if (coursesLinkEl) coursesLinkEl.addEventListener('click', openCourses);
+  var coursesBackEl = $('#coursesBack');
+  if (coursesBackEl) coursesBackEl.addEventListener('click', function () { setTab('study'); });
+  var coursesBodyEl = $('#coursesBody');
+  if (coursesBodyEl) coursesBodyEl.addEventListener('click', function (ev) {
+    var cs = $('.screen[data-screen="courses"]');
+    var strand = ev.target.closest('[data-strand]');
+    if (strand) {
+      coursesView = { strandId: strand.getAttribute('data-strand'), courseId: null, pick: null, lesson: 0 };
+      renderCourses();
+      if (cs) cs.scrollTop = 0;
+      return;
+    }
+    var course = ev.target.closest('[data-course]');
+    if (course) {
+      coursesView = { strandId: coursesView.strandId, courseId: course.getAttribute('data-course'), pick: null, lesson: 0 };
+      renderCourses();
+      if (cs) cs.scrollTop = 0;
+      return;
+    }
+    var opt = ev.target.closest('[data-opt]');
+    if (opt) { coursesView.pick = +opt.getAttribute('data-opt'); renderCourses(); return; }
+    if (ev.target.closest('#courseNext')) {
+      coursesView.lesson = (coursesView.lesson || 0) + 1;
+      coursesView.pick = null;
+      renderCourses();
+      if (cs) cs.scrollTop = 0;
+      return;
+    }
+    if (ev.target.closest('#courseDone')) {
+      if (!coursesView.courseId) return;
+      state.courses = CRS.markRead(state.courses, coursesView.courseId, TODAY);
+      save();
+      renderCourses();
+    }
+  });
+  var learnCardEl = $('#learnCard');
+  if (learnCardEl) learnCardEl.addEventListener('click', openLearn);
+  var lsCloseEl = $('#lsClose');
+  if (lsCloseEl) lsCloseEl.addEventListener('click', closeLearn);
+  var lsScrimEl = $('#learnScrim');
+  if (lsScrimEl) lsScrimEl.addEventListener('click', closeLearn);
+  var lsDoneEl = $('#lsDone');
+  if (lsDoneEl) lsDoneEl.addEventListener('click', function () {
+    var l = todayLesson();
+    if (!l) return;
+    state.learned = L.markDone(state.learned, TODAY, l.id);
+    save();
+    $('#lsDone').classList.add('done');
+    $('#lsDoneText').textContent = 'Done';
+    renderLearn();
+  });
+  var lsLinkEl = $('#lsLink');
+  if (lsLinkEl) lsLinkEl.addEventListener('click', function () {
+    var l = todayLesson();
+    closeLearn();
+    if (l && l.link && l.link.tab) setTab(l.link.tab);
   });
   $('#restCta').addEventListener('click', function () { if (restState.running) endRest(); else startRest(); });
   $('#restCard').addEventListener('click', function (ev) {
@@ -8148,9 +8227,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   function renderWord() {
     var el = $('#studyWord');
     if (!el) return;
-    if (studyQueue().length) { el.innerHTML = ''; return; }
+    if (studyQueue().length) { el.innerHTML = ''; el.hidden = true; return; }
     var w = S.wordOfDay(DEMO.study.words, TODAY);
-    if (!w) { el.innerHTML = ''; return; }
+    if (!w) { el.innerHTML = ''; el.hidden = true; return; }
+    el.hidden = false;
     var pick = (state.word && state.word.date === TODAY) ? state.word.pick : null;
     var html = '<div class="word-head"><span class="word-kicker">Word of the day</span><span class="word-date">' + fmtDateShort(TODAY) + '</span></div>' +
       '<div class="word-main"><b class="word-w">' + escapeHtml(w.word) + '</b><span class="word-pos">' + escapeHtml(w.pos) + '</span></div>' +
@@ -8170,9 +8250,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.innerHTML = html;
   }
 
+  function todayLesson() {
+    if (!L || !L.lessonFor) return null;
+    return L.lessonFor(TODAY, L.LESSONS);
+  }
+
   function renderLearn() {
+    var card = $('#learnCard');
+    if (!card) return;
     var l = todayLesson();
-    if (!l) return;
+    if (!l) { card.hidden = true; return; }
+    card.hidden = false;
     var done = L.isDone(state.learned, TODAY);
     var st = L.streak(state.learned, TODAY);
     $('#learnKicker').textContent = 'Learn · ' + L.SECTOR_LABEL[l.sector];
@@ -8180,7 +8268,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#learnStreak').textContent = st ? (st + '-day streak') : 'First lesson';
     $('#learnSub').textContent = done ? 'Read today · the next lesson arrives tomorrow' : 'A short lesson a day · tap to read';
     $('#learnOpenText').textContent = done ? 'Read again' : 'Open lesson';
-    $('#learnCard').classList.toggle('done', done);
+    card.classList.toggle('done', done);
   }
 
   function openLearn() {
@@ -8197,12 +8285,16 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var sh = $('#learnSheet');
     sh.className = 'sheet open';
     sh.setAttribute('aria-hidden', 'false');
+    var close = $('#lsClose');
+    if (close) close.focus();
   }
 
   function closeLearn() {
     var sh = $('#learnSheet');
     sh.className = 'sheet';
     sh.setAttribute('aria-hidden', 'true');
+    var card = $('#learnCard');
+    if (card) card.focus();
   }
 
   function flowOpts() { return { strictness: state.flow.strictness, vocabulary: state.flow.vocab || [] }; }
@@ -8660,69 +8752,95 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     btn.addEventListener('click', toggleVoice);
   }
 
+  var coursesView = { strandId: null, courseId: null, pick: null, lesson: 0 };
+
+  function coursesAnchor(label, num, unit, sub) {
+    var el = $('#coursesAnchorLabel'); if (el) el.textContent = label;
+    var p = $('#coursesPct'); if (p) p.textContent = String(num);
+    var u = $('#coursesUnit'); if (u) u.textContent = unit;
+    var s = $('#coursesSource'); if (s) s.textContent = sub;
+  }
+
   function renderCourses() {
     var body = $('#coursesBody');
     if (!body) return;
-    var tot = C.totals(CANON, state.courses);
-    $('#coursesPct').textContent = String(tot.pct);
-    $('#coursesSource').textContent = CANON.length + ' strands · ' + tot.read + ' of ' + tot.total + ' read';
-    if ($('#coursesLinkTitle')) $('#coursesLinkTitle').textContent = CANON.length + ' strands · ' + tot.total + ' courses';
-    if ($('#coursesLinkCount')) $('#coursesLinkCount').textContent = tot.read + ' / ' + tot.total;
+    var strands = CRS.normalise(CANON);
+    var tot = CRS.totals(strands, state.courses);
+    if ($('#coursesLinkTitle')) $('#coursesLinkTitle').textContent = strands.length + ' strands · ' + tot.total + ' courses';
+    if ($('#coursesLinkCount')) $('#coursesLinkCount').textContent = tot.read + ' / ' + tot.total + ' read';
+
+    if (!strands.length) {
+      $('#coursesBackText').textContent = 'Study';
+      $('#coursesBig').textContent = 'Courses';
+      coursesAnchor('Read', 0, '%', 'No strands yet');
+      body.innerHTML = '<div class="courses-empty"><b>No courses yet</b><span>The learning canon loads with the app data.</span></div>';
+      return;
+    }
 
     if (coursesView.courseId) {
-      var found = C.findCourse(CANON, coursesView.courseId);
-      if (!found) { coursesView = { strandId: null, courseId: null, pick: null }; return renderCourses(); }
+      var found = CRS.findCourse(strands, coursesView.courseId);
+      if (!found) { coursesView = { strandId: null, courseId: null, pick: null, lesson: 0 }; return renderCourses(); }
       var co = found.course;
+      var les = CRS.courseLessons(co);
+      var li = Math.max(0, Math.min(coursesView.lesson || 0, les.length - 1));
+      var les1 = les[li];
+      var spr = CRS.strandProgress(found.strand, state.courses);
+      var read = CRS.isRead(state.courses, co.id);
       $('#coursesBackText').textContent = found.strand.name;
       $('#coursesBig').textContent = co.title;
-      var read = C.isRead(state.courses, co.id);
-      var opts = co.quiz.options.map(function (o, i) {
+      coursesAnchor('Lesson', li + 1, 'of ' + les.length, spr.read + ' of ' + spr.total + ' read in ' + found.strand.name);
+      var q = les1.quiz || { q: '', options: [], answer: 0 };
+      var opts = (q.options || []).map(function (o, i) {
         var cls = 'qz-opt';
         if (coursesView.pick != null) {
-          if (i === co.quiz.answer) cls += ' right';
+          if (i === q.answer) cls += ' right';
           else if (i === coursesView.pick) cls += ' wrong';
         }
-        return '<button class="' + cls + '" data-opt="' + i + '" type="button">' + escapeHtml(o) + '</button>';
+        return '<button class="' + cls + '" data-opt="' + i + '" type="button" aria-pressed="' + (coursesView.pick === i) + '">' + escapeHtml(o) + '</button>';
       }).join('');
       var fb = '';
       if (coursesView.pick != null) {
-        fb = coursesView.pick === co.quiz.answer
-          ? '<div class="qz-fb right">Right. ' + escapeHtml(co.quiz.options[co.quiz.answer]) + '</div>'
-          : '<div class="qz-fb wrong">Not quite — the answer is <b>' + escapeHtml(co.quiz.options[co.quiz.answer]) + '</b>.</div>';
+        fb = coursesView.pick === q.answer
+          ? '<div class="qz-fb right" role="status">Right. ' + escapeHtml(q.options[q.answer]) + '</div>'
+          : '<div class="qz-fb wrong" role="status">Not quite — the answer is <b>' + escapeHtml(q.options[q.answer]) + '</b>.</div>';
       }
-      body.innerHTML = '<div class="course-body">' + escapeHtml(co.body) + '</div>' +
-        '<div class="quiz"><div class="qz-q">' + escapeHtml(co.quiz.q) + '</div><div class="qz-opts">' + opts + '</div>' + fb + '</div>' +
-        '<div class="course-foot"><button class="ls-done' + (read ? ' done' : '') + '" id="courseDone" type="button"><svg class="ic"><use href="#i-check"/></svg><span>' + (read ? 'Read' : 'Mark as read') + '</span></button></div>';
+      var more = li < les.length - 1;
+      var foot = more
+        ? '<div class="course-foot"><button class="ls-done next" id="courseNext" type="button"><span>Next lesson</span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div>'
+        : '<div class="course-foot"><button class="ls-done' + (read ? ' done' : '') + '" id="courseDone" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + (read ? 'Read' : 'Mark as read') + '</span></button></div>';
+      body.innerHTML = '<div class="course-meta">' + escapeHtml(les1.title || ('Lesson ' + (li + 1))) + '</div>' +
+        '<div class="course-body">' + escapeHtml(les1.body) + '</div>' +
+        '<div class="quiz"><div class="qz-q">' + escapeHtml(q.q) + '</div><div class="qz-opts">' + opts + '</div>' + fb + '</div>' + foot;
       return;
     }
 
     if (coursesView.strandId) {
-      var strand = C.findStrand(CANON, coursesView.strandId);
-      if (!strand) { coursesView.strandId = null; return renderCourses(); }
+      var strand = CRS.findStrand(strands, coursesView.strandId);
+      if (!strand) { coursesView = { strandId: null, courseId: null, pick: null, lesson: 0 }; return renderCourses(); }
       $('#coursesBackText').textContent = 'Courses';
       $('#coursesBig').textContent = strand.name;
-      var pr = C.strandProgress(strand, state.courses);
-      if (!strand.courses.length) { body.innerHTML = emptyState('No courses in this strand yet.', 'Back to strands', 'courses-back'); return; }
-      body.innerHTML = '<div class="strand-meta">' + pr.read + ' of ' + pr.total + ' read · ' + escapeHtml(strand.blurb || '') + '</div>' +
+      var sp = CRS.strandProgress(strand, state.courses);
+      var next = CRS.nextUnread(strand, state.courses);
+      coursesAnchor('Read', sp.pct, '%', sp.read + ' of ' + sp.total + ' read' + (strand.blurb ? ' · ' + strand.blurb : ''));
+      body.innerHTML = (strand.blurb ? '<div class="strand-meta">' + escapeHtml(strand.blurb) + '</div>' : '') +
         strand.courses.map(function (c) {
-          var done = C.isRead(state.courses, c.id);
-          return '<button class="course-row' + (done ? ' done' : '') + '" data-course="' + c.id + '" type="button">' +
-            '<span class="cr-check"><svg class="ic"><use href="#i-check"/></svg></span>' +
+          var done = CRS.isRead(state.courses, c.id);
+          var isNext = !done && next && next.id === c.id;
+          var n = CRS.courseLessons(c).length;
+          return '<button class="course-row' + (done ? ' done' : '') + (isNext ? ' next' : '') + '" data-course="' + c.id + '" type="button">' +
+            '<span class="cr-check"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>' +
             '<span class="cr-body"><span class="cr-title">' + escapeHtml(c.title) + '</span>' +
-            '<span class="cr-sub">1 minute · 1 question</span></span>' +
-            '<svg class="ic cr-go"><use href="#i-right"/></svg></button>';
+            '<span class="cr-sub">' + (isNext ? 'Next · ' : '') + n + (n === 1 ? ' lesson' : ' lessons') + '</span></span>' +
+            '<svg class="ic cr-go" aria-hidden="true"><use href="#i-right"/></svg></button>';
         }).join('');
       return;
     }
 
     $('#coursesBackText').textContent = 'Study';
     $('#coursesBig').textContent = 'Courses';
-    if (!CANON.length) {
-      body.innerHTML = emptyState('No courses yet \u2014 new strands land here as they are added.', 'Back to Study', 'courses-study');
-      return;
-    }
-    body.innerHTML = CANON.map(function (s) {
-      var p = C.strandProgress(s, state.courses);
+    coursesAnchor('Read', tot.pct, '%', strands.length + ' strands · ' + tot.read + ' of ' + tot.total + ' read');
+    body.innerHTML = strands.map(function (s) {
+      var p = CRS.strandProgress(s, state.courses);
       return '<button class="strand-row" data-strand="' + s.id + '" type="button">' +
         '<span class="sr-body"><span class="sr-name">' + escapeHtml(s.name) + '</span>' +
         '<span class="sr-blurb">' + escapeHtml(s.blurb || '') + '</span></span>' +
