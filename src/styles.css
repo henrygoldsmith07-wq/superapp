@@ -8105,3 +8105,21 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen[data-screen="courses"] .courses-empty{display:flex;flex-direction:column;gap:6px;padding:28px 0}
 .screen[data-screen="courses"] .courses-empty b{font-size:15px;font-weight:600;color:var(--t-strong)}
 .screen[data-screen="courses"] .courses-empty span{font-size:13px;line-height:1.45;color:var(--muted)}
+/* clean-open-262 */
+.screen.plan{background:var(--bg);padding-bottom:32px}
+.plan-hero{margin:10px 2px 0}
+.plan-kicker{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.plan-hero .plan-focus{margin:6px 0 0;font-size:30px;font-weight:700;letter-spacing:-.035em;line-height:1.05;color:var(--t-strong)}
+.plan-mins{margin:2px 0 0;font-size:44px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1;color:rgb(var(--ac))}
+.plan-mins:empty{display:none}
+.plan-detail{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--t-body)}
+.plan-detail:empty,.plan-why:empty,.plan-protein:empty{display:none}
+.plan-why,.plan-protein{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.plan-h{margin:22px 2px 8px;font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.screen.plan .plan-list > .plan-row{padding:9px 0;border-top:1px solid var(--line)}
+.screen.plan .plan-list > .plan-row:first-child{border-top:0;padding-top:0}
+.screen.plan .plan-empty{margin:2px 2px 0}
+#reviewCard .rev-stats{display:flex;gap:24px;margin:0 2px 8px}
+#reviewCard .rev-note{margin:0 2px 8px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+#reviewCard .rev-empty{margin:0 2px 8px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+#reviewCard .rev-next .plan-row{padding:9px 0;border-top:1px solid var(--line)}
