@@ -1,0 +1,14 @@
+{
+  "appId": "com.dayward.app",
+  "appName": "Dayward",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#0B0E14"
+    }
+  }
+}

@@ -4737,3 +4737,133 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
+
+test('strain: logged minutes without heart rate use the moderate-effort curve and stay capped at 21', () => {
+  const R = require('../src/lib/recovery.js');
+  const a = R.strainFromMinutes(45);
+  assert.equal(a.load, 55);
+  assert.equal(a.strain, 9.9);
+  assert.equal(a.band, 'Light');
+  assert.deepEqual(R.strainFromMinutes(0), { load: 0, strain: 0, band: 'Rest' });
+  assert.equal(R.strainFromMinutes(100000).strain, 21);
+});
+
+test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', () => {
+  const R = require('../src/lib/reorder.js');
+  const habits = [{ id: 'move-3', name: 'Move 3x a week' }, { id: 'lights-out', name: 'Lights out by 23:00' }, { id: 'magnesium', name: 'Magnesium' }];
+  assert.equal(R.indexById(habits, 'lights-out'), 1);
+  assert.equal(R.indexById(habits, 'nope'), -1);
+  assert.equal(R.indexById(null, 'x'), -1);
+  const up = R.moveIdBy(habits, 'magnesium', -1);
+  assert.deepEqual(up.map((h) => h.id), ['move-3', 'magnesium', 'lights-out']);
+  assert.deepEqual(habits.map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'habits untouched');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', 1).map((h) => h.id), ['lights-out', 'move-3', 'magnesium']);
+  assert.deepEqual(R.moveIdBy(habits, 'magnesium', 1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'bottom row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
+});
+
+/* ================= imported days drive screens ================= */
+test('sources-parse: imported workouts and health rows are derived from real days only', () => {
+  assert.equal(SP.hasData({}), false);
+  assert.equal(SP.hasData(null), false);
+  assert.equal(SP.hasData({ '2026-12-29': { steps: 1, sleepMin: 0, workouts: 0 } }), true);
+  const days = {
+    '2026-12-27': { steps: 5000, sleepMin: 420, workouts: 0 },
+    '2026-12-28': { steps: 6200, sleepMin: 450, workouts: 1 },
+    '2026-12-29': { steps: 6000, sleepMin: 0, workouts: 2 }
+  };
+  assert.deepEqual(SP.workoutDays(days), ['2026-12-28', '2026-12-29']);
+  assert.deepEqual(SP.workoutDays({}), []);
+  const rows = SP.healthRows(days);
+  assert.deepEqual(rows.map(r => r.date), ['2026-12-27', '2026-12-28', '2026-12-29']);
+  assert.deepEqual(rows[1], { date: '2026-12-28', sleepMin: 450, steps: 6200, screenMin: 0 });
+  const sum = SP.healthSummary(days);
+  assert.equal(sum.days, 3);
+  assert.equal(sum.sleepAvgMin, 435);
+  assert.equal(sum.stepsAvg, 5733);
+  assert.equal(SP.healthSummary({}).stepsAvg, null);
+  assert.equal(SP.healthSummary({}).sleepAvgMin, null);
+});
+
+test('screens: Move and Health stay empty until imported days exist (guard)', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="moveImported"[^>]*hidden/, 'the Move import block ships hidden');
+  assert.match(app, /function renderMoveImported\(\) \{[\s\S]*?if \(!list\.length\) \{ box\.hidden = true; return; \}/, 'Move block hides when no workout days exist');
+  assert.match(app, /function sourceHealth\(\) \{\s*if \(!SRCP \|\| !SRCP\.hasData \|\| !SRCP\.hasData\(state\.sourceDays\)\) return null;/, 'Health never fabricates source rows');
+  assert.match(app, /if \(!h \|\| !Array\.isArray\(h\.rows\) \|\| !h\.rows\.length\) h = sourceHealth\(\);/, 'Health falls back to imported days');
+});
+
+test('runs: OpenTracks-style distance, moving time, pace and kilometre splits', () => {
+  const R = require('../src/lib/runs.js');
+  const a = { lat: 51.5, lon: -0.1 }, b = { lat: 51.5, lon: -0.09 };
+  const d = R.haversine(a, b);
+  assert.ok(d > 600 && d < 800, 'a degree-less 0.01 lon at 51.5N is about 695 m, got ' + d);
+  const pts = [{ lat: 51.5, lon: -0.1, t: 0 }, { lat: 51.5, lon: -0.09, t: 300 }, { lat: 51.51, lon: -0.08, t: 600 }];
+  const s = R.analyse(pts);
+  assert.equal(s.points, 3);
+  assert.ok(s.distanceM > 1900 && s.distanceM < 2100);
+  assert.equal(s.durationS, 600);
+  assert.equal(s.movingS, 600);
+  assert.equal(s.splits.length, 2);
+  assert.equal(s.splits[0].km, 1);
+  assert.equal(s.splits[1].km, 2);
+  assert.ok(s.splits[0].sec > 0 && s.splits[1].sec > 0);
+  assert.equal(s.splits[0].sec + s.splits[1].sec <= 600, true);
+});
+
+test('runs: idle segments are excluded from moving time, like TrackStatisticsUpdater', () => {
+  const R = require('../src/lib/runs.js');
+  const pts = [];
+  for (let i = 0; i < 20; i++) pts.push({ lat: 51.5, lon: -0.1 + i * 0.0003, t: i * 30 });
+  pts.push({ lat: 51.5, lon: -0.1 + 19 * 0.0003, t: 20 * 30 + 600 });
+  const s = R.analyse(pts);
+  assert.equal(s.durationS, 1200);
+  assert.ok(s.movingS < s.durationS, 'the standing 10 minutes are not moving time');
+  assert.ok(s.paceSec < s.durationS / (s.distanceM / 1000));
+});
+
+test('runs: polyline encode/decode round-trips and makeRun validates the input', () => {
+  const R = require('../src/lib/runs.js');
+  const pts = [{ lat: 51.5074, lon: -0.1278 }, { lat: 51.51, lon: -0.12 }, { lat: 51.5001, lon: -0.1101 }];
+  const enc = R.encodePolyline(pts);
+  assert.equal(typeof enc, 'string');
+  const back = R.decodePolyline(enc);
+  assert.equal(back.length, 3);
+  assert.ok(Math.abs(back[0].lat - 51.5074) < 1e-5);
+  assert.ok(Math.abs(back[2].lon + 0.1101) < 1e-5);
+  assert.equal(R.parseTime('24:10'), 1450);
+  assert.equal(R.parseTime('1:02:30'), 3750);
+  assert.equal(R.parseTime('30'), 1800);
+  assert.equal(R.parseKm('5.0'), 5);
+  assert.equal(R.parseKm('0'), null);
+  assert.equal(R.makeRun({ km: '0', time: '24:10' }), null);
+  const run = R.makeRun({ km: '5.0', time: '24:10', date: '2026-12-31' });
+  assert.equal(run.km, 5);
+  assert.equal(run.sec, 1450);
+  assert.equal(run.paceSec, 290);
+  assert.equal(R.paceText(run.paceSec), '4:50 /km');
+  assert.equal(R.fmtClock(1450), '24:10');
+  const sum = R.summary([run, R.makeRun({ km: '10', time: '50:00' })]);
+  assert.equal(sum.count, 2);
+  assert.equal(sum.totalKm, 15);
+  assert.equal(sum.bestKm, 10);
+  assert.equal(sum.fastestPaceSec, 290);
+});
+
+test('runs: the Move screen carries the capture entry with an honest empty state', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['runsCard', 'runsMeta', 'runsList', 'runForm', 'runKm', 'runTime', 'runSave', 'runStatus']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from index.html');
+  }
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function renderRuns\(\)/);
+  assert.match(app, /No runs yet\. Add a distance and a time/);
+  assert.match(app, /DaywardRuns/);
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes('./src/lib/runs.js'));
+  const doc = fs.readFileSync(new URL('../docs/SOURCES.md', import.meta.url), 'utf8');
+  assert.match(doc, /OpenTracks/);
+  assert.match(doc, /Apache-2\.0/);
+});

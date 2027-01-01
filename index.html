@@ -597,6 +597,13 @@
           </details>
         </div>
         <button class="medal-strip" id="medalStrip" hidden></button>
+        <div class="card src-move" id="moveImported" aria-label="Workouts from your imports" hidden>
+          <div class="card-head"><span class="card-title">From your imports</span><span class="card-meta" id="moveImportedMeta"></span></div>
+          <div class="src-move-num"><span class="big" id="moveImportedNum">0</span><span class="unit">workouts</span></div>
+          <p class="src-move-sub" id="moveImportedSub"></p>
+          <div class="src-move-days" id="moveImportedDays"></div>
+        </div>
+
 
         <div class="card" id="strainCard">
           <div class="card-head"><span class="card-title">Strain</span><span class="card-meta">0–21 · computed from your inputs</span></div>
@@ -628,6 +635,17 @@
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.history">History</span><span class="card-meta" id="historyMeta">0 sessions</span></div>
           <div id="moveHistory" aria-live="polite"></div>
+        </div>
+
+        <div class="card" id="runsCard">
+          <div class="card-head"><span class="card-title">Runs</span><span class="card-meta" id="runsMeta">No runs yet</span></div>
+          <div id="runsList" aria-live="polite"></div>
+          <form class="run-form" id="runForm" novalidate>
+            <label class="run-field"><span>Distance</span><input id="runKm" type="text" inputmode="decimal" autocomplete="off" placeholder="5.0" aria-label="Run distance in kilometres"><em>km</em></label>
+            <label class="run-field"><span>Time</span><input id="runTime" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" aria-label="Run time, minutes and seconds"><em>mm:ss</em></label>
+            <button class="run-save" id="runSave" type="submit">Log run</button>
+          </form>
+          <div class="set-status" id="runStatus" role="status" aria-live="polite"></div>
         </div>
 
         <div class="card miles-card">
@@ -1717,6 +1735,18 @@
 
         <div class="card" id="moneyBudget" aria-label="Budget envelopes"></div>
 
+        <div class="card" id="nwCard" aria-label="Net worth">
+          <div class="card-head"><span class="card-title">Net worth</span><span class="card-meta" id="nwMeta">30 days</span></div>
+          <div class="nw-series" id="nwSeries" role="img" aria-label="Net worth over the last 30 days"></div>
+          <p class="nw-empty" id="nwEmpty" hidden>No entries yet — log a spend and your net position starts here.</p>
+        </div>
+
+        <div class="card" id="billsUpcomingCard" aria-label="Upcoming bills">
+          <div class="card-head"><span class="card-title">Upcoming bills</span><span class="card-meta" id="billsUpcomingMeta">none due</span></div>
+          <ul class="bills-up" id="billsUpcoming"></ul>
+          <p class="nw-empty" id="billsUpcomingEmpty" hidden>No recurring bills yet — two months of the same category at a steady amount shows here.</p>
+        </div>
+
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.priceDrop">Price-drop refunds</span><span class="card-meta" id="pdMeta">2 to claim · £8.00</span></div>
           <div class="pd-lead"><span class="pd-big" id="pdBig">£8.00</span><span class="pd-lbl" id="pdLbl">back from 2 drops inside the 28-day window</span></div>
@@ -2345,6 +2375,7 @@
 <script defer src="./src/lib/miles.js"></script>
 <script defer src="./src/lib/ask.js"></script>
 <script defer src="./src/lib/sources.js"></script>
+<script defer src="./src/lib/runs.js"></script>
 <script defer src="./src/lib/sources-parse.js"></script>
 <script defer src="./src/lib/devices.js"></script>
 <script defer src="./src/weather-data.js"></script>

@@ -78,6 +78,17 @@
     return { load: Math.round(total), strain: Math.round(value * 10) / 10, band: strainBand(value) };
   }
 
+  var MODERATE_TRIMP_PER_MIN = 0.6 * 0.64 * Math.exp(1.92 * 0.6);
+
+  /* Strain from logged minutes when no heart rate was recorded: minutes at an
+     assumed moderate effort (60% heart-rate reserve). The UI says so. */
+  function strainFromMinutes(totalMinutes) {
+    if (!(totalMinutes > 0)) return { load: 0, strain: 0, band: 'Rest' };
+    var load = totalMinutes * MODERATE_TRIMP_PER_MIN;
+    var v = Math.min(21, Math.log(load + 1) / Math.log(1.5));
+    return { load: Math.round(load), strain: Math.round(v * 10) / 10, band: strainBand(v) };
+  }
+
   function sleepBreakdown(sleep) {
     sleep = sleep || {};
     var asleep = +sleep.asleepMin, inBed = +sleep.inBedMin;
@@ -122,6 +133,7 @@
     trimp: trimp,
     strainBand: strainBand,
     strain: strain,
+    strainFromMinutes: strainFromMinutes,
     sleepBreakdown: sleepBreakdown,
     deviceLine: deviceLine
   };

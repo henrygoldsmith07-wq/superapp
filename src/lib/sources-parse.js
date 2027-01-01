@@ -197,7 +197,28 @@
     return out;
   }
 
+  function hasData(days) { return !!(days && typeof days === 'object' && Object.keys(days).length); }
+
+  function workoutDays(days) {
+    return Object.keys(days || {}).filter(function (k) { return days[k] && days[k].workouts > 0; }).sort();
+  }
+
+  function healthRows(days) {
+    return Object.keys(days || {}).sort().map(function (k) {
+      return { date: k, sleepMin: days[k].sleepMin || 0, steps: days[k].steps || 0, screenMin: 0 };
+    });
+  }
+
+  function healthSummary(days) {
+    var s = summarise(days);
+    return { days: s.days, from: s.from, to: s.to, sleepAvgMin: s.sleepNights ? s.sleepAvgMin : null, stepsAvg: s.avgSteps || null };
+  }
+
   return {
+    hasData: hasData,
+    workoutDays: workoutDays,
+    healthRows: healthRows,
+    healthSummary: healthSummary,
     parseExportXml: parseExportXml,
     parseCsv: parseCsv,
     parseFile: parseFile,

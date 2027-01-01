@@ -4246,7 +4246,8 @@ function studyExtra() {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderRuns(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') { renderSleep(); renderRecovery(); }
     else if (name === 'supps') renderSupps();
@@ -4254,7 +4255,7 @@ function studyExtra() {
     else if (name === 'study') renderStudy();
     else if (name === 'courses') renderCourses();
     else if (name === 'learn') renderLearn();
-    else if (name === 'money') renderMoney();
+    else if (name === 'money') { renderMoney(); renderMoneyLedger(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
@@ -7857,6 +7858,50 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
   }
 
+  function renderRuns() {
+    var box = $('#runsList'), meta = $('#runsMeta');
+    if (!box || !window.DaywardRuns) return;
+    var R = window.DaywardRuns;
+    var list = (state.runs || []).filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; });
+    var sum = R.summary(list);
+    if (meta) meta.textContent = sum.count ? (sum.count + (sum.count === 1 ? ' run' : ' runs') + ' · ' + sum.bestKm.toFixed(1) + ' km best') : 'No runs yet';
+    if (!list.length) {
+      box.innerHTML = '<p class="run-empty">No runs yet. Add a distance and a time and Dayward works out the pace — your first run also counts toward the medal wall.</p>';
+      return;
+    }
+    box.innerHTML = list.slice(-5).reverse().map(function (r) {
+      var pace = r.paceSec != null ? R.paceText(r.paceSec) : (r.sec ? R.paceText(R.paceSec(r.km, r.sec)) : '—');
+      return '<div class="run-row">' +
+        '<span class="run-km">' + r.km.toFixed(1) + '<i>km</i></span>' +
+        '<span class="run-pace">' + pace + (r.sec ? ' · ' + R.fmtClock(r.sec) : '') + '</span>' +
+        '<span class="run-date">' + (r.date ? r.date.slice(5).replace('-', '/') : '') + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  (function initRuns() {
+    var form = $('#runForm');
+    if (!form) return;
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var R = window.DaywardRuns;
+      var status = $('#runStatus');
+      if (!R) return;
+      var run = R.makeRun({ km: $('#runKm').value, time: $('#runTime').value, date: TODAY });
+      if (!run) {
+        if (status) status.textContent = 'Enter a distance in km and a time like 24:10.';
+        return;
+      }
+      var prev = state.runs || [];
+      state.runs = prev.concat([run]).slice(-40);
+      save('run logged');
+      $('#runKm').value = '';
+      $('#runTime').value = '';
+      renderRuns();
+      if (status) status.textContent = run.km.toFixed(1) + ' km · ' + R.paceText(run.paceSec);
+    });
+  })();
+
   function renderHistory() {
     var el = $('#moveHistory');
     if (!el) return;
@@ -8661,11 +8706,33 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       (s.stepsAvg != null ? ' · ' + fmtKg(s.stepsAvg) + ' steps avg' : '') +
       (s.screenAvgMin != null ? ' · ' + fmtMin(s.screenAvgMin) + ' screen avg' : '');
   }
+  /* ---------- Move: workouts that came in from a Connected source ---------- */
+  function renderMoveImported() {
+    var box = $('#moveImported');
+    if (!box) return;
+    var days = state.sourceDays || {};
+    var list = (SRCP && SRCP.workoutDays) ? SRCP.workoutDays(days) : [];
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var num = $('#moveImportedNum'), sub = $('#moveImportedSub'), meta = $('#moveImportedMeta'), strip = $('#moveImportedDays');
+    if (num) num.textContent = String(list.length);
+    if (meta) meta.textContent = list[list.length - 1].slice(5).replace('-', '/') + ' last';
+    if (sub) sub.textContent = list.length === 1 ? 'One session imported from your health export.' : 'Sessions imported from your health export.';
+    if (strip) strip.innerHTML = list.slice(-7).map(function (d) {
+      return '<span class="src-mday"><span class="src-mday-d">' + d.slice(5).replace('-', '/') + '</span><span class="src-mday-n">' + (days[d].workouts || 1) + '</span></span>';
+    }).join('');
+  }
+  function sourceHealth() {
+    if (!SRCP || !SRCP.hasData || !SRCP.hasData(state.sourceDays)) return null;
+    return { source: 'Connections import', rows: SRCP.healthRows(state.sourceDays), summary: SRCP.healthSummary(state.sourceDays) };
+  }
+
   function renderHealth() {
     renderTodayHealth();
     var sum = $('#healthSummary'), days = $('#healthDays');
     if (!sum || !days) return;
     var h = state.health;
+    if (!h || !Array.isArray(h.rows) || !h.rows.length) h = sourceHealth();
     if (!h || !Array.isArray(h.rows) || !h.rows.length) { sum.hidden = true; days.innerHTML = ''; return; }
     sum.hidden = false;
     sum.innerHTML = fmtHealthSummary(h.summary);
@@ -8679,6 +8746,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var box = $('#todayHealth'), bars = $('#todayHealthBars'), meta = $('#todayHealthMeta');
     if (!box || !bars) return;
     var h = state.health;
+    if (!h || !Array.isArray(h.rows) || !h.rows.length) h = sourceHealth();
     if (!h || !Array.isArray(h.rows) || !h.rows.length) { box.hidden = true; bars.innerHTML = ''; if (meta) meta.textContent = ''; return; }
     var cy = currentLang() === 'cy';
     var rows = h.rows.slice(-7);
@@ -9052,6 +9120,61 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!spendAck) { el.innerHTML = ''; return; }
     el.innerHTML = '<span>' + spendAck.msg + '</span>' +
       (spendAck.undoIndex != null ? '<button class="ack-undo" id="spendUndo" type="button">Undo</button>' : '');
+  }
+
+  function renderMoneyLedger() {
+    var seriesHost = $('#nwSeries');
+    if (!seriesHost) return;
+    var LG = window.DaywardLedger;
+    var entries = (state.spend || []).filter(function (e) { return e && e.amount > 0 && e.date; });
+    var emptyNw = $('#nwEmpty'), metaNw = $('#nwMeta');
+    if (!LG || !entries.length) {
+      seriesHost.innerHTML = '';
+      if (emptyNw) emptyNw.hidden = false;
+      if (metaNw) metaNw.textContent = 'no data';
+    } else {
+      var L = LG.create();
+      LG.addAccount(L, { id: 'wallet', name: 'Wallet', type: 'asset', opening: 0 });
+      LG.addAccount(L, { id: 'spent', name: 'Spent', type: 'expense' });
+      entries.forEach(function (e, i) {
+        LG.addTransaction(L, { id: 's' + i, date: String(e.date).slice(0, 10), amount: Number(e.amount) || 0, from: 'wallet', to: 'spent', category: e.cat || e.category || null, budget: e.cat || e.category || null });
+      });
+      var end = TODAY, startD = new Date(end + 'T00:00:00Z');
+      startD.setUTCDate(startD.getUTCDate() - 29);
+      var series = LG.netWorthSeries(L, startD.toISOString().slice(0, 10), end);
+      var vals = series.map(function (p) { return p.netWorth; });
+      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+      if (max === min) max = min + 1;
+      seriesHost.innerHTML = series.map(function (p) {
+        var h = Math.max(2, Math.round(100 * (p.netWorth - min) / (max - min)));
+        return '<span class="nw-bar" style="height:' + h + '%" title="' + p.date + ' · ' + FM.fmtGBP(p.netWorth) + '"></span>';
+      }).join('');
+      if (emptyNw) emptyNw.hidden = true;
+      if (metaNw) metaNw.textContent = FM.fmtGBP(vals[vals.length - 1]) + ' · 30 days';
+    }
+    var list = $('#billsUpcoming');
+    if (!list) return;
+    var up = [];
+    if (LG && entries.length) {
+      var byCat = {};
+      entries.forEach(function (e) { var k = e.cat || e.category || 'Other'; (byCat[k] = byCat[k] || []).push(e); });
+      var Lb = LG.create();
+      Object.keys(byCat).forEach(function (k) {
+        var rows = byCat[k], months = {};
+        rows.forEach(function (r) { months[String(r.date).slice(0, 7)] = 1; });
+        if (Object.keys(months).length < 2) return;
+        var last = rows.map(function (r) { return String(r.date).slice(0, 10); }).sort().pop();
+        var avg = rows.slice(-3).reduce(function (s, r) { return s + Number(r.amount || 0); }, 0) / Math.min(3, rows.length);
+        LG.addBill(Lb, { name: k, amount: Math.round(avg * 100) / 100, schedule: 'monthly', next: last });
+      });
+      up = LG.upcomingBills(Lb, TODAY, 30);
+    }
+    var emptyB = $('#billsUpcomingEmpty'), metaB = $('#billsUpcomingMeta');
+    list.innerHTML = up.map(function (b) {
+      return '<li class="bill-up"><span class="bill-up-name">' + b.name + '</span><span class="bill-up-date">' + b.date + '</span><span class="bill-up-amt">' + FM.fmtGBP(b.amount) + '</span></li>';
+    }).join('');
+    if (emptyB) emptyB.hidden = up.length > 0;
+    if (metaB) metaB.textContent = up.length ? up.length + ' due in 30 days' : 'none due';
   }
 
   function renderMoney() {
@@ -9525,13 +9648,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var RC = window.DaywardRecovery;
     var big = $('#strainBig');
     if (!RC || !big) return;
-    if (!state.sample) { big.textContent = '—'; $('#strainBand').textContent = ''; $('#strainBasis').textContent = 'No sessions logged yet'; return; }
-    var st = RC.strain(REC_SAMPLE.sessions.map(function (s) {
-      return { minutes: s.minutes, avgHr: s.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 };
-    }));
+    var todays = (state.sessions || []).filter(function (s) { return s && s.date === TODAY; });
+    var mins = todays.reduce(function (n, s) {
+      var sec = Number(s.seconds);
+      if (Number.isFinite(sec) && sec > 0) return n + Math.max(1, Math.round(sec / 60));
+      if (s.startedAt && s.finishedAt && s.finishedAt > s.startedAt) return n + Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000));
+      return n;
+    }, 0);
+    if (!mins) {
+      big.textContent = '—';
+      $('#strainBand').textContent = '';
+      $('#strainBasis').textContent = 'No sessions logged today · finish a Move session to score strain';
+      return;
+    }
+    var st = RC.strainFromMinutes(mins);
     big.textContent = st.strain.toFixed(1);
     $('#strainBand').textContent = st.band;
-    $('#strainBasis').textContent = 'TRIMP ' + st.load + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session \u00b7 computed from your inputs';
+    $('#strainBasis').textContent = 'TRIMP ' + st.load + ' · computed from ' + todays.length + (todays.length === 1 ? ' session' : ' sessions') + ' · ' + mins + ' min at assumed moderate effort';
   }
 
   function renderWhatIf() {
