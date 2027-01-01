@@ -7936,3 +7936,36 @@ html[data-theme="paper"] .lg-track-bar{background:rgba(0,0,0,.07)}
 .lg-wk-now .lg-wk-lbl{color:var(--text)}
 html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .lg-empty{margin:0;grid-column:1/-1;font-size:12px;line-height:1.4;color:var(--muted)}
+
+/* ---------- Open Food Facts card ---------- */
+.off-card{margin-top:14px}
+.off-input{width:100%;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:var(--font);font-size:14px;padding:0 12px;outline:none;margin-top:8px}
+.off-input:focus-visible{border-color:var(--ac);box-shadow:0 0 0 3px rgba(var(--acrgb),.22)}
+.off-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.off-row{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.off-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.off-name{font-size:14px;font-weight:600;color:var(--t-strong)}
+.off-brand{font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+.off-grade{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#0d120a;background:var(--muted)}
+.off-grade-a{background:#1e8e3e;color:#fff}.off-grade-b{background:#6fbf2f;color:#0d120a}.off-grade-c{background:#f2c744;color:#1a1406}.off-grade-d{background:#f08c2e;color:#1a0e05}.off-grade-e{background:#e2445c;color:#fff}
+.off-act{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font:600 12px/1 var(--font);cursor:pointer}
+.off-act:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.off-nova{grid-column:1 / -1;font-family:var(--mono);font-size:9px;color:var(--muted)}
+.off-empty{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.off-total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.off-total-num{font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.off-total-unit{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.off-total-meta{font-size:11.5px;color:var(--muted)}
+/* ---- budget vs actual (ledger): month chips + per-category bars ---- */
+.bva-months{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.bva-month{flex:none;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em}
+.bva-month.sel{border-color:rgba(var(--acrgb),.55);background:rgba(var(--acrgb),.14);color:var(--t-strong)}
+.bva-bars{display:grid;gap:10px}
+.bva-row{display:grid;gap:4px}
+.bva-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px}
+.bva-name{color:var(--text)}
+.bva-val{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11.5px}
+.bva-val.over{color:var(--warn)}
+.bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
+.bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
+.bva-fill.over{background:var(--warn)}

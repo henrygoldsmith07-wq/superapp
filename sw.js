@@ -151,6 +151,9 @@ const SHELL = [  './',
   './vendor/purify.min.js',
   './vendor/Sortable.min.js',
   './src/lib/tasks.js',
+  './src/lib/openfoodfacts.js',
+  './src/openfoodfacts-ui.js',
+  './src/lib/route.js',
 ];
 
 self.addEventListener('install', (event) => {

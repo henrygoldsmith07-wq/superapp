@@ -1088,6 +1088,13 @@
           <div class="flist" id="foodList"></div>
         </div>
         <div class="fpane" id="fpane-shop" hidden></div>
+      
+        <div class="card off-card" id="offCard" aria-label="Open Food Facts lookup">
+          <div class="card-head"><span class="card-title">Open Food Facts</span><span class="card-meta" id="offMeta">Bundled sample</span></div>
+          <input class="off-input" id="offQuery" type="search" placeholder="Search a product or barcode" aria-label="Search Open Food Facts products">
+          <ul class="off-list" id="offList"></ul>
+          <div class="off-log" id="offLog"></div>
+        </div>
       </section>
 
       <!-- ================= SUPPS ================= -->
@@ -1964,6 +1971,13 @@
 
         <div class="card" id="moneyBudget" aria-label="Budget envelopes"></div>
 
+        <div class="card" id="bvaCard" aria-label="Budget vs actual">
+          <div class="card-head"><span class="card-title">Budget vs actual</span><span class="card-meta" id="bvaMeta">This month</span></div>
+          <div class="bva-months" id="bvaMonths" role="group" aria-label="Choose a month"></div>
+          <div class="bva-bars" id="bvaBars"></div>
+          <p class="nw-empty" id="bvaEmpty" hidden>No budget or spend for this month yet — log a spend and it shows here.</p>
+        </div>
+
         <div class="card" id="nwCard" aria-label="Net worth">
           <div class="card-head"><span class="card-title">Net worth</span><span class="card-meta" id="nwMeta">30 days</span></div>
           <div class="nw-series" id="nwSeries" role="img" aria-label="Net worth over the last 30 days"></div>
@@ -2672,6 +2686,8 @@
 <script defer src="./src/lib/dbstore.js"></script>
 <script defer src="./src/lib/mealplan.js"></script>
 <script defer src="./src/lib/entities.js"></script>
+<script defer src="./src/lib/openfoodfacts.js"></script>
+<script defer src="./src/openfoodfacts-ui.js"></script>
 <script defer src="./src/lib/barcode.js"></script>
 <script defer src="./src/lib/off.js"></script>
 <script defer src="./src/lib/foodloop.js"></script>
@@ -2691,6 +2707,7 @@
 <script>window.__daywardCoachLegacy = window.DaywardCoach;</script>
 
 <script defer src="./src/lib/medal.js"></script>
+<script defer src="./src/lib/route.js"></script>
 <script defer src="./src/lib/achievements.js"></script>
 <script defer src="./src/demo-data.js"></script>
 <script defer src="./src/lib/store.js"></script>

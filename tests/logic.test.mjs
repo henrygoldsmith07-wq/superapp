@@ -6298,3 +6298,120 @@ test('longevity: the Move screen carries the Longevity card and its empty states
   const mod = fs.readFileSync(new URL('../docs/MODULES.md', import.meta.url), 'utf8');
   assert.match(mod, /src\/lib\/longevity\.js/);
 });
+
+test('openfoodfacts: product model, Nutri-Score points and NOVA groups', () => {
+  const OFF = require('../src/lib/openfoodfacts.js');
+  const p = OFF.product(OFF.CATALOGUE[0]);
+  assert.equal(p.name, 'Nutella');
+  assert.equal(p.brand, 'Ferrero');
+  assert.equal(p.barcode, '3017620422003');
+  assert.equal(p.per100.sugars, 56.3);
+  assert.equal(p.per100.energyKcal, 539);
+  assert.equal(p.nutriscore, 'E');
+  assert.equal(p.nova, 4);
+  assert.equal(OFF.nova(4).label, 'Nova 4 · ultra-processed');
+  assert.equal(OFF.nova(0).group, null);
+  const cheese = OFF.nutriScore({ energyKj: 1600, sugars: 0.5, satFat: 20, sodiumMg: 600, fruitVegPct: 0, fibre: 0, protein: 24 });
+  assert.equal(cheese.negative, 4 + 0 + 10 + 6);
+  assert.equal(cheese.positive, 5);
+  assert.equal(cheese.grade, OFF.gradeFor(cheese.score));
+  const sugary = OFF.nutriScore({ energyKj: 2252, sugars: 56.3, satFat: 10.6, sodiumMg: 107, fruitVegPct: 0, fibre: 0, protein: 6.3 });
+  assert.equal(sugary.grade, 'E');
+  const veg = OFF.nutriScore({ energyKj: 200, sugars: 1, satFat: 0.1, sodiumMg: 20, fruitVegPct: 90, fibre: 3, protein: 2 });
+  assert.equal(veg.grade, 'A');
+});
+
+test('openfoodfacts: search, per-portion scaling and day totals', () => {
+  const OFF = require('../src/lib/openfoodfacts.js');
+  assert.equal(OFF.search(OFF.CATALOGUE, 'cola').length, 1);
+  assert.equal(OFF.search(OFF.CATALOGUE, 'heinz')[0].name, 'Heinz Tomato Ketchup');
+  assert.equal(OFF.search(OFF.CATALOGUE, '3017')[0].barcode, '3017620422003');
+  assert.equal(OFF.search(OFF.CATALOGUE, '').length, 5);
+  assert.equal(OFF.search(OFF.CATALOGUE, 'zzz').length, 0);
+  const chicken = OFF.product(OFF.CATALOGUE[4]);
+  const portion = OFF.perPortion(chicken, 150);
+  assert.equal(portion.kcal, 165);
+  assert.equal(portion.protein, 36);
+  assert.equal(OFF.perPortion(null, 100), null);
+  const e = OFF.logEntry(chicken, 150);
+  assert.equal(e.kcal, 165);
+  const t = OFF.dayTotals([e, { kcal: 200, protein: 10 }]);
+  assert.equal(t.kcal, 365);
+  assert.equal(t.protein, 46);
+  assert.equal(t.count, 2);
+  assert.equal(OFF.product({ nutriments: {} }), null);
+});
+
+test('weather-live: geocoding URL and results become place options', () => {
+  const u = WXL.geocodeUrl('Cardiff');
+  assert.ok(u.startsWith('https://geocoding-api.open-meteo.com/v1/search?'));
+  assert.match(u, /name=Cardiff/);
+  assert.match(u, /count=5/);
+  assert.match(u, /format=json/);
+  assert.match(WXL.geocodeUrl('New York', 99), /count=10/);
+  const places = WXL.parseGeocode({ results: [
+    { name: 'Cardiff', admin1: 'Wales', country_code: 'GB', latitude: 51.48, longitude: -3.18 },
+    { name: 'Cardiff', admin1: 'Cardiff', country_code: 'GB', latitude: 51.5, longitude: -3.2 },
+    { name: 'Bad' }
+  ] });
+  assert.equal(places.length, 2);
+  assert.equal(places[0].name, 'Cardiff, Wales');
+  assert.equal(places[1].name, 'Cardiff');
+  assert.equal(places[0].lat, 51.48);
+  assert.equal(places[0].lon, -3.18);
+  assert.equal(places[0].label, 'Cardiff, GB');
+  assert.deepEqual(WXL.parseGeocode({}), []);
+});
+
+const RT = require('../src/lib/route.js');
+
+test('route: haversine distance and a 1 km track', () => {
+  const a = { lat: 51.5, lon: -0.1 }, b = { lat: 51.5, lon: -0.1 + 0.014 };
+  const d = RT.haversine(a, b);
+  assert.ok(d > 950 && d < 1000, 'about a kilometre east: ' + d);
+  assert.equal(RT.haversine(a, a), 0);
+  const pts = [{ lat: 51.5, lon: -0.1 }, { lat: 51.5, lon: -0.086 }];
+  const s = RT.summary(pts, { durationSec: 342 });
+  assert.ok(s.distanceM > 950 && s.distanceM < 1000, 'distance ' + s.distanceM);
+  assert.equal(s.points, 2);
+  assert.match(s.pace, /^[0-9]+:[0-9][0-9] \/km$/);
+  assert.equal(RT.fmtPace(342), '5:42 /km');
+  assert.equal(RT.fmtPace(RT.pace(1000, 342)), '5:42 /km');
+  assert.equal(RT.fmtPace(null), '—');
+});
+
+test('route: bounds, projection and svg path fit the box', () => {
+  const pts = [{ lat: 51.5, lon: -0.1 }, { lat: 51.52, lon: -0.08 }, { lat: 51.51, lon: -0.12 }];
+  const b = RT.bounds(pts);
+  assert.equal(b.minLat, 51.5);
+  assert.equal(b.maxLat, 51.52);
+  assert.equal(b.minLon, -0.12);
+  assert.equal(b.maxLon, -0.08);
+  const xy = RT.project(pts, 100, 100, 4);
+  assert.equal(xy.length, 3);
+  for (const p of xy) { assert.ok(p.x >= 0 && p.x <= 100); assert.ok(p.y >= 0 && p.y <= 100); }
+  assert.ok(xy[0].y > xy[1].y, 'north is up');
+  const path = RT.svgPath(pts, 100, 100, 4);
+  assert.ok(path.startsWith('M') && path.includes(' L') && !path.includes('Z'));
+  assert.equal(RT.svgPath([], 100, 100), '');
+  assert.equal(RT.bounds([]), null);
+});
+
+test('route: elevation stub and day buckets', () => {
+  const pts = [
+    { lat: 51.5, lon: -0.1, t: new Date(2027, 0, 2, 7, 0).getTime(), ele: 10 },
+    { lat: 51.51, lon: -0.09, t: new Date(2027, 0, 2, 7, 10).getTime(), ele: 25 },
+    { lat: 51.52, lon: -0.08, t: new Date(2027, 0, 2, 7, 20).getTime(), ele: 18 },
+    { lat: 51.53, lon: -0.07, t: new Date(2027, 0, 3, 7, 20).getTime(), ele: 30 }
+  ];
+  const e = RT.elevation(pts);
+  assert.deepEqual(e, { gain: 27, loss: 7 });
+  assert.equal(RT.elevation([{ lat: 51.5, lon: -0.1 }]), null);
+  const buckets = RT.dayBucket(pts);
+  assert.equal(Object.keys(buckets).length, 2);
+  const first = Object.keys(buckets).sort()[0];
+  assert.equal(buckets[first].length, 3);
+  const s = RT.summary(pts, { durationSec: 1200 });
+  assert.ok(s.distanceM > 3000);
+  assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
+});
