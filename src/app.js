@@ -9779,6 +9779,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   // expose for the "set up again" button in Week
 
   /* ---------- healthmaxxing widget + coach plan ---------- */
+  function calBusyMin(date) {
+    var evs = Array.isArray(state.events) ? state.events : [];
+    var total = 0;
+    evs.forEach(function (e) {
+      if (!e || e.date !== date || typeof e.start !== 'string' || typeof e.end !== 'string') return;
+      var s = e.start.split(':'), t = e.end.split(':');
+      var sm = (+s[0]) * 60 + (+s[1]), em = (+t[0]) * 60 + (+t[1]);
+      if (isFinite(sm) && isFinite(em) && em > sm) total += em - sm;
+    });
+    return total;
+  }
   function coachInputs() {
     var log = state.recLog || {};
     var today = log[TODAY] || {};
@@ -9792,7 +9803,15 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       restingHr: today.restingHr || null, restingHrBase: avg(rhrVals),
       sleepMin: h && h.sleepAvgMin != null ? h.sleepAvgMin : null, sleepNeedMin: 480,
       sleepDays: h && h.days ? h.days : 0, hrvDays: hrvVals.length, stepsDays: h && h.days ? h.days : 0,
-      weightKg: null, busyMin: 0, today: TODAY
+      weightKg: null,
+      busyMin: calBusyMin(TODAY),
+      proteinLoggedG: (function () {
+        try {
+          var fp = F.planFor(TODAY, state.foodVariant, state.foodFridge, F.quickPicks(state.foodQuick, TODAY));
+          return fp && fp.totals && Number.isFinite(fp.totals.protein) ? fp.totals.protein : null;
+        } catch (e) { return null; }
+      })(),
+      today: TODAY
     };
   }
   function renderHealthWidget() {

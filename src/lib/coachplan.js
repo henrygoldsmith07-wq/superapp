@@ -78,6 +78,8 @@
     var protein = proteinTarget(inp);
     var why = [workout.why];
     if (protein.ok) why.push('Protein target: ' + protein.text + '.');
+    var loggedG = n(inp.proteinLoggedG);
+    if (loggedG != null) why.push('Protein logged today: ' + Math.round(loggedG) + ' g' + (protein.ok ? ' of ' + protein.grams + ' g.' : '.'));
     else why.push('Protein: ' + protein.text + '.');
     if (inp.mealsLogged) why.push('Meals logged today: ' + inp.mealsLogged + '.');
     return {
