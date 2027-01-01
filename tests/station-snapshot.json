@@ -119,7 +119,6 @@
         "Scale export CSV",
         "Workouts from your imports",
         "Daily lifting volume over the last 7 days",
-        "Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16",
         "Run distance in kilometres",
         "Run time, minutes and seconds",
         "This week's training plan",
@@ -141,16 +140,11 @@
         "Daily screen time over the last 7 days",
         "Sleep",
         "Why this number? Last night’s sleep",
-        "Why this number? Sleep score",
-        "Why this number? Morning light",
-        "Daylight minutes over the last 7 mornings",
-        "Why this number? Tonight’s sleep plan",
         "Bedtime 15 minutes earlier",
         "Bedtime 15 minutes later",
         "Wake 15 minutes earlier",
         "Wake 15 minutes later",
         "Night arc from 23:12 to 06:32: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32",
-        "Sleep hours over the last 7 nights",
         "Sleep hours over the last 14 nights",
         "Food",
         "Food views",
@@ -159,7 +153,6 @@
         "Open Food Facts lookup",
         "Search Open Food Facts products",
         "Supplements",
-        "Why this number? Supplements taken",
         "Supplement adherence over the last 7 days",
         "Streak repair",
         "Study",
@@ -192,23 +185,25 @@
         "Open the 30-day challenge",
         "Medals wall",
         "Year log",
-        "Mood this week",
-        "Mood heat-strip for the last 30 days",
+        "Mood over the year",
+        "Mood for each day of the year",
         "Calendar",
         "Calendar view",
         "Events calendar",
-        "Month or week",
         "Previous month",
         "Next month",
+        "Month or week",
         "Days of the month",
+        "Quick add",
         "Year log",
         "Previous month",
         "Jump to month",
         "Next month",
         "Days of the month",
         "Memories — on this day across years",
+        "Note for today",
         "Reading shelves and yearly goal",
-        "Pages read this session",
+        "Pages read",
         "Filter by shelf",
         "Lower yearly goal by one book",
         "Books to read this year",
@@ -219,15 +214,13 @@
         "30-day challenge",
         "Data lineage",
         "Settings and backup",
+        "Language / Iaith",
+        "Backup JSON",
+        "Your AI key (optional)",
         "Continue with a provider",
         "Continue with Google",
         "Continue with Apple",
         "Continue with GitHub",
-        "Language / Iaith",
-        "Backup JSON",
-        "Your AI key (optional)",
-        "Connections",
-        "Accountability partner",
         "Partner code",
         "Reminders",
         "Today's reminders",
@@ -235,18 +228,6 @@
         "Breathing pattern",
         "Session length",
         "Money",
-        "Spend by category over the last six months",
-        "Spending by category",
-        "Budget envelopes",
-        "Budget vs actual",
-        "Choose a month",
-        "Net worth",
-        "Net worth over the last 30 days",
-        "Upcoming bills",
-        "Shop",
-        "Item",
-        "Price paid in pounds",
-        "Current price in pounds",
         "Amount in pounds",
         "Merchant, optional",
         "Category",
@@ -269,6 +250,9 @@
         "Flow dictation",
         "Clean-up level",
         "My plan",
+        "Health",
+        "Physical age",
+        "Birth year",
         "Saved for later",
         "Filter saved items",
         "Close coach tip",
@@ -344,17 +328,7 @@
     {
       "tag": "h2",
       "id": null,
-      "text": "7h 20m?"
-    },
-    {
-      "tag": "h2",
-      "id": null,
       "text": "3"
-    },
-    {
-      "tag": "h2",
-      "id": null,
-      "text": "Today's stack"
     },
     {
       "tag": "h2",
@@ -378,6 +352,11 @@
     },
     {
       "tag": "h2",
+      "id": null,
+      "text": "Learn"
+    },
+    {
+      "tag": "h2",
       "id": "teacherBig",
       "text": "Quiz first."
     },
@@ -395,6 +374,11 @@
       "tag": "h2",
       "id": null,
       "text": "Mood"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "No mood logged yet"
     },
     {
       "tag": "h2",
@@ -429,17 +413,52 @@
     {
       "tag": "h3",
       "id": null,
-      "text": "Account"
+      "text": "Language"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "In your backup13 fields · today"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Restore a backup"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Bring your own AI key"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Connections0 connected"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "AccountLocal only"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "DeviceNo device yet"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Accountability partnerShared streak &middot; 0 days"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "This device"
     },
     {
       "tag": "h2",
       "id": null,
       "text": "Reminders"
-    },
-    {
-      "tag": "h2",
-      "id": null,
-      "text": "Breath"
     },
     {
       "tag": "h2",
@@ -458,6 +477,31 @@
     },
     {
       "tag": "h2",
+      "id": "planFocus",
+      "text": "Walk"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "This week"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Week in review"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Health"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Weekly goals"
+    },
+    {
+      "tag": "h3",
       "id": null,
       "text": "Today"
     },

@@ -81,17 +81,21 @@
     return Math.round(0.55 * duration + 0.25 * consistency + 0.20 * awake);
   }
 
-  function buildContext(state, DEMO, today) {
-    state = state || {};
-    DEMO = DEMO || {};
+  function pickWindow(DEMO, today) {
     var history = Array.isArray(DEMO.history) ? DEMO.history : [];
     var todayIso = typeof today === 'string' ? today : (today && today.date) || DEMO.TODAY || (history.length ? history[history.length - 1].date : '');
     var idx = -1;
     for (var i = 0; i < history.length; i++) if (history[i].date === todayIso) { idx = i; break; }
     if (idx < 0) idx = history.length - 1;
-    var day = (today && typeof today === 'object') ? today : (history[idx] || null);
-    var last7 = history.slice(Math.max(0, idx - 6), idx + 1);
+    return {
+      todayIso: todayIso,
+      day: (today && typeof today === 'object') ? today : (history[idx] || null),
+      last7: history.slice(Math.max(0, idx - 6), idx + 1)
+    };
+  }
 
+  function buildData(state, DEMO, win) {
+    var todayIso = win.todayIso, day = win.day, last7 = win.last7;
     var moodKey = MOOD_LABELS[state.mood] ? state.mood : 'steady';
     var plan = MOOD_PLAN[moodKey];
     var exercises = Array.isArray(state.exercises) ? state.exercises : (DEMO.exercises || []).map(function () { return true; });
@@ -171,18 +175,29 @@
       if (!empty) data[key] = cleaned;
     });
 
-    var sectionKeys = Object.keys(data).filter(function (k) { return ['app', 'date', 'day', 'sample'].indexOf(k) < 0; });
+    return {
+      data: data,
+      sections: Object.keys(data).filter(function (k) { return ['app', 'date', 'day', 'sample'].indexOf(k) < 0; }).length,
+      facts: {
+        day: day, moodScore: moodScore, moodWeekAvg: moodWeekAvg, sleepScore: sleepScore, sleepAvg: sleepAvg,
+        energy: energy, moveDone: moveDone, volumeToday: volumeToday, volumeWeek: volumeWeek, sessionsWeek: sessionsWeek,
+        screenMin: screenMin, capLeft: capLeft, plan: plan, suppsTaken: suppsTaken, suppsTotal: supps.length,
+        taken: taken, missing: missing, sleepPlan: sleepPlan
+      }
+    };
+  }
 
+  function buildLines(data, f) {
     var lines = [
       'DAYWARD CONTEXT — ' + data.date + ' (' + data.day + ') · sample data',
-      'Mood: ' + data.mood.label + ' · score ' + (moodScore == null ? '—' : moodScore + '/10') + ' · 7-day avg ' + (moodWeekAvg == null ? '—' : moodWeekAvg),
-      'Today\'s route: ' + route.map(function (s) { return s.time + ' ' + s.title + (s.done ? ' [x]' : ' [ ]'); }).join(' → '),
-      'Sleep: last night ' + fmtMin(day ? day.sleepMin : NaN) + ' · score ' + (sleepScore == null ? '—' : sleepScore + '/100') + ' · 7-day avg ' + fmtMin(sleepAvg) +
-        (sleepPlan ? ' · plan ' + fmtClock(sleepPlan.bedtimeMin) + '→' + fmtClock(sleepPlan.wakeMin) : ''),
-      'Energy: ' + (energy == null ? '—' : energy + '/100') + ' (sleep 50%, mood 30%, move 10%, screen-in-cap 10%)',
-      'Move: ' + (moveDone ? 'done' : 'not done') + ' · today ' + fmtKg(volumeToday) + ' kg · week ' + fmtKg(volumeWeek) + ' kg in ' + sessionsWeek + ' sessions',
-      'Screen: ' + fmtMin(screenMin) + ' of ' + plan.capLabel + ' cap · ' + (capLeft >= 0 ? capLeft + 'm left' : Math.abs(capLeft) + 'm over') + ' · curfew ' + plan.curfew,
-      'Supps: ' + suppsTaken + '/' + supps.length + (taken.length ? ' (' + taken.join(', ') + ')' : '') + (missing.length ? ' · missing ' + missing.join(', ') : '')
+      'Mood: ' + data.mood.label + ' · score ' + (f.moodScore == null ? '—' : f.moodScore + '/10') + ' · 7-day avg ' + (f.moodWeekAvg == null ? '—' : f.moodWeekAvg),
+      'Today\'s route: ' + data.route.map(function (s) { return s.time + ' ' + s.title + (s.done ? ' [x]' : ' [ ]'); }).join(' → '),
+      'Sleep: last night ' + fmtMin(f.day ? f.day.sleepMin : NaN) + ' · score ' + (f.sleepScore == null ? '—' : f.sleepScore + '/100') + ' · 7-day avg ' + fmtMin(f.sleepAvg) +
+        (f.sleepPlan ? ' · plan ' + fmtClock(f.sleepPlan.bedtimeMin) + '→' + fmtClock(f.sleepPlan.wakeMin) : ''),
+      'Energy: ' + (f.energy == null ? '—' : f.energy + '/100') + ' (sleep 50%, mood 30%, move 10%, screen-in-cap 10%)',
+      'Move: ' + (f.moveDone ? 'done' : 'not done') + ' · today ' + fmtKg(f.volumeToday) + ' kg · week ' + fmtKg(f.volumeWeek) + ' kg in ' + f.sessionsWeek + ' sessions',
+      'Screen: ' + fmtMin(f.screenMin) + ' of ' + f.plan.capLabel + ' cap · ' + (f.capLeft >= 0 ? f.capLeft + 'm left' : Math.abs(f.capLeft) + 'm over') + ' · curfew ' + f.plan.curfew,
+      'Supps: ' + f.suppsTaken + '/' + f.suppsTotal + (f.taken.length ? ' (' + f.taken.join(', ') + ')' : '') + (f.missing.length ? ' · missing ' + f.missing.join(', ') : '')
     ];
     var labsLine = data.labs ? 'Labs: ' + data.labs.map(function (b) { return b.marker + ' ' + b.value + ' ' + b.unit + ' ' + b.status; }).join(' · ') : null;
     if (labsLine) lines.push(labsLine);
@@ -192,7 +207,11 @@
     OPTIONAL.forEach(function (key) {
       if (data[key] !== undefined) lines.push(key.charAt(0).toUpperCase() + key.slice(1) + ': ' + JSON.stringify(data[key]));
     });
+    return { lines: lines, labsLine: labsLine, lastLine: lastLine, lastLineNoVol: lastLineNoVol };
+  }
 
+  function trimText(built) {
+    var lines = built.lines;
     var text = lines.join('\n');
     var trimSteps = [
       function () { // drop the optional pass-through lines
@@ -201,23 +220,31 @@
         return lines.join('\n');
       },
       function () { // drop labs
-        lines = lines.filter(function (l) { return l !== labsLine; });
+        lines = lines.filter(function (l) { return l !== built.labsLine; });
         return lines.join('\n');
       },
       function () { // shorten the last-7-days line
-        lines = lines.map(function (l) { return l === lastLine ? lastLineNoVol : l; });
+        lines = lines.map(function (l) { return l === built.lastLine ? built.lastLineNoVol : l; });
         return lines.join('\n');
       }
     ];
     for (var t = 0; t < trimSteps.length && utf8Bytes(text) > MAX_TEXT_BYTES; t++) text = trimSteps[t]();
+    return text;
+  }
 
+  function buildContext(state, DEMO, today) {
+    state = state || {};
+    DEMO = DEMO || {};
+    var win = pickWindow(DEMO, today);
+    var built = buildData(state, DEMO, win);
+    var text = trimText(buildLines(built.data, built.facts));
     return {
       app: 'Dayward',
-      date: todayIso,
-      data: data,
+      date: win.todayIso,
+      data: built.data,
       text: text,
       bytes: utf8Bytes(text),
-      sections: sectionKeys.length
+      sections: built.sections
     };
   }
 

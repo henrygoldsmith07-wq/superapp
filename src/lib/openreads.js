@@ -149,6 +149,11 @@
     };
   }
 
+  function goalShort(g) {
+    if (!g || !g.target) return 'No goal yet';
+    return g.left === 0 ? 'Goal met' : g.left + ' to go';
+  }
+
   function demo(today) {
     var y = String(today || '2026-12-29').slice(0, 4);
     return normalise([
@@ -164,6 +169,6 @@
   return {
     SHELVES: SHELVES, SHELF_LABEL: SHELF_LABEL, progressPct: progressPct, normalise: normalise,
     add: add, setShelf: setShelf, setProgress: setProgress, rate: rate, note: note, addQuote: addQuote, removeQuote: removeQuote,
-    byShelf: byShelf, stats: stats, goal: goal, demo: demo
+    byShelf: byShelf, stats: stats, goal: goal, goalShort: goalShort, demo: demo
   };
 });

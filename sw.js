@@ -1,5 +1,5 @@
 /* Dayward service worker — precaches the app shell and serves it cache-first, so a reload works offline. */
-const VERSION = 'dayward-shell-v18';
+const VERSION = 'dayward-shell-v19';
 const SHELL = [  './',
   './src/lib/savelater.js',
   './src/lib/breath.js',
@@ -71,6 +71,9 @@ const SHELL = [  './',
   './src/lib/sources.js',
   './src/lib/runs.js',
   './src/lib/longevity.js',
+  './src/lib/rhythm.js',
+  './src/lib/dayplan.js',
+  './src/lib/healthage.js',
   './src/lib/sources-parse.js',
   './src/lib/devices.js',
   './src/lib/sleep-tips.js',

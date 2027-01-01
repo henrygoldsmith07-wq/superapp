@@ -52,3 +52,27 @@ test('overlay a11y: opening an overlay focuses its first focusable control and t
   assert.ok(/function\s+focusables\s*\(/.test(focus) && /querySelectorAll\(FOCUSABLE\)/.test(focus), 'focusables stays scoped inside the dialog');
   assert.ok(focus.includes('ev.preventDefault(); items[step.index].focus()'), 'Tab wrap moves focus to the wrapped item');
 });
+
+test('overlay a11y: Escape closes only the topmost dismissible overlay, via its own close control', () => {
+  const src = fs.readFileSync(path.join(root, 'src', 'lib', 'focus.js'), 'utf8');
+  assert.ok(src.includes("ev.key === 'Escape'"), 'Escape branch present');
+  assert.ok(src.includes('if (!top.dismiss) return;'), 'non-dismissible layers ignore Escape');
+  assert.ok(src.includes('var btn = top.el.querySelector(CLOSE_HINT);'), 'close control looked up inside the topmost layer only');
+  assert.ok(src.includes('btn.click();'), 'Escape activates the overlay close button');
+  assert.ok(src.includes('ev.stopPropagation();'), 'Escape is not also handled by the page behind');
+});
+
+test('overlay a11y: Tab never escapes — wrap at the edges and pull stray focus back in', () => {
+  const src = fs.readFileSync(path.join(root, 'src', 'lib', 'focus.js'), 'utf8');
+  assert.ok(src.includes("doc.addEventListener('focusin'"), 'focusin leakage guard installed');
+  assert.ok(src.includes('if (!top.el.contains(ev.target)) focusInto(top.el);'), 'stray focus pulled back into the topmost layer');
+  assert.ok(src.includes('var step = tabTarget(at, items.length, ev.shiftKey);'), 'Tab wrap computed from the live focusable list');
+  assert.ok(src.includes('if (at === -1 || step.wrap) { ev.preventDefault(); items[step.index].focus(); }'), 'Tab at either edge is intercepted');
+});
+
+test('overlay a11y: focus returns to the trigger when a layer closes', () => {
+  const src = fs.readFileSync(path.join(root, 'src', 'lib', 'focus.js'), 'utf8');
+  assert.ok(src.includes('trigger: trigger'), 'opening records the trigger element');
+  assert.ok(src.includes('if (t && doc.contains(t)'), 'close restores focus only to a trigger still in the document');
+  assert.ok(src.includes('t.focus();'), 'focus is handed back on close');
+});
