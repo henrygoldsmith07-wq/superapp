@@ -684,11 +684,24 @@
         <div class="card" id="runsCard">
           <div class="card-head"><span class="card-title">Runs</span><span class="card-meta" id="runsMeta">No runs yet</span></div>
           <div id="runsList" aria-live="polite"></div>
+          <svg class="run-route" id="runRoute" viewBox="0 0 100 56" preserveAspectRatio="none" hidden aria-hidden="true">
+            <line class="run-route-grid" x1="0" y1="14" x2="100" y2="14"></line>
+            <line class="run-route-grid" x1="0" y1="28" x2="100" y2="28"></line>
+            <line class="run-route-grid" x1="0" y1="42" x2="100" y2="42"></line>
+            <path class="run-route-under" id="runRouteUnder" d=""></path>
+            <path class="run-route-line" id="runRoutePath" d=""></path>
+          </svg>
+          <div class="run-splits" id="runSplits"></div>
           <form class="run-form" id="runForm" novalidate>
             <label class="run-field"><span>Distance</span><input id="runKm" type="text" inputmode="decimal" autocomplete="off" placeholder="5.0" aria-label="Run distance in kilometres"><em>km</em></label>
             <label class="run-field"><span>Time</span><input id="runTime" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" aria-label="Run time, minutes and seconds"><em>mm:ss</em></label>
             <button class="run-save" id="runSave" type="submit">Log run</button>
           </form>
+          <div class="run-gpx">
+            <button class="run-gpx-btn" id="runGpxExport" type="button">Export GPX</button>
+            <button class="run-gpx-btn" id="runGpxImport" type="button">Import GPX</button>
+            <input type="file" id="runGpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+          </div>
           <div class="set-status" id="runStatus" role="status" aria-live="polite"></div>
         </div>
 

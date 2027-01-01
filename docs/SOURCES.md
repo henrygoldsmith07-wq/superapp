@@ -110,9 +110,17 @@ vendored: `src/lib/runs.js` is a clean JS rewrite of its track model, with attri
 | stats/TrackStatisticsUpdater.java | Moving time counts only segments faster than ~0.5 m/s; idle time is excluded | `MOVING_SPEED_MPS = 0.5`, `analyse().movingS` |
 | stats/TrackStatistics.java | `totalDistance`, `totalTime`, `movingTime`, `maxSpeed` per track | `analyse()` fields `distanceM`, `durationS`, `movingS`, `paceSec` |
 | data/models/Track.java, Marker.java | Route stored as ordered points; markers are points on the track | polyline storage: `encodePolyline` / `decodePolyline` |
+| ui/track drawing over a map | The recorded track is drawn as a line on a map | `routePath(points, w, h, pad)` fits the track into the card's SVG box as a path (no network map, just the line and a faint grid) |
 
 Splits: one entry per completed kilometre, the crossing time interpolated between the two
 points that bracket 1 km (`analyse().splits`).
 
 Capture: Move -> Runs. A distance in km and a time (`24:10`, `1:02:30`, or minutes) build a
 run through `makeRun()`; empty state stays a sentence, never sample numbers.
+
+GPX: `toGpx(name, points, date)` writes a GPX 1.1 track (trkpt lat/lon with `<time>` at one-second steps from the run's date), and `parseGpx(xml)` reads a
+GPX 1.0/1.1 track back into { name, points, timed }, each point's time taken as seconds from the
+first one. A GPX whose points carry no `<time>` is refused rather than guessed, since pace and
+splits would be invented. Imported tracks go through the same `makeRun({ points, date })` path as a
+typed run, so they get the same kilometre splits and polyline; `toGpx` output re-imports to the
+same distance.

@@ -8839,6 +8839,44 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="run-date">' + (r.date ? r.date.slice(5).replace('-', '/') : '') + '</span>' +
       '</div>';
     }).join('');
+    var routeEl = $('#runRoute');
+    if (routeEl) {
+      var withRoute = null;
+      for (var ri = list.length - 1; ri >= 0; ri--) {
+        var cand = list[ri];
+        if (cand.points && cand.points.length > 1) { withRoute = cand.points; break; }
+        if (cand.route) { var dec = R.decodePolyline(cand.route); if (dec.length > 1) { withRoute = dec; break; } }
+      }
+      var dPath = withRoute ? R.routePath(withRoute, 100, 56, 4) : '';
+      if (dPath) {
+        var rLine = $('#runRoutePath'), rUnder = $('#runRouteUnder');
+        if (rLine) rLine.setAttribute('d', dPath);
+        if (rUnder) rUnder.setAttribute('d', dPath);
+        routeEl.removeAttribute('hidden');
+      } else {
+        routeEl.setAttribute('hidden', '');
+      }
+    }
+    var splitsEl = $('#runSplits');
+    if (splitsEl) {
+      var withSplits = null;
+      for (var i = list.length - 1; i >= 0; i--) { if (list[i].splits && list[i].splits.length) { withSplits = list[i]; break; } }
+      if (withSplits) {
+        var bars = R.splitBars ? R.splitBars(withSplits.splits) : [];
+        splitsEl.innerHTML = '<div class="run-split-head">Splits · ' + (withSplits.date ? withSplits.date.slice(5).replace('-', '/') : 'latest run') + '</div>' +
+          withSplits.splits.map(function (sp, si) {
+            var w = bars[si] || 0;
+            return '<div class="run-split">' +
+              '<span class="run-split-k">' + sp.km + ' km</span>' +
+              '<span class="run-split-bar"><i style="width:' + w + '%"></i></span>' +
+              '<span class="run-split-t">' + R.fmtClock(sp.sec) + '</span>' +
+              '<span class="run-split-p">' + R.paceText(sp.sec) + '</span>' +
+            '</div>';
+          }).join('');
+      } else {
+        splitsEl.innerHTML = '<p class="run-empty">Splits need a route: import a GPX from your watch and Dayward splits it by kilometre.</p>';
+      }
+    }
   }
 
   (function initRuns() {
@@ -8862,6 +8900,51 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       renderRuns();
       if (status) status.textContent = run.km.toFixed(1) + ' km · ' + R.paceText(run.paceSec);
     });
+    var exp = $('#runGpxExport');
+    if (exp) exp.addEventListener('click', function () {
+      var R2 = window.DaywardRuns;
+      var st = $('#runStatus');
+      var list = state.runs || [];
+      var withRoute = null;
+      for (var i = list.length - 1; i >= 0; i--) { if (list[i].points && list[i].points.length > 1) { withRoute = list[i]; break; } }
+      if (!withRoute) {
+        if (st) st.textContent = 'Only a run with a route can export GPX. Import a GPX first.';
+        return;
+      }
+      var xml = R2.toGpx('Dayward run ' + (withRoute.date || ''), withRoute.points, withRoute.date);
+      try {
+        var url = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' }));
+        var a = document.createElement('a');
+        a.href = url; a.download = 'dayward-run-' + (withRoute.date || 'route') + '.gpx';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      } catch (e) {}
+      if (st) st.textContent = 'Exported GPX · ' + withRoute.km.toFixed(1) + ' km · ' + withRoute.points.length + ' points';
+    });
+    var imp = $('#runGpxImport'), file = $('#runGpxFile');
+    if (imp && file) {
+      imp.addEventListener('click', function () { file.click(); });
+      file.addEventListener('change', function (ev) {
+        var f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!f) return;
+        var st = $('#runStatus');
+        var reader = new FileReader();
+        reader.onload = function () {
+          var R3 = window.DaywardRuns;
+          var res = R3.parseGpx(String(reader.result || ''));
+          if (!res.ok) { if (st) st.textContent = res.error; return; }
+          if (!res.timed) { if (st) st.textContent = 'That GPX has no timestamps, so Dayward cannot work out the time or splits.'; return; }
+          var run = R3.makeRun({ points: res.points, date: TODAY });
+          if (!run) { if (st) st.textContent = 'That GPX did not produce a usable run.'; return; }
+          state.runs = (state.runs || []).concat([run]).slice(-40);
+          save('run imported');
+          renderRuns();
+          if (st) st.textContent = 'Imported GPX · ' + run.km.toFixed(1) + ' km · ' + R3.paceText(run.paceSec);
+        };
+        reader.readAsText(f);
+      });
+    }
   })();
 
   function renderHistory() {

@@ -5948,3 +5948,89 @@ test('recovery trend: needs 3 days, and reads up/down against the average', () =
   assert.equal(down.text, 'Down 6 from your 3-day average');
   assert.equal(R.trend([{ score: 70 }, { score: 70 }, { score: 70 }]).text, 'Level with your 3-day average');
 });
+
+test('runs: GPX export and import round-trips a route with times and produces splits', () => {
+  const R = require('../src/lib/runs.js');
+  const pts = [{ lat: 51.5, lon: -0.1, t: 0 }, { lat: 51.5, lon: -0.09, t: 300 }, { lat: 51.51, lon: -0.08, t: 600 }];
+  const xml = R.toGpx('Morning run', pts, '2026-12-29');
+  assert.match(xml, /<gpx[^>]*version="1\.1"/);
+  assert.equal((xml.match(/<trkpt/g) || []).length, 3);
+  assert.match(xml, /<name>Morning run<\/name>/);
+  assert.match(xml, /<time>2026-12-29T00:05:00\.000Z<\/time>/);
+  const parsed = R.parseGpx(xml);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.timed, true);
+  assert.equal(parsed.points.length, 3);
+  assert.equal(parsed.points[2].t, 600);
+  const run = R.makeRun({ points: parsed.points, date: '2026-12-29' });
+  assert.ok(run.km > 1.9 && run.km < 2.1);
+  assert.equal(run.sec, 600);
+  assert.ok(Array.isArray(run.splits) && run.splits.length >= 1);
+  assert.ok(run.route.length > 0);
+  assert.ok(run.points.length === 3);
+  const sum = R.summary([run]);
+  assert.equal(sum.count, 1);
+});
+
+test('runs: a GPX without times is refused rather than guessed', () => {
+  const R = require('../src/lib/runs.js');
+  const noTime = '<gpx version="1.1"><trk><trkseg><trkpt lat="51.5" lon="-0.1"></trkpt><trkpt lat="51.5" lon="-0.09"></trkpt></trkseg></trk></gpx>';
+  const p = R.parseGpx(noTime);
+  assert.equal(p.ok, true);
+  assert.equal(p.timed, false);
+  assert.equal(R.parseGpx('<html>not a track</html>').ok, false);
+  assert.equal(R.parseGpx('<gpx version="1.1"><trk><trkseg><trkpt lat="51.5" lon="-0.1"/></trkseg></trk></gpx>').ok, false);
+});
+
+test('runs: the Runs card carries GPX export/import and a per-kilometre splits list', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['runSplits', 'runGpxExport', 'runGpxImport', 'runGpxFile']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from index.html');
+  }
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /Splits need a route/);
+  assert.match(app, /toGpx\(/);
+  assert.match(app, /parseGpx\(/);
+  assert.match(app, /runGpxExport/);
+  const doc = fs.readFileSync(new URL('../docs/SOURCES.md', import.meta.url), 'utf8');
+  assert.match(doc, /GPX/);
+});
+
+test('runs: routePath fits a track into the box with north up', () => {
+  const R = require('../src/lib/runs.js');
+  const pts = [];
+  for (let i = 0; i < 12; i++) pts.push({ lat: 51.5 + i * 0.001, lon: -0.1 + i * 0.0004, t: i * 30 });
+  const d = R.routePath(pts, 100, 56, 4);
+  assert.match(d, /^M[-\d.]+ [-\d.]+( L[-\d.]+ [-\d.]+)+$/);
+  const nums = d.match(/[-\d.]+/g).map(Number);
+  const xs = nums.filter((_, i) => i % 2 === 0);
+  const ys = nums.filter((_, i) => i % 2 === 1);
+  assert.ok(Math.min(...xs) >= 3.95 && Math.max(...xs) <= 96.05, 'x inside the box: ' + d);
+  assert.ok(Math.min(...ys) >= 3.95 && Math.max(...ys) <= 52.05, 'y inside the box: ' + d);
+  assert.ok(ys[ys.length - 1] < ys[0], 'the more northerly end draws higher');
+  assert.equal(R.routePath([{ lat: 51.5, lon: -0.1 }], 100, 56, 4), '');
+  assert.equal(R.routePath([{ lat: 51.5, lon: -0.1 }, { lat: 51.5, lon: -0.1 }], 100, 56, 4), '');
+  assert.equal(R.routePath(null), '');
+});
+
+test('runs: the Runs card draws the route track from a logged route', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="runRoute"'), 'runRoute missing');
+  assert.ok(html.includes('id="runRoutePath"'), 'runRoutePath missing');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /R\.routePath\(/);
+  assert.match(app, /runRoutePath/);
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.run-route-line\{/);
+});
+
+test('runs: splitBars scales each kilometre against the fastest split', () => {
+  const R = require('../src/lib/runs.js');
+  assert.deepEqual(R.splitBars([{ km: 1, sec: 300 }, { km: 2, sec: 360 }, { km: 3, sec: 240 }]), [80, 67, 100]);
+  assert.deepEqual(R.splitBars([]), []);
+  assert.deepEqual(R.splitBars(null), []);
+  assert.deepEqual(R.splitBars([{ km: 1, sec: 0 }]), [0]);
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /splitBars\(/);
+  assert.match(app, /run-split-bar/);
+});

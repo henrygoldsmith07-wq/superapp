@@ -7731,3 +7731,26 @@ button[data-food-variant],.sel{min-width:44px;min-height:44px}
 .rec-series{display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px}
 .rec-series i{flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:rgba(var(--acrgb),.5);display:block}
 .rec-series i.today{background:rgb(var(--acrgb))}
+.run-route{display:block;width:100%;height:62px;margin:6px 0 0}
+.run-route[hidden]{display:none}
+.run-route-grid{stroke:rgba(255,255,255,.045);stroke-width:1;vector-effect:non-scaling-stroke}
+.run-route-under{fill:none;stroke:rgba(255,255,255,.06);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.run-route-line{fill:none;stroke:#ff9a4d;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+html[data-theme="paper"] .run-route-under{stroke:rgba(0,0,0,.06)}
+html[data-theme="paper"] .run-route-grid{stroke:rgba(0,0,0,.05)}
+html[data-theme="paper"] .run-route-line{stroke:#d9631a}
+.run-splits{margin:8px 0 0}
+.run-split-head{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.run-split{display:grid;grid-template-columns:32px 1fr 52px 74px;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.run-split-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
+.run-split-bar i{display:block;height:100%;border-radius:2px;background:#ff9a4d}
+html[data-theme="paper"] .run-split-bar{background:rgba(0,0,0,.06)}
+html[data-theme="paper"] .run-split-bar i{background:#d9631a}
+.run-split:first-child{border-top:0}
+.run-split-k{flex:1;font-family:var(--mono);font-size:12px;color:var(--text)}
+.run-split-t{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--text)}
+.run-split-p{width:74px;text-align:right;font-family:var(--mono);font-size:9px;color:var(--muted)}
+.run-gpx{display:flex;gap:8px;margin-top:8px}
+.run-gpx-btn{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(255,255,255,.03);color:var(--text);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer}
+.run-gpx-btn:active{transform:scale(.97)}
+html[data-theme="paper"] .run-gpx-btn{background:rgba(0,0,0,.03)}
