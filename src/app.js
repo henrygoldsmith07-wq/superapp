@@ -193,7 +193,7 @@
       foodCanMake: false,
       foodBought: {},
       foodPantry: [],
-      foodGrocery: { budget: F.GROCERY_WEEK, spends: [] },
+      foodGrocery: { budget: 0, spends: [] },
       foodQuick: {},
       rests: [],
       sound: true,
@@ -449,7 +449,7 @@
       exercises: [], supps: [], blood: [], studyDeck: [], testHistory: [],
       sleepPlan: { bedtimeMin: 1380, wakeMin: 390 },
       LIGHT_BEFORE10_MIN: DEMO.LIGHT_BEFORE10_MIN, LIGHT_SCALE_MAX: DEMO.LIGHT_SCALE_MAX,
-      notes: {}, spend: { entries: [] }, pricedrops: [], notePins: {},
+      notes: {}, spend: { entries: [], budget: 0 }, pricedrops: [], notePins: {},
       water: zeros.slice(), routines: R.normalise(null, []), templates: [],
       study: { decks: [], minutes: zeros.slice(), target: 0, reviewLog: [], words: [] }
     };
@@ -625,6 +625,7 @@
     return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
   function fmtDateShort(iso) {
+    if (!iso) return '';
     var p = iso.split('-');
     return DAY_NAMES[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()] + ' ' + (+p[2]) + ' ' + MONTHS[+p[1] - 1];
   }
@@ -713,7 +714,7 @@
 
   function derive() {
     var m = MOODS[state.mood];
-    var moveDone = state.exercises.every(Boolean);
+    var moveDone = state.exercises.length > 0 && state.exercises.every(Boolean);
     var suppsAM = state.supps[0] && state.supps[1];
     var suppsPM = state.supps[3];
     var sleepDone = state.wind.every(Boolean);
@@ -1125,8 +1126,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       screenMin: state.screenTodayMin, screenCapMin: m.capMin,
       suppsTaken: taken, suppsTotal: D.supps.length
     });
-    $('#energyNum').textContent = String(b.score);
-    $('#energyFill').style.width = b.score + '%';
+    var noInputs = TODAY_DATA.sleepMin === 0 && d.volumeToday === 0 && state.screenTodayMin === 0 && taken === 0;
+    $('#energyNum').textContent = noInputs ? '—' : String(b.score);
+    $('#energyFill').style.width = (noInputs ? 0 : b.score) + '%';
     $('#energyBank').setAttribute('aria-label', 'Energy bank ' + b.score + ' of 100');
     var strain = AVG_VOLUME7 > 0 ? d.volumeToday / AVG_VOLUME7 : 0;
     var cyE = currentLang() === 'cy';
@@ -2316,9 +2318,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         '<span class="test-beat-src">' + src + '</span></div>';
     }
     $('#testTargetRows').innerHTML =
-      row('Bench 5RM', target.benchKg + ' <em>kg</em>', 'best · ' + fmtDateShort(target.benchDate)) +
-      row('Squat 5RM', target.squatKg + ' <em>kg</em>', 'best · ' + fmtDateShort(target.squatDate)) +
-      row('5k run', fmtRunTime(target.runSec), 'best · ' + fmtDateShort(target.runDate));
+      row('Bench 5RM', target.benchKg + ' <em>kg</em>', target.benchDate ? 'best · ' + fmtDateShort(target.benchDate) : 'no best yet') +
+      row('Squat 5RM', target.squatKg + ' <em>kg</em>', target.squatDate ? 'best · ' + fmtDateShort(target.squatDate) : 'no best yet') +
+      row('5k run', target.runSec ? fmtRunTime(target.runSec) : '—', target.runDate ? 'best · ' + fmtDateShort(target.runDate) : 'no best yet');
     var res = state.testDay.result;
     var medal = $('#testMedal'), actions = $('#testActions'), form = $('#testForm');
     if (res) {
@@ -2620,13 +2622,13 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     }
 
     var sc = sleepScore();
-    $('#scoreBig').textContent = String(sc.score);
+    $('#scoreBig').textContent = TODAY_DATA.sleepMin > 0 ? String(sc.score) : '—';
     var raw = sc.raw;
     setWhy('sleep', '<b>Why ' + fmtMin(TODAY_DATA.sleepMin) + ':</b> ' + fmtClock(TODAY_DATA.bedtimeMin) + ' → ' + fmtClock(TODAY_DATA.wakeMin) + ' = ' + TODAY_DATA.sleepMin + ' min · ' + TODAY_DATA.wakeups + ' wake-ups · 7-night avg ' + fmtMin(avg7) + ' (Wed 23 – Tue 29 Dec)');
     setWhy('score', '<b>Why ' + sc.score + ':</b> 0.55 × duration ' + Math.round(raw.duration) + ' (' + TODAY_DATA.sleepMin + ' min vs 480) + 0.25 × consistency ' + Math.round(raw.consistency) + ' (bedtime SD ' + Math.round(raw.sd) + ' min, 7 nights) + 0.20 × wake-ups ' + Math.round(raw.awake) + ' (' + TODAY_DATA.wakeups + ' × 9)');
-    $('#scoreRows').innerHTML = sc.parts.map(function (p) {
+    $('#scoreRows').innerHTML = TODAY_DATA.sleepMin > 0 ? sc.parts.map(function (p) {
       return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
-    }).join('');
+    }).join('') : '';
     renderSleepTip(sc);
 
     // moon plan
@@ -2882,7 +2884,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function renderBestDay() {
     var host = $('#weekBest');
     if (!host) return;
-    var b = BD.week(LAST7, { history: HISTORY, screenCapMin: 180, suppsTotal: DEMO.supps.length });
+    var b = BD.week(LAST7, { history: HISTORY, screenCapMin: 180, suppsTotal: D.supps.length });
     if (b.empty) {
       host.innerHTML = '<div class="card-head"><span class="card-title">Best day</span><span class="card-meta">This week</span></div>' +
         '<p class="bd-empty">' + b.why + '</p>';
@@ -3134,9 +3136,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#noteDelete').hidden = !note;
     updateNoteCount();
     nsIdx += 1; renderNsPrompt();
-    state.libRecent = [e.id].concat((Array.isArray(state.libRecent) ? state.libRecent : []).filter(function (x) { return x !== e.id; })).slice(0, 5);
-    save();
-    renderLibrary();
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
     setTimeout(function () {
@@ -3387,19 +3386,19 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var bank = E.bank({
       sleepMin: TODAY_DATA.sleepMin, volumeKg: d.volumeToday, avgVolumeKg: AVG_VOLUME7,
       screenMin: state.screenTodayMin, screenCapMin: m.capMin,
-      suppsTaken: taken, suppsTotal: DEMO.supps.length
+      suppsTaken: taken, suppsTotal: D.supps.length
     });
-    var spent = FM.summary(state.spend, DEMO.spend.budget, TODAY.slice(0, 7), TODAY);
+    var spent = FM.summary(state.spend, D.spend.budget, TODAY.slice(0, 7), TODAY);
     var top = topFindings && topFindings.length ? topFindings[0] : null;
     var out = LN.build({
       today: TODAY,
       todayLabel: fmtDateShort(TODAY),
-      clock: fmtClock(DEMO.nowMin),
+      clock: fmtClock(D.nowMin),
       mood: { score: TODAY_DATA.mood, label: band.label, icon: band.icon },
       sleep: { bedMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin },
       screen: { min: state.screenTodayMin, capMin: m.capMin, capLabel: m.capLabel, capFor: m.label },
-      supps: DEMO.supps.map(function (x, i) { return { name: x.name, on: !!state.supps[i] }; }),
-      exercises: DEMO.exercises.map(function (x, i) { return { sets: x.sets, reps: x.reps, weightKg: x.weightKg, perHand: x.perHand, on: !!state.exercises[i] }; }),
+      supps: D.supps.map(function (x, i) { return { name: x.name, on: !!state.supps[i] }; }),
+      exercises: D.exercises.map(function (x, i) { return { sets: x.sets, reps: x.reps, weightKg: x.weightKg, perHand: x.perHand, on: !!state.exercises[i] }; }),
       cards: { due: S.dueCount(state.decks, TODAY), total: S.allCards(state.decks).length },
       spend: { total: spent.total, budget: spent.budget, entries: spent.count },
       mood30: HISTORY.slice(-30).map(function (x) { return x.mood; }),
@@ -6658,6 +6657,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function openRunner() {
+    if (!D.exercises || !D.exercises.length) { showNotice('No exercises yet — load sample data in Settings to try a session.', 'move', false); return; }
     if (!runner) {
       var draft = state.sessionDraft;
       var last = state.sessions && state.sessions[state.sessions.length - 1];
@@ -7381,6 +7381,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function openRunner() {
+    if (!D.exercises || !D.exercises.length) { showNotice('No exercises yet — load sample data in Settings to try a session.', 'move', false); return; }
     if (!runner) {
       var draft = state.sessionDraft;
       var last = state.sessions && state.sessions[state.sessions.length - 1];
@@ -8171,6 +8172,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function openRunner() {
+    if (!D.exercises || !D.exercises.length) { showNotice('No exercises yet — load sample data in Settings to try a session.', 'move', false); return; }
     if (!runner) {
       var draft = state.sessionDraft;
       var last = state.sessions && state.sessions[state.sessions.length - 1];
@@ -10338,11 +10340,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var energyInput = {
       sleepMin: TODAY_DATA.sleepMin, volumeKg: d.volumeToday, avgVolumeKg: AVG_VOLUME7,
       screenMin: state.screenTodayMin, screenCapMin: m.capMin,
-      suppsTaken: state.supps.filter(Boolean).length, suppsTotal: DEMO.supps.length
+      suppsTaken: state.supps.filter(Boolean).length, suppsTotal: D.supps.length
     };
     var eb = E.bank(energyInput);
     var taken = [], missed = [];
-    DEMO.supps.forEach(function (sup, i) {
+    D.supps.forEach(function (sup, i) {
       var nm = (sup && sup.name) || String(sup);
       (state.supps[i] ? taken : missed).push(nm);
     });
@@ -10354,7 +10356,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var ends = RV.listReviewEnds(HISTORY, TODAY, 8);
     var ridx = clamp(state.reviewIndex || 0, 0, Math.max(0, ends.length - 1));
     var rv = ends.length ? RV.buildReview(HISTORY, ends[ridx]) : null;
-    var ms = FM.summary(state.spend, DEMO.spend.budget, TODAY.slice(0, 7), TODAY);
+    var ms = FM.summary(state.spend, D.spend.budget, TODAY.slice(0, 7), TODAY);
     var tot = calTotals(CAL_MONTH);
     var yr = M.summary(HISTORY, 30);
     var avg7 = Math.round(LAST7.reduce(function (s, day) { return s + day.sleepMin; }, 0) / LAST7.length);
@@ -10369,21 +10371,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       energy: eb.score,
       energyParts: eb.parts.map(function (p) { return { label: p.label, value: p.value }; }),
       sleepMin: TODAY_DATA.sleepMin, screenMin: state.screenTodayMin, screenCapMin: m.capMin,
-      suppsTaken: taken.length, suppsTotal: DEMO.supps.length,
+      suppsTaken: taken.length, suppsTotal: D.supps.length,
       waterMl: state.water[6], waterTarget: W.TARGET, waterLabel: W.leftLabel(state.water[6], W.TARGET),
       kcal: food.totals.kcal, protein: food.totals.protein,
       meals: food.meals.map(function (x) { return { name: x.name, kcal: x.kcal }; }),
       variantLabel: 'Plan ' + (state.foodVariant + 1),
-      exercises: DEMO.exercises.map(function (ex, i) { return { name: ex.name, sets: ex.sets, reps: ex.reps, weightKg: ex.weightKg, perHand: ex.perHand, done: !!state.exercises[i] }; }),
+      exercises: D.exercises.map(function (ex, i) { return { name: ex.name, sets: ex.sets, reps: ex.reps, weightKg: ex.weightKg, perHand: ex.perHand, done: !!state.exercises[i] }; }),
       sessions: d.sessions, moveVolume: d.weekVolume,
       testDays: Math.max(0, daysUntilTest(state.testDay.date)), testDate: fmtTestDate(state.testDay.date),
       targets: 3, best: target.benchKg + ' kg bench',
       capMin: m.capMin, capLabel: m.capLabel, pickups: 41, dateLabel: 'Tue 29 Dec',
       bedtimeMin: TODAY_DATA.bedtimeMin, wakeMin: TODAY_DATA.wakeMin, wakeups: TODAY_DATA.wakeups, avg7: avg7,
       score: sc.score, scoreParts: sc.parts,
-      lightMin: TODAY_DATA.lightMin, targetMin: DEMO.LIGHT_BEFORE10_MIN, lightAvg: lightAvg,
+      lightMin: TODAY_DATA.lightMin, targetMin: D.LIGHT_BEFORE10_MIN, lightAvg: lightAvg,
       planHours: hours, bedMin: state.sleepPlan.bedtimeMin, wakePlanMin: state.sleepPlan.wakeMin, moonPct: moonPct,
-      taken: taken, missed: missed, total: DEMO.supps.length,
+      taken: taken, missed: missed, total: D.supps.length,
       due: dueQ.length + studyExtra().length, queue: dueQ.length, extra: studyExtra().length,
       decks: state.decks.length, cards: allCards.length,
       recall: ret ? { pct: ret.pct, reviews: ret.reviews } : null,
@@ -10602,6 +10604,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var RC = window.DaywardRecovery;
     var big = $('#strainBig');
     if (!RC || !big) return;
+    if (!state.sample) { big.textContent = '—'; $('#strainBand').textContent = ''; $('#strainBasis').textContent = 'No sessions logged yet'; return; }
     var todays = (state.sessions || []).filter(function (s) { return s && s.date === TODAY; });
     var mins = todays.reduce(function (n, s) {
       var sec = Number(s.seconds);

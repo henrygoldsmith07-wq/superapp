@@ -5663,7 +5663,7 @@ test('fresh data: freshDefaults seeds no demo arrays, and demo data is only serv
   assert.ok(loadIdx > 0, 'state load marker exists');
   const after = app.slice(loadIdx);
   const demoReads = after.match(/\bDEMO\./g) || [];
-  assert.ok(demoReads.length <= 8, 'render paths resolve data through D, not DEMO directly: ' + demoReads.length);
+  assert.ok(demoReads.length <= 5, 'render paths resolve data through D, not DEMO directly: ' + demoReads.length);
   assert.match(app, /function blankData\(\)/);
   assert.match(app, /function demoOnly\(list\) \{ return state\.sample \? list : \[\]; \}/);
   assert.match(app, /D = state\.sample \? DEMO : blankData\(\)/);
@@ -5679,6 +5679,48 @@ test('fresh data: empty exercises, supplements and health samples cannot crash t
 
 test('medals: opening the medals wall toggles every screen element (querySelectorAll)', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.ok(!/\$\('\.screen'\)\.forEach/.test(app), 'no forEach on a single element');
+  assert.ok(!/(?<!\$)\$\('\.screen'\)\.forEach/.test(app), 'no forEach on a single element');
   assert.match(app, /document\.querySelectorAll\('\.screen'\)\.forEach\(function \(s\) \{ s\.classList\.toggle\('active', s\.getAttribute\('data-screen'\) === 'medals'\)/);
 });
+
+test('fresh data: an empty exercise list is never "all done", so the fresh day earns no miles', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /var moveDone = state\.exercises\.length > 0 && state\.exercises\.every\(Boolean\);/);
+  assert.match(app, /\$\('#energyNum'\)\.textContent = noInputs \? '—' : String\(b\.score\)/, 'Energy shows a dash until something is logged');
+  assert.match(app, /\$\('#scoreBig'\)\.textContent = TODAY_DATA\.sleepMin > 0 \? String\(sc\.score\) : '—'/, 'Sleep score shows a dash with no sleep logged');
+});
+
+test('markup: index.html closes every div, so the bottom nav is not swallowed by the learn sheet', () => {
+  const raw = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = raw.replace(/<!--[\s\S]*?-->/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
+  const tags = html.match(/<div\b[^>]*>|<\/div>/g) || [];
+  let depth = 0;
+  for (const t of tags) depth += t.startsWith('</') ? -1 : 1;
+  assert.equal(depth, 0, 'every <div> in index.html is closed');
+  const learnAt = html.indexOf('<div class="sheet" id="learnSheet"');
+  const navAt = html.indexOf('<nav class="nav" id="nav"');
+  assert.ok(learnAt > 0 && navAt > learnAt, 'the learn sheet and the bottom nav both exist, in that order');
+  const between = html.slice(learnAt, navAt);
+  const balance = (between.match(/<div\b/g) || []).length - (between.match(/<\/div>/g) || []).length;
+  assert.equal(balance, 0, 'the learn sheet closes before the bottom nav starts');
+});
+
+test('test day: no history renders "no best yet" instead of undefined NaN', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(!iso\) return '';/);
+  assert.match(app, /target\.benchDate \? 'best · ' \+ fmtDateShort\(target\.benchDate\) : 'no best yet'/);
+  assert.match(app, /target\.runSec \? fmtRunTime\(target\.runSec\) : '—'/);
+});
+
+test('runner: starting a session with no exercises shows a notice instead of crashing', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /function openRunner\(\) \{\s*if \(!D\.exercises \|\| !D\.exercises\.length\) \{ showNotice\(/);
+});
+
+test('note sheet: opening the note sheet never touches the exercise library', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const fn = app.slice(app.indexOf('function openNoteSheet()'), app.indexOf('function closeNoteSheet()'));
+  assert.doesNotMatch(fn, /state\.libRecent/);
+  assert.doesNotMatch(fn, /\be\.id\b/);
+});
+
