@@ -1131,7 +1131,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#energyBank').setAttribute('aria-label', 'Energy bank ' + b.score + ' of 100');
     var strain = AVG_VOLUME7 > 0 ? d.volumeToday / AVG_VOLUME7 : 0;
     var cyE = currentLang() === 'cy';
-    $('#energySub').textContent = (cyE ? 'Cwsg ' : 'Sleep ') + fmtMin(TODAY_DATA.sleepMin) + (cyE ? ' · Straen ' : ' · Strain ') + strain.toFixed(1) + '× · ' + (cyE ? 'Sgrin ' : 'Screen ') + Math.round(state.screenTodayMin / m.capMin * 100) + '% · ' + (cyE ? 'Atch. ' : 'Supps ') + taken + '/' + D.supps.length;
+    $('#energySub').textContent = (cyE ? 'Cwsg ' : 'Sleep ') + fmtMin(TODAY_DATA.sleepMin) + (cyE ? ' · Straen ' : ' · Strain ') + strain.toFixed(1) + '× · ' + (cyE ? 'Sgrin ' : 'Screen ') + Math.round(state.screenTodayMin / m.capMin * 100) + '% · ' + (cyE ? 'Atch. ' : 'Supps ') + taken + '/' + D.supps.length + (breathMinutesToday() > 0 ? (cyE ? ' · Anadl ' : ' · Breath ') + breathMinutesToday() + 'm' : '');
   }
 
   function renderFood() {
@@ -4958,6 +4958,12 @@ function studyExtra() {
 
   function brToday() { return new Date().toISOString().slice(0, 10); }
 
+  function breathMinutesToday() {
+    var t = brToday(), m = 0;
+    (state.breaths || []).forEach(function (e) { if (e && e.date === t) m += Number(e.minutes) || 0; });
+    return m;
+  }
+
   function brRing(progress) {
     var host = document.querySelector('.screen[data-screen="breath"]');
     if (!host) return;
@@ -4974,6 +4980,11 @@ function studyExtra() {
     var host = document.querySelector('.screen[data-screen="breath"]');
     var t = (Date.now() - BRV.start) / 1000;
     var ph = B.phaseAt(BRV.plan, t);
+    if (ph.index !== BRV.lastPhase) {
+      BRV.lastPhase = ph.index;
+      var calmMove = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!calmMove && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+    }
     if (host) {
       var phaseEl = host.querySelector('#brPhase');
       if (phaseEl && ph.label) phaseEl.textContent = ph.label;
@@ -5005,6 +5016,7 @@ function studyExtra() {
       return;
     }
     BRV.plan = B.plan(BRV.pattern, BRV.length);
+    BRV.lastPhase = -1;
     BRV.start = Date.now();
     BRV.running = true;
     BRV.timer = setInterval(brStep, 100);
@@ -5039,6 +5051,8 @@ function studyExtra() {
       return '<button type="button" class="br-len' + (BRV.length === s ? ' on' : '') + '" data-br-len="' + s + '" aria-pressed="' + (BRV.length === s ? 'true' : 'false') + '">' + Math.round(s / 60) + ' min</button>';
     }).join('');
     var sum = B.summarise(state.breaths || [], brToday());
+    var streakEl = host.querySelector('#brStreak');
+    if (streakEl) streakEl.textContent = sum.streak > 0 ? (sum.streak + '-day streak · breathe again tomorrow to keep it') : 'No streak yet · one session starts it.';
     var sumEl = host.querySelector('#brSum');
     if (sumEl) sumEl.textContent = sum.totalMinutes > 0 ? (sum.totalMinutes + ' min meditated · ' + sum.streak + ' day streak') : 'No minutes yet · your first session starts the streak.';
     var startEl = host.querySelector('#brStart');

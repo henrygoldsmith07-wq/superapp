@@ -5691,3 +5691,13 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+test('breath wave 4: Today energy line, streak note and gentle haptics', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="brStreak"/);
+  assert.match(app, /function breathMinutesToday\(/);
+  assert.match(app, /breathMinutesToday\(\) > 0/);
+  assert.match(app, /navigator\.vibrate\(8\)/);
+  assert.match(app, /brStreak/);
+});
