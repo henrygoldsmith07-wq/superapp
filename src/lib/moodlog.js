@@ -114,6 +114,33 @@
   // A prediction made today is checked against reality three days later.
   function checkDate(iso) { return addDays(iso, 3); }
 
+  // The year at a glance: one cell per day from the first to the last day with a mood,
+  // padded to whole weeks (Monday first). Days without a mood stay in the grid as blanks.
+  function yearCells(days) {
+    var list = (days || []).filter(function (d) { return d && d.mood > 0; });
+    if (!list.length) return { cells: [], logged: 0, lead: 0 };
+    var byDate = {};
+    list.forEach(function (d) { byDate[d.date] = d; });
+    var first = list[0].date, last = list[list.length - 1].date;
+    var p = first.split('-');
+    var lead = (new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() + 6) % 7;
+    var cells = [];
+    for (var i = 0; i < lead; i++) cells.push({ blank: true });
+    var cur = first, guard = 0;
+    while (cur <= last && guard++ < 800) {
+      var d = byDate[cur];
+      if (d) {
+        var b = bandFor(d.mood);
+        cells.push({ date: d.date, mood: d.mood, band: b.key, rgb: b.rgb, today: cur === last });
+      } else {
+        cells.push({ blank: true, blankDay: cur });
+      }
+      cur = addDays(cur, 1);
+    }
+    while (cells.length % 7) cells.push({ blank: true });
+    return { cells: cells, logged: list.length, lead: lead };
+  }
+
   // Biggest day-over-day move in the window: the up day and the down day.
   function moves(days, n) {
     var s = (days || []).slice(-n);
@@ -164,6 +191,7 @@
     checkinStep: checkinStep,
     addDays: addDays,
     checkDate: checkDate,
+    yearCells: yearCells,
     moves: moves,
     checkinMoves: checkinMoves
   };

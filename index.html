@@ -1294,26 +1294,28 @@
           <span class="yc-sub" id="yearSub">318 days logged � 17 perfect</span>
         </button>
 
-        <button class="wx-entry" id="wxEntry" type="button">
-          <span class="wx-entry-art" id="wxEntryArt"><svg class="ic"><use href="#i-w-cloud"/></svg></span>
-          <span class="wx-entry-body"><span class="wx-entry-k">Weather &middot; sample</span><span class="wx-entry-t" id="wxEntryLine">&mdash;</span><span class="wx-entry-s" id="wxEntrySub">&mdash;</span></span>
-          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
-        </button>
-        <button class="wx-entry" id="healthEntry" type="button">
-          <span class="wx-entry-art"><svg class="ic"><use href="#i-steady"/></svg></span>
-          <span class="wx-entry-body"><span class="wx-entry-k">Health</span><span class="wx-entry-t">Physical age</span><span class="wx-entry-s">Weekly goals and today&rsquo;s numbers</span></span>
-          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
-        </button>
-        <button class="wx-entry" id="habitsEntry" type="button">
-          <span class="wx-entry-art"><svg class="ic"><use href="#i-check"/></svg></span>
-          <span class="wx-entry-body"><span class="wx-entry-k">Habits</span><span class="wx-entry-t">Weekly habits</span><span class="wx-entry-s">Tick, add templates, keep a run</span></span>
-          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
-        </button>
-        <button class="wx-entry" id="saveEntry" type="button">
-          <span class="wx-entry-art"><svg class="ic"><use href="#i-week"/></svg></span>
-          <span class="wx-entry-body"><span class="wx-entry-k">Saved for later</span><span class="wx-entry-t" id="saveEntryLine">Reading list</span><span class="wx-entry-s" id="saveEntrySub">Save a link, tag it, read it later</span></span>
-          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
-        </button>
+        <div class="wk-entries">
+          <button class="wx-entry" id="wxEntry" type="button">
+            <span class="wx-entry-art" id="wxEntryArt"><svg class="ic"><use href="#i-w-cloud"/></svg></span>
+            <span class="wx-entry-body"><span class="wx-entry-t" id="wxEntryLine">&mdash;</span><span class="wx-entry-s" id="wxEntrySub">Weather</span></span>
+            <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+          </button>
+          <button class="wx-entry" id="habitsEntry" type="button">
+            <span class="wx-entry-art"><svg class="ic"><use href="#i-check"/></svg></span>
+            <span class="wx-entry-body"><span class="wx-entry-t">Habits</span><span class="wx-entry-s">Weekly targets</span></span>
+            <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+          </button>
+                    <button class="wx-entry" id="healthEntry" type="button">
+            <span class="wx-entry-art"><svg class="ic"><use href="#i-steady"/></svg></span>
+            <span class="wx-entry-body"><span class="wx-entry-t">Physical age</span><span class="wx-entry-s">Weekly goals and today&rsquo;s numbers</span></span>
+            <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+          </button>
+          <button class="wx-entry" id="saveEntry" type="button">
+            <span class="wx-entry-art"><svg class="ic"><use href="#i-week"/></svg></span>
+            <span class="wx-entry-body"><span class="wx-entry-t" id="saveEntryLine">Saved for later</span><span class="wx-entry-s" id="saveEntrySub">Reading list</span></span>
+            <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+          </button>
+        </div>
 
         <div id="weekFindings"></div>
         <div class="card">
@@ -1375,6 +1377,8 @@
           </div>
           <ol class="note-list" id="noteList"></ol>
         </section>
+        <details class="wk-more">
+          <summary>More in Dayward</summary>
         <button class="year-card" id="openYearlog" aria-label="Open the year log">
           <span class="yc-top"><span class="sec-label">Year log · 2026</span><span class="yc-go">Open <svg class="ic"><use href="#i-right"/></svg></span></span>
           <span class="yc-strip" id="yearStrip" aria-hidden="true"></span>
@@ -1400,6 +1404,7 @@
           </span>
           <svg class="ic wrap-arrow"><use href="#i-right"/></svg>
         </button>
+        </details>
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot"></span>
@@ -1434,55 +1439,43 @@
           <span class="area-kicker">Year log · 2026</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title"><h2>Mood</h2><span class="area-source" id="ylRange">Mon 30 Nov<br>Tue 29 Dec</span></div>
+        <h2 class="yl-title">Mood</h2>
+
+        <div class="yl-empty" id="ylEmpty" hidden>
+          <h2 class="yl-empty-title">No mood logged yet</h2>
+          <p class="yl-empty-copy">Pick how you feel on Today and the year fills in from here.</p>
+          <button class="yl-cta" id="ylGoToday" type="button">Log today's mood</button>
         </div>
 
-        <div class="yl-anchor">
-          <div class="anchor yl-anchor-main">
+        <div class="yl-body" id="ylBody">
+          <div class="yl-anchor">
             <div class="anchor-label">30-day average</div>
             <div class="anchor-num"><span class="big" id="ylAvg">6.4</span><span class="unit">/ 10</span></div>
-            <div class="anchor-sub" id="ylSub">Year 6.3 · today 7.4, Wired</div>
+            <div class="anchor-sub" id="ylSub"></div>
           </div>
-          <div class="ywk" id="ywk" role="img" aria-label="Mood this week">
-            <span class="ywk-label" data-i18n="mood.week">Mood this week</span>
-            <div class="ywk-spark" id="weekSpark"></div>
-            <span class="ywk-val" id="ywkVal">0.0</span>
-          </div>
-        </div>
 
-        <div class="card moodlog">
-          <div class="card-head"><span class="card-title" data-i18n="card.last30">Last 30 days</span><span class="card-meta" data-i18n="mood.cellDay">1 cell = 1 day</span></div>
-          <div class="mstrip" id="moodStrip" role="img" aria-label="Mood heat-strip for the last 30 days"></div>
-          <div class="mline" id="moodLine" aria-hidden="true"></div>
-          <div class="mkey" id="moodKey"></div>
-        </div>
+          <section class="yl-year" aria-label="Mood over the year">
+            <div class="yl-sec-head"><span class="yl-sec-title">The year</span><span class="yl-sec-meta" id="ylYearMeta"></span></div>
+            <div class="yl-year-grid" id="ylYearGrid" role="img" aria-label="Mood for each day of the year"></div>
+            <div class="yl-key" id="ylKey" aria-hidden="true"></div>
+            <div class="yl-key-note" data-i18n="mood.cellDay">1 cell = 1 day</div>
+          </section>
 
+          <section class="yl-movers" id="ylMovers" hidden>
+            <div class="yl-sec-head"><span class="yl-sec-title">What moved your mood</span><span class="yl-sec-meta" id="moversMeta"></span></div>
+            <div class="movers" id="moversList"></div>
+          </section>
 
-        <div class="card m90card">
-          <div class="card-head"><span class="card-title" data-i18n="card.last90">The last 90 days</span><span class="card-meta" id="m90Meta">1 Oct – 29 Dec · avg 6.5</span></div>
-          <div class="mline" id="moodLine90" aria-hidden="true"></div>
-          <div class="m90-notes" id="m90Notes"></div>
-        </div>
+          <section class="yl-checkin" id="moodCheckCard">
+            <div class="yl-sec-head"><span class="yl-sec-title">Today's check-in</span><span class="yl-sec-meta" id="moodCheckMeta"></span></div>
+            <div id="moodCheckBody"></div>
+          </section>
 
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.movedMood">What moved your mood</span><span class="card-meta" id="moversMeta">8 check-ins · 90 days</span></div>
-          <div class="movers" id="moversList"></div>
+          <button class="mem-entry" id="openMemories" type="button">
+            <span class="mem-entry-k">Memories</span>
+            <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
+          </button>
         </div>
-
-        <div class="card" id="moodCheckCard">
-          <div class="card-head"><span class="card-title" data-i18n="card.checkIn">Today's check-in</span><span class="card-meta" id="moodCheckMeta">30 seconds</span></div>
-          <div id="moodCheckBody"></div>
-        </div>
-
-        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
-          <span class="insight-dot"></span>
-          <span class="insight-text">The five bands split the 0–10 mood score into the same feels as Today. Sample year log · 363 days.</span>
-        </div>
-              <button class="card mem-entry" id="openMemories" type="button">
-          <span class="mem-entry-k">Memories</span>
-          <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
-        </button>
       </section>
       <!-- ================= YEAR LOG / CALENDAR ================= -->
       <section class="screen cal" data-screen="calendar" aria-label="Calendar" style="--ac:255,209,102;--acrgb:255,209,102">
@@ -1830,104 +1823,37 @@
             <span class="area-badge"><svg class="ic"><use href="#i-money"/></svg></span>
             <span class="area-kicker" data-i18n="nav.money">Money</span>
           </div>
-          <span class="area-kicker" id="moneyMeta">December · budget £600.00</span>
         </header>
 
         <div class="anchor money-hero">
-          <div class="anchor-label">Spent this month</div>
+          <div class="anchor-label" id="moneyMonthLabel">Spent in December</div>
           <div class="anchor-num money-hero-num">
             <h2 class="big" id="moneyBig">£394.97</h2>
-            <span class="area-source"><span id="moneyMonth">December</span><br><span id="moneyCount">26 entries</span></span>
           </div>
-          <div class="anchor-sub" id="moneySub">of the £600.00 budget · 2 days to go</div>
-        </div>
-
-        <div class="card money-budget">
-          <div class="card-head"><span class="card-title" data-i18n="card.budget">Budget</span><span class="card-meta" id="budgetMeta">£600.00 a month</span></div>
-          <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:66%"></div></div>
-          <div class="budget-foot">
-            <span class="budget-left-wrap"><span class="budget-left" id="budgetLeft">£205.03</span><span class="budget-lbl" id="budgetLeftLbl">left to spend</span></span>
-            <span class="budget-used" id="budgetUsed">66% used</span>
-          </div>
-        </div>
-
-        <div class="card money-env">
-          <div class="card-head"><span class="card-title">Category envelopes</span><span class="card-meta" id="envMeta">£600.00 a month</span></div>
-          <div class="env-list" id="envList"></div>
-          <p class="m-note" id="envReport"></p>
-        </div>
-
-        <div class="card money-chart-card">
-          <div class="card-head"><span class="card-title">Spend by month</span><span class="card-meta" id="moneyChartMeta">last 6 months</span></div>
-          <div class="chart-wrap"><canvas id="moneyChart" aria-label="Spend by category over the last six months"></canvas></div>
+          <div class="budget-bar money-hero-bar"><div class="budget-fill" id="budgetFill"></div></div>
+          <div class="anchor-sub" id="moneySub"></div>
         </div>
 
         <div class="card money-went">
-          <div class="card-head"><span class="card-title" data-i18n="card.whereWent">Where it went</span><span class="card-meta" id="moneyCatsMeta">5 categories</span></div>
-          <div class="mstack" id="moneyStack" role="img" aria-label="Spending by category"></div>
-          <div class="mkey-list" id="moneyKey"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.vsLastMonth">vs last month</span><span class="card-meta" id="momMeta">vs November</span></div>
-          <div class="mom-total" id="momTotal"></div>
-          <div class="mom-legend"><span><i class="mom-sw this"></i>This month</span><span><i class="mom-sw prev"></i>Last month</span></div>
-          <div class="mom-list" id="momList"></div>
-        </div>
-
-
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.merchants">Top merchants</span><span class="card-meta">This month</span></div>
-          <div class="m-merchants" id="moneyMerchants"></div>
-        </div>
-
-        <div class="card" id="moneyBudget" aria-label="Budget envelopes"></div>
-
-        <div class="card" id="bvaCard" aria-label="Budget vs actual">
-          <div class="card-head"><span class="card-title">Budget vs actual</span><span class="card-meta" id="bvaMeta">This month</span></div>
-          <div class="bva-months" id="bvaMonths" role="group" aria-label="Choose a month"></div>
-          <div class="bva-bars" id="bvaBars"></div>
-          <p class="nw-empty" id="bvaEmpty" hidden>No budget or spend for this month yet — log a spend and it shows here.</p>
-        </div>
-
-        <div class="card" id="nwCard" aria-label="Net worth">
-          <div class="card-head"><span class="card-title">Net worth</span><span class="card-meta" id="nwMeta">30 days</span></div>
-          <div class="nw-series" id="nwSeries" role="img" aria-label="Net worth over the last 30 days"></div>
-          <p class="nw-empty" id="nwEmpty" hidden>No entries yet — log a spend and your net position starts here.</p>
-        </div>
-
-        <div class="card" id="billsUpcomingCard" aria-label="Upcoming bills">
-          <div class="card-head"><span class="card-title">Upcoming bills</span><span class="card-meta" id="billsUpcomingMeta">none due</span></div>
-          <ul class="bills-up" id="billsUpcoming"></ul>
-          <p class="nw-empty" id="billsUpcomingEmpty" hidden>No recurring bills yet — two months of the same category at a steady amount shows here.</p>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.priceDrop">Price-drop refunds</span><span class="card-meta" id="pdMeta">2 to claim · £8.00</span></div>
-          <div class="pd-lead"><span class="pd-big" id="pdBig">£8.00</span><span class="pd-lbl" id="pdLbl">back from 2 drops inside the 28-day window</span></div>
-          <div class="pd-list" id="pdList"></div>
-          <div class="pd-form">
-            <div class="pd-form-row">
-              <input id="pdMerchant" class="merchant-input" autocomplete="off" maxlength="24" placeholder="Shop" aria-label="Shop">
-              <input id="pdItem" class="merchant-input" autocomplete="off" maxlength="40" placeholder="Item" aria-label="Item">
-            </div>
-            <div class="pd-form-row">
-              <label class="amt-wrap"><span class="amt-cur">£</span><input id="pdPaid" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="Paid" aria-label="Price paid in pounds"></label>
-              <label class="amt-wrap"><span class="amt-cur">£</span><input id="pdNow" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="Now" aria-label="Current price in pounds"></label>
-            </div>
-            <button class="add-btn pd-add-btn" id="pdAdd" type="button" disabled><svg class="ic"><use href="#i-check"/></svg><span>Track purchase</span></button>
-          </div>
+          <div class="card-head"><span class="card-title">Where it went</span><span class="card-meta" id="moneyCatsMeta"></span></div>
+          <div class="money-cats" id="moneyKey"></div>
         </div>
 
         <div class="card money-add">
-          <div class="card-head"><span class="card-title" data-i18n="card.addSpend">Add spend</span><span class="card-meta" id="addDateMeta">Today · 29 Dec</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.addSpend">Add spend</span><span class="card-meta" id="addDateMeta">Today</span></div>
           <div class="add-row">
             <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
-            <input id="spendMerchant" class="merchant-input" autocomplete="off" placeholder="Merchant (optional)" aria-label="Merchant, optional">
+            <input id="spendMerchant" class="merchant-input" autocomplete="off" maxlength="24" placeholder="Merchant" aria-label="Merchant, optional">
           </div>
           <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
           <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
           <div class="add-ack" id="spendAck" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="card money-recent">
+          <div class="card-head"><span class="card-title">Logged</span><span class="card-meta" id="moneyEntriesMeta"></span></div>
+          <ul class="money-entries" id="moneyEntries"></ul>
+          <p class="m-empty" id="moneyEntriesEmpty" hidden>Nothing logged yet — add the first spend above.</p>
         </div>
       </section>
 

@@ -103,7 +103,12 @@
     if (foot) { foot.textContent = 'Saved for today.'; foot.className = 'mem-foot ok'; foot.dataset.msg = '1'; }
   }
 
+  var origin = 'today';
+
   function open() {
+    var from = $('.screen.active');
+    origin = (from && from.getAttribute('data-screen')) || 'today';
+    if (origin === 'memories') origin = 'today';
     $$('.screen').forEach(function (s) {
       s.classList.toggle('active', s.getAttribute('data-screen') === 'memories');
     });
@@ -119,13 +124,13 @@
   }
 
   function close() {
-    var tab = document.querySelector('.tab[data-tab="today"]');
+    var tab = document.querySelector('.tab[data-tab="' + origin + '"]');
     if (tab) { tab.click(); return; }
     $$('.screen').forEach(function (s) {
-      s.classList.toggle('active', s.getAttribute('data-screen') === 'today');
+      s.classList.toggle('active', s.getAttribute('data-screen') === origin);
     });
     var nav = $('#nav');
-    if (nav) { nav.classList.remove('hidden'); nav.inert = false; }
+    if (nav) { nav.classList.add('hidden'); nav.inert = true; }
   }
 
   document.addEventListener('click', function (ev) {

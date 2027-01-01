@@ -1831,12 +1831,57 @@ test('pricedrop: normalise, add, setNow and remove keep the list clean', () => {
   assert.equal(PD.removeEntry(added, added[0].id).length, 1);
 });
 
-test('pricedrop: Money screen carries the refund card and loads the module', () => {
+test('pricedrop: the module still loads for saved data, and the Money screen no longer carries the refund card', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script src="\.\/src\/lib\/pricedrop\.js"><\/script>/);
   for (const id of ['pdMeta', 'pdBig', 'pdLbl', 'pdList', 'pdMerchant', 'pdItem', 'pdPaid', 'pdNow', 'pdAdd']) {
-    assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
+    assert.ok(!html.includes('id="' + id + '"'), 'money screen should not mount #' + id);
   }
+});
+
+test('screens: one DIRTY map and it lists every screen renderScreen can draw', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.equal([...app.matchAll(/var DIRTY = \{/g)].length, 1, 'a second DIRTY map shadows the first and kills those tabs');
+  const map = app.match(app.indexOf('var DIRTY = {') > -1 ? /var DIRTY = \{([^}]*)\}/ : /x/)[1];
+  const keys = new Set([...map.matchAll(/([a-z]+):\s*true/g)].map((m) => m[1]));
+  const body = app.slice(app.indexOf('function renderScreen(name)'), app.indexOf('function renderAll()'));
+  const branches = [...new Set([...body.matchAll(/name === '([a-z]+)'/g)].map((m) => m[1]))];
+  assert.ok(branches.includes('money'));
+  for (const b of branches) assert.ok(keys.has(b), 'DIRTY is missing ' + b + ', so that tab never re-renders');
+});
+
+test('money: the budget in force follows the saved one and falls back when unset or silly', () => {
+  assert.equal(MO.budgetOf({ moneyBudget: 75000 }, 60000), 75000);
+  assert.equal(MO.budgetOf({}, 60000), 60000);
+  assert.equal(MO.budgetOf({ moneyBudget: 0 }, 60000), 60000);
+  assert.equal(MO.budgetOf({ moneyBudget: -500 }, 60000), 60000);
+  assert.equal(MO.budgetOf({ moneyBudget: 'lots' }, 60000), 60000);
+  assert.equal(MO.budgetOf({ moneyBudget: 99000000 }, 60000), 60000);
+  assert.equal(MO.budgetOf(null, 45000), 45000);
+  assert.equal(MO.budgetOf(null, null), 60000);
+  const s = MO.summary(DEMO.spend.entries, MO.budgetOf({ moneyBudget: 50000 }, 60000), '2026-12', '2026-12-29');
+  assert.equal(s.budget, 50000);
+  assert.equal(s.left, 50000 - 39497);
+});
+
+test('money screen: one anchor, one categories card, add spend and the logged list - nothing else', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="money"');
+  const sec = html.slice(start, html.indexOf('</section>', start));
+  for (const id of ['moneyBig', 'moneyMonthLabel', 'budgetFill', 'moneySub', 'moneyKey', 'moneyCatsMeta', 'spendAmount', 'spendMerchant', 'spendCats', 'spendAdd', 'spendAck', 'addDateMeta', 'moneyEntries', 'moneyEntriesMeta', 'moneyEntriesEmpty']) {
+    assert.ok(sec.includes('id="' + id + '"'), 'missing #' + id);
+  }
+  assert.equal((sec.match(/class="card /g) || []).length, 3, 'money keeps three cards: categories, add, logged');
+  assert.equal((sec.match(/money-entries|class="money-cats"/g) || []).length, 2);
+  for (const gone of ['nwSeries', 'bvaBars', 'pdList', 'envList', 'moneyChart', 'moneyMerchants', 'momList', 'moneyStack', 'budgetBar', 'moneyBudget']) {
+    assert.ok(!sec.includes('id="' + gone + '"'), 'money screen should not mount #' + gone);
+  }
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function renderMoneyEntries(month)'));
+  assert.ok(app.includes('FM.budgetOf(state, DEMO.spend.budget)'));
+  assert.ok(app.includes('state.moneyBudget = p;'));
+  assert.ok(app.includes('state.spend.splice(idx, 1);'));
+  assert.ok(!/renderMoneyLedger|renderMoneyBudgetVA|renderPriceDrop\(\)|renderEnvelopes\(/.test(app), 'no renderers for removed money cards');
 });
 
 test('money: month and day labels, pound-sign input', () => {
@@ -4626,10 +4671,10 @@ test('budget: empty month, bad entries, month helpers and the Actual attribution
   assert.equal(BG.monthOf('2026-12-29'), '2026-12');
 });
 
-test('budget: the Money screen carries the envelope card and loads the module', () => {
+test('budget: the envelopes module still loads, and the Money screen keeps one budget instead of an envelope card', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script defer src="\.\/src\/lib\/envelopes\.js"><\/script>/);
-  for (const id of ['envList', 'envMeta', 'envReport']) assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
+  for (const id of ['envList', 'envMeta', 'envReport']) assert.ok(!html.includes('id="' + id + '"'), 'money screen should not mount #' + id);
 });
 
 /* ---------- Charts: Chart.js v4 (MIT) wrapper for Money ---------- */
@@ -4656,12 +4701,12 @@ test('chart: series stacks spend per category over the last months', () => {
   assert.ok(s.datasets.every((d) => d.data.length === 3));
 });
 
-test('chart: Chart.js is vendored and licensed, and the Money chart is mounted', () => {
+test('chart: Chart.js is vendored and licensed, and the Money screen no longer mounts the month chart', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.indexOf('./vendor/chart.umd.min.js') < html.indexOf('./src/lib/chart.js'));
   assert.ok(html.indexOf('./src/lib/chart.js') < html.indexOf('./src/app.js'));
-  assert.match(html, /id="moneyChart"/);
-  assert.match(html, /id="moneyChartMeta"/);
+  assert.ok(!/id="moneyChart"/.test(html));
+  assert.ok(!/id="moneyChartMeta"/.test(html));
   const head = readFileSync(new URL('../vendor/chart.umd.min.js', import.meta.url), 'utf8').slice(0, 600);
   assert.match(head, /Chart\.js v4/);
   assert.match(head, /MIT/);
@@ -5885,7 +5930,7 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
 
 test('i18n: Today static labels are wired with data-i18n and every food aisle has a Welsh name', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  ['health.title', 'health.meta', 'health.open', 'health.imported', 'brief.title', 'brief.coffee', 'mood.week', 'mood.footLegend', 'mood.cellDay', 'food.plan', 'food.fridge', 'food.scan', 'food.cook', 'food.pantry', 'tasks.title', 'today.dayNote'].forEach((k) => {
+  ['health.title', 'health.meta', 'health.open', 'health.imported', 'brief.title', 'brief.coffee', 'mood.footLegend', 'mood.cellDay', 'food.plan', 'food.fridge', 'food.scan', 'food.cook', 'food.pantry', 'tasks.title', 'today.dayNote'].forEach((k) => {
     assert.ok(html.includes('data-i18n="' + k + '"'), k + ' is wired in index.html');
     assert.notEqual(I18N.t(k, 'cy'), I18N.t(k, 'en'), k + ' has a Welsh string');
   });
@@ -6022,11 +6067,7 @@ test('budget: setPlan edits one envelope without mutating the default plan', () 
   assert.equal(BG.setPlan(BG.DEFAULT_PLAN, '2026-12', 'groceries', -5)['2026-12'].groceries, 0);
   assert.equal(BG.setPlan(BG.DEFAULT_PLAN, '2027-01', 'other', 1234.4)['2027-01'].other, 1234);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="envList"/);
-  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes('function envPlanFor(month)'));
-  assert.ok(app.includes('class="env-in"'));
-  assert.ok(app.includes('BG.setPlan'));
+  assert.ok(!/id="envList"/.test(html), 'the Money screen keeps one budget, not envelope cards');
 });
 
 test('chart: draw helper is exported and the Sleep trend + Pulse chart are mounted', () => {
@@ -6574,4 +6615,49 @@ test('lineage screen: one anchor, plain rows, each row opens in place and is rem
   assert.ok(i > 0, 'lineage css block exists');
   assert.ok(/\.lineage \.lin-row\{[^}]*min-height:56px/.test(css.slice(i)), 'rows are a 44px+ tap target');
   assert.ok(!/gradient/.test(css.slice(i)), 'no gradients in the lineage block');
+});
+
+test('moodlog: yearCells lays the year out in whole weeks (Monday first) with blanks for unlogged days', () => {
+  const y = M.yearCells(DEMO.history);
+  assert.equal(y.logged, 363);
+  assert.equal(y.cells.length % 7, 0);
+  assert.equal(y.lead, 3); // 1 Jan 2026 is a Thursday
+  assert.equal(y.cells[0].blank, true);
+  assert.equal(y.cells[3].date, '2026-01-01');
+  assert.equal(y.cells[3].band, M.bandFor(DEMO.history[0].mood).key);
+  const last = y.cells.filter(c => !c.blank).slice(-1)[0];
+  assert.equal(last.date, '2026-12-29');
+  assert.equal(last.today, true);
+  const zero = DEMO.history.map(d => Object.assign({}, d, { mood: 0, logged: false }));
+  const none = M.yearCells(zero);
+  assert.equal(none.logged, 0);
+  assert.equal(none.cells.length, 0);
+});
+
+test('week cleanup (clean-open-274): entries grouped, secondary cards folded', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="week"');
+  const week = html.slice(start, html.indexOf('</section>', html.indexOf('id="openWrapped"')));
+  assert.ok(start > 0 && week.length > 1000, 'week screen found');
+  assert.match(week, /<details class="wk-more">[\s\S]*id="openYearlog"[\s\S]*id="openWrapped"[\s\S]*<\/details>/, 'secondary cards folded into one details group');
+  assert.match(week, /class="wk-entries"[\s\S]*id="saveEntry"/, 'entry links grouped');
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('/* clean-open-274 */'), 'week cleanup CSS block present');
+  assert.ok(css.trimEnd().indexOf('/* clean-open-274 */') > css.length - 3000, 'cleanup CSS appended at the end');
+});
+
+test('challenge screen: one anchor, no legend or nested card, controls still wired', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('function chgEmptyHtml(');
+  const end = app.indexOf('function openChallenge(');
+  assert.ok(start > 0 && end > start, 'challenge render block found');
+  const block = app.slice(start, end);
+  assert.ok(!/chg-key/.test(block), 'the Done/Today/Missed legend is gone');
+  assert.ok(!/chg-gridcard/.test(block), 'the grid is not wrapped in a second card');
+  assert.ok(!/chg-goal-kicker/.test(block), 'the redundant goal kicker line is gone');
+  assert.ok(!/insight-line/.test(block), 'the trailing helper line is gone');
+  assert.match(block, /Pick one\. Check in once a day\./, 'empty state gives the first action in one line');
+  for (const id of ['chgCheck', 'chgPause', 'chgResume', 'chgRestart', 'chgChange', 'data-chg-check', 'data-chg=']) assert.ok(block.includes(id), id + ' still rendered');
+  assert.match(css, /\/\* clean-open-277 /, 'sweep CSS block present');
 });
