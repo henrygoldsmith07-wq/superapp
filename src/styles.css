@@ -7941,3 +7941,17 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen[data-screen="screen"] .cap-scale span{font-variant-numeric:tabular-nums}
 .screen[data-screen="screen"] .log-controls{margin-top:10px}
 .screen[data-screen="screen"] #screenMore .insight-more{display:none}
+/* clean-open-259 */
+.screen[data-screen="sleep"] .sl-hero{display:block;padding:2px 0 16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.screen[data-screen="sleep"] .sl-k{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.screen[data-screen="sleep"] .sl-big{display:flex;align-items:flex-start;gap:4px;margin-top:4px}
+.screen[data-screen="sleep"] .sl-big .why-hit{font-size:60px;line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--text)}
+.screen[data-screen="sleep"] .sl-meta{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:14px;color:var(--t-body)}
+.screen[data-screen="sleep"] .sl-dot{color:var(--dim)}
+.screen[data-screen="sleep"] .sl-avg{margin:2px 0 0;font-size:13px;color:var(--dim)}
+.screen[data-screen="sleep"] .sl-plan{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.screen[data-screen="sleep"] .sl-plan-h{font-size:32px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.screen[data-screen="sleep"] .sl-plan-s{font-size:14px;color:var(--muted)}
+.screen[data-screen="sleep"] .sl-insight{border-top:0;padding-top:0;margin-top:10px}
+.screen[data-screen="sleep"] .card{margin-bottom:14px}
+.screen[data-screen="sleep"] .quiet-row{margin-top:18px}

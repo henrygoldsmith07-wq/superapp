@@ -740,17 +740,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function renderSleepTip(sc) {
     var T = window.DaywardSleepTips;
-    var el = $('#sleepTip'), list = $('#sleepTipList');
+    var el = $('#sleepTip');
     if (!T || !el) return;
     var tip = T.pickFor(sc.raw);
     if (tip) el.innerHTML = '<b>' + esc(tip.partLabel) + ' ' + Math.round(sc.raw[tip.part]) + ' / 100</b> · ' + esc(tip.tip);
-    if (list && !list.getAttribute('data-done')) {
-      list.innerHTML = T.TIPS.map(function (t) {
-        return '<li class="stip-item"><span class="stip-part">' + esc(T.label(t.part)) + '</span><span class="stip-text">' + esc(t.tip) + '</span></li>';
-      }).join('');
-      list.setAttribute('data-done', '1');
-    }
-  }
+  };
 
   function wrappedStats() {
     var d = derive();
@@ -2619,30 +2613,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     }
   }
 
-  function renderDial() {
-    var svg = $('#dialSvg');
-    var cx = 160, cy = 62, r1 = 46, r2 = 56;
-    var bedHour = Math.round(state.sleepPlan.bedtimeMin / 60) % 24;
-    var wakeHour = Math.round(state.sleepPlan.wakeMin / 60) % 24;
-    var parts = [];
-    for (var i = 0; i < 24; i++) {
-      var ang = Math.PI + (i / 23) * Math.PI; // left (0h) → right (24h)
-      var x1 = cx + Math.cos(ang) * r1, y1 = cy + Math.sin(ang) * r1;
-      var x2 = cx + Math.cos(ang) * r2, y2 = cy + Math.sin(ang) * r2;
-      var cls = 'tick';
-      if (i % 6 === 0) cls += ' hour';
-      if (i === bedHour) cls += ' bed';
-      if (i === wakeHour) cls += ' wake';
-      parts.push('<line class="' + cls + '" x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"/>');
-    }
-    [0, 6, 12, 18, 24].forEach(function (h) {
-      var ang = Math.PI + (h / 23) * Math.PI;
-      var x = cx + Math.cos(ang) * (r1 - 12), y = cy + Math.sin(ang) * (r1 - 12) + 3;
-      parts.push('<text class="dl" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle">' + (h === 24 ? '24' : String(h).padStart(2, '0')) + '</text>');
-    });
-    svg.innerHTML = parts.join('');
-  }
-
   function renderCoffee() {
     if (typeof DaywardCaffeine === 'undefined') return;
     var bed = state.sleepPlan.bedtimeMin;
@@ -2737,15 +2707,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!isFinite(bed) || !isFinite(wake)) { bed = 22 * 60 + 30; wake = 6 * 60 + 30; }
     var hours = ((wake - bed) % 1440 + 1440) % 1440;
     if (hours === 0) hours = 1440;
-    var frac = clamp((hours - 240) / 300, 0.08, 1);
-    $('#moonDark').setAttribute('cx', String(70 + 84 * frac));
-    $('#moonGlowC').setAttribute('opacity', String(0.35 + 0.65 * frac));
     $('#planHours').textContent = fmtMin(hours);
-    $('#planSub').textContent = fmtClock(bed) + ' → ' + fmtClock(wake) + ' · drag the moon';
+    $('#planSub').textContent = fmtClock(bed) + ' → ' + fmtClock(wake);
     $('#planBed').textContent = fmtClock(bed);
     $('#planWake').textContent = fmtClock(wake);
     renderCoffee();
-    renderDial();
 
     var windNames = ['Screens off', D.supps[3] ? D.supps[3].name : 'Evening routine', 'Lights out'];
     $$('#windList .list-row').forEach(function (row, i) {
@@ -2757,12 +2723,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
     $('#windCount').textContent = state.wind.filter(Boolean).length + ' of 3 done';
 
-    renderBars($('#sleepBars'), LAST7.map(function (day) { return day.sleepMin; }), {
-      labels: LAST7.map(function (day) { return DOW[new Date(day.date + 'T12:00:00Z').getUTCDay()]; }),
-      max: 540,
-      capPct: 450 / 540 * 100
-    });
-
     if (fMag) {
       $('#sleepInsight').innerHTML = 'Magnesium days: <b>' + P.formatMinutes(fMag.effect.aMean) + '</b> vs <b>' + P.formatMinutes(fMag.effect.bMean) + '</b> · ' + fMag.sampleSize + ' days';
     }
@@ -2770,29 +2730,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       $('#sleepMoodInsight').innerHTML = fSleepMood.aLabel + ': mood <b>' + fSleepMood.effect.aMean + '</b> vs <b>' + fSleepMood.effect.bMean + '</b> · ' + fSleepMood.sampleSize + ' days';
     }
 
-    // morning light
-    var lightMin = TODAY_DATA.lightMin;
-    $('#lightBig').textContent = lightMin + 'm';
-    var lt = clamp(lightMin / D.LIGHT_SCALE_MAX, 0, 1);
-    var la = Math.PI * lt;
-    $('#lightSun').setAttribute('cx', (76 - 68 * Math.cos(la)).toFixed(1));
-    $('#lightSun').setAttribute('cy', (80 - 68 * Math.sin(la)).toFixed(1));
-    $('#lightArc').setAttribute('stroke-dasharray', (lt * 100).toFixed(1) + ' 100');
-    var lightRow = $('#lightRemind');
-    lightRow.classList.toggle('done', !!state.light);
-    lightRow.setAttribute('aria-pressed', state.light ? 'true' : 'false');
-    $('#lightRemindSub').textContent = state.light ? 'Done — outside before 10:00 today' : 'Sunlight before 10:00 sets your body clock';
-    renderBars($('#lightBars'), LAST7.map(function (day) { return day.lightMin; }), {
-      labels: LAST7.map(function (day) { return DOW[new Date(day.date + 'T12:00:00Z').getUTCDay()]; }),
-      max: D.LIGHT_SCALE_MAX,
-      capPct: D.LIGHT_BEFORE10_MIN / D.LIGHT_SCALE_MAX * 100,
-      off: function (v) { return v < D.LIGHT_BEFORE10_MIN; }
-    });
-    if (fLight) {
-      $('#lightEffect').textContent = Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier';
-      $('#lightMeans').textContent = fmtClock(fLight.effect.aMean) + ' vs ' + fmtClock(fLight.effect.bMean) + ' bedtime';
-      $('#lightMeta2').textContent = fLight.sampleSize + ' days · tends to, not a rule';
-    }
   }
 
   function renderSupps() {
@@ -5208,7 +5145,7 @@ function studyExtra() {
     else if (name === 'savelater') renderSavelater();
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); renderRuns(); renderLongevity(); }
     else if (name === 'screen') renderScreenTime();
-    else if (name === 'sleep') { renderSleep(); renderRecovery(); }
+    else if (name === 'sleep') renderSleep();
     else if (name === 'supps') renderSupps();
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); renderWhatIf(); }
     else if (name === 'study') { renderStudy(); renderStudySched(); }
@@ -6394,22 +6331,6 @@ document.addEventListener('keydown', function (ev) {
     var i = parseInt(row.getAttribute('data-wind'), 10);
     state.wind[i] = !state.wind[i];
     save('wind-down ' + (i + 1)); renderAll();
-  });
-  $('#lightRemind').addEventListener('click', function () {
-    state.light = !state.light;
-    save(); renderAll();
-  });
-  $('#lightNudge').addEventListener('click', function () {
-    state.light = true;
-    save(); renderAll();
-  });
-  $('#lightRemind').addEventListener('click', function () {
-    state.light = !state.light;
-    save(); renderAll();
-  });
-  $('#lightNudge').addEventListener('click', function () {
-    state.light = true;
-    save(); renderAll();
   });
   $('#suppList').addEventListener('click', function (ev) {
     var row = ev.target.closest('.list-row');
@@ -8945,14 +8866,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   if (initialHashTab && $('.screen[data-screen="' + initialHashTab + '"]')) setTab(initialHashTab);
   var eveningBtn = $('#eveningPrompt');
   if (eveningBtn) eveningBtn.addEventListener('click', openCi);
-  var sleepTipToggle = $('#sleepTipToggle');
-  if (sleepTipToggle) sleepTipToggle.addEventListener('click', function () {
-    var list = $('#sleepTipList');
-    var open = sleepTipToggle.getAttribute('aria-expanded') === 'true';
-    sleepTipToggle.setAttribute('aria-expanded', String(!open));
-    if (list) list.hidden = open;
-    sleepTipToggle.textContent = open ? 'All 10 tips' : 'Hide tips';
-  });
   var nsChips = $('#nsChips');
   if (nsChips) nsChips.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('[data-nscat]') : null;
@@ -9743,68 +9656,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     device: { name: 'Helio strap', connected: true, battery: 78 },
     sessions: [{ minutes: 45, avgHr: 135 }]
   };
-
-  function renderRecovery() {
-    var RC = window.DaywardRecovery;
-    var big = $('#recBig');
-    if (!RC || !big) return;
-    var rec = state.sample ? RC.recovery({
-      hrvMs: REC_SAMPLE.hrvMs,
-      hrvBase: RC.baseline(REC_SAMPLE.hrv, 7),
-      restingHr: REC_SAMPLE.restingHr,
-      restingHrBase: RC.baseline(REC_SAMPLE.rhr, 7),
-      sleepScore: sleepScore().score
-    }) : null;
-    if (!rec) {
-      big.textContent = '\u2014';
-      $('#recBand').textContent = '';
-      $('#recParts').innerHTML = '';
-      $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
-      $('#devLine').textContent = RC.deviceLine(null).text;
-      if ($('#recLoad')) $('#recLoad').textContent = '';
-      renderRecoveryTrend();
-      return;
-    }
-    big.textContent = String(rec.score);
-    $('#recBand').textContent = rec.band;
-    $('#recParts').innerHTML = rec.parts.map(function (p) {
-      return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
-    }).join('');
-    $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session logged';
-    $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
-    var stL = RC.strain(REC_SAMPLE.sessions.map(function (x) { return { minutes: x.minutes, avgHr: x.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 }; }));
-    if ($('#recLoad')) $('#recLoad').textContent = 'Strain today ' + stL.strain.toFixed(1) + ' / 21 \u00b7 ' + stL.band;
-    renderRecoveryTrend();
-  }
-
-  function renderRecoveryTrend() {
-    var RC = window.DaywardRecovery;
-    var el = $('#recSeries'), why = $('#recTrend');
-    if (!RC || !el || !why) return;
-    var log = state.recLog || {};
-    var dates = Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
-    var hrvVals = dates.map(function (d) { return log[d].hrvMs; }).filter(Number.isFinite);
-    var rhrVals = dates.map(function (d) { return log[d].restingHr; }).filter(Number.isFinite);
-    var hrvBase = RC.baseline(hrvVals, 7), rhrBase = RC.baseline(rhrVals, 7);
-    var points = [];
-    for (var i = 6; i >= 0; i--) {
-      var iso = CAL.addDays(TODAY, -i);
-      var e = log[iso];
-      if (!e) continue;
-      var rec = RC.recovery({ hrvMs: e.hrvMs, hrvBase: hrvBase, restingHr: e.restingHr, restingHrBase: rhrBase });
-      if (rec) points.push({ date: iso, score: rec.score });
-    }
-    if (points.length < 3) {
-      el.innerHTML = '';
-      why.textContent = 'Recovery trend needs 3 days of HRV or resting HR \u00b7 ' + points.length + ' so far';
-      return;
-    }
-    el.innerHTML = points.map(function (p) {
-      return '<i style="height:' + Math.max(6, Math.round(p.score)) + '%"' + (p.date === TODAY ? ' class="today"' : '') + '></i>';
-    }).join('');
-    var tr = RC.trend(points);
-    why.textContent = tr ? (tr.text + ' \u00b7 ' + points[points.length - 1].score + '% today') : '';
-  }
 
   function renderStrain() {
     var RC = window.DaywardRecovery;
