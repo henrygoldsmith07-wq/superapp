@@ -1522,6 +1522,14 @@
           <button class="read-tab" data-shelf="want" aria-pressed="false">Want to read <i id="readCountWant">0</i></button>
           <button class="read-tab" data-shelf="read" aria-pressed="false">Read <i id="readCountRead">0</i></button>
         </div>
+        <div class="rd-goal-row">
+          <label class="rd-goal-lbl" for="readGoalInput">Yearly goal</label>
+          <div class="rd-goal-ctrl">
+            <button class="rd-goal-btn" id="readGoalMinus" type="button" aria-label="Lower yearly goal by one book">−</button>
+            <input class="rd-goal-input" id="readGoalInput" type="number" inputmode="numeric" min="1" max="365" value="24" aria-label="Books to read this year">
+            <button class="rd-goal-btn" id="readGoalPlus" type="button" aria-label="Raise yearly goal by one book">+</button>
+          </div>
+        </div>
         <ul class="rd-list" id="readList"></ul>
         <div class="rd-add">
           <input class="rd-in" id="readTitle" placeholder="Title" aria-label="Book title">
@@ -1675,7 +1683,30 @@
         <ol class="rem-list" id="remList" aria-label="Today's reminders"></ol>
       </section>
 
-      <section class="screen" data-screen="money" aria-label="Money" style="--ac:127,227,196;--acrgb:127,227,196">
+            <section class="screen breath" data-screen="breath" aria-label="Breath" style="--ac:154,151,255;--acrgb:154,151,255">
+        <header class="area-top">
+          <button class="back-btn" id="breathBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Breathe</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>Breath</h2><span class="area-source">guided timers</span></div>
+        </div>
+        <div class="breath-card">
+          <div class="breath-ring">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="br-track" cx="100" cy="100" r="86"/>
+              <circle class="br-prog" id="brProg" cx="100" cy="100" r="86"/>
+            </svg>
+            <div class="br-center"><span class="br-phase" id="brPhase">Box</span><span class="br-count" id="brCount" aria-live="off">4</span></div>
+          </div>
+          <div class="breath-patterns" id="brPatterns" role="group" aria-label="Breathing pattern"></div>
+          <div class="breath-lengths" id="brLengths" role="group" aria-label="Session length"></div>
+          <button class="br-start" id="brStart" type="button">Start 1 min</button>
+        </div>
+        <p class="br-sum" id="brSum" aria-live="polite">No minutes yet · your first session starts the streak.</p>
+      </section>
+
+<section class="screen" data-screen="money" aria-label="Money" style="--ac:127,227,196;--acrgb:127,227,196">
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-money"/></svg></span>
@@ -1981,6 +2012,8 @@
         </form>
         <p class="bc-hint">EAN-13, EAN-8 or UPC-A · the check digit is verified on this device</p>
         <div class="bc-result" id="bcResult" aria-live="polite"></div>
+        <button type="button" class="bc-live" id="bcLookup">Look up on Open Food Facts</button>
+        <div class="bc-online" id="bcOnline" aria-live="polite"></div>
         <div class="bc-recent" id="bcRecent" hidden></div>
         <p class="bc-note">No lookup service is connected: Dayward works offline and nothing is sent.</p>
       </section>
@@ -2125,6 +2158,7 @@
       <button class="tab" data-tab="food"><span class="tab-ic"><svg class="ic"><use href="#i-food"/></svg></span><span class="tab-label" data-i18n="nav.food">Food</span></button>
       <button class="tab" data-tab="habits"><span class="tab-ic"><svg class="ic"><use href="#i-spark"/></svg></span><span class="tab-label" data-i18n="nav.habits">Habits</span></button>
       <button class="tab" data-tab="money"><span class="tab-ic"><svg class="ic"><use href="#i-money"/></svg></span><span class="tab-label" data-i18n="nav.money">Money</span></button>
+      <button class="tab" data-tab="breath"><span class="tab-ic"><svg class="ic"><use href="#i-steady"/></svg></span><span class="tab-label">Breath</span></button>
     </nav>
 
     <!-- day note editor: one line for today -->
@@ -2351,6 +2385,7 @@
 <script defer src="./src/lib/review.js"></script>
 <script defer src="./src/lib/food.js"></script>
 <script defer src="./src/lib/barcode.js"></script>
+<script defer src="./src/lib/off.js"></script>
 <script defer src="./src/lib/foodloop.js"></script>
 <script defer src="./src/lib/study.js"></script>
 <script defer src="./src/lib/fsrs.js"></script>
@@ -2442,6 +2477,7 @@
 <script defer src="./src/lib/tasks.js"></script>
 <script defer src="./vendor/chart.umd.min.js"></script>
 <script defer src="./src/lib/chart.js"></script>
+<script defer src="./src/lib/breath.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/lib/openreads.js"></script>

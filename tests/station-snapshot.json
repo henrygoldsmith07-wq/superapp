@@ -196,6 +196,9 @@
         "Memories — on this day across years",
         "Reading shelves and yearly goal",
         "Filter by shelf",
+        "Lower yearly goal by one book",
+        "Books to read this year",
+        "Raise yearly goal by one book",
         "Book title",
         "Author",
         "Total pages",
@@ -213,6 +216,9 @@
         "Partner code",
         "Reminders",
         "Today's reminders",
+        "Breath",
+        "Breathing pattern",
+        "Session length",
         "Money",
         "Spend by category over the last six months",
         "Spending by category",
@@ -385,6 +391,11 @@
       "tag": "h2",
       "id": null,
       "text": "Reminders"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Breath"
     },
     {
       "tag": "h2",

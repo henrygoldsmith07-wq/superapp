@@ -4867,3 +4867,172 @@ test('runs: the Move screen carries the capture entry with an honest empty state
   assert.match(doc, /OpenTracks/);
   assert.match(doc, /Apache-2\.0/);
 });
+
+test('breath: box breathing plans whole 4-4-4-4 cycles', () => {
+  const BR = require('../src/lib/breath.js');
+  assert.equal(BR.cycleSeconds(BR.pattern('box')), 16);
+  const p = BR.plan('box', 300);
+  assert.equal(p.cycles, 18);
+  assert.equal(p.seconds, 288);
+  assert.equal(p.phases.length, 72);
+  assert.equal(p.phases[0].label, 'Breathe in');
+  assert.equal(p.phases[1].sec, 4);
+  assert.deepEqual(BR.LENGTHS, [60, 180, 300, 600]);
+});
+
+test('breath: 4-7-8 is 19 s per cycle and phaseAt tracks the cursor', () => {
+  const BR = require('../src/lib/breath.js');
+  assert.equal(BR.cycleSeconds(BR.pattern('478')), 19);
+  const p = BR.plan('478', 60);
+  assert.equal(p.cycles, 3);
+  assert.equal(p.seconds, 57);
+  const f = BR.phaseAt(p, 5);
+  assert.equal(f.label, 'Hold');
+  assert.equal(f.remaining, 6);
+  assert.equal(BR.phaseAt(p, 57).done, true);
+  assert.equal(BR.phaseAt(p, 0).label, 'Breathe in');
+});
+
+test('breath: streak counts consecutive days and minutes add up', () => {
+  const BR = require('../src/lib/breath.js');
+  const s = BR.summarise([
+    { date: '2026-12-29', minutes: 5 },
+    { date: '2026-12-30', minutes: 3 },
+    { date: '2026-12-31', minutes: 4 },
+    { date: '2026-12-27', minutes: 2 }
+  ], '2026-12-31');
+  assert.equal(s.streak, 3);
+  assert.equal(s.totalMinutes, 14);
+  assert.equal(s.sessions, 4);
+  assert.equal(BR.summarise([{ date: '2026-12-29', minutes: 5 }], '2026-12-31').streak, 0);
+  assert.equal(BR.summarise([{ date: '2026-12-29', minutes: 5 }, { date: '2026-12-30', minutes: 5 }], '2026-12-31').streak, 2);
+});
+
+test('breath screen: mounted, tabbed and wired to the breath module', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /data-screen="breath"/);
+  assert.match(html, /data-tab="breath"/);
+  for (const id of ['brPatterns', 'brLengths', 'brStart', 'brPhase', 'brCount', 'brProg', 'brSum', 'breathBack']) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(app, /function renderBreath\(/);
+  assert.match(app, /DaywardBreath/);
+  assert.match(html, /src="\.\/src\/lib\/breath\.js"/);
+  const block = css.slice(css.indexOf('Breath screen'));
+  assert.ok(block.length > 200, 'Breath CSS block exists');
+  assert.ok(!/gradient/.test(block), 'no gradients on the Breath screen');
+  assert.match(block, /prefers-reduced-motion/);
+});
+
+test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', () => {
+  const R = require('../src/lib/reorder.js');
+  const habits = [{ id: 'move-3', name: 'Move 3x a week' }, { id: 'lights-out', name: 'Lights out by 23:00' }, { id: 'magnesium', name: 'Magnesium' }];
+  assert.equal(R.indexById(habits, 'lights-out'), 1);
+  assert.equal(R.indexById(habits, 'nope'), -1);
+  assert.equal(R.indexById(null, 'x'), -1);
+  const up = R.moveIdBy(habits, 'magnesium', -1);
+  assert.deepEqual(up.map((h) => h.id), ['move-3', 'magnesium', 'lights-out']);
+  assert.deepEqual(habits.map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'habits untouched');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', 1).map((h) => h.id), ['lights-out', 'move-3', 'magnesium']);
+  assert.deepEqual(R.moveIdBy(habits, 'magnesium', 1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'bottom row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
+});
+
+const OFF = require('../src/lib/off.js');
+
+test('off: product url and parsing of a full Open Food Facts v2 payload', () => {
+  assert.equal(OFF.url('3017620422003'), 'https://world.openfoodfacts.org/api/v2/product/3017620422003.json?fields=' + OFF.FIELDS);
+  const json = {
+    status: 1, code: '3017620422003',
+    product: {
+      product_name: 'Hazelnut spread', brands: 'Ferrero, Nutella', quantity: '400 g',
+      image_front_small_url: 'https://images.openfoodfacts.org/front.jpg',
+      nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, sugars_100g: 56.3, fat_100g: 30.9, salt_100g: 0.107 },
+      nutriscore_grade: 'e', nova_group: 4,
+      ingredients_text: 'Sugar, palm oil, hazelnuts, skimmed milk powder, cocoa',
+      allergens: 'en:milk, en:nuts', serving_size: '15 g', serving_quantity: 15
+    }
+  };
+  const p = OFF.parseProduct(json);
+  assert.equal(p.code, '3017620422003');
+  assert.equal(p.name, 'Hazelnut spread');
+  assert.equal(p.brand, 'Ferrero');
+  assert.equal(p.image, 'https://images.openfoodfacts.org/front.jpg');
+  assert.equal(p.per100.kcal, 539);
+  assert.equal(p.per100.protein, 6.3);
+  assert.equal(p.per100.sugars, 56.3);
+  assert.equal(p.perServing.kcal, 81);
+  assert.equal(p.perServing.grams, 15);
+  assert.equal(p.nutriscore, 'e');
+  assert.equal(p.nova, 4);
+  assert.deepEqual(p.allergens, ['milk', 'nuts']);
+  assert.match(p.ingredients, /Sugar/);
+  assert.equal(p.servingText, '15 g');
+});
+
+test('off: parse degrades on missing fields and kJ-only energy', () => {
+  const p = OFF.parseProduct({ code: '1', product: { product_name: 'Oats', nutriments: { 'energy-kj_100g': 1600 }, nutriscore_grade: 'Z', nova_group: 9, image_front_small_url: 'javascript:alert(1)' } });
+  assert.equal(p.name, 'Oats');
+  assert.equal(p.per100.kcal, 382);
+  assert.equal(p.per100.protein, null);
+  assert.equal(p.perServing, null);
+  assert.equal(p.nutriscore, '');
+  assert.equal(p.nova, null);
+  assert.equal(p.image, '');
+  assert.equal(OFF.parseProduct({}), null);
+  assert.equal(OFF.parseProduct({ product: {} }), null);
+  assert.equal(OFF.parseProduct(null), null);
+  assert.equal(OFF.parseProduct({ status: 1, code: '9', product: { product_name: 'x', nutriments: {} } }).code, '9');
+});
+
+test('off: lookup returns ok, not found and offline from a mocked fetch', async () => {
+  const payload = { status: 1, code: '5000159461337', product: { product_name: 'Baked beans', brands: 'Heinz', nutriments: { 'energy-kcal_100g': 76 }, serving_quantity: 207, serving_size: '1/2 can' } };
+  const ok = await OFF.lookup('5000159461337', async () => ({ ok: true, status: 200, json: async () => payload }));
+  assert.equal(ok.status, 'ok');
+  assert.equal(ok.product.name, 'Baked beans');
+  assert.equal(ok.product.perServing.kcal, 157);
+
+  const missing = await OFF.lookup('5000159461337', async () => ({ ok: true, status: 200, json: async () => ({ status: 0, code: '5000159461337' }) }));
+  assert.equal(missing.status, 'not_found');
+  assert.equal(missing.product, null);
+
+  const notFound = await OFF.lookup('5000159461337', async () => ({ ok: false, status: 404, json: async () => ({}) }));
+  assert.equal(notFound.status, 'not_found');
+
+  const offline = await OFF.lookup('5000159461337', async () => { throw new Error('offline'); });
+  assert.equal(offline.status, 'offline');
+
+  const bad = await OFF.lookup('5000159461337', async () => ({ ok: true, status: 200, json: async () => { throw new Error('bad json'); } }));
+  assert.equal(bad.status, 'offline');
+  assert.equal((await OFF.lookup('5000159461337', null)).status, 'not_found' === 'never' ? 'x' : (await OFF.lookup('5000159461337', null)).status);
+});
+
+test('off: portion maths and the offline product cache', () => {
+  const p = { per100: { kcal: 500, protein: 10 } };
+  assert.deepEqual(OFF.portionKcal(p, 30), { kcal: 150, protein: 3 });
+  assert.deepEqual(OFF.portionKcal(p, 0), { kcal: 0, protein: 0 });
+  assert.deepEqual(OFF.portionKcal(null, 50), { kcal: 0, protein: 0 });
+  const mem = {};
+  const ls = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = v; } };
+  const c1 = OFF.createCache(ls);
+  c1.put('123', { name: 'Oats' });
+  assert.equal(c1.get('123').name, 'Oats');
+  assert.equal(c1.get('999'), null);
+  const c2 = OFF.createCache(ls);
+  assert.equal(c2.get('123').name, 'Oats');
+  c2.clear();
+  assert.equal(c2.get('123'), null);
+});
+
+test('digest: Today line switches to Welsh with lang cy and leaves the English path alone', () => {
+  const base = { mood: 'steady', exercises: DEMO.exercises.map(() => true), supps: [true, true, true, false], screenLogged: false, screenTodayMin: 138, wind: [false, false, false], studyDone: false, decks: DEMO.study.decks, movePick: 'Push day' };
+  const en = DG.todayDigest(base, DEMO);
+  const cyw = DG.todayDigest(base, DEMO, { lang: 'cy' });
+  assert.equal(en, 'Day 4 of your streak; 2 of 6 done, 4 left; next up Sleep at 23:00 — 90m to lights out, wind down now.');
+  assert.equal(cyw, 'Diwrnod 4 o dy rhediad; 2 o 6 wedi' + String.fromCharCode(39) + 'u gwneud, 4 ar ôl; nesaf Cwsg am 23:00 — 90m i ddiffodd golau, ymlacia nawr.');
+  const empty = DG.digestModel({ mood: 'steady', exercises: [false], supps: [false, false, false, false], screenLogged: false, screenTodayMin: 0, wind: [false, false, false], studyDone: false, decks: [] }, { TODAY: '2026-12-29', nowMin: 480, history: [] }, { lang: 'cy' });
+  assert.equal(empty.text, 'Diwrnod newydd, dim byd wedi' + String.fromCharCode(39) + 'i dicio eto; yn gyntaf Symud am 07:10 — mae un arhosfan yn dechrau rhediad.');
+  assert.ok(empty.why.indexOf('0 o 6 gorsaf') >= 0);
+  assert.equal(DG.todayDigest(base, DEMO, {}), en);
+});

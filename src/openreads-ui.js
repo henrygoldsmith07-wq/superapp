@@ -4,6 +4,17 @@
   var RD = window.DaywardOpenreads;
   var KEY = 'dayward.openreads.v1';
   var GOAL = 24;
+  var GOAL_MIN = 1, GOAL_MAX = 365;
+  function clampGoal(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return data.goal || GOAL;
+    return Math.max(GOAL_MIN, Math.min(GOAL_MAX, Math.round(n)));
+  }
+  function setGoal(v) {
+    data.goal = clampGoal(v);
+    save();
+    render();
+  }
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function esc(s) {
@@ -60,6 +71,8 @@
     var num = $('#readGoalNum'), unit = $('#readGoalUnit'), sub = $('#readGoalSub'), meta = $('#rdMeta');
     if (num) num.textContent = String(g.read);
     if (unit) unit.textContent = 'of ' + g.target + ' books';
+    var goalInp = $('#readGoalInput');
+    if (goalInp && document.activeElement !== goalInp) goalInp.value = g.target;
     if (sub) sub.textContent = g.message + (s.avgRating === null ? '' : ' · avg rating ' + s.avgRating.toFixed(1));
     if (meta) meta.textContent = 'This year · ' + s.pages.toLocaleString('en-GB') + ' pages';
 
@@ -102,6 +115,8 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
+    if (t.closest('#readGoalMinus')) { setGoal((data.goal || GOAL) - 1); return; }
+    if (t.closest('#readGoalPlus')) { setGoal((data.goal || GOAL) + 1); return; }
     if (t.closest('#readLink')) { ev.preventDefault(); open(); return; }
     if (t.closest('#closeRead')) { ev.preventDefault(); close(); return; }
     var tab = t.closest('.read-tab');
@@ -134,6 +149,11 @@
       $('#readTitle').value = ''; $('#readAuthor').value = ''; $('#readPages').value = '';
       return;
     }
+  });
+
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.id === 'readGoalInput') setGoal(t.value);
   });
 
   window.DaywardOpenreadsUI = { open: open, close: close, render: render };

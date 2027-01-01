@@ -1118,7 +1118,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#energyFill').style.width = b.score + '%';
     $('#energyBank').setAttribute('aria-label', 'Energy bank ' + b.score + ' of 100');
     var strain = AVG_VOLUME7 > 0 ? d.volumeToday / AVG_VOLUME7 : 0;
-    $('#energySub').textContent = 'Sleep ' + fmtMin(TODAY_DATA.sleepMin) + ' · Strain ' + strain.toFixed(1) + '× · Screen ' + Math.round(state.screenTodayMin / m.capMin * 100) + '% · Supps ' + taken + '/' + D.supps.length;
+    var cyE = currentLang() === 'cy';
+    $('#energySub').textContent = (cyE ? 'Cwsg ' : 'Sleep ') + fmtMin(TODAY_DATA.sleepMin) + (cyE ? ' · Straen ' : ' · Strain ') + strain.toFixed(1) + '× · ' + (cyE ? 'Sgrin ' : 'Screen ') + Math.round(state.screenTodayMin / m.capMin * 100) + '% · ' + (cyE ? 'Atch. ' : 'Supps ') + taken + '/' + D.supps.length;
   }
 
   function renderFood() {
@@ -1297,6 +1298,72 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     state.barcodeRecent = BC.recent(barcodeRecent(), v.code);
     save('barcode');
     renderBarcodeRecent();
+  }
+
+  var OFF = window.DaywardOFF;
+  var offCache = OFF ? OFF.createCache(window.localStorage) : null;
+
+  function renderBarcodeOnline(res) {
+    var box = $('#bcOnline');
+    if (!box) return;
+    if (res.status === 'offline') {
+      box.innerHTML = '<p class="bc-msg bad">Could not reach Open Food Facts. Check the connection and try again.</p>';
+      return;
+    }
+    if (res.status === 'not_found') {
+      box.innerHTML = '<p class="bc-msg">Open Food Facts has no product for that barcode yet.</p>';
+      return;
+    }
+    var p = res.product;
+    var grams = p.perServing ? p.perServing.grams : 100;
+    var html = '<div class="bc-card">' +
+      (p.image ? '<img class="bc-photo" src="' + esc(p.image) + '" alt="" loading="lazy">' : '') +
+      '<span class="bc-tag">Open Food Facts' + (res.cached ? ' · saved copy' : '') + '</span>' +
+      '<strong class="bc-name">' + esc(p.name) + '</strong>' +
+      (p.brand || p.quantity ? '<span class="bc-macros">' + esc(p.brand) + (p.quantity ? ' · ' + esc(p.quantity) : '') + '</span>' : '') +
+      '<span class="bc-macros"><b>' + (p.per100.kcal == null ? '—' : p.per100.kcal) + '</b> kcal / 100 g' +
+        (p.per100.protein != null ? ' · <b>' + p.per100.protein + '</b> g protein' : '') + '</span>' +
+      (p.nutriscore || p.nova ? '<span class="bc-badges">' +
+        (p.nutriscore ? '<span class="bc-badge">Nutri-Score ' + p.nutriscore.toUpperCase() + '</span>' : '') +
+        (p.nova ? '<span class="bc-badge">NOVA ' + p.nova + '</span>' : '') + '</span>' : '') +
+      (p.ingredients ? '<span class="bc-ing">' + esc(p.ingredients.slice(0, 180)) + '</span>' : '') +
+      (p.allergens.length ? '<span class="bc-macros"><em>Allergens: ' + esc(p.allergens.join(', ')) + '</em></span>' : '') +
+      '</div>' +
+      '<form class="bc-form" id="bcPortionForm">' +
+        '<input class="bc-input" id="bcGrams" type="number" min="1" max="2000" step="1" value="' + grams + '" aria-label="Portion in grams">' +
+        '<button type="submit" class="bc-go" id="bcAddLog">Add to today</button>' +
+      '</form>' +
+      '<p class="bc-note">Open Food Facts data · ODbL · text goes only when you ask for a lookup</p>';
+    box.innerHTML = html;
+  }
+
+  function runBarcodeLookup() {
+    if (!OFF) return;
+    var v = BC.validate($('#bcInput').value);
+    var box = $('#bcOnline');
+    if (!v.ok) { box.innerHTML = '<p class="bc-msg bad">Enter a valid barcode first.</p>'; return; }
+    var cached = offCache ? offCache.get(v.code) : null;
+    if (cached) { renderBarcodeOnline({ status: 'ok', product: cached, cached: true }); return; }
+    box.innerHTML = '<p class="bc-msg">Looking up ' + v.code + '…</p>';
+    OFF.lookup(v.code).then(function (res) {
+      if (res.status === 'ok' && offCache) offCache.put(v.code, res.product);
+      renderBarcodeOnline(res);
+    });
+  }
+
+  function addBarcodeToToday(ev) {
+    if (ev) ev.preventDefault();
+    var box = $('#bcOnline');
+    var card = box ? box.querySelector('.bc-card') : null;
+    if (!card) return;
+    var grams = Number(box.querySelector('#bcGrams') && box.querySelector('#bcGrams').value);
+    var name = card.querySelector('.bc-name') ? card.querySelector('.bc-name').textContent : 'Product';
+    if (!(grams > 0)) return;
+    state.barcodeLogged = Array.isArray(state.barcodeLogged) ? state.barcodeLogged : [];
+    state.barcodeLogged = state.barcodeLogged.slice(-30).concat([{ date: TODAY, name: name, grams: grams }]);
+    save('barcode log');
+    var note = box.querySelector('.bc-note');
+    if (note) note.textContent = 'Added ' + name + ' · ' + grams + ' g to today';
   }
 
   function openCook(i) {
@@ -1700,6 +1767,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var m = d.m;
     var cy = currentLang() === 'cy';
     var moveTxt = (state.movePick && (state.mood === 'steady' || state.mood === 'bright')) ? state.movePick : m.moveTitle;
+    if (cy && OB_MOVE_KEY[moveTxt]) moveTxt = I18n.t(OB_MOVE_KEY[moveTxt], 'cy');
     var s1 = cy
       ? ('Cwsg ' + fmtMin(TODAY_DATA.sleepMin) + ', ' + TODAY_DATA.wakeups + ' ddihun.')
       : ('Slept ' + fmtMin(TODAY_DATA.sleepMin) + ', ' + TODAY_DATA.wakeups + ' wake-ups.');
@@ -1827,10 +1895,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var textEl = $('#digestText');
     if (!host || !textEl || !DG) return;
     if (!DG.digestModel) {
-      textEl.textContent = DG.todayDigest(state, DEMO, { studyLeft: d.studyLeft, m: m });
+      textEl.textContent = DG.todayDigest(state, DEMO, { studyLeft: d.studyLeft, m: m, lang: currentLang() });
       return;
     }
-    var model = DG.digestModel(state, DEMO, { studyLeft: d.studyLeft, m: m });
+    var model = DG.digestModel(state, DEMO, { studyLeft: d.studyLeft, m: m, lang: currentLang() });
     host.setAttribute('title', model.why);
     if (model.next && model.next.screen) {
       textEl.innerHTML = '';
@@ -2410,7 +2478,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var b = $('#briefCoffee'), n = $('#briefCoffeeNote'), s = $('#sleepCoffee');
     if (b) b.textContent = cut;
     if (n) n.textContent = currentLang() === 'cy' ? (pct + '% ar ôl am ' + fmtClock(bed)) : (pct + '% left at ' + fmtClock(bed));
-    if (s) s.innerHTML = 'Last coffee <b>' + cut + '</b> · half-life ~5.5 h before ' + fmtClock(bed) + ' lights-out';
+    if (s) s.innerHTML = (currentLang() === 'cy' ? 'Coffi diwethaf <b>' : 'Last coffee <b>') + cut + (currentLang() === 'cy' ? '</b> · hanner oes ~5.5 h cyn ' : '</b> · half-life ~5.5 h before ') + fmtClock(bed) + (currentLang() === 'cy' ? ' diffodd golau' : ' lights-out');
   }
 
   function renderSleep() {
@@ -4241,7 +4309,106 @@ function studyExtra() {
     reader.readAsText(f);
   });
 
-  var DIRTY = {today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, learn: true };
+  var DIRTY = {today: true, breath: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, learn: true };
+  /* ---------- Breath screen (DaywardBreath: box, 4-7-8, calm) ---------- */
+  var BRV = { pattern: 'box', length: 60, running: false, start: 0, plan: null, timer: 0, bound: false };
+
+  function brToday() { return new Date().toISOString().slice(0, 10); }
+
+  function brRing(progress) {
+    var host = document.querySelector('.screen[data-screen="breath"]');
+    if (!host) return;
+    var ring = host.querySelector('#brProg');
+    if (!ring || !ring.r) return;
+    var c = 2 * Math.PI * ring.r.baseVal.value;
+    ring.style.strokeDasharray = c.toFixed(1);
+    ring.style.strokeDashoffset = (c * (1 - Math.max(0, Math.min(1, progress)))).toFixed(1);
+  }
+
+  function brStep() {
+    var B = window.DaywardBreath;
+    if (!B || !BRV.plan) return;
+    var host = document.querySelector('.screen[data-screen="breath"]');
+    var t = (Date.now() - BRV.start) / 1000;
+    var ph = B.phaseAt(BRV.plan, t);
+    if (host) {
+      var phaseEl = host.querySelector('#brPhase');
+      if (phaseEl && ph.label) phaseEl.textContent = ph.label;
+      var countEl = host.querySelector('#brCount');
+      if (countEl) countEl.textContent = Math.max(1, Math.ceil(ph.remaining || 0));
+    }
+    brRing(ph.progress || 0);
+    if (ph.done) brFinish();
+  }
+
+  function brFinish() {
+    if (BRV.timer) { clearInterval(BRV.timer); BRV.timer = 0; }
+    BRV.running = false;
+    var mins = BRV.plan ? Math.max(1, Math.round(BRV.plan.seconds / 60)) : 1;
+    state.breaths = (state.breaths || []).concat([{ date: brToday(), minutes: mins }]);
+    if (typeof save === 'function') save('breath');
+    BRV.plan = null;
+    renderBreath();
+  }
+
+  function brToggle() {
+    var B = window.DaywardBreath;
+    if (!B) return;
+    if (BRV.running) {
+      if (BRV.timer) { clearInterval(BRV.timer); BRV.timer = 0; }
+      BRV.running = false;
+      BRV.plan = null;
+      renderBreath();
+      return;
+    }
+    BRV.plan = B.plan(BRV.pattern, BRV.length);
+    BRV.start = Date.now();
+    BRV.running = true;
+    BRV.timer = setInterval(brStep, 100);
+    renderBreath();
+    brStep();
+  }
+
+  function bindBreath() {
+    var host = document.querySelector('.screen[data-screen="breath"]');
+    if (!host) return;
+    host.addEventListener('click', function (ev) {
+      if (ev.target.closest('#breathBack')) { setTab('today'); return; }
+      var p = ev.target.closest('[data-br-pat]');
+      if (p) { if (!BRV.running) { BRV.pattern = p.getAttribute('data-br-pat'); renderBreath(); } return; }
+      var l = ev.target.closest('[data-br-len]');
+      if (l) { if (!BRV.running) { BRV.length = +l.getAttribute('data-br-len'); renderBreath(); } return; }
+      if (ev.target.closest('#brStart')) brToggle();
+    });
+  }
+
+  function renderBreath() {
+    var B = window.DaywardBreath;
+    var host = document.querySelector('.screen[data-screen="breath"]');
+    if (!B || !host) return;
+    if (!BRV.bound) { BRV.bound = true; bindBreath(); }
+    var patEl = host.querySelector('#brPatterns');
+    if (patEl) patEl.innerHTML = B.PATTERNS.map(function (p) {
+      return '<button type="button" class="br-pat' + (BRV.pattern === p.id ? ' on' : '') + '" data-br-pat="' + p.id + '" aria-pressed="' + (BRV.pattern === p.id ? 'true' : 'false') + '"><span class="br-pat-name">' + p.name + '</span><span class="br-pat-note">' + p.note + '</span></button>';
+    }).join('');
+    var lenEl = host.querySelector('#brLengths');
+    if (lenEl) lenEl.innerHTML = B.LENGTHS.map(function (s) {
+      return '<button type="button" class="br-len' + (BRV.length === s ? ' on' : '') + '" data-br-len="' + s + '" aria-pressed="' + (BRV.length === s ? 'true' : 'false') + '">' + Math.round(s / 60) + ' min</button>';
+    }).join('');
+    var sum = B.summarise(state.breaths || [], brToday());
+    var sumEl = host.querySelector('#brSum');
+    if (sumEl) sumEl.textContent = sum.totalMinutes > 0 ? (sum.totalMinutes + ' min meditated · ' + sum.streak + ' day streak') : 'No minutes yet · your first session starts the streak.';
+    var startEl = host.querySelector('#brStart');
+    if (startEl) startEl.textContent = BRV.running ? 'Stop' : ('Start ' + Math.round(BRV.length / 60) + ' min');
+    if (!BRV.running) {
+      var phaseEl = host.querySelector('#brPhase');
+      if (phaseEl) phaseEl.textContent = B.pattern(BRV.pattern).name;
+      var countEl = host.querySelector('#brCount');
+      if (countEl) countEl.textContent = B.pattern(BRV.pattern).steps[0].sec;
+      brRing(0);
+    }
+  }
+
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
@@ -4256,6 +4423,8 @@ function studyExtra() {
     else if (name === 'courses') renderCourses();
     else if (name === 'learn') renderLearn();
     else if (name === 'money') { renderMoney(); renderMoneyLedger(); }
+    else if (name === 'money') renderMoney();
+    else if (name === 'breath') renderBreath();
     else if (name === 'food') renderFoodScreen();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
@@ -5127,6 +5296,8 @@ document.addEventListener('keydown', function (ev) {
   $('#bcClose').addEventListener('click', closeBarcode);
   $('#bcBackdrop').addEventListener('click', closeBarcode);
   $('#bcForm').addEventListener('submit', barcodeSubmit);
+  $('#bcLookup').addEventListener('click', runBarcodeLookup);
+  $('#bcOnline').addEventListener('submit', addBarcodeToToday);
   $('#bcInput').addEventListener('input', barcodeInput);
   $('#bcRecent').addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-bc-recent]') : null;
@@ -8306,6 +8477,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
   }
 
+  function obL(en, key) { return (key && currentLang() === 'cy') ? I18n.t(key, 'cy') : en; }
+  var OB_FOCUS_KEY = { move: 'ob.area.move', screen: 'ob.area.screen', sleep: 'ob.area.sleep', supps: 'ob.area.supps' };
+  var OB_FOCUS_SUB_KEY = { move: 'ob.areaSub.move', screen: 'ob.areaSub.screen', sleep: 'ob.areaSub.sleep', supps: 'ob.areaSub.supps' };
+  var OB_MOVE_KEY = { 'Push day': 'ob.pick.push', 'Pull day': 'ob.pick.pull', 'Leg day': 'ob.pick.leg', 'Full body': 'ob.pick.full', 'Walk only': 'ob.pick.walk', '20-min walk': 'ob.pick.walk20', '10-min walk outside': 'ob.pick.walk10', '15-min mobility': 'ob.pick.mob15' };
+  var OB_MOVE_SUB_KEY = { 'Chest, shoulders, triceps · 35 min': 'ob.pickSub.push', 'Back, biceps · 35 min': 'ob.pickSub.pull', 'Quads, hamstrings, glutes · 40 min': 'ob.pickSub.leg', 'Three compounds + accessories · 45 min': 'ob.pickSub.full', 'Zone 2, 30 min · counts': 'ob.pickSub.walk' };
+
   function aiChip(key, label, on) {
     return '<button type="button" class="ai-chip' + (on ? ' sel' : '') + '" data-ob-ai="' + key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + obEsc(label) + '</button>';
   }
@@ -8435,18 +8612,18 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<label class="ai-lab" for="obWish">Your goal</label>';
       html += '<textarea class="ai-input" id="obWish" rows="2" maxlength="' + AIP.MAX_CHARS + '" placeholder="sleep earlier, train 3x a week, stop scrolling at night">' + obEsc(OB.wish) + '</textarea>';
       html += '<button class="ai-go" id="obWishGo" data-ob-wish-go="1" type="button"' + (OB.aiStatus === 'loading' ? ' disabled aria-busy="true"' : '') + '>' + (OB.aiStatus === 'loading' ? 'Thinking...' : 'Suggest with AI') + '</button>';
-      html += '<p class="ai-note">' + obEsc(AIP.AI_NOTE) + ' Nothing is saved until you confirm.</p>';
+      html += '<p class="ai-note">' + obEsc(obL(AIP.AI_NOTE + ' Nothing is saved until you confirm.', 'ob.ai.note')) + '</p>';
       if (OB.aiStatus === 'error' && !OB.aiApplied) html += '<p class="ai-msg" role="status">' + (OB.aiReason === 'busy' ? 'The free AI is busy right now - here is a quick keyword guess you can edit.' : 'The AI could not make a plan - here is a plain keyword guess you can edit.') + '</p>';
       if (OB.ai) {
         html += '<div class="ai-plan" role="group" aria-label="Suggested setup">';
         html += '<div class="ai-chips">';
         OB.ai.focus.forEach(function (k) {
           var fi = FOCUS_ITEMS.filter(function (f) { return f.key === k; })[0];
-          if (fi) html += aiChip('f:' + k, fi.name, !!OB.aiSel['f:' + k]);
+          if (fi) html += aiChip('f:' + k, obL(fi.name, OB_FOCUS_KEY[k]), !!OB.aiSel['f:' + k]);
         });
-        if (OB.ai.movePick) html += aiChip('m', 'Move: ' + OB.ai.movePick, !!OB.aiSel.m);
-        if (typeof OB.ai.bedtimeMin === 'number') html += aiChip('s', 'Sleep ' + fmtClock(OB.ai.bedtimeMin) + ' to ' + fmtClock(OB.ai.wakeMin), !!OB.aiSel.s);
-        if (OB.ai.screenCapH) html += aiChip('c', 'Screen cap ' + OB.ai.screenCapH + 'h', !!OB.aiSel.c);
+        if (OB.ai.movePick) html += aiChip('m', obL('Move: ', 'ob.ai.label.move') + obL(OB.ai.movePick, OB_MOVE_KEY[OB.ai.movePick]), !!OB.aiSel.m);
+        if (typeof OB.ai.bedtimeMin === 'number') html += aiChip('s', obL('Sleep ', 'ob.ai.label.sleep') + fmtClock(OB.ai.bedtimeMin) + obL(' to ', 'ob.ai.label.join') + fmtClock(OB.ai.wakeMin), !!OB.aiSel.s);
+        if (OB.ai.screenCapH) html += aiChip('c', obL('Screen cap ', 'ob.ai.label.screen') + OB.ai.screenCapH + 'h', !!OB.aiSel.c);
         OB.ai.habits.forEach(function (h, i) { html += aiChip('h:' + i, h, !!OB.aiSel['h:' + i]); });
         html += '</div>';
         html += '<button class="ai-apply" id="obAiApply" data-ob-ai-apply="1" type="button">Use the selected suggestions</button>';
@@ -8463,7 +8640,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       FOCUS_ITEMS.forEach(function (f, i) {
         html += '<button class="ob-choice' + (OB.focus[i] ? ' sel' : '') + '" data-ob-focus="' + i + '" style="--crgb:' + f.rgb + '" aria-pressed="' + (OB.focus[i] ? 'true' : 'false') + '">' +
           '<span class="oc-tile"><svg class="ic"><use href="#' + f.icon + '"/></svg></span>' +
-          '<span class="oc-body"><span class="oc-title">' + f.name + '</span><span class="oc-sub">' + f.sub + '</span></span>' +
+          '<span class="oc-body"><span class="oc-title">' + obL(f.name, OB_FOCUS_KEY[f.key]) + '</span><span class="oc-sub">' + obL(f.sub, OB_FOCUS_SUB_KEY[f.key]) + '</span></span>' +
           '<span class="oc-tick"><svg class="ic"><use href="#i-check"/></svg></span></button>';
       });
       html += '</div></div>';
@@ -8475,8 +8652,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<div class="ob-body"><div class="ob-sleep">' + obSleepSvg() +
         '<div class="ob-sleep-hours"><b id="obSleepHours">' + fmtH(obSleepHours()) + '</b><span>' + fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + '</span></div>' +
         '<div class="plan-rows" style="width:100%;margin-top:10px">' +
-        '<div class="plan-row"><span class="plan-label">Bedtime</span><div class="stepper"><button class="step-btn" data-ob-sleep="bed:-15" aria-label="Bedtime earlier">−</button><span class="plan-time" id="obBed">' + fmtClock(OB.sleep.bedtimeMin) + '</span><button class="step-btn" data-ob-sleep="bed:15" aria-label="Bedtime later">+</button></div></div>' +
-        '<div class="plan-row"><span class="plan-label">Wake</span><div class="stepper"><button class="step-btn" data-ob-sleep="wake:-15" aria-label="Wake earlier">−</button><span class="plan-time" id="obWake">' + fmtClock(OB.sleep.wakeMin) + '</span><button class="step-btn" data-ob-sleep="wake:15" aria-label="Wake later">+</button></div></div>' +
+        '<div class="plan-row"><span class="plan-label">' + obL('Bedtime', 'ob.sleep.bed') + '</span><div class="stepper"><button class="step-btn" data-ob-sleep="bed:-15" aria-label="Bedtime earlier">−</button><span class="plan-time" id="obBed">' + fmtClock(OB.sleep.bedtimeMin) + '</span><button class="step-btn" data-ob-sleep="bed:15" aria-label="Bedtime later">+</button></div></div>' +
+        '<div class="plan-row"><span class="plan-label">' + obL('Wake', 'ob.sleep.wake') + '</span><div class="stepper"><button class="step-btn" data-ob-sleep="wake:-15" aria-label="Wake earlier">−</button><span class="plan-time" id="obWake">' + fmtClock(OB.sleep.wakeMin) + '</span><button class="step-btn" data-ob-sleep="wake:15" aria-label="Wake later">+</button></div></div>' +
         '</div></div></div>';
       cta.textContent = 'Continue'; cta.disabled = false;
     } else if (id === 'move') {
@@ -8487,7 +8664,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       MOVE_PICKS.forEach(function (p) {
         html += '<button class="ob-choice' + (OB.movePick === p.name ? ' sel' : '') + '" data-ob-move="' + p.name + '" style="--crgb:255,149,96" aria-pressed="' + (OB.movePick === p.name ? 'true' : 'false') + '">' +
           '<span class="oc-tile"><svg class="ic"><use href="#i-move"/></svg></span>' +
-          '<span class="oc-body"><span class="oc-title">' + p.name + '</span><span class="oc-sub">' + p.sub + '</span></span>' +
+          '<span class="oc-body"><span class="oc-title">' + obL(p.name, OB_MOVE_KEY[p.name]) + '</span><span class="oc-sub">' + obL(p.sub, OB_MOVE_SUB_KEY[p.sub]) + '</span></span>' +
           '<span class="oc-tick"><svg class="ic"><use href="#i-check"/></svg></span></button>';
       });
       html += '</div></div>';
@@ -8497,21 +8674,22 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<h2 class="ob-title">What do you feel like?</h2>';
       html += '<div class="ob-body"><div class="ob-mood" role="group" aria-label="How do you feel?">';
       [['wired', 'i-bolt', 'Wired'], ['bright', 'i-sun', 'Bright'], ['steady', 'i-steady', 'Steady'], ['flat', 'i-flat', 'Flat'], ['foggy', 'i-fog', 'Foggy']].forEach(function (m) {
-        html += '<button class="mood-btn' + (OB.mood === m[0] ? ' sel' : '') + '" data-ob-mood="' + m[0] + '" aria-pressed="' + (OB.mood === m[0] ? 'true' : 'false') + '"><span class="disc"><svg class="ic"><use href="#' + m[1] + '"/></svg></span><span class="m-label">' + m[2] + '</span></button>';
+        html += '<button class="mood-btn' + (OB.mood === m[0] ? ' sel' : '') + '" data-ob-mood="' + m[0] + '" aria-pressed="' + (OB.mood === m[0] ? 'true' : 'false') + '"><span class="disc"><svg class="ic"><use href="#' + m[1] + '"/></svg></span><span class="m-label">' + obL(m[2], 'mood.' + m[0]) + '</span></button>';
       });
-      html += '</div><div class="readout" style="margin-top:16px;cursor:default"><span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span><span class="rt-body"><span class="rt-label">' + MOODS[OB.mood].label + '</span><span class="rt-text">' + MOODS[OB.mood].readout + '</span></span></div></div>';
+      html += '</div><div class="readout" style="margin-top:16px;cursor:default"><span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span><span class="rt-body"><span class="rt-label">' + obL(MOODS[OB.mood].label, 'mood.' + OB.mood) + '</span><span class="rt-text">' + obL(MOODS[OB.mood].readout, 'mood.' + OB.mood + '.readout') + '</span></span></div></div>';
       cta.textContent = 'Build my route'; cta.disabled = false;
     } else {
       var m = MOODS[OB.mood];
       var title = OB.movePick || m.moveTitle;
       var stations = [];
-      if (OB.focus[0]) stations.push({ area: 'move', rgb: '255,149,96', icon: 'i-move', time: '07:10', name: title, sub: (OB.focus[0] ? '35 min · sets your week' : '') });
-      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: '08:00', name: 'Creatine + D3', sub: '2 of 4 stack' });
-      if (OB.focus[1]) stations.push({ area: 'screen', rgb: '108,203,255', icon: 'i-screen', time: '15:10', name: 'Cap ' + m.capLabel + ' a day', sub: 'Curfew ' + m.curfew });
-      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: m.magnesium, name: 'Magnesium 300mg', sub: 'before bed' });
-      if (OB.focus[2]) stations.push({ area: 'sleep', rgb: '154,151,255', icon: 'i-sleep', time: m.lights, name: 'Lights out', sub: fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + ' · ' + fmtH(obSleepHours()) });
+      var readyName = obL(title, OB_MOVE_KEY[title]);
+      if (OB.focus[0]) stations.push({ area: 'move', rgb: '255,149,96', icon: 'i-move', time: '07:10', name: readyName, sub: obL('35 min · sets your week', 'ob.st.moveSub') });
+      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: '08:00', name: 'Creatine + D3', sub: obL('2 of 4 stack', 'ob.st.creatineSub') });
+      if (OB.focus[1]) stations.push({ area: 'screen', rgb: '108,203,255', icon: 'i-screen', time: '15:10', name: obL('Cap ', 'ob.st.capPrefix') + m.capLabel + obL(' a day', 'ob.st.capSuffix'), sub: obL('Curfew ', 'ob.st.curfewPrefix') + m.curfew });
+      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: m.magnesium, name: obL('Magnesium 300mg', 'ob.st.magnesium'), sub: obL('before bed', 'ob.st.beforeBed') });
+      if (OB.focus[2]) stations.push({ area: 'sleep', rgb: '154,151,255', icon: 'i-sleep', time: m.lights, name: obL('Lights out', 'ob.st.lights'), sub: fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + ' · ' + fmtH(obSleepHours()) });
       html += '<div class="ob-kicker">Your route</div>';
-      html += '<h2 class="ob-title">' + m.label + ', ' + title.toLowerCase() + '.</h2>';
+      html += '<h2 class="ob-title">' + obL(m.label, 'mood.' + OB.mood) + ', ' + readyName.charAt(0).toLowerCase() + readyName.slice(1) + '.</h2>';
       html += '<p class="ob-sub">Edit any station in Today.</p>';
       html += '<div class="ob-body"><div class="ob-ready">';
       stations.forEach(function (s) {
