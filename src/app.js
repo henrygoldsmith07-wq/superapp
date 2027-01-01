@@ -3735,6 +3735,9 @@ function studyExtra() {
   var EV_SELECTED = TODAY;
   var EV_WEEK = TODAY;
   var CAL_TAB = 'events';
+  var EV_EDIT = null;
+  var EV_CONFIRM = false;
+  var EV_UNDO = null;
 
   function evState() { return Array.isArray(state.events) ? state.events : []; }
 
@@ -3744,13 +3747,148 @@ function studyExtra() {
   }
 
   function evItemHtml(o, cls) {
-    return '<div class="' + cls + (o.allDay ? ' allday' : '') + '">' +
+    return '<button type="button" class="' + cls + (o.allDay ? ' allday' : '') + '" data-ev-id="' + escHtml(o.id) + '" data-ev-date="' + o.date + '" aria-label="Edit ' + escHtml(o.title) + ', ' + evTimeText(o) + '">' +
       '<span class="ec-time">' + evTimeText(o) + '</span>' +
       '<span class="ec-name"><span class="ec-title">' + escHtml(o.title) + '</span>' +
         (o.recurring ? '<span class="ec-rep">' + escHtml(CVE.repeatLabel(o.rrule)) + '</span>' : '') +
       '</span>' +
-    '</div>';
+    '</button>';
   }
+
+  function evRepeatSelect(ev) {
+    var kind = CVE.repeatKind(ev.rrule, ev.date);
+    var html = [['none', 'Once'], ['daily', 'Every day'], ['weekly', 'Every week'], ['weekdays', 'Weekdays'], ['monthly', 'Every month']].map(function (o) {
+      return '<option value="' + o[0] + '"' + (o[0] === kind ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('');
+    if (kind === 'custom') html += '<option value="custom" selected>' + escHtml(CVE.repeatLabel(ev.rrule)) + '</option>';
+    return html;
+  }
+
+  function evEditorHtml(ev) {
+    var allDay = !ev.start;
+    var actions = EV_CONFIRM
+      ? '<div class="ec-confirm" role="alertdialog" aria-label="Delete this event?">' +
+          '<p class="ec-confirm-q">Delete \u201c' + escHtml(ev.title) + '\u201d? You can undo straight after.</p>' +
+          '<div class="ec-ed-actions"><button class="ec-danger" type="button" data-ev-act="confirm-del">Delete</button>' +
+          '<button class="ec-ghost" type="button" data-ev-act="cancel-del">Keep it</button></div></div>'
+      : '<div class="ec-ed-actions"><button class="ec-save" type="submit">Save</button>' +
+          '<button class="ec-cancel" type="button" data-ev-act="cancel-edit">Cancel</button>' +
+          '<button class="ec-del" type="button" data-ev-act="ask-del">Delete</button></div>';
+    return '<form class="ec-editor" data-ev-edit="' + escHtml(ev.id) + '" autocomplete="off" aria-label="Edit ' + escHtml(ev.title) + '">' +
+      '<p class="ec-ed-head">Edit event' + (ev.rrule ? ' \u00b7 ' + escHtml(CVE.repeatLabel(ev.rrule)) : '') + '</p>' +
+      '<label class="ec-opt"><span class="ec-opt-l">Title</span>' +
+        '<input class="ec-input" name="title" type="text" maxlength="80" required value="' + escHtml(ev.title) + '"></label>' +
+      '<div class="ec-add-opts">' +
+        '<label class="ec-opt"><span class="ec-opt-l">Date</span><input class="ec-date" name="date" type="date" required value="' + ev.date + '"></label>' +
+        '<label class="ec-opt"><span class="ec-opt-l">Repeats</span><select class="ec-repeat" name="repeat">' + evRepeatSelect(ev) + '</select></label>' +
+      '</div>' +
+      '<div class="ec-ed-time">' +
+        '<label class="ec-opt"><span class="ec-opt-l">Starts</span><input class="ec-date" name="start" type="time" value="' + (ev.start || '') + '"></label>' +
+        '<label class="ec-opt"><span class="ec-opt-l">Ends</span><input class="ec-date" name="end" type="time" value="' + (ev.end || '') + '"></label>' +
+      '</div>' +
+      '<label class="ec-check"><input type="checkbox" name="allday"' + (allDay ? ' checked' : '') + '><span>All day</span></label>' +
+      actions +
+    '</form>';
+  }
+
+  function evUndoHtml() {
+    if (!EV_UNDO) return '';
+    return '<div class="ec-undo" role="status"><span>Deleted \u201c' + escHtml(EV_UNDO.title) + '\u201d.</span>' +
+      '<button class="ec-undo-btn" type="button" data-ev-act="undo">Undo</button></div>';
+  }
+
+  function evSel(id) {
+    return '[data-ev-id="' + String(id).replace(/["\\]/g, '\\$&') + '"]';
+  }
+
+  function focusEv(sel) {
+    var el = sel && document.querySelector(sel);
+    if (el && el.focus) el.focus();
+  }
+
+  function openEvEditor(id, occDate) {
+    var ev = CVE.findEvent(evState(), id);
+    if (!ev) return;
+    EV_EDIT = id; EV_CONFIRM = false;
+    if (CVE.isDate(occDate)) {
+      EV_SELECTED = occDate; EV_MONTH = occDate.slice(0, 7); EV_WEEK = occDate;
+    }
+    renderEvents();
+    focusEv('.ec-editor input[name="title"]');
+  }
+
+  function closeEvEditor(restoreFocus) {
+    var id = EV_EDIT;
+    EV_EDIT = null; EV_CONFIRM = false;
+    renderEvents();
+    if (restoreFocus) focusEv(evSel(id));
+  }
+
+  function evHintMsg(text, ok) {
+    var hint = $('#evHint');
+    if (!hint) return;
+    hint.textContent = text;
+    hint.classList.toggle('ok', !!ok);
+  }
+
+  function saveEventEdit(form) {
+    var id = form.getAttribute('data-ev-edit');
+    var cur = CVE.findEvent(evState(), id);
+    if (!cur) return;
+    var allDay = !!form.elements.allday.checked;
+    var patch = {
+      title: form.elements.title.value,
+      date: form.elements.date.value,
+      allDay: allDay,
+      start: allDay ? null : form.elements.start.value,
+      end: allDay ? null : form.elements.end.value
+    };
+    var rep = form.elements.repeat.value;
+    if (rep !== 'custom') patch.repeat = rep;
+    var next = CVE.updateEvent(evState(), id, patch);
+    if (!next) {
+      evHintMsg('Give it a title and a date first.', false);
+      focusEv('.ec-editor input[name="title"]');
+      return;
+    }
+    state.events = next;
+    EV_EDIT = null; EV_CONFIRM = false; EV_UNDO = null;
+    save('event edited');
+    var ev = CVE.findEvent(next, id);
+    if (ev) { EV_SELECTED = ev.date; EV_MONTH = ev.date.slice(0, 7); EV_WEEK = ev.date; }
+    renderEvents();
+    if (ev) {
+      evHintMsg('Saved ' + ev.title + ' \u00b7 ' + CVE.dayLabel(ev.date, TODAY) + (ev.rrule ? ' \u00b7 ' + CVE.repeatLabel(ev.rrule) : '') + '.', true);
+    }
+    focusEv(evSel(id));
+  }
+
+  function confirmEvDelete() {
+    var r = CVE.deleteEvent(evState(), EV_EDIT);
+    if (!r) return;
+    state.events = r.list;
+    EV_EDIT = null; EV_CONFIRM = false;
+    EV_UNDO = { snapshot: r.undo, title: r.undo.event.title };
+    save('event deleted');
+    renderEvents();
+    evHintMsg('Deleted ' + r.undo.event.title + '.', false);
+    focusEv('[data-ev-act="undo"]');
+  }
+
+  function undoEvDelete() {
+    if (!EV_UNDO) return;
+    var snap = EV_UNDO.snapshot;
+    var next = CVE.restoreEvent(evState(), snap);
+    EV_UNDO = null;
+    if (!next) { renderEvents(); return; }
+    state.events = next;
+    save('event restored');
+    EV_SELECTED = snap.event.date; EV_MONTH = snap.event.date.slice(0, 7); EV_WEEK = snap.event.date;
+    renderEvents();
+    evHintMsg('Restored ' + snap.event.title + ' \u00b7 ' + CVE.dayLabel(snap.event.date, TODAY) + (snap.event.rrule ? ' \u00b7 ' + CVE.repeatLabel(snap.event.rrule) : '') + '.', true);
+    focusEv(evSel(snap.event.id));
+  }
+
 
   function evEmptyHtml() {
     return '<div class="ec-empty"><p class="ec-empty-t">No events yet</p>' +
@@ -3801,24 +3939,32 @@ function studyExtra() {
       var dayCount = day.allDay.length + day.timed.length;
       $('#evDayTitle').textContent = CVE.dayLabel(sel, TODAY);
       $('#evDayMeta').textContent = dayCount ? dayCount + ' event' + (dayCount === 1 ? '' : 's') : 'Free';
+      var editEv = EV_EDIT ? CVE.findEvent(events, EV_EDIT) : null;
+      if (EV_EDIT && !editEv) { EV_EDIT = null; EV_CONFIRM = false; }
+      var listOpen = evUndoHtml() + (editEv ? evEditorHtml(editEv) : '');
       if (dayCount) {
-        $('#evList').innerHTML = day.allDay.map(function (o) { return evItemHtml(o, 'ec-item'); }).join('') +
+        $('#evList').innerHTML = listOpen + day.allDay.map(function (o) { return evItemHtml(o, 'ec-item'); }).join('') +
           day.timed.map(function (o) { return evItemHtml(o, 'ec-item'); }).join('');
       } else if (!events.length) {
-        $('#evList').innerHTML = evEmptyHtml();
+        $('#evList').innerHTML = listOpen + evEmptyHtml();
       } else {
-        $('#evList').innerHTML = '<p class="ec-none">Nothing on this day.</p>';
+        $('#evList').innerHTML = listOpen + '<p class="ec-none">Nothing on this day.</p>';
       }
-    } else if (!events.length) {
-      $('#evWeek').innerHTML = evEmptyHtml();
     } else {
-      $('#evWeek').innerHTML = weekDays.map(function (d) {
-        var items = d.allDay.map(function (o) { return evItemHtml(o, 'ec-witem'); }).join('') +
-          d.timed.map(function (o) { return evItemHtml(o, 'ec-witem'); }).join('');
-        return '<div class="ec-wday' + (d.isToday ? ' today' : '') + '">' +
-          '<div class="ec-wd"><span class="ec-wd-dow">' + d.dow + '</span><span class="ec-wd-num">' + d.dayNum + '</span></div>' +
-          '<div class="ec-wd-items">' + (items || '<span class="ec-wfree" aria-hidden="true">\u2014</span>') + '</div></div>';
-      }).join('');
+      var editEvW = EV_EDIT ? CVE.findEvent(events, EV_EDIT) : null;
+      if (EV_EDIT && !editEvW) { EV_EDIT = null; EV_CONFIRM = false; }
+      var weekOpen = evUndoHtml() + (editEvW ? evEditorHtml(editEvW) : '');
+      if (!events.length) {
+        $('#evWeek').innerHTML = weekOpen + evEmptyHtml();
+      } else {
+        $('#evWeek').innerHTML = weekOpen + weekDays.map(function (d) {
+          var items = d.allDay.map(function (o) { return evItemHtml(o, 'ec-witem'); }).join('') +
+            d.timed.map(function (o) { return evItemHtml(o, 'ec-witem'); }).join('');
+          return '<div class="ec-wday' + (d.isToday ? ' today' : '') + '">' +
+            '<div class="ec-wd"><span class="ec-wd-dow">' + d.dow + '</span><span class="ec-wd-num">' + d.dayNum + '</span></div>' +
+            '<div class="ec-wd-items">' + (items || '<span class="ec-wfree" aria-hidden="true">\u2014</span>') + '</div></div>';
+        }).join('');
+      }
     }
 
     $$('#evViews .fseg-btn').forEach(function (b) {
@@ -3849,6 +3995,7 @@ function studyExtra() {
   }
 
   function evStep(dir) {
+    EV_EDIT = null; EV_CONFIRM = false;
     if (EV_VIEW === 'month') {
       EV_MONTH = CVE.addMonths(EV_MONTH + '-01', dir).slice(0, 7);
       EV_SELECTED = EV_MONTH === TODAY.slice(0, 7) ? TODAY : EV_MONTH + '-01';
@@ -3861,6 +4008,7 @@ function studyExtra() {
 
   function evSelect(iso) {
     if (!CVE.isDate(iso)) return;
+    EV_EDIT = null; EV_CONFIRM = false;
     EV_SELECTED = iso;
     EV_MONTH = iso.slice(0, 7);
     EV_WEEK = iso;
@@ -3883,6 +4031,7 @@ function studyExtra() {
     var ev = CVE.makeEvent({ title: parsed.title, date: parsed.date, start: parsed.start, end: parsed.end, rrule: rrule });
     if (!ev) return;
     state.events = CVE.addEvent(evState(), ev);
+    EV_UNDO = null;
     save('event');
     EV_MONTH = ev.date.slice(0, 7);
     EV_SELECTED = ev.date;
@@ -5518,6 +5667,34 @@ $('#evGrid').addEventListener('click', function (ev) {
   evSelect(b.getAttribute('data-date'));
 });
 $('#evForm').addEventListener('submit', submitQuickAdd);
+$('#calEvents').addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (!t || !t.closest) return;
+  var act = t.closest('[data-ev-act]');
+  if (act) {
+    var a = act.getAttribute('data-ev-act');
+    if (a === 'undo') undoEvDelete();
+    else if (a === 'cancel-edit') closeEvEditor(true);
+    else if (a === 'ask-del') { EV_CONFIRM = true; renderEvents(); focusEv('.ec-danger'); }
+    else if (a === 'cancel-del') { EV_CONFIRM = false; renderEvents(); focusEv('.ec-del'); }
+    else if (a === 'confirm-del') confirmEvDelete();
+    return;
+  }
+  var item = t.closest('[data-ev-id]');
+  if (item) openEvEditor(item.getAttribute('data-ev-id'), item.getAttribute('data-ev-date'));
+});
+$('#calEvents').addEventListener('submit', function (ev) {
+  var f = ev.target && ev.target.closest ? ev.target.closest('.ec-editor') : null;
+  if (!f) return;
+  ev.preventDefault();
+  saveEventEdit(f);
+});
+$('#calEvents').addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Escape' || !EV_EDIT) return;
+  ev.preventDefault();
+  if (EV_CONFIRM) { EV_CONFIRM = false; renderEvents(); focusEv('.ec-del'); return; }
+  closeEvEditor(true);
+});
 $('#calPrev').addEventListener('click', function () { calStep(-1); });
 $('#calNext').addEventListener('click', function () { calStep(1); });
 $('#calMonths').addEventListener('click', function (ev) {
@@ -10653,6 +10830,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (g.leveledUp) msg += ' · Level ' + g.level;
     taskToastShow(msg, true);
     taskDoneCue(g.leveledUp);
+    focusTask(document.querySelector('.tk-tick:not([disabled])') ? '.tk-tick:not([disabled])' : '#taskInput');
   }
 
   function undoTaskTick() {
@@ -10666,6 +10844,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     save('task undone');
     renderTasks();
     taskToastShow('Undone');
+    focusTask('.tk-tick[data-task-id="' + entry.id + '"]');
+    if (!document.querySelector('.tk-tick[data-task-id="' + entry.id + '"]')) focusTask('#taskInput');
   }
 
   function snoozeTask(id) {
@@ -10680,12 +10860,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   function deleteTask(id) {
+    var order = TK.sortTasks(state.tasks, TODAY);
+    var idx = 0;
+    for (var i = 0; i < order.length; i++) if (order[i].id === id) { idx = i; break; }
     taskMenuId = null; taskEditId = null;
     state.tasks = TK.remove(state.tasks, id);
     save('task deleted');
     renderTasks();
     taskToastShow('Deleted');
-    focusTask('#taskInput');
+    var after = TK.sortTasks(state.tasks, TODAY);
+    var near = after[Math.min(idx, after.length - 1)];
+    focusTask(near ? '.tk-tick[data-task-id="' + near.id + '"]' : '#taskInput');
   }
 
   function saveTaskEdit(form) {
@@ -10699,13 +10884,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       due: form.elements.due.value || null
     };
     var next = TK.editTask(cur, patch, TODAY);
-    if (!next) { taskToastShow('Give the task a title'); return; }
+    if (!next) {
+      taskToastShow('Give the task a title');
+      focusTask('.tk-editor[data-task-edit="' + id + '"] input[name="text"]');
+      return;
+    }
     state.tasks = TK.edit(state.tasks, id, patch, TODAY);
     taskEditId = null;
     save('task edited');
     renderTasks();
     taskToastShow('Saved');
-    focusTask('#taskInput');
+    focusTask('.tk-more[data-task-id="' + id + '"]');
   }
 
   (function initTasks() {

@@ -4737,3 +4737,92 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
+
+const CVE = require('../src/lib/calviews.js');
+
+test('calviews: updateEvent edits title, date, time and all-day in place', () => {
+  const ev = CVE.makeEvent({ id: 'ev-a', title: 'Dentist', date: '2027-01-05', start: '09:30', end: '10:00' });
+  const moved = CVE.updateEvent([ev], 'ev-a', { title: 'Dentist (check-up)', date: '2027-01-07', start: '11:00', end: '11:45' });
+  assert.equal(moved.length, 1);
+  assert.equal(moved[0].id, 'ev-a');
+  assert.equal(moved[0].title, 'Dentist (check-up)');
+  assert.equal(moved[0].date, '2027-01-07');
+  assert.equal(moved[0].start, '11:00');
+  assert.equal(moved[0].end, '11:45');
+  assert.equal(moved[0].rrule, null);
+  const swapped = CVE.updateEvent(moved, 'ev-a', { start: '11:45', end: '11:00' });
+  assert.equal(swapped[0].end, null, 'an end before the start is dropped');
+  const allDay = CVE.updateEvent(swapped, 'ev-a', { allDay: true, start: null, end: null });
+  assert.equal(allDay[0].start, null);
+  assert.equal(allDay[0].end, null);
+  assert.equal(CVE.dayAgenda(allDay, '2027-01-07').allDay.length, 1);
+  assert.equal(CVE.dayAgenda(allDay, '2027-01-05').allDay.length, 0, 'the old day is clear after a move');
+});
+
+test('calviews: updateEvent with a repeat follows the new date and clears it on Once', () => {
+  const ev = CVE.makeEvent({ id: 'ev-b', title: 'Gym', date: '2027-01-04', start: '18:00' });
+  const weekly = CVE.updateEvent([ev], 'ev-b', { date: '2027-01-06', repeat: 'weekly' });
+  assert.equal(weekly[0].rrule, 'FREQ=WEEKLY;BYDAY=WE');
+  assert.equal(weekly[0].date, '2027-01-06');
+  assert.deepEqual(CVE.occurrences(weekly, '2027-01-06', '2027-01-20').map((o) => o.date), ['2027-01-06', '2027-01-13', '2027-01-20']);
+  const kept = CVE.updateEvent(weekly, 'ev-b', { title: 'Gym (legs)' });
+  assert.equal(kept[0].rrule, 'FREQ=WEEKLY;BYDAY=WE');
+  assert.equal(kept[0].title, 'Gym (legs)');
+  const once = CVE.updateEvent(kept, 'ev-b', { repeat: 'none' });
+  assert.equal(once[0].rrule, null);
+  assert.deepEqual(CVE.occurrences(once, '2027-01-01', '2027-01-31').map((o) => o.date), ['2027-01-06']);
+  const month = CVE.updateEvent([ev], 'ev-b', { date: '2027-01-14', repeat: 'monthly' });
+  assert.equal(month[0].rrule, 'FREQ=MONTHLY;BYMONTHDAY=14');
+});
+
+test('calviews: updateEvent keeps an untouched custom rrule and rejects bad input', () => {
+  const ev = CVE.makeEvent({ id: 'ev-c', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  assert.equal(CVE.repeatKind(ev.rrule, ev.date), 'custom');
+  const kept = CVE.updateEvent([ev], 'ev-c', { title: 'Gym session' });
+  assert.equal(kept[0].rrule, 'FREQ=WEEKLY;BYDAY=MO,WE');
+  assert.equal(kept[0].title, 'Gym session');
+  assert.equal(CVE.updateEvent([ev], 'ev-c', { title: '   ' }), null);
+  assert.equal(CVE.updateEvent([ev], 'ev-c', { date: 'tomorrow' }), null);
+  assert.equal(CVE.updateEvent([ev], 'missing', { title: 'x' }), null);
+  assert.equal(CVE.updateEvent([ev], 'ev-c', { rrule: 'FREQ=HOURLY' }), null);
+  assert.equal(CVE.repeatKind(null, '2027-01-04'), 'none');
+  assert.equal(CVE.repeatKind('FREQ=DAILY', '2027-01-04'), 'daily');
+  assert.equal(CVE.repeatKind('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', '2027-01-04'), 'weekdays');
+  assert.equal(CVE.repeatKind('FREQ=WEEKLY;BYDAY=MO', '2027-01-04'), 'weekly');
+  assert.equal(CVE.repeatKind('FREQ=MONTHLY;BYMONTHDAY=4', '2027-01-04'), 'monthly');
+});
+
+test('calviews: deleteEvent snapshots the exact event and restoreEvent puts it back in its slot', () => {
+  const a = CVE.makeEvent({ id: 'ev-a', title: 'Dentist', date: '2027-01-05', start: '09:30' });
+  const b = CVE.makeEvent({ id: 'ev-b', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  b.exdates = ['2027-01-06'];
+  const c = CVE.makeEvent({ id: 'ev-c', title: 'Call mum', date: '2027-01-05' });
+  const list = [a, b, c];
+  const del = CVE.deleteEvent(list, 'ev-b');
+  assert.deepEqual(del.list.map((e) => e.id), ['ev-a', 'ev-c']);
+  assert.equal(del.undo.index, 1);
+  assert.deepEqual(del.undo.event, { id: 'ev-b', title: 'Gym', date: '2027-01-04', start: '18:00', end: null, rrule: 'FREQ=WEEKLY;BYDAY=MO,WE', exdates: ['2027-01-06'] });
+  assert.equal(del.list.length, 2, 'the source list is untouched');
+  assert.equal(CVE.deleteEvent(list, 'nope'), null);
+  const back = CVE.restoreEvent(del.list, del.undo);
+  assert.deepEqual(back.map((e) => e.id), ['ev-a', 'ev-b', 'ev-c']);
+  assert.deepEqual(back[1], del.undo.event, 'repeat rule and exdates come back exactly');
+  assert.deepEqual(back.map((e) => e.title), ['Dentist', 'Gym', 'Call mum']);
+  assert.equal(CVE.restoreEvent(del.list, null), null);
+  assert.equal(CVE.restoreEvent(del.list, { event: { id: 'x', title: '', date: '2027-01-01' } }), null);
+  assert.deepEqual(CVE.restoreEvent([], { event: del.undo.event, index: 9 }).map((e) => e.id), ['ev-b']);
+});
+
+test('calviews: expandById re-expands an edited series and an undone delete', () => {
+  const ev = CVE.makeEvent({ id: 'ev-b', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const edited = CVE.updateEvent([ev], 'ev-b', { title: 'Gym (legs)' });
+  const occ = CVE.expandById(edited, 'ev-b', '2027-01-04', '2027-01-10');
+  assert.deepEqual(occ.map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  assert.equal(occ[0].title, 'Gym (legs)');
+  const del = CVE.deleteEvent(edited, 'ev-b');
+  assert.deepEqual(CVE.expandById(del.list, 'ev-b', '2027-01-04', '2027-01-10'), []);
+  const back = CVE.restoreEvent(del.list, del.undo);
+  assert.deepEqual(CVE.expandById(back, 'ev-b', '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
+  assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
+});
