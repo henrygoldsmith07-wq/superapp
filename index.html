@@ -1566,18 +1566,18 @@
           <span class="area-kicker" id="memKicker">Memories</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title"><h2 id="memTitle">On this day</h2><span class="area-source" id="memSource">Earlier years</span></div>
-        </div>
-
-        <div class="anchor">
-          <div class="anchor-label">On this day</div>
-          <div class="anchor-num"><span class="big" id="memCount">0</span><span class="unit" id="memCountUnit">years on record</span></div>
-          <div class="anchor-sub" id="memSub"></div>
+        <div class="mem-hero">
+          <h2 id="memTitle">On this day</h2>
+          <div class="mem-count"><span class="mem-num" id="memCount">0</span><span class="mem-unit" id="memCountUnit">years on record</span></div>
+          <p class="mem-sub" id="memSub"></p>
         </div>
 
         <ol class="mem-stack" id="memStack" aria-live="polite"></ol>
-        <div class="mem-foot" id="memFoot"></div>
+        <div class="mem-note-form">
+          <input class="mem-note-input" id="memNoteInput" type="text" maxlength="140" placeholder="Leave a line for today" aria-label="Note for today">
+          <button class="mem-save" id="memNoteSave" type="button">Save</button>
+        </div>
+        <p class="mem-foot" id="memFoot" role="status"></p>
       </section>
 
       <!-- ================= READING ================= -->
