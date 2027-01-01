@@ -6102,3 +6102,80 @@ test('wx graph guard: the graph card is mounted in Weather and filled from the l
   assert.ok(at > 0, 'graph css block exists');
   assert.ok(!/gradient/.test(css.slice(at)), 'no gradients in the graph block');
 });
+
+
+/* ---------- Longevity track (Move) ---------- */
+const LG = require('../src/lib/longevity.js');
+
+test('longevity: the weekly plan covers zone 2, strength and mobility with WHO targets', () => {
+  assert.equal(LG.PLAN.length, 7);
+  const kinds = LG.PLAN.map((p) => p.kind);
+  assert.equal(kinds.filter((k) => k === 'strength').length, 2);
+  assert.equal(kinds.filter((k) => k === 'mobility').length, 2);
+  const zone2Min = LG.PLAN.filter((p) => p.kind === 'zone2').reduce((n, p) => n + p.minutes, 0);
+  assert.equal(zone2Min, 150);
+  assert.equal(LG.planFor('2027-01-04').kind, 'strength');
+  assert.equal(LG.planFor('2027-01-05').kind, 'zone2');
+  assert.equal(LG.planFor('2027-01-10').kind, 'mobility');
+  assert.equal(LG.weekStart('2027-01-01'), '2026-12-28');
+  assert.equal(LG.dayIndex('2027-01-01'), 4);
+});
+
+test('longevity: readiness needs last night sleep and drops with a short night and recent load', () => {
+  assert.equal(LG.readiness({ sleepMin: 0 }), null);
+  assert.equal(LG.readiness({}), null);
+  const full = LG.readiness({ sleepMin: 450, targetMin: 450, trainedLast2: 0 });
+  assert.equal(full.score, 100);
+  assert.equal(full.band, 'Ready');
+  const short = LG.readiness({ sleepMin: 360, targetMin: 450, trainedLast2: 1 });
+  assert.equal(short.sleepPenalty, 30);
+  assert.equal(short.loadPenalty, 10);
+  assert.equal(short.score, 60);
+  assert.equal(short.band, 'Steady');
+  const wrecked = LG.readiness({ sleepMin: 120, targetMin: 450, trainedLast2: 3 });
+  assert.equal(wrecked.score, 35);
+  assert.equal(wrecked.band, 'Recover');
+  assert.match(full.basis, /7h 30m asleep/);
+});
+
+test('longevity: a logged session fills the weekly tracks and the four-week series', () => {
+  let list = [];
+  list = LG.logSession(list, { date: '2026-12-29', kind: 'zone2', minutes: 45 });
+  list = LG.logSession(list, { date: '2026-12-31', kind: 'strength', minutes: 45 });
+  list = LG.logSession(list, { date: '2026-12-29', kind: 'nap', minutes: 20 });
+  list = LG.logSession(list, { date: '2026-12-29', kind: 'zone2', minutes: 0 });
+  assert.equal(list.length, 2);
+  const totals = LG.weekTotals(list, '2026-12-28');
+  assert.equal(totals.zone2, 45);
+  assert.equal(totals.strength, 1);
+  assert.equal(totals.mobility, 0);
+  const tracks = LG.trackProgress(totals);
+  assert.equal(tracks.find((t) => t.key === 'zone2').pct, 30);
+  assert.equal(tracks.find((t) => t.key === 'strength').met, false);
+  const s = LG.series(list, '2027-01-01', 4);
+  assert.equal(s.length, 4);
+  assert.equal(s[3].sessions, 2);
+  assert.equal(s[3].start, '2026-12-28');
+  assert.equal(s[0].sessions, 0);
+  assert.equal(LG.minutesFrom(0), 1);
+  assert.equal(LG.minutesFrom(61 * 60), 61);
+  assert.equal(LG.minutesFrom(999 * 60), 240);
+  assert.equal(LG.fmtTimer(84), '1:24');
+  assert.equal(LG.elapsed({ startedAt: 1000 }, 46000), 45);
+});
+
+test('longevity: the Move screen carries the Longevity card and its empty states', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['longevityCard', 'lgMeta', 'lgReady', 'lgReadyBand', 'lgReadyBasis', 'lgTodayTitle', 'lgTodayMin', 'lgSteps', 'lgStart', 'lgWeek', 'lgTracks', 'lgWeeks', 'lgStatus']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from index.html');
+  }
+  assert.match(html, /src="\.\/src\/lib\/longevity\.js"/);
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /No sleep on record for last night/);
+  assert.match(app, /No sessions on record yet/);
+  assert.match(app, /renderLongevity\(\)/);
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /src\/lib\/longevity\.js/);
+  const mod = fs.readFileSync(new URL('../docs/MODULES.md', import.meta.url), 'utf8');
+  assert.match(mod, /src\/lib\/longevity\.js/);
+});

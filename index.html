@@ -692,6 +692,24 @@
           <div class="set-status" id="runStatus" role="status" aria-live="polite"></div>
         </div>
 
+        <div class="card lg-card" id="longevityCard">
+          <div class="card-head"><span class="card-title">Longevity</span><span class="card-meta" id="lgMeta">Not started</span></div>
+          <div class="lg-ready">
+            <div class="lg-ready-top"><span class="lg-ready-label">Readiness</span><span class="lg-band" id="lgReadyBand"></span></div>
+            <div class="lg-ready-num"><span class="big" id="lgReady">-</span><span class="unit">/ 100</span></div>
+            <p class="lg-ready-basis" id="lgReadyBasis"></p>
+          </div>
+          <div class="lg-today">
+            <div class="lg-today-head"><span class="lg-today-title" id="lgTodayTitle">Today's session</span><span class="lg-today-min" id="lgTodayMin"></span></div>
+            <ol class="lg-steps" id="lgSteps"></ol>
+            <button class="lg-start" id="lgStart" type="button">Start session</button>
+          </div>
+          <div class="lg-week" id="lgWeek" aria-label="This week's training plan"></div>
+          <div class="lg-tracks" id="lgTracks"></div>
+          <div class="lg-weeks" id="lgWeeks" aria-label="Sessions a week over the last four weeks"></div>
+          <div class="set-status" id="lgStatus" role="status" aria-live="polite"></div>
+        </div>
+
         <div class="card miles-card">
           <div class="card-head"><span class="card-title" data-i18n="card.miles">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
           <div class="miles-bal"><span class="miles-num" id="milesWeek">0</span><span class="miles-unit">miles this week</span></div>
@@ -2635,6 +2653,7 @@
 <script defer src="./src/lib/ask.js"></script>
 <script defer src="./src/lib/sources.js"></script>
 <script defer src="./src/lib/runs.js"></script>
+<script defer src="./src/lib/longevity.js"></script>
 <script defer src="./src/lib/sources-parse.js"></script>
 <script defer src="./src/lib/devices.js"></script>
 <script defer src="./src/weather-data.js"></script>

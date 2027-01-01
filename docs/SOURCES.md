@@ -116,3 +116,19 @@ points that bracket 1 km (`analyse().splits`).
 
 Capture: Move -> Runs. A distance in km and a time (`24:10`, `1:02:30`, or minutes) build a
 run through `makeRun()`; empty state stays a sentence, never sample numbers.
+
+## Longevity track (Move)
+
+The Longevity card on Move follows the weekly physical-activity targets in the WHO 2020
+guidelines on physical activity and sedentary behaviour for adults: 150-300 minutes of
+moderate-intensity aerobic activity a week (Dayward counts zone 2 minutes towards 150),
+muscle-strengthening activity on 2 or more days a week, and balance training on 2 or more
+days a week in the plan (the WHO recommends 3+ for adults 65 and over).
+https://www.who.int/publications/i/item/9789240015128
+
+The card itself is Dayward's own: src/lib/longevity.js, the #longevityCard markup and the
+.lg-* styles were written from scratch. The screen pattern (a weekly plan rail, a daily
+readiness score, today's session with start and stop, and a multi-week strip) was inspired
+by the Rejuva longevity workout app's public screenshots; no Rejuva code, assets or copy
+were used. Readiness is only scored when last night's sleep is on record, and it stays an
+em dash until then.
