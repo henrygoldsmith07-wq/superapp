@@ -1926,7 +1926,8 @@
       <section class="screen" data-screen="weather" aria-label="Weather" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
           <button class="back-btn" id="wxBack"><svg class="ic"><use href="#i-left"/></svg>Week</button>
-          <span class="area-kicker">London &middot; sample</span>
+          <span class="area-kicker" id="wxPlaceLabel">London &middot; sample</span>
+          <button class="wx-pick" id="wxPick" type="button" aria-expanded="false" aria-controls="wxPicker">Change</button>
         </header>
         <div class="wx-hero-row">
           <div class="wx-art-wrap" id="wxHero"></div>
@@ -1951,7 +1952,18 @@
           <div class="wx-days" id="wxDays"></div>
           <p class="wx-weekline" id="wxWeekLine"></p>
         </div>
-        <p class="wx-note">Sample weather &middot; deterministic prototype dataset</p>
+        <p class="wx-note" id="wxNote">Sample weather &middot; deterministic prototype dataset</p>
+        <div class="wx-picker" id="wxPicker" hidden>
+          <label class="wx-pick-lbl" for="wxCity">City</label>
+          <input class="wx-pick-input" id="wxCity" type="text" inputmode="text" autocomplete="off" placeholder="e.g. Cardiff">
+          <div class="wx-pick-row">
+            <button class="wx-pick-go" id="wxSearch" type="button">Search</button>
+            <button class="wx-pick-geo" id="wxGeo" type="button">Use my location</button>
+          </div>
+          <div class="wx-pick-results" id="wxResults" role="listbox" aria-label="Matching cities"></div>
+          <p class="wx-pick-status" id="wxStatus" aria-live="polite"></p>
+          <button class="wx-pick-sample" id="wxSample" type="button">Use sample data</button>
+        </div>
       </section>
 
       <section class="screen" data-screen="habits" aria-label="Habits" style="--ac:255,209,102;--acrgb:255,209,102">

@@ -5651,3 +5651,26 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+const WXL = require('../src/lib/weather-live.js');
+
+test('weather-live: geocoding URL and results become place options', () => {
+  const u = WXL.geocodeUrl('Cardiff');
+  assert.ok(u.startsWith('https://geocoding-api.open-meteo.com/v1/search?'));
+  assert.match(u, /name=Cardiff/);
+  assert.match(u, /count=5/);
+  assert.match(u, /format=json/);
+  assert.match(WXL.geocodeUrl('New York', 99), /count=10/);
+  const places = WXL.parseGeocode({ results: [
+    { name: 'Cardiff', admin1: 'Wales', country_code: 'GB', latitude: 51.48, longitude: -3.18 },
+    { name: 'Cardiff', admin1: 'Cardiff', country_code: 'GB', latitude: 51.5, longitude: -3.2 },
+    { name: 'Bad' }
+  ] });
+  assert.equal(places.length, 2);
+  assert.equal(places[0].name, 'Cardiff, Wales');
+  assert.equal(places[1].name, 'Cardiff');
+  assert.equal(places[0].lat, 51.48);
+  assert.equal(places[0].lon, -3.18);
+  assert.equal(places[0].label, 'Cardiff, GB');
+  assert.deepEqual(WXL.parseGeocode({}), []);
+});

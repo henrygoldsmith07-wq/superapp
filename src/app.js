@@ -58,6 +58,7 @@
   var TK = window.DaywardTasks;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
+  var WXL = window.DaywardWeatherLive;
   var SND = window.DaywardSound;
   var DG = window.DaywardDigest;
   var AC = window.DaywardAchievements;
@@ -12078,17 +12079,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
   }
 
+  var wxLive = null;
+
   function renderWeather() {
     if (!WXD || !WL) return;
-    var nowT = WXD.hours[WXD.nowHour].t;
-    var line = WL.dayLine(WXD);
-    var rainH = WL.firstRain(WXD.hours);
+    var W = wxLive || WXD;
+    if (W.nowHour == null) W.nowHour = WXD.nowHour;
+    var nowT = W.now != null ? W.now : W.hours[W.nowHour].t;
+    var line = WL.dayLine(W);
+    var rainH = WL.firstRain(W.hours);
     var hero = $('#wxHero');
-    if (hero) hero.innerHTML = wxArtSvg(WXD.cond);
+    if (hero) hero.innerHTML = wxArtSvg(W.cond);
     var el;
     el = $('#wxTemp'); if (el) el.textContent = nowT + '°';
-    el = $('#wxCond'); if (el) el.textContent = (WXD.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : WXD.cond.charAt(0).toUpperCase() + WXD.cond.slice(1));
-    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + WXD.hi + '° · L ' + WXD.lo + '°';
+    el = $('#wxCond'); if (el) el.textContent = (W.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : W.cond.charAt(0).toUpperCase() + W.cond.slice(1));
+    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + W.hi + '° · L ' + W.lo + '°';
     el = $('#wxLineText'); if (el) el.textContent = line;
     /* wx:screen — what to wear and sunrise/sunset on the Weather screen */
     var wearLib = window.DaywardWeatherWear, sunLib = window.DaywardWeatherSun;
@@ -12117,12 +12122,88 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       }).join('');
       nudgeHost.hidden = ns.length === 0;
     }
-    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(WXD);
-    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(WXD);
-    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(WXD);
-    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + WXD.cond + '"/></svg>';
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
+    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
+    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
     el = $('#wxEntryLine'); if (el) el.textContent = line;
-    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + WXD.hi + '° · L ' + WXD.lo + '°';
+    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
+    el = $('#wxPlaceLabel'); if (el) el.textContent = wxLive ? W.place : 'London · sample';
+    el = $('#wxNote'); if (el) el.textContent = wxLive ? 'Live forecast · ' + W.attribution : 'Sample weather · deterministic prototype dataset';
+  }
+
+  function wxSetLive(live) {
+    wxLive = live;
+    if (live) {
+      var h = new Date().getHours(), idx = 0;
+      for (var i = 0; i < live.hours.length; i++) if (live.hours[i].h <= h) idx = i;
+      live.nowHour = idx;
+    }
+    renderWeather();
+  }
+
+  function wxLoadPlace(place) {
+    var st = $('#wxStatus');
+    if (!WXL || typeof fetch !== 'function') { if (st) st.textContent = 'Live weather needs a connection.'; return; }
+    if (st) st.textContent = 'Loading ' + place.name + '…';
+    fetch(WXL.buildUrl(place.lat, place.lon, { place: place.name }))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        wxSetLive(WXL.fromOpenMeteo(j, { place: place.name }));
+        if (st) st.textContent = 'Live from Open-Meteo · ' + place.name;
+      })
+      .catch(function () {
+        if (st) st.textContent = 'No connection — showing the last weather we had.';
+        renderWeather();
+      });
+  }
+
+  function wxInitPicker() {
+    var pick = $('#wxPick'), panel = $('#wxPicker');
+    if (!pick || !panel) return;
+    pick.addEventListener('click', function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      pick.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) { var inp = $('#wxCity'); if (inp) inp.focus(); }
+    });
+    function search() {
+      var inp = $('#wxCity'), res = $('#wxResults'), st = $('#wxStatus');
+      if (!inp || !WXL) return;
+      var q = inp.value.trim();
+      if (!q) { if (st) st.textContent = 'Type a city name first.'; return; }
+      if (st) st.textContent = 'Searching ' + q + '…';
+      fetch(WXL.geocodeUrl(q))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var places = WXL.parseGeocode(j);
+          if (res) res.innerHTML = places.length ? places.map(function (p, i) {
+            return '<button type="button" class="wx-pick-opt" role="option" data-i="' + i + '">' + p.label + '</button>';
+          }).join('') : '<p class="wx-pick-none">No city called ' + q.replace(/[<>&]/g, '') + '. Try a bigger town.</p>';
+          if (res) Array.prototype.forEach.call(res.querySelectorAll('.wx-pick-opt'), function (b) {
+            b.addEventListener('click', function () { wxLoadPlace(places[+b.getAttribute('data-i')]); });
+          });
+          if (st) st.textContent = places.length ? places.length + ' match' + (places.length === 1 ? '' : 'es') : '';
+        })
+        .catch(function () { if (st) st.textContent = 'No connection — search needs a signal.'; });
+    }
+    var go = $('#wxSearch'); if (go) go.addEventListener('click', search);
+    var inp2 = $('#wxCity'); if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+    var geo = $('#wxGeo');
+    if (geo) geo.addEventListener('click', function () {
+      var st = $('#wxStatus');
+      if (!navigator.geolocation) { if (st) st.textContent = 'This browser cannot share a location.'; return; }
+      if (st) st.textContent = 'Finding you…';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        wxLoadPlace({ name: 'Here', lat: pos.coords.latitude, lon: pos.coords.longitude });
+      }, function () { if (st) st.textContent = 'Location off — search by city instead.'; });
+    });
+    var sample = $('#wxSample');
+    if (sample) sample.addEventListener('click', function () { wxSetLive(null); var st = $('#wxStatus'); if (st) st.textContent = 'Back to sample data.'; });
   }
 
   function openWeather() {
@@ -12152,6 +12233,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (hEntry) hEntry.addEventListener('click', openHabits);
     var hBack = $('#habitBack');
     if (hBack) hBack.addEventListener('click', function () { setTab('today'); });
+    wxInitPicker();
   })();
 
   function setListening(on) {

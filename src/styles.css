@@ -7674,3 +7674,22 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+/* ---------- weather: live location picker ---------- */
+.wx-pick{margin-left:auto;appearance:none;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface-2);color:var(--text);font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:8px 12px;min-height:32px;cursor:pointer}
+.wx-pick:hover{background:var(--surface-3)}
+.wx-pick:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.wx-picker{margin:10px 2px 0;padding:14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.wx-picker[hidden]{display:none}
+.wx-pick-lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.wx-pick-input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font-family:var(--font);font-size:15px}
+.wx-pick-input:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+.wx-pick-row{display:flex;gap:8px}
+.wx-pick-go,.wx-pick-geo,.wx-pick-sample,.wx-pick-opt{min-height:44px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font-family:var(--font);font-size:14px;font-weight:600;padding:0 14px;cursor:pointer;text-align:left}
+.wx-pick-go{background:var(--sun);color:#16110D;border-color:transparent}
+.wx-pick-geo{flex:1}
+.wx-pick-results{display:flex;flex-direction:column;gap:6px}
+.wx-pick-opt:hover{background:var(--surface-3)}
+.wx-pick-opt:focus-visible,.wx-pick-go:focus-visible,.wx-pick-geo:focus-visible,.wx-pick-sample:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.wx-pick-none{margin:0;font-size:13px;color:var(--muted)}
+.wx-pick-status{margin:0;font-size:12.5px;color:var(--muted);min-height:1em}
+.wx-pick-sample{align-self:flex-start}
