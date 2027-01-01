@@ -6415,3 +6415,12 @@ test('route: elevation stub and day buckets', () => {
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
 });
+
+test('breath screen: one pattern note under the ring, no per-button notes', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="brNote"/);
+  assert.match(app, /brNote/);
+  assert.ok(!app.includes('br-pat-note'), 'pattern buttons carry no inline note');
+  assert.ok(!html.includes('class="breath-card"'), 'the nested card wrapper is gone');
+});

@@ -7969,3 +7969,20 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-268 */
+/* Breath: one anchor (the ring), one accent, no nested card, no duplicate title. */
+.screen.breath{display:flex;flex-direction:column;align-items:center;width:100%;padding:0 18px 26px}
+.screen.breath .area-top{align-self:stretch}
+.screen.breath .breath-ring{width:268px;height:268px;margin:6px auto 2px}
+.screen.breath .br-count{font-size:76px}
+.screen.breath .br-phase{font-size:11px}
+.screen.breath .br-note{margin:2px 0 14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-align:center}
+.screen.breath .breath-patterns{grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:340px}
+.screen.breath .br-pat{min-height:44px;flex-direction:row;align-items:center;justify-content:center;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--t-body);font-family:var(--font);font-size:13.5px;font-weight:600}
+.screen.breath .br-pat.on{border-color:rgb(var(--ac));background:rgba(var(--ac),.16);color:var(--t-strong)}
+.screen.breath .breath-lengths{grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:340px;margin-top:8px}
+.screen.breath .br-len{min-height:44px;border-radius:999px}
+.screen.breath .br-start{max-width:340px;margin-top:14px;border-radius:999px;min-height:54px}
+.screen.breath .br-sum{margin:12px 0 0;text-align:center;max-width:300px}
+@media (prefers-reduced-motion: reduce){.screen.breath *{animation:none!important}}
