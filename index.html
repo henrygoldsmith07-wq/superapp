@@ -1717,6 +1717,18 @@
 
         <div class="card" id="moneyBudget" aria-label="Budget envelopes"></div>
 
+        <div class="card" id="nwCard" aria-label="Net worth">
+          <div class="card-head"><span class="card-title">Net worth</span><span class="card-meta" id="nwMeta">30 days</span></div>
+          <div class="nw-series" id="nwSeries" role="img" aria-label="Net worth over the last 30 days"></div>
+          <p class="nw-empty" id="nwEmpty" hidden>No entries yet — log a spend and your net position starts here.</p>
+        </div>
+
+        <div class="card" id="billsUpcomingCard" aria-label="Upcoming bills">
+          <div class="card-head"><span class="card-title">Upcoming bills</span><span class="card-meta" id="billsUpcomingMeta">none due</span></div>
+          <ul class="bills-up" id="billsUpcoming"></ul>
+          <p class="nw-empty" id="billsUpcomingEmpty" hidden>No recurring bills yet — two months of the same category at a steady amount shows here.</p>
+        </div>
+
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.priceDrop">Price-drop refunds</span><span class="card-meta" id="pdMeta">2 to claim · £8.00</span></div>
           <div class="pd-lead"><span class="pd-big" id="pdBig">£8.00</span><span class="pd-lbl" id="pdLbl">back from 2 drops inside the 28-day window</span></div>

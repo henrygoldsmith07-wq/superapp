@@ -4254,7 +4254,7 @@ function studyExtra() {
     else if (name === 'study') renderStudy();
     else if (name === 'courses') renderCourses();
     else if (name === 'learn') renderLearn();
-    else if (name === 'money') renderMoney();
+    else if (name === 'money') { renderMoney(); renderMoneyLedger(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
@@ -9052,6 +9052,61 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!spendAck) { el.innerHTML = ''; return; }
     el.innerHTML = '<span>' + spendAck.msg + '</span>' +
       (spendAck.undoIndex != null ? '<button class="ack-undo" id="spendUndo" type="button">Undo</button>' : '');
+  }
+
+  function renderMoneyLedger() {
+    var seriesHost = $('#nwSeries');
+    if (!seriesHost) return;
+    var LG = window.DaywardLedger;
+    var entries = (state.spend || []).filter(function (e) { return e && e.amount > 0 && e.date; });
+    var emptyNw = $('#nwEmpty'), metaNw = $('#nwMeta');
+    if (!LG || !entries.length) {
+      seriesHost.innerHTML = '';
+      if (emptyNw) emptyNw.hidden = false;
+      if (metaNw) metaNw.textContent = 'no data';
+    } else {
+      var L = LG.create();
+      LG.addAccount(L, { id: 'wallet', name: 'Wallet', type: 'asset', opening: 0 });
+      LG.addAccount(L, { id: 'spent', name: 'Spent', type: 'expense' });
+      entries.forEach(function (e, i) {
+        LG.addTransaction(L, { id: 's' + i, date: String(e.date).slice(0, 10), amount: Number(e.amount) || 0, from: 'wallet', to: 'spent', category: e.cat || e.category || null, budget: e.cat || e.category || null });
+      });
+      var end = TODAY, startD = new Date(end + 'T00:00:00Z');
+      startD.setUTCDate(startD.getUTCDate() - 29);
+      var series = LG.netWorthSeries(L, startD.toISOString().slice(0, 10), end);
+      var vals = series.map(function (p) { return p.netWorth; });
+      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+      if (max === min) max = min + 1;
+      seriesHost.innerHTML = series.map(function (p) {
+        var h = Math.max(2, Math.round(100 * (p.netWorth - min) / (max - min)));
+        return '<span class="nw-bar" style="height:' + h + '%" title="' + p.date + ' · ' + FM.fmtGBP(p.netWorth) + '"></span>';
+      }).join('');
+      if (emptyNw) emptyNw.hidden = true;
+      if (metaNw) metaNw.textContent = FM.fmtGBP(vals[vals.length - 1]) + ' · 30 days';
+    }
+    var list = $('#billsUpcoming');
+    if (!list) return;
+    var up = [];
+    if (LG && entries.length) {
+      var byCat = {};
+      entries.forEach(function (e) { var k = e.cat || e.category || 'Other'; (byCat[k] = byCat[k] || []).push(e); });
+      var Lb = LG.create();
+      Object.keys(byCat).forEach(function (k) {
+        var rows = byCat[k], months = {};
+        rows.forEach(function (r) { months[String(r.date).slice(0, 7)] = 1; });
+        if (Object.keys(months).length < 2) return;
+        var last = rows.map(function (r) { return String(r.date).slice(0, 10); }).sort().pop();
+        var avg = rows.slice(-3).reduce(function (s, r) { return s + Number(r.amount || 0); }, 0) / Math.min(3, rows.length);
+        LG.addBill(Lb, { name: k, amount: Math.round(avg * 100) / 100, schedule: 'monthly', next: last });
+      });
+      up = LG.upcomingBills(Lb, TODAY, 30);
+    }
+    var emptyB = $('#billsUpcomingEmpty'), metaB = $('#billsUpcomingMeta');
+    list.innerHTML = up.map(function (b) {
+      return '<li class="bill-up"><span class="bill-up-name">' + b.name + '</span><span class="bill-up-date">' + b.date + '</span><span class="bill-up-amt">' + FM.fmtGBP(b.amount) + '</span></li>';
+    }).join('');
+    if (emptyB) emptyB.hidden = up.length > 0;
+    if (metaB) metaB.textContent = up.length ? up.length + ' due in 30 days' : 'none due';
   }
 
   function renderMoney() {
