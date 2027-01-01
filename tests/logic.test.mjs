@@ -6415,3 +6415,15 @@ test('route: elevation stub and day buckets', () => {
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
 });
+
+test('study clean: the word card closes before the retention card and study keeps one anchor', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const w = html.indexOf('id="wordCard"');
+  const r = html.indexOf('id="retentionCard"');
+  assert.ok(w > 0 && r > w, 'word card comes before the retention card');
+  assert.ok(html.slice(w, r).includes('</section>'), 'word card is closed before the retention card');
+  const s = html.indexOf('data-screen="study"');
+  const e = html.indexOf('<!-- ', s);
+  const study = html.slice(s, e > 0 ? e : s + 6000);
+  assert.equal((study.match(/class="anchor"/g) || []).length, 1, 'study has exactly one anchor');
+});

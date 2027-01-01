@@ -7969,3 +7969,17 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-265 */
+/* study screen: one anchor, one accent (study pink), no chip spam, no card-in-card */
+.screen[data-screen="study"] #studyMeta{display:none}
+.screen[data-screen="study"] .why-btn{opacity:.55}
+.screen[data-screen="study"] .why-btn:focus-visible{opacity:1}
+.screen[data-screen="study"] .lc-kicker,
+.screen[data-screen="study"] .series-kicker{letter-spacing:.1em;font-size:8px;color:var(--dim)}
+.screen[data-screen="study"] .card{border-radius:18px}
+.screen[data-screen="study"] #retentionCard{margin-top:14px}
+.screen[data-screen="study"] #retentionCard .card-head{margin-bottom:2px}
+.screen[data-screen="study"] .ret-top .anchor-num .big{font-size:34px}
+.screen[data-screen="study"] .review{border-radius:18px}
+.screen[data-screen="study"] .area-title h2{letter-spacing:-.02em}
