@@ -61,3 +61,12 @@ test('Selected states on Food carry readable text in both themes', () => {
   assert.ok(!/#FFB3A4/.test(ruleBody('.fg-add{')), '.fg-add must not use the light-theme-invisible pink');
   assert.ok(!/#FFB3A4/.test(ruleBody('.fbtn{')), '.fbtn must not use the light-theme-invisible pink');
 });
+
+test('the 44px tap-target override covers the Move, Sleep, Week, Settings and Money controls', () => {
+  const at = css.indexOf('44px tap targets: pass 2');
+  assert.ok(at > 0, 'the pass 2 tap-target block is missing');
+  const block = css.slice(at);
+  const sels = ['.icon-btn', '.dg-next', '.note-btn', '.st-main', '.test-date', '.test-log-btn', '.step-btn', '.list-row', '.wi-range', '.ec-date', '.acct-input', '.acct-btn', '.acct-prov', '.bk-clear', '.merchant-input', '.fc-order', '.fc-scan', '.fq-add', '.fq-toggle', '.wt-btn', '.switch', '.heat-pick'];
+  for (const sel of sels) assert.ok(block.includes(sel), 'tap-target override lost for ' + sel);
+  assert.ok(block.includes('min-height:44px'), 'the override block lost its 44px rule');
+});
