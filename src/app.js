@@ -13597,7 +13597,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       '<div class="anchor">' +
         '<div class="anchor-label">One check a day</div>' +
         '<div class="anchor-num"><span class="big">30</span><span class="unit">days</span></div>' +
-        '<div class="anchor-sub">Pick one. Check in once a day. The grid fills in behind you.</div>' +
+        '<div class="anchor-sub">Pick one. Check in once a day.</div>' +
       '</div>' +
       '<div class="chg-picks">' + rows + '</div>';
   }
@@ -13639,7 +13639,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
 
     var html = '<div class="area-head">' +
-      '<div class="area-title"><h2>' + esc(def.name) + '</h2><span class="area-source">' + source + '</span></div>' +
+      '<div class="area-title"><h2>' + esc(def.name) + '</h2></div>' +
     '</div>';
 
     if (complete) {
@@ -13658,33 +13658,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       html += '<div class="anchor">' +
         '<div class="anchor-label">' + (paused ? 'Paused before day' : 'Day') + '</div>' +
         '<div class="anchor-num"><span class="big">' + p.day + '</span><span class="unit">/ 30</span></div>' +
-        '<div class="anchor-sub"><b>' + p.done + ' done</b> · ' + p.missed + ' missed · ' + p.left + ' left' + (paused ? ' · clock frozen' : '') + '</div>' +
+        '<div class="anchor-sub"><b>' + p.done + ' done</b>' + (p.missed ? ' · ' + p.missed + ' missed' : '') + ' · ' + p.left + ' left' + (paused ? ' · clock frozen' : '') + '</div>' +
       '</div>';
     }
 
-    var chgKey = '<span class="chg-ki"><i class="k-done"></i>Done</span>' +
-      (paused ? '<span class="chg-ki"><i class="k-paused"></i>Paused</span>' : '<span class="chg-ki"><i class="k-today"></i>Today</span>') +
-      '<span class="chg-ki"><i class="k-missed"></i>Missed</span>';
-    html += '<div class="chg-gridcard">' +
-      '<div class="card-head"><span class="card-title">The 30 days</span><span class="card-meta">' + p.done + ' done · ' + p.missed + ' missed</span></div>' +
-      '<div class="chg-grid" role="group" aria-label="30-day grid, ' + p.done + ' done, ' + p.missed + ' missed' + (todayCell && todayCell.status === 'today' ? ', today open' : '') + '">' + cells + '</div>' +
-      '<div class="chg-key">' + chgKey + '</div>' +
-    '</div>';
+    html += '<div class="chg-grid" role="group" aria-label="30-day grid, ' + p.done + ' done, ' + p.missed + ' missed' + (todayCell && todayCell.status === 'today' ? ', today open' : '') + '">' + cells + '</div>';
 
     if (complete) {
       html += '<div class="chg-goal chg-goal-done">' +
-        '<span class="chg-goal-kicker">30 of 30</span>' +
         '<p class="chg-goal-text">A full 30 days, checked in. Restart it whenever you want another run.</p>' +
       '</div>';
     } else if (ended) {
       html += '<div class="chg-goal chg-goal-done">' +
-        '<span class="chg-goal-kicker">Run closed</span>' +
         '<p class="chg-goal-text">The 30 days ran out with ' + p.done + ' checked in. Restart to take another run at it.</p>' +
       '</div>';
     } else {
       html += '<div class="chg-goal">' +
-        '<span class="chg-goal-kicker">' + (paused ? 'Paused at day ' + p.day : 'Day ' + p.day + ' · ' + fmtDateShort(TODAY)) + '</span>' +
-        '<p class="chg-goal-text">' + esc(CH.goalFor(ch, p.day)) + '</p>' +
+        '<p class="chg-goal-text">' + (paused ? 'Paused before day ' + p.day + '. ' : '') + esc(CH.goalFor(ch, p.day)) + '</p>' +
       '</div>';
     }
 
@@ -13701,11 +13691,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     controls += '<button type="button" class="chg-btn' + (chgConfirm === 'restart' ? ' armed' : '') + '" id="chgRestart">' + (chgConfirm === 'restart' ? 'Tap again to restart' : 'Restart') + '</button>';
     if (p.done > 0) controls += '<button type="button" class="chg-btn' + (chgConfirm === 'change' ? ' armed' : '') + '" id="chgChange">' + (chgConfirm === 'change' ? 'Tap again to change' : 'Change challenge') + '</button>';
     html += '<div class="chg-controls">' + controls + '</div>';
-
-    html += '<div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">' +
-      '<span class="insight-dot"></span>' +
-      '<span class="insight-text">One check a day, only on the day. Missed days stay missed — pause freezes the clock.</span>' +
-    '</div>';
 
     body.innerHTML = html;
   }

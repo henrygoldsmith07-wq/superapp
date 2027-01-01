@@ -6415,3 +6415,20 @@ test('route: elevation stub and day buckets', () => {
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
 });
+
+/* ================= D21 clean-open-277: challenge screen swept ================= */
+test('challenge screen: one anchor, no legend or nested card, controls still wired', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('function chgEmptyHtml(');
+  const end = app.indexOf('function openChallenge(');
+  assert.ok(start > 0 && end > start, 'challenge render block found');
+  const block = app.slice(start, end);
+  assert.ok(!/chg-key/.test(block), 'the Done/Today/Missed legend is gone');
+  assert.ok(!/chg-gridcard/.test(block), 'the grid is not wrapped in a second card');
+  assert.ok(!/chg-goal-kicker/.test(block), 'the redundant goal kicker line is gone');
+  assert.ok(!/insight-line/.test(block), 'the trailing helper line is gone');
+  assert.match(block, /Pick one\. Check in once a day\./, 'empty state gives the first action in one line');
+  for (const id of ['chgCheck', 'chgPause', 'chgResume', 'chgRestart', 'chgChange', 'data-chg-check', 'data-chg=']) assert.ok(block.includes(id), id + ' still rendered');
+  assert.match(css, /\/\* clean-open-277 /, 'sweep CSS block present');
+});

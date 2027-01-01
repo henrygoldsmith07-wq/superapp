@@ -7969,3 +7969,15 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-277 — challenge screen: one anchor, plain goal line, quiet controls */
+.chg .chg-grid{grid-template-columns:repeat(6,1fr);gap:8px;margin:20px 0 0}
+.chg .chg-goal{margin:18px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+.chg .chg-goal-text{margin:0;font-size:21px;font-weight:600;line-height:1.25;letter-spacing:-.02em}
+.chg .chg-goal-done .chg-goal-text{font-size:17px}
+.chg .chg-cta{margin-top:16px}
+.chg .chg-controls{margin-top:6px;gap:4px}
+.chg .chg-btn{flex:0 0 auto;padding:0 12px;border:0;background:none;font-family:var(--font);font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.chg .chg-btn:hover{background:var(--w-1);color:var(--text)}
+.chg .chg-btn.armed{color:var(--warn)}
+.chg .chg-btn:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px}
