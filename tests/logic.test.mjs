@@ -6507,3 +6507,12 @@ test('learn screen: one title, one lesson card, real read time, no filler meta',
   assert.ok(!/card-meta">All time/.test(app), 'no filler meta in the recap head');
   assert.match(css, /\/\* clean-open-266 \*\//);
 });
+
+test('breath screen: one pattern note under the ring, no per-button notes', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="brNote"/);
+  assert.match(app, /brNote/);
+  assert.ok(!app.includes('br-pat-note'), 'pattern buttons carry no inline note');
+  assert.ok(!html.includes('class="breath-card"'), 'the nested card wrapper is gone');
+});

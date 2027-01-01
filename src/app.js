@@ -5052,8 +5052,10 @@ function studyExtra() {
     if (!BRV.bound) { BRV.bound = true; bindBreath(); }
     var patEl = host.querySelector('#brPatterns');
     if (patEl) patEl.innerHTML = B.PATTERNS.map(function (p) {
-      return '<button type="button" class="br-pat' + (BRV.pattern === p.id ? ' on' : '') + '" data-br-pat="' + p.id + '" aria-pressed="' + (BRV.pattern === p.id ? 'true' : 'false') + '"><span class="br-pat-name">' + p.name + '</span><span class="br-pat-note">' + p.note + '</span></button>';
+      return '<button type="button" class="br-pat' + (BRV.pattern === p.id ? ' on' : '') + '" data-br-pat="' + p.id + '" aria-pressed="' + (BRV.pattern === p.id ? 'true' : 'false') + '">' + p.name + '</button>';
     }).join('');
+    var noteEl = host.querySelector('#brNote');
+    if (noteEl) noteEl.textContent = (B.pattern(BRV.pattern) || B.PATTERNS[0]).note;
     var lenEl = host.querySelector('#brLengths');
     if (lenEl) lenEl.innerHTML = B.LENGTHS.map(function (s) {
       return '<button type="button" class="br-len' + (BRV.length === s ? ' on' : '') + '" data-br-len="' + s + '" aria-pressed="' + (BRV.length === s ? 'true' : 'false') + '">' + Math.round(s / 60) + ' min</button>';

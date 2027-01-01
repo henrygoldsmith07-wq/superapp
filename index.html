@@ -1805,26 +1805,22 @@
         <ol class="rem-list" id="remList" aria-label="Today's reminders"></ol>
       </section>
 
-            <section class="screen breath" data-screen="breath" aria-label="Breath" style="--ac:154,151,255;--acrgb:154,151,255">
+      <section class="screen breath" data-screen="breath" aria-label="Breath" style="--ac:154,151,255;--acrgb:154,151,255">
         <header class="area-top">
-          <button class="back-btn" id="breathBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
-          <span class="area-kicker">Breathe</span>
+          <button class="back-btn" id="breathBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Breath</span>
         </header>
-        <div class="area-head">
-          <div class="area-title"><h2>Breath</h2><span class="area-source">guided timers</span></div>
+        <div class="breath-ring">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="br-track" cx="100" cy="100" r="86"/>
+            <circle class="br-prog" id="brProg" cx="100" cy="100" r="86"/>
+          </svg>
+          <div class="br-center"><span class="br-phase" id="brPhase">Box</span><span class="br-count" id="brCount" aria-live="off">4</span></div>
         </div>
-        <div class="breath-card">
-          <div class="breath-ring">
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-              <circle class="br-track" cx="100" cy="100" r="86"/>
-              <circle class="br-prog" id="brProg" cx="100" cy="100" r="86"/>
-            </svg>
-            <div class="br-center"><span class="br-phase" id="brPhase">Box</span><span class="br-count" id="brCount" aria-live="off">4</span></div>
-          </div>
-          <div class="breath-patterns" id="brPatterns" role="group" aria-label="Breathing pattern"></div>
-          <div class="breath-lengths" id="brLengths" role="group" aria-label="Session length"></div>
-          <button class="br-start" id="brStart" type="button">Start 1 min</button>
-        </div>
+        <p class="br-note" id="brNote">4 in · 4 hold · 4 out · 4 hold</p>
+        <div class="breath-patterns" id="brPatterns" role="group" aria-label="Breathing pattern"></div>
+        <div class="breath-lengths" id="brLengths" role="group" aria-label="Session length"></div>
+        <button class="br-start" id="brStart" type="button">Start 1 min</button>
         <p class="br-sum" id="brSum" aria-live="polite">No minutes yet · your first session starts the streak.</p>
       </section>
 
