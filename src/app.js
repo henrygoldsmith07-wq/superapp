@@ -688,7 +688,7 @@
 
   function derive() {
     var m = MOODS[state.mood];
-    var moveDone = state.exercises.every(Boolean);
+    var moveDone = state.exercises.length > 0 && state.exercises.every(Boolean);
     var suppsAM = state.supps[0] && state.supps[1];
     var suppsPM = state.supps[3];
     var sleepDone = state.wind.every(Boolean);
@@ -2454,23 +2454,17 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var d = derive(), m = d.m;
     var count = state.exercises.filter(Boolean).length;
     $('#moveTitle').textContent = d.moveTitle;
-    $('#moveSource').textContent = D.exercises.length ? (D.exercises.length + ' exercises' + (state.sample ? ' · sample' : '')) : 'Nothing logged yet';
+    $('#moveSource').textContent = D.exercises.length ? (D.exercises.length + (D.exercises.length === 1 ? ' exercise' : ' exercises')) : 'Nothing logged yet';
     $('#moveVol').textContent = fmtKg(d.weekVolume);
     $('#volMeta').textContent = 'Today ' + (d.volumeToday / 1000).toFixed(1) + 'k · kg';
-    $('#moveSub').innerHTML = D.exercises.length ? ('<b>' + d.sessions + ' sessions</b> · chest leads with 14 of 16 weekly sets') : ('<b>' + d.sessions + ' sessions</b> · nothing logged yet');
+    $('#moveSub').innerHTML = d.sessions ? ('<b>' + d.sessions + ' sessions</b> · ' + d.moveTitle.toLowerCase()) : '<b>0 sessions</b> · nothing logged yet';
     renderTestDay();
 
-    var plates = $('#setPlates');
-    if (plates) {
-      plates.innerHTML = demoOnly(WEEK_SETS).map(function (g) {
-        var stack = '';
-        var slots = Math.max(g.done, g.target);
-        for (var i = 1; i <= slots; i++) stack += '<i class="' + (i <= g.done ? 'on' : 'off') + '"></i>';
-        return '<div class="plate-col"><div class="plate-stack-in">' + stack + '</div>' +
-          '<span class="plate-val">' + g.done + '/' + g.target + '</span>' +
-          '<span class="plate-name">' + g.name + '</span></div>';
-      }).join('');
-    }
+    var volEl = $('#volBars');
+    var volCard = volEl && volEl.closest ? volEl.closest('.card') : null;
+    if (volCard) volCard.hidden = !(d.weekVolume > 0);
+    var barWrap = document.querySelector('.mv-bar-wrap');
+    if (barWrap) barWrap.hidden = !(d.weekVolume > 0);
 
     var mvBar = $('#moveBar');
     if (mvBar) {
@@ -2496,18 +2490,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       mvBar.setAttribute('aria-label', 'Daily lifted volume on a bar: ' + barTxt);
     }
 
-    var plates = $('#setPlates');
-    if (plates) {
-      plates.innerHTML = demoOnly(WEEK_SETS).map(function (g) {
-        var stack = '';
-        var slots = Math.max(g.done, g.target);
-        for (var i = 1; i <= slots; i++) stack += '<i class="' + (i <= g.done ? 'on' : 'off') + '"></i>';
-        return '<div class="plate-col"><div class="plate-stack-in">' + stack + '</div>' +
-          '<span class="plate-val">' + g.done + '/' + g.target + '</span>' +
-          '<span class="plate-name">' + g.name + '</span></div>';
-      }).join('');
-    }
-
     var list = $('#exerciseList');
     list.innerHTML = '';
     D.exercises.forEach(function (ex, i) {
@@ -2528,7 +2510,16 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var draftSets = state.sessionDraft && Array.isArray(state.sessionDraft.logged)
       ? state.sessionDraft.logged.reduce(function (n, a) { return n + (a ? a.length : 0); }, 0) : 0;
     if (draftSets > 0) { cta.classList.remove('done'); txt.textContent = 'Resume session · ' + draftSets + (draftSets === 1 ? ' set' : ' sets'); }
-    else if (d.moveDone) { cta.classList.add('done'); txt.textContent = 'Session logged · 35 min'; }
+    else if (d.moveDone) {
+      var doneMin = (state.sessions || []).filter(function (s) { return s && s.date === TODAY; }).reduce(function (n, s) {
+        var sec = Number(s.seconds);
+        if (Number.isFinite(sec) && sec > 0) return n + Math.max(1, Math.round(sec / 60));
+        if (s.startedAt && s.finishedAt && s.finishedAt > s.startedAt) return n + Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000));
+        return n;
+      }, 0);
+      cta.classList.add('done');
+      txt.textContent = doneMin ? ('Session logged · ' + doneMin + ' min') : 'Session logged';
+    }
     else { cta.classList.remove('done'); txt.textContent = 'Start session'; }
 
     var bench = D.exercises[0];
@@ -6280,12 +6271,6 @@ document.addEventListener('keydown', function (ev) {
     }
   });
 
-  $('#moveCta').addEventListener('click', function () {
-    var done = derive().moveDone;
-    state.exercises = state.exercises.map(function () { return !done; });
-    save('move session');
-    renderAll();
-  });
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
   $('#openLineage').addEventListener('click', openLineage);
