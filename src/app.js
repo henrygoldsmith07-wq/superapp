@@ -5131,6 +5131,62 @@ function studyExtra() {
   }
 
   var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true };
+  function studyScheduler() { return state.studyScheduler === 'fsrs' ? 'fsrs' : 'sm2'; }
+
+  function fsrsCards() {
+    var out = [];
+    (state.decks || []).forEach(function (d) {
+      (d.cards || []).forEach(function (c) { out.push(c.fsrs || FSR.fromSm2(c, new Date(TODAY + 'T09:00:00'))); });
+    });
+    return out;
+  }
+
+  function renderRetention() {
+    if (!$('#retentionCard')) return;
+    var today = new Date(TODAY + 'T09:00:00');
+    var cards = fsrsCards();
+    var pct = FSR.predictedRetention ? FSR.predictedRetention(cards, today) : null;
+    var pctEl = $('#retentionPct');
+    if (pctEl) pctEl.textContent = pct == null ? '—' : String(pct);
+    var bars = $('#retentionBars');
+    if (bars && FSR.forecast) {
+      var rows = FSR.forecast(cards, today, 14);
+      var max = 1;
+      rows.forEach(function (r) { if (r.due > max) max = r.due; });
+      bars.innerHTML = rows.map(function (r) {
+        var h = Math.round(r.due / max * 100);
+        return '<span class="ret-bar' + (r.day === 0 ? ' now' : '') + '"><i style="height:' + Math.max(h, 4) + '%"></i><em>' + r.due + '</em></span>';
+      }).join('');
+    }
+    var meta = $('#retentionMeta');
+    if (meta) meta.textContent = 'FSRS · next 14 days · ' + (pct == null ? 'no reviewed cards yet' : 'scheduled');
+  }
+
+  function renderStudySched() {
+    if (!$('#studySched')) return;
+    var cur = studyScheduler();
+    $('#studySched .sched-btn').forEach(function (b) {
+      var on = b.getAttribute('data-scheduler') === cur;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var sm2 = $('#schedSm2Due'), fsrs = $('#schedFsrsDue');
+    if (sm2) sm2.textContent = String(S.dueCount(state.decks, TODAY));
+    if (fsrs) fsrs.textContent = String(FSR.dueCount(fsrsCards(), new Date(TODAY + 'T23:59:59')));
+    renderRetention();
+  }
+
+  function setStudyScheduler(name) {
+    if (name !== 'fsrs' && name !== 'sm2') return;
+    state.studyScheduler = name;
+    if (name === 'fsrs' && FSR && FSR.migrateDecks) {
+      state.decks = FSR.migrateDecks(state.decks, new Date(TODAY + 'T09:00:00'));
+    }
+    save();
+    renderStudySched();
+  }
+
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
