@@ -990,6 +990,11 @@
           <div class="bars" id="sleepBars" aria-label="Sleep hours over the last 7 nights"></div>
         </div>
 
+        <div class="card">
+          <div class="card-head"><span class="card-title">Sleep trend</span><span class="card-meta" id="sleepTrendMeta">last 14 nights · hours</span></div>
+          <div class="chart-wrap"><canvas id="sleepTrend" aria-label="Sleep hours over the last 14 nights"></canvas></div>
+        </div>
+
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot" style="background:var(--sleep);box-shadow:0 0 8px rgba(var(--sleep-rgb),.6)"></span>
           <span class="insight-text" id="sleepInsight">Magnesium days: <b>7h 17m</b> vs <b>7h 14m</b> · 363 days</span>
@@ -1222,6 +1227,12 @@
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot" style="background:var(--study);box-shadow:0 0 8px rgba(var(--study-rgb),.6)"></span>
           <span class="insight-text" id="studyInsight">SM-2 · easy raises ease, again drops it 0.20</span>
+
+        <div class="sched-row" id="studySched" role="group" aria-label="Scheduler">
+          <span class="sched-lbl">Scheduler</span>
+          <button class="sched-btn on" type="button" data-scheduler="sm2" aria-pressed="true">SM-2 <b id="schedSm2Due">0</b></button>
+          <button class="sched-btn" type="button" data-scheduler="fsrs" aria-pressed="false">FSRS <b id="schedFsrsDue">0</b></button>
+        </div>
         </div>
       </section>
 
@@ -1335,8 +1346,17 @@
           <span class="wx-entry-body"><span class="wx-entry-k">Habits</span><span class="wx-entry-t">Weekly habits</span><span class="wx-entry-s">Tick, add templates, keep a run</span></span>
           <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
         </button>
+        <button class="wx-entry" id="saveEntry" type="button">
+          <span class="wx-entry-art"><svg class="ic"><use href="#i-week"/></svg></span>
+          <span class="wx-entry-body"><span class="wx-entry-k">Saved for later</span><span class="wx-entry-t" id="saveEntryLine">Reading list</span><span class="wx-entry-s" id="saveEntrySub">Save a link, tag it, read it later</span></span>
+          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+        </button>
 
         <div id="weekFindings"></div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Top findings by effect size</span><span class="card-meta" id="pulseChartMeta">d · standard deviations</span></div>
+          <div class="chart-wrap"><canvas id="pulseChart" aria-label="Top findings by effect size"></canvas></div>
+        </div>
 
         <div id="moodWeather"></div>
 
@@ -1933,7 +1953,8 @@
       <section class="screen" data-screen="weather" aria-label="Weather" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
           <button class="back-btn" id="wxBack"><svg class="ic"><use href="#i-left"/></svg>Week</button>
-          <span class="area-kicker">London &middot; sample</span>
+          <span class="area-kicker" id="wxPlaceLabel">London &middot; sample</span>
+          <button class="wx-pick" id="wxPick" type="button" aria-expanded="false" aria-controls="wxPicker">Change</button>
         </header>
         <div class="wx-hero-row">
           <div class="wx-art-wrap" id="wxHero"></div>
@@ -1958,7 +1979,18 @@
           <div class="wx-days" id="wxDays"></div>
           <p class="wx-weekline" id="wxWeekLine"></p>
         </div>
-        <p class="wx-note">Sample weather &middot; deterministic prototype dataset</p>
+        <p class="wx-note" id="wxNote">Sample weather &middot; deterministic prototype dataset</p>
+        <div class="wx-picker" id="wxPicker" hidden>
+          <label class="wx-pick-lbl" for="wxCity">City</label>
+          <input class="wx-pick-input" id="wxCity" type="text" inputmode="text" autocomplete="off" placeholder="e.g. Cardiff">
+          <div class="wx-pick-row">
+            <button class="wx-pick-go" id="wxSearch" type="button">Search</button>
+            <button class="wx-pick-geo" id="wxGeo" type="button">Use my location</button>
+          </div>
+          <div class="wx-pick-results" id="wxResults" role="listbox" aria-label="Matching cities"></div>
+          <p class="wx-pick-status" id="wxStatus" aria-live="polite"></p>
+          <button class="wx-pick-sample" id="wxSample" type="button">Use sample data</button>
+        </div>
       </section>
 
       <section class="screen" data-screen="habits" aria-label="Habits" style="--ac:255,209,102;--acrgb:255,209,102">
@@ -2099,7 +2131,40 @@
           <div class="plan-list" id="planWeek"></div>
           <p class="plan-empty" id="planEmpty" hidden>Not enough data yet — log sleep, steps or HRV for 3 days and the week fills in.</p>
         </div>
-      </section>
+              <div class="card" id="reviewCard">
+          <div class="card-head"><span class="card-title">Week in review</span><span class="card-meta">computed from your inputs</span></div>
+          <div class="rev-stats" id="revStats"></div>
+          <p class="rev-note" id="revTrend"></p>
+          <p class="rev-empty" id="revEmpty" hidden>Not enough data yet — log sleep, steps, HRV or meals for 3 days to see your week.</p>
+          <div class="rev-next" id="revNext"></div>
+        </div>
+</section>
+
+    <section class="screen sl" data-screen="savelater" aria-label="Saved for later" style="--ac:255,209,102;--acrgb:255,209,102">
+      <header class="area-top">
+        <button class="back-btn" id="slBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+        <span class="area-kicker">Saved for later</span>
+      </header>
+      <div class="area-head">
+        <div class="area-title"><h2>Saved for later</h2><span class="area-source" id="slCount">0 links</span></div>
+      </div>
+      <form class="sl-add" id="slForm" autocomplete="off">
+        <label class="sl-label" for="slUrl">Add a link</label>
+        <input class="sl-input" id="slUrl" type="url" inputmode="url" maxlength="400" placeholder="https://example.com/article" spellcheck="false">
+        <input class="sl-input" id="slTitle" type="text" maxlength="120" placeholder="Title (optional)">
+        <input class="sl-input" id="slTags" type="text" maxlength="80" placeholder="Tags, comma separated">
+        <button class="sl-addbtn" id="slAdd" type="submit">Save link</button>
+        <p class="sl-msg" id="slMsg" role="status" aria-live="polite"></p>
+      </form>
+      <div class="sl-filters" role="group" aria-label="Filter saved items">
+        <button class="sl-chip on" type="button" data-sl-filter="inbox" aria-pressed="true">Inbox</button>
+        <button class="sl-chip" type="button" data-sl-filter="unread" aria-pressed="false">Unread</button>
+        <button class="sl-chip" type="button" data-sl-filter="starred" aria-pressed="false">Starred</button>
+        <button class="sl-chip" type="button" data-sl-filter="archived" aria-pressed="false">Archived</button>
+      </div>
+      <div class="sl-list" id="slList"></div>
+      <p class="sl-empty" id="slEmpty" hidden></p>
+    </section>
 
 </main><!-- /screens -->
 
@@ -2633,6 +2698,7 @@
 <script defer src="./src/lib/chart.js"></script>
 <script defer src="./src/lib/breath.js"></script>
 <script defer src="./src/lib/notify.js"></script>
+<script defer src="./src/lib/savelater.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/lib/openreads.js"></script>

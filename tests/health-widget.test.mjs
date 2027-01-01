@@ -29,3 +29,12 @@ test('health widget: never shows invented numbers when there is no recovery inpu
   assert.ok(!/hwScore'\)\.textContent = '\d/.test(fn), 'no hard-coded score');
   assert.ok(app.includes('src/lib/coachplan.js') || html.includes('src/lib/coachplan.js'), 'coach plan script is wired');
 });
+
+test('week in review: card is mounted on the plan screen with its empty state and the renderer is wired', () => {
+  assert.match(html, /id="reviewCard"/);
+  assert.match(html, /id="revEmpty"[^>]*hidden>Not enough data yet/);
+  assert.match(html, /id="revStats"/);
+  assert.match(app, /function renderWeekReview\(\)/);
+  assert.match(app, /CP\.weeklyReview\(inp\)/);
+  assert.match(app, /renderWeekReview\(\);/);
+});

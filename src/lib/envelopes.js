@@ -120,11 +120,23 @@
     };
   }
 
+  /* Return a new plan with one envelope's monthly allocation changed (pence, never negative). */
+  function setPlan(plan, month, key, pence) {
+    var next = {};
+    Object.keys(plan || {}).forEach(function (m) {
+      next[m] = {};
+      Object.keys(plan[m] || {}).forEach(function (k) { next[m][k] = plan[m][k]; });
+    });
+    if (!next[month]) next[month] = {};
+    next[month][key] = Math.max(0, Math.round(Number.isFinite(pence) ? pence : 0));
+    return next;
+  }
+
   return {
     ATTRIBUTION: ATTRIBUTION, CATEGORIES: CATEGORIES,
     DEFAULT_PLAN: DEFAULT_PLAN, DEFAULT_CARRYOVER: DEFAULT_CARRYOVER,
     monthOf: monthOf, prevMonth: prevMonth,
     spentByCategory: spentByCategory, carryIn: carryIn,
-    envelope: envelope, report: report
+    envelope: envelope, report: report, setPlan: setPlan
   };
 });

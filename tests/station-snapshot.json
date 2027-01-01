@@ -149,6 +149,7 @@
         "Wake 15 minutes later",
         "Night arc from 23:12 to 06:32: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32",
         "Sleep hours over the last 7 nights",
+        "Sleep hours over the last 14 nights",
         "Food",
         "Food views",
         "Search recipes",
@@ -163,6 +164,7 @@
         "0 of 5 done",
         "Study minutes over the last 7 days",
         "Pages read",
+        "Scheduler",
         "Courses",
         "Learn",
         "Teacher mode",
@@ -171,6 +173,7 @@
         "Automatic theme",
         "Theme",
         "Open the 2026 year log calendar",
+        "Top findings by effect size",
         "What-if simulator",
         "Extra sleep each night",
         "Daily screen cap",
@@ -241,6 +244,7 @@
         "Category",
         "Weather",
         "Weather nudges",
+        "Matching cities",
         "Habits",
         "Habits shown",
         "Habit completions by day, last 20 weeks",
@@ -256,6 +260,8 @@
         "Flow dictation",
         "Clean-up level",
         "My plan",
+        "Saved for later",
+        "Filter saved items",
         "Close coach tip",
         "Close barcode lookup",
         "Close barcode lookup",
@@ -445,6 +451,11 @@
       "tag": "h2",
       "id": null,
       "text": "Today"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Saved for later"
     },
     {
       "tag": "h3",

@@ -18,6 +18,7 @@
   var S = window.DaywardStudy;
   var SRS = window.DaywardSeries;
   var DW = window.DaywardWord;
+  var FSR = window.DaywardFSRS;
   var CAL = window.DaywardCalendar;
   var CVE = window.DaywardCalviews;
   var R = window.DaywardRoutine;
@@ -59,7 +60,9 @@
   var TK = window.DaywardTasks;
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
+  var WXL = window.DaywardWeatherLive;
   var SND = window.DaywardSound;
+  var SLE = window.DaywardSaveLater;
   var DG = window.DaywardDigest;
   var AC = window.DaywardAchievements;
   var BODY = window.DaywardBody;
@@ -208,6 +211,7 @@
       streakRepairs: [],
       streakDeclines: [],
       habits: [],
+      savelater: [],
       health: null,
       word: { date: '', pick: null },
       learned: {},
@@ -438,6 +442,7 @@
       }
       if (saved.sessionDraft && Array.isArray(saved.sessionDraft.logged) && saved.sessionDraft.logged.length === DEMO.exercises.length) next.sessionDraft = saved.sessionDraft;
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
+      if (Array.isArray(saved.savelater)) next.savelater = SLE ? SLE.normalise(saved.savelater) : [];
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
@@ -2602,8 +2607,48 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (s) s.innerHTML = (currentLang() === 'cy' ? 'Coffi diwethaf <b>' : 'Last coffee <b>') + cut + (currentLang() === 'cy' ? '</b> · hanner oes ~5.5 h cyn ' : '</b> · half-life ~5.5 h before ') + fmtClock(bed) + (currentLang() === 'cy' ? ' diffodd golau' : ' lights-out');
   }
 
+  function renderSleepTrend() {
+    var cv = $('#sleepTrend');
+    if (!cv || !CG) return;
+    var days = HISTORY.slice(-14);
+    CG.draw(cv, {
+      type: 'line',
+      data: {
+        labels: days.map(function (x) { return String(x.date).slice(8, 10); }),
+        datasets: [{
+          label: 'Sleep hours',
+          data: days.map(function (x) { return Math.round(x.sleepMin / 6) / 10; }),
+          borderColor: 'rgba(154,151,255,.9)',
+          backgroundColor: 'rgba(154,151,255,.14)',
+          fill: true, tension: 0.35, pointRadius: 2, borderWidth: 2
+        }]
+      },
+      options: { scales: { y: { beginAtZero: true, suggestedMax: 9, ticks: { callback: function (v) { return v + 'h'; } } } } }
+    });
+    if ($('#sleepTrendMeta')) $('#sleepTrendMeta').textContent = 'last ' + days.length + ' nights · hours';
+  }
+
+  function renderPulseChart(findings) {
+    var cv = $('#pulseChart');
+    if (!cv || !CG || !findings || !findings.length) return;
+    CG.draw(cv, {
+      type: 'bar',
+      data: {
+        labels: findings.map(function (f) { return f.aLabel + ' → ' + f.outcomeName; }),
+        datasets: [{
+          label: 'Effect size (d)',
+          data: findings.map(function (f) { return f.effect.value; }),
+          backgroundColor: findings.map(function (f) { return 'rgba(' + (f.outcomeRgb || '147,157,178') + ',.8)'; }),
+          borderWidth: 0
+        }]
+      },
+      options: { indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+    });
+  }
+
   function renderSleep() {
     var d = derive(), m = d.m;
+    renderSleepTrend();
     var avg7 = Math.round(LAST7.reduce(function (s, day) { return s + day.sleepMin; }, 0) / LAST7.length);
     $('#sleepBig').textContent = fmtMin(TODAY_DATA.sleepMin);
     $('#sleepSource').textContent = '7-day avg ' + fmtMin(avg7);
@@ -2994,6 +3039,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
     html += '</ol>';
     $('#weekFindings').innerHTML = html;
+    renderPulseChart(topFindings);
     renderMoodWeather();
 
     var w = wrappedStats();
@@ -4963,7 +5009,7 @@ function studyExtra() {
     reader.readAsText(f);
   });
 
-  var DIRTY = {today: true, breath: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, learn: true };
+  var DIRTY = {today: true, breath: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, learn: true , savelater: true };
   /* ---------- Breath screen (DaywardBreath: box, 4-7-8, calm) ---------- */
   var BRV = { pattern: 'box', length: 60, running: false, start: 0, plan: null, timer: 0, bound: false };
 
@@ -5063,18 +5109,19 @@ function studyExtra() {
     }
   }
 
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
+    else if (name === 'savelater') renderSavelater();
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); }
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderRuns(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') { renderSleep(); renderRecovery(); }
     else if (name === 'supps') renderSupps();
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); renderWhatIf(); }
-    else if (name === 'study') renderStudy();
+    else if (name === 'study') { renderStudy(); renderStudySched(); }
     else if (name === 'courses') renderCourses();
     else if (name === 'learn') renderLearn();
     else if (name === 'money') { renderMoney(); renderMoneyLedger(); }
@@ -9810,6 +9857,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   // expose for the "set up again" button in Week
 
   /* ---------- healthmaxxing widget + coach plan ---------- */
+  function calBusyMin(date) {
+    var evs = Array.isArray(state.events) ? state.events : [];
+    var total = 0;
+    evs.forEach(function (e) {
+      if (!e || e.date !== date || typeof e.start !== 'string' || typeof e.end !== 'string') return;
+      var s = e.start.split(':'), t = e.end.split(':');
+      var sm = (+s[0]) * 60 + (+s[1]), em = (+t[0]) * 60 + (+t[1]);
+      if (isFinite(sm) && isFinite(em) && em > sm) total += em - sm;
+    });
+    return total;
+  }
   function coachInputs() {
     var log = state.recLog || {};
     var today = log[TODAY] || {};
@@ -9823,7 +9881,15 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       restingHr: today.restingHr || null, restingHrBase: avg(rhrVals),
       sleepMin: h && h.sleepAvgMin != null ? h.sleepAvgMin : null, sleepNeedMin: 480,
       sleepDays: h && h.days ? h.days : 0, hrvDays: hrvVals.length, stepsDays: h && h.days ? h.days : 0,
-      weightKg: null, busyMin: 0, today: TODAY
+      weightKg: null,
+      busyMin: calBusyMin(TODAY),
+      proteinLoggedG: (function () {
+        try {
+          var fp = F.planFor(TODAY, state.foodVariant, state.foodFridge, F.quickPicks(state.foodQuick, TODAY));
+          return fp && fp.totals && Number.isFinite(fp.totals.protein) ? fp.totals.protein : null;
+        } catch (e) { return null; }
+      })(),
+      today: TODAY
     };
   }
   function renderHealthWidget() {
@@ -9873,7 +9939,41 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
   var planBackEl = $('#planBack');
   if (planBackEl) planBackEl.addEventListener('click', function () { setTab('today'); });
+  function renderWeekReview() {
+    var CP = window.DaywardCoachPlan;
+    var stats = $('#revStats');
+    if (!CP || !stats) return;
+    var log = state.recLog || {};
+    var dates = Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
+    var hrvWeek = dates.slice(-7).map(function (d) { return log[d].hrvMs; }).filter(function (v) { return Number.isFinite(v); });
+    var sStart = TODAY ? new Date(TODAY + 'T00:00:00Z').getTime() - 6 * 86400000 : 0;
+    var wk = (Array.isArray(state.sessions) ? state.sessions : []).filter(function (s) {
+      if (!s || !s.date) return false;
+      return new Date(s.date + 'T00:00:00Z').getTime() >= sStart;
+    });
+    var inp = coachInputs();
+    inp.sessionsThisWeek = wk.length;
+    inp.hrvWeek = hrvWeek;
+    inp.proteinWeek = [];
+    var r = CP.weeklyReview(inp);
+    var empty = $('#revEmpty');
+    if (!r.ok) {
+      stats.innerHTML = '';
+      $('#revTrend').textContent = '';
+      $('#revNext').innerHTML = '';
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    stats.innerHTML = '<span class="rev-stat"><b>' + r.sessions + '</b> sessions</span>' +
+      '<span class="rev-stat"><b>' + (r.proteinAvg != null ? r.proteinAvg + ' g' : '\u2014') + '</b> protein avg</span>';
+    $('#revTrend').textContent = r.trend ? r.trend.text + ' \u00b7 ' + CP.LABEL : 'HRV trend: log 4 days of HRV to see it \u00b7 ' + CP.LABEL;
+    $('#revNext').innerHTML = r.nextWeek.map(function (d) {
+      return '<div class="plan-row"><span class="plan-day">' + d.day + '</span><b class="plan-focus">' + d.focus + '</b><span class="plan-det">' + d.detail + '</span></div>';
+    }).join('');
+  }
   renderHealthWidget();
+  renderWeekReview();
   renderPlan();
   window.__daywardOpenOnboarding = openOb;
 
@@ -10035,12 +10135,20 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       "<div class=\"bg-rec-head\">Recurring bills</div><ul class=\"bg-recs\">" + recHtml + "</ul>";
   }
 
+  function envPlanFor(month) {
+    if (state.envPlan && state.envPlan[month]) return state.envPlan[month];
+    return BG.DEFAULT_PLAN[month] || {};
+  }
+
   function renderEnvelopes(month) {
     var list = $('#envList');
     if (!list || !BG) return;
     var opts = { carryover: BG.DEFAULT_CARRYOVER };
-    var env = BG.envelope(state.spend, BG.DEFAULT_PLAN, month, opts);
-    var rep = BG.report(state.spend, BG.DEFAULT_PLAN, month, opts);
+    var plan = {};
+    Object.keys(BG.DEFAULT_PLAN).forEach(function (m) { plan[m] = BG.DEFAULT_PLAN[m]; });
+    plan[month] = envPlanFor(month);
+    var env = BG.envelope(state.spend, plan, month, opts);
+    var rep = BG.report(state.spend, plan, month, opts);
     var keyOf = {};
     FM.CATEGORIES.forEach(function (c) { keyOf[c.key] = c; });
     list.innerHTML = env.rows.map(function (r) {
@@ -10050,9 +10158,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         : '<span class="env-bal over">' + FM.fmtGBP(-r.balance) + ' over</span>';
       return '<div class="env-row' + (r.over ? ' over' : '') + '">' +
         '<div class="env-top"><span class="env-lbl">' + esc(c.label) + '</span>' +
-        '<span class="env-amt">' + FM.fmtGBP(r.spent) + ' of ' + FM.fmtGBP(r.budgeted) + '</span></div>' +
-        '<div class="env-bar"><i style="width:' + r.barPct + '%"></i></div>' + bal + '</div>';
+        '<label class="env-in-wrap"><span>£</span><input class="env-in" data-key="' + r.key + '" inputmode="decimal" autocomplete="off" value="' + Math.round(r.budgeted / 100) + '" aria-label="Monthly budget for ' + esc(c.label) + '"></label></div>' +
+        '<div class="env-bar"><i style="width:' + r.barPct + '%"></i></div>' +
+        '<div class="env-foot"><span class="env-spent">' + FM.fmtGBP(r.spent) + ' of ' + FM.fmtGBP(r.budgeted) + '</span>' + bal + '</div></div>';
     }).join('');
+    Array.prototype.forEach.call(list.querySelectorAll('.env-in'), function (inp) {
+      inp.addEventListener('change', function () {
+        var p = FM.parseAmount(this.value);
+        if (p == null) { this.classList.add('bad'); return; }
+        var m = TODAY.slice(0, 7);
+        if (!state.envPlan) state.envPlan = {};
+        state.envPlan[m] = BG.setPlan({ k: envPlanFor(m) }, 'k', this.getAttribute('data-key'), p).k;
+        save();
+        renderEnvelopes(m);
+      });
+    });
     if ($('#envMeta')) $('#envMeta').textContent = FM.fmtGBP(env.totalBudgeted) + ' across ' + env.rows.length + ' envelopes';
     var repEl = $('#envReport');
     if (repEl) {
@@ -12215,17 +12335,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     }).join('');
   }
 
+  var wxLive = null;
+
   function renderWeather() {
     if (!WXD || !WL) return;
-    var nowT = WXD.hours[WXD.nowHour].t;
-    var line = WL.dayLine(WXD);
-    var rainH = WL.firstRain(WXD.hours);
+    var W = wxLive || WXD;
+    if (W.nowHour == null) W.nowHour = WXD.nowHour;
+    var nowT = W.now != null ? W.now : W.hours[W.nowHour].t;
+    var line = WL.dayLine(W);
+    var rainH = WL.firstRain(W.hours);
     var hero = $('#wxHero');
-    if (hero) hero.innerHTML = wxArtSvg(WXD.cond);
+    if (hero) hero.innerHTML = wxArtSvg(W.cond);
     var el;
     el = $('#wxTemp'); if (el) el.textContent = nowT + '°';
-    el = $('#wxCond'); if (el) el.textContent = (WXD.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : WXD.cond.charAt(0).toUpperCase() + WXD.cond.slice(1));
-    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + WXD.hi + '° · L ' + WXD.lo + '°';
+    el = $('#wxCond'); if (el) el.textContent = (W.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : W.cond.charAt(0).toUpperCase() + W.cond.slice(1));
+    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + W.hi + '° · L ' + W.lo + '°';
     el = $('#wxLineText'); if (el) el.textContent = line;
     /* wx:screen — what to wear and sunrise/sunset on the Weather screen */
     var wearLib = window.DaywardWeatherWear, sunLib = window.DaywardWeatherSun;
@@ -12254,12 +12378,88 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       }).join('');
       nudgeHost.hidden = ns.length === 0;
     }
-    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(WXD);
-    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(WXD);
-    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(WXD);
-    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + WXD.cond + '"/></svg>';
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
+    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
+    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
     el = $('#wxEntryLine'); if (el) el.textContent = line;
-    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + WXD.hi + '° · L ' + WXD.lo + '°';
+    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
+    el = $('#wxPlaceLabel'); if (el) el.textContent = wxLive ? W.place : 'London · sample';
+    el = $('#wxNote'); if (el) el.textContent = wxLive ? 'Live forecast · ' + W.attribution : 'Sample weather · deterministic prototype dataset';
+  }
+
+  function wxSetLive(live) {
+    wxLive = live;
+    if (live) {
+      var h = new Date().getHours(), idx = 0;
+      for (var i = 0; i < live.hours.length; i++) if (live.hours[i].h <= h) idx = i;
+      live.nowHour = idx;
+    }
+    renderWeather();
+  }
+
+  function wxLoadPlace(place) {
+    var st = $('#wxStatus');
+    if (!WXL || typeof fetch !== 'function') { if (st) st.textContent = 'Live weather needs a connection.'; return; }
+    if (st) st.textContent = 'Loading ' + place.name + '…';
+    fetch(WXL.buildUrl(place.lat, place.lon, { place: place.name }))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        wxSetLive(WXL.fromOpenMeteo(j, { place: place.name }));
+        if (st) st.textContent = 'Live from Open-Meteo · ' + place.name;
+      })
+      .catch(function () {
+        if (st) st.textContent = 'No connection — showing the last weather we had.';
+        renderWeather();
+      });
+  }
+
+  function wxInitPicker() {
+    var pick = $('#wxPick'), panel = $('#wxPicker');
+    if (!pick || !panel) return;
+    pick.addEventListener('click', function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      pick.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) { var inp = $('#wxCity'); if (inp) inp.focus(); }
+    });
+    function search() {
+      var inp = $('#wxCity'), res = $('#wxResults'), st = $('#wxStatus');
+      if (!inp || !WXL) return;
+      var q = inp.value.trim();
+      if (!q) { if (st) st.textContent = 'Type a city name first.'; return; }
+      if (st) st.textContent = 'Searching ' + q + '…';
+      fetch(WXL.geocodeUrl(q))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var places = WXL.parseGeocode(j);
+          if (res) res.innerHTML = places.length ? places.map(function (p, i) {
+            return '<button type="button" class="wx-pick-opt" role="option" data-i="' + i + '">' + p.label + '</button>';
+          }).join('') : '<p class="wx-pick-none">No city called ' + q.replace(/[<>&]/g, '') + '. Try a bigger town.</p>';
+          if (res) Array.prototype.forEach.call(res.querySelectorAll('.wx-pick-opt'), function (b) {
+            b.addEventListener('click', function () { wxLoadPlace(places[+b.getAttribute('data-i')]); });
+          });
+          if (st) st.textContent = places.length ? places.length + ' match' + (places.length === 1 ? '' : 'es') : '';
+        })
+        .catch(function () { if (st) st.textContent = 'No connection — search needs a signal.'; });
+    }
+    var go = $('#wxSearch'); if (go) go.addEventListener('click', search);
+    var inp2 = $('#wxCity'); if (inp2) inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+    var geo = $('#wxGeo');
+    if (geo) geo.addEventListener('click', function () {
+      var st = $('#wxStatus');
+      if (!navigator.geolocation) { if (st) st.textContent = 'This browser cannot share a location.'; return; }
+      if (st) st.textContent = 'Finding you…';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        wxLoadPlace({ name: 'Here', lat: pos.coords.latitude, lon: pos.coords.longitude });
+      }, function () { if (st) st.textContent = 'Location off — search by city instead.'; });
+    });
+    var sample = $('#wxSample');
+    if (sample) sample.addEventListener('click', function () { wxSetLive(null); var st = $('#wxStatus'); if (st) st.textContent = 'Back to sample data.'; });
   }
 
   function openWeather() {
@@ -12289,6 +12489,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (hEntry) hEntry.addEventListener('click', openHabits);
     var hBack = $('#habitBack');
     if (hBack) hBack.addEventListener('click', function () { setTab('today'); });
+    wxInitPicker();
   })();
 
   function setListening(on) {
@@ -13322,5 +13523,109 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     renderFlow();
     renderPartner();
   })();
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('#studySched .sched-btn') : null;
+    if (!t) return;
+    setStudyScheduler(t.getAttribute('data-scheduler'));
+  });
+  /* ---------- Saved for later: wallabag-ported reading list ---------- */
+  var slFilter = 'inbox';
+
+  function slTagList(raw) {
+    return String(raw || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+  }
+
+  function renderSavelater() {
+    if (!SLE) return;
+    var items = state.savelater || [];
+    var list = SLE.list(items, { filter: slFilter });
+    var c = SLE.counts(items);
+    var count = $('#slCount');
+    if (count) count.textContent = c.total ? (c.unread + ' unread · ' + c.total + ' saved') : 'Nothing saved yet';
+    var host = $('#slList');
+    if (host) host.innerHTML = list.map(function (it) {
+      return '<article class="sl-item' + (it.read ? ' is-read' : '') + '">' +
+        '<div class="sl-item-top"><span class="sl-host">' + escapeHtml(it.host) + '</span><span class="sl-time">' + escapeHtml(it.readingLabel) + '</span></div>' +
+        '<h3 class="sl-title">' + escapeHtml(it.title) + '</h3>' +
+        (it.tags.length ? '<div class="sl-tags">' + it.tags.map(function (t) { return '<span class="sl-tag">#' + escapeHtml(t) + '</span>'; }).join('') + '</div>' : '') +
+        '<div class="sl-actions">' +
+          '<button class="sl-act" type="button" data-sl-act="' + (it.read ? 'unread' : 'read') + '" data-sl-id="' + escapeHtml(it.uuid) + '">' + (it.read ? 'Mark unread' : 'Mark read') + '</button>' +
+          '<button class="sl-act' + (it.starred ? ' on' : '') + '" type="button" data-sl-act="star" data-sl-id="' + escapeHtml(it.uuid) + '" aria-pressed="' + (it.starred ? 'true' : 'false') + '">' + (it.starred ? 'Starred' : 'Star') + '</button>' +
+          '<button class="sl-act" type="button" data-sl-act="' + (it.archived ? 'unarchive' : 'archive') + '" data-sl-id="' + escapeHtml(it.uuid) + '">' + (it.archived ? 'Unarchive' : 'Archive') + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    var empty = $('#slEmpty');
+    if (empty) {
+      var msgs = {
+        inbox: 'Nothing saved yet. Paste a link above and it lands here.',
+        unread: 'Nothing unread. Every saved link has been read.',
+        starred: 'No starred links yet. Tap Star on one you want back.',
+        archived: 'No archived links yet. Archive one when you are done with it.'
+      };
+      empty.textContent = list.length ? '' : (msgs[slFilter] || msgs.inbox);
+      empty.hidden = list.length > 0;
+    }
+    var sub = $('#saveEntrySub');
+    if (sub) sub.textContent = c.unread ? c.unread + ' unread · ' + c.minutes + ' min queued' : (c.total ? 'All read · ' + c.archived + ' archived' : 'Save a link, tag it, read it later');
+    $$('.sl-chip').forEach(function (b) {
+      var on = b.getAttribute('data-sl-filter') === slFilter;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function openSavelater() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'savelater'); });
+    $('#nav').classList.add('hidden');
+    renderSavelater();
+    var scr = $('.screen[data-screen="savelater"]');
+    if (scr) scr.scrollTop = 0;
+  }
+
+  (function initSavelater() {
+    var f = $('#slForm');
+    if (f) f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var res = SLE.add(state.savelater || [], { url: $('#slUrl').value, title: $('#slTitle').value, tags: slTagList($('#slTags').value) });
+      var msg = $('#slMsg');
+      if (!res.added) {
+        if (msg) msg.textContent = res.reason === 'duplicate' ? 'That link is already saved.' : 'Enter a full http(s) link.';
+        return;
+      }
+      state.savelater = res.items;
+      save('saved link');
+      $('#slUrl').value = ''; $('#slTitle').value = ''; $('#slTags').value = '';
+      if (msg) msg.textContent = 'Saved · ' + res.item.title;
+      renderSavelater();
+    });
+    var list = $('#slList');
+    if (list) list.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-sl-act]');
+      if (!b) return;
+      var id = b.getAttribute('data-sl-id'), act = b.getAttribute('data-sl-act');
+      if (act === 'star') state.savelater = SLE.toggleStar(state.savelater, id);
+      else if (act === 'read') state.savelater = SLE.update(state.savelater, id, { read: true });
+      else if (act === 'unread') state.savelater = SLE.update(state.savelater, id, { read: false });
+      else if (act === 'archive') state.savelater = SLE.archive(state.savelater, id);
+      else if (act === 'unarchive') state.savelater = SLE.unarchive(state.savelater, id);
+      save('saved ' + act);
+      renderSavelater();
+    });
+    var chips = document.querySelector('.sl-filters');
+    if (chips) chips.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-sl-filter]');
+      if (!b) return;
+      slFilter = b.getAttribute('data-sl-filter');
+      renderSavelater();
+    });
+    var entry = $('#saveEntry');
+    if (entry) entry.addEventListener('click', openSavelater);
+    var back = $('#slBack');
+    if (back) back.addEventListener('click', function () { setTab('week'); });
+  })();
+
+  renderSavelater();
 
 })();

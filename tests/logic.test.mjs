@@ -5948,3 +5948,65 @@ test('recovery trend: needs 3 days, and reads up/down against the average', () =
   assert.equal(down.text, 'Down 6 from your 3-day average');
   assert.equal(R.trend([{ score: 70 }, { score: 70 }, { score: 70 }]).text, 'Level with your 3-day average');
 });
+
+test('calviews: expandById re-expands an edited series and an undone delete', () => {
+  const ev = CVE.makeEvent({ id: 'ev-b', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const edited = CVE.updateEvent([ev], 'ev-b', { title: 'Gym (legs)' });
+  const occ = CVE.expandById(edited, 'ev-b', '2027-01-04', '2027-01-10');
+  assert.deepEqual(occ.map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  assert.equal(occ[0].title, 'Gym (legs)');
+  const del = CVE.deleteEvent(edited, 'ev-b');
+  assert.deepEqual(CVE.expandById(del.list, 'ev-b', '2027-01-04', '2027-01-10'), []);
+  const back = CVE.restoreEvent(del.list, del.undo);
+  assert.deepEqual(CVE.expandById(back, 'ev-b', '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
+  assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
+});
+
+const WXL = require('../src/lib/weather-live.js');
+
+test('weather-live: geocoding URL and results become place options', () => {
+  const u = WXL.geocodeUrl('Cardiff');
+  assert.ok(u.startsWith('https://geocoding-api.open-meteo.com/v1/search?'));
+  assert.match(u, /name=Cardiff/);
+  assert.match(u, /count=5/);
+  assert.match(u, /format=json/);
+  assert.match(WXL.geocodeUrl('New York', 99), /count=10/);
+  const places = WXL.parseGeocode({ results: [
+    { name: 'Cardiff', admin1: 'Wales', country_code: 'GB', latitude: 51.48, longitude: -3.18 },
+    { name: 'Cardiff', admin1: 'Cardiff', country_code: 'GB', latitude: 51.5, longitude: -3.2 },
+    { name: 'Bad' }
+  ] });
+  assert.equal(places.length, 2);
+  assert.equal(places[0].name, 'Cardiff, Wales');
+  assert.equal(places[1].name, 'Cardiff');
+  assert.equal(places[0].lat, 51.48);
+  assert.equal(places[0].lon, -3.18);
+  assert.equal(places[0].label, 'Cardiff, GB');
+  assert.deepEqual(WXL.parseGeocode({}), []);
+});
+
+test('budget: setPlan edits one envelope without mutating the default plan', () => {
+  const next = BG.setPlan(BG.DEFAULT_PLAN, '2026-12', 'groceries', 25000);
+  assert.equal(next['2026-12'].groceries, 25000);
+  assert.equal(next['2026-12'].eating, BG.DEFAULT_PLAN['2026-12'].eating);
+  assert.equal(BG.DEFAULT_PLAN['2026-12'].groceries, 20000, 'default plan untouched');
+  assert.equal(BG.setPlan(BG.DEFAULT_PLAN, '2026-12', 'groceries', -5)['2026-12'].groceries, 0);
+  assert.equal(BG.setPlan(BG.DEFAULT_PLAN, '2027-01', 'other', 1234.4)['2027-01'].other, 1234);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="envList"/);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function envPlanFor(month)'));
+  assert.ok(app.includes('class="env-in"'));
+  assert.ok(app.includes('BG.setPlan'));
+});
+
+test('chart: draw helper is exported and the Sleep trend + Pulse chart are mounted', () => {
+  assert.equal(typeof CG.draw, 'function');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['sleepTrend', 'sleepTrendMeta', 'pulseChart', 'pulseChartMeta']) assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function renderSleepTrend()'));
+  assert.ok(app.includes('function renderPulseChart(findings)'));
+  assert.ok(app.includes('renderPulseChart(topFindings)'));
+});

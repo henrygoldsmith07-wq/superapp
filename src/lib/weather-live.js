@@ -163,10 +163,38 @@
 
   function isLive(wx) { return !!(wx && wx.source === 'live'); }
 
+  /* Open-Meteo geocoding: city name in, a short list of places out. Keyless, same licence. */
+  var GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+
+  function geocodeUrl(name, count) {
+    var n = Math.max(1, Math.min(10, Math.round(count || 5)));
+    return GEOCODE_URL + '?name=' + encodeURIComponent(String(name || '').trim()) + '&count=' + n + '&language=en&format=json';
+  }
+
+  function parseGeocode(json) {
+    var list = (json && json.results) || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (r.latitude == null || r.longitude == null) continue;
+      out.push({
+        name: r.name + (r.admin1 && r.admin1 !== r.name ? ', ' + r.admin1 : ''),
+        lat: r.latitude,
+        lon: r.longitude,
+        country: r.country_code || '',
+        label: r.name + (r.country_code ? ', ' + r.country_code : '')
+      });
+    }
+    return out;
+  }
+
   return {
     FORECAST_URL: FORECAST_URL,
+    GEOCODE_URL: GEOCODE_URL,
     ATTRIBUTION: ATTRIBUTION,
     buildUrl: buildUrl,
+    geocodeUrl: geocodeUrl,
+    parseGeocode: parseGeocode,
     wmoText: wmoText,
     wmoCond: wmoCond,
     fromOpenMeteo: fromOpenMeteo,
