@@ -15,6 +15,8 @@
   var M = window.DaywardMoodlog;
   var F = window.DaywardFood;
   var S = window.DaywardStudy;
+  var SRS = window.DaywardSeries;
+  var DW = window.DaywardWord;
   var CAL = window.DaywardCalendar;
   var CVE = window.DaywardCalviews;
   var R = window.DaywardRoutine;
@@ -65,6 +67,8 @@
   var CRS = window.DaywardCourses;
   var AIP = window.DaywardAiPlan;
   var CANON = window.CANON || [];
+  var LN = window.DaywardLineage;
+  var TC = window.DaywardTeacher;
 
   var STORE_KEY = 'dayward.v1';
   var TODAY = DEMO.TODAY;
@@ -169,6 +173,8 @@
       reviewLog: [],
       bodyEntries: [],
       studyDone: false,
+      series: SRS.clean(null, TODAY),
+      wordMarks: {},
       theme: null,
       lang: 'en',
       sessions: [],
@@ -211,6 +217,9 @@
       water: [0, 0, 0, 0, 0, 0, 0],
       quietMin: 0,
       courses: {},
+      teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
+      teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
+      teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
       tomorrow: null,
       aiKey: ''
     };
@@ -349,6 +358,7 @@
         showNotice("Saved data couldn't be read — starting fresh.", 'storage', false);
         return base;
       }
+
       if (Number.isFinite(saved.version) && saved.version > B.SCHEMA) {
         showNotice('Saved data is a newer version — starting fresh.', 'storage', false);
         return base;
@@ -376,6 +386,8 @@
       if (Array.isArray(saved.reviewLog)) next.reviewLog = saved.reviewLog;
       if (typeof saved.studyDone === 'boolean') next.studyDone = saved.studyDone;
       if (saved.word && typeof saved.word === 'object' && saved.word.date) next.word = saved.word;
+      if (saved.series) next.series = SRS.clean(saved.series, TODAY);
+      if (saved.wordMarks && typeof saved.wordMarks === 'object') next.wordMarks = DW.normaliseMarks(saved.wordMarks);
       if (saved.theme === 'dusk' || saved.theme === 'dawn' || saved.theme === 'forest') next.theme = saved.theme;
       if (Array.isArray(saved.sessions)) {
         next.sessions = saved.sessions.filter(function (x) {
@@ -3354,6 +3366,71 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (scr) scr.scrollTop = 0;
   }
 
+  /* Data lineage: one line per number — source, how it is computed, when it changed, the decision it informs */
+  function openLineage() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'lineage'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderLineage();
+    var scr = $('.screen[data-screen="lineage"]');
+    if (scr) scr.scrollTop = 0;
+    var close = $('#closeLineage');
+    if (close) close.focus();
+  }
+
+  function renderLineage() {
+    var rail = $('#linRail');
+    if (!rail) return;
+    var d = derive();
+    var band = M.bandFor(TODAY_DATA.mood);
+    var m = MOODS[state.mood] || MOODS.steady;
+    var taken = state.supps.filter(Boolean).length;
+    var bank = E.bank({
+      sleepMin: TODAY_DATA.sleepMin, volumeKg: d.volumeToday, avgVolumeKg: AVG_VOLUME7,
+      screenMin: state.screenTodayMin, screenCapMin: m.capMin,
+      suppsTaken: taken, suppsTotal: DEMO.supps.length
+    });
+    var spent = FM.summary(state.spend, DEMO.spend.budget, TODAY.slice(0, 7), TODAY);
+    var top = topFindings && topFindings.length ? topFindings[0] : null;
+    var out = LN.build({
+      today: TODAY,
+      todayLabel: fmtDateShort(TODAY),
+      clock: fmtClock(DEMO.nowMin),
+      mood: { score: TODAY_DATA.mood, label: band.label, icon: band.icon },
+      sleep: { bedMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin },
+      screen: { min: state.screenTodayMin, capMin: m.capMin, capLabel: m.capLabel, capFor: m.label },
+      supps: DEMO.supps.map(function (x, i) { return { name: x.name, on: !!state.supps[i] }; }),
+      exercises: DEMO.exercises.map(function (x, i) { return { sets: x.sets, reps: x.reps, weightKg: x.weightKg, perHand: x.perHand, on: !!state.exercises[i] }; }),
+      cards: { due: S.dueCount(state.decks, TODAY), total: S.allCards(state.decks).length },
+      spend: { total: spent.total, budget: spent.budget, entries: spent.count },
+      mood30: HISTORY.slice(-30).map(function (x) { return x.mood; }),
+      finding: top ? { effectSize: top.effectSize, title: top.title, pairs: allFindings.length } : null,
+      historyDays: HISTORY.length,
+      energy: { score: bank.score }
+    });
+    $('#linZero').textContent = out.anchor.value;
+    $('#linZeroUnit').textContent = out.anchor.unit;
+    $('#linZeroLabel').textContent = out.anchor.label;
+    $('#linSub').textContent = out.anchor.sub;
+    var live = out.rows.filter(function (r) { return r.updated.indexOf('Today') === 0; }).length;
+    $('#linMeta').innerHTML = out.rows.length + ' metrics<br>' + live + ' live · ' + (out.rows.length - live) + ' sample';
+    rail.innerHTML = out.rows.map(function (r) {
+      return '<li class="lin-row" data-lin="' + r.id + '">' +
+        '<span class="lin-node" aria-hidden="true"><svg class="ic"><use href="#' + r.icon + '"/></svg></span>' +
+        '<div class="lin-body">' +
+          '<div class="lin-top"><span class="lin-name">' + escapeHtml(r.name) + '</span>' +
+          '<span class="lin-val">' + escapeHtml(r.value) + (r.unit ? ' <i>' + escapeHtml(r.unit) + '</i>' : '') + '</span></div>' +
+          '<dl class="lin-meta">' +
+            '<div class="lin-m"><dt>Source</dt><dd>' + escapeHtml(r.source) + '</dd></div>' +
+            '<div class="lin-m"><dt>How</dt><dd>' + escapeHtml(r.how) + '</dd></div>' +
+            '<div class="lin-m"><dt>Updated</dt><dd>' + escapeHtml(r.updated) + '</dd></div>' +
+            '<div class="lin-m"><dt>Informs</dt><dd>' + escapeHtml(r.informs) + '</dd></div>' +
+          '</dl>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+  }
+
   /* check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction */
   var CI_STEPS = M.CHECKIN;
   var CI = { step: 0, happened: '', assuming: '', alternative: '', next: '', prediction: '', probability: 60, showAlt: false };
@@ -3714,6 +3791,158 @@ var due = S.dueQueue(state.decks, TODAY);
     $('#deckMeta').textContent = due.length + ' due · ' + all.length + ' cards';
     var nd2 = S.nextDue(state.decks, TODAY);
     $('#studyInsight').innerHTML = 'SM-2 · again −0.20 ease, easy +0.15' + (nd2 ? ' · next due ' + fmtDateShort(nd2) : '');
+    renderSeries();
+    renderWordWidget();
+    renderTeacherEntry();
+  }
+
+  /* ---------- Teacher mode: quiz first, then the why ---------- */
+  var TEACHER_N = 4;
+  var teacherState = null;
+  var teacherReturnFocus = null;
+
+  function teacherBank() { return TC.extract(window.CANON || []); }
+
+  function teacherSound(kind) {
+    if (!soundOn()) return;
+    if (mqReduce && mqReduce.matches) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime + 0.01;
+    function tone(freq, at, dur, gain, type) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(gain, at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(at); o.stop(at + dur + 0.03);
+    }
+    if (kind === 'answer') {
+      tone(1240, t, 0.055, 0.035, 'triangle');
+    } else if (kind === 'finish') {
+      [392, 523.25, 659.25].forEach(function (hz, n) {
+        tone(hz, t + n * 0.11, 0.5, 0.06, 'sine');
+      });
+    }
+  }
+
+  function renderTeacherEntry() {
+    var el = $('#teacherSub');
+    if (!el) return;
+    var t = state.teacher || {};
+    el.textContent = t.runs
+      ? (TEACHER_N + ' questions · best ' + t.best + ' of ' + TEACHER_N)
+      : (TEACHER_N + ' questions from your courses');
+  }
+
+  function openTeacher() {
+    var bank = teacherBank();
+    if (!bank.length) return;
+    var runs = state.teacher && state.teacher.runs ? state.teacher.runs : 0;
+    teacherState = { items: TC.pick(bank, TODAY, TEACHER_N, runs), i: 0, picks: {}, done: false };
+    teacherReturnFocus = document.activeElement;
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'teacher'); });
+    $('#nav').classList.add('hidden');
+    $('#nav').inert = true;
+    renderTeacher();
+    var scr = $('.screen[data-screen="teacher"]');
+    if (scr) scr.scrollTop = 0;
+    var back = $('#teacherBack');
+    if (back) back.focus();
+  }
+
+  function closeTeacher() {
+    teacherState = null;
+    setTab('study');
+    if (teacherReturnFocus && teacherReturnFocus.focus) teacherReturnFocus.focus();
+    teacherReturnFocus = null;
+  }
+
+  function finishTeacher() {
+    teacherState.done = true;
+    var sc = TC.score(teacherState.items, teacherState.picks);
+    var t = state.teacher || (state.teacher = { runs: 0, best: 0, answered: 0, correct: 0 });
+    t.runs = (t.runs || 0) + 1;
+    t.answered = (t.answered || 0) + sc.answered;
+    t.correct = (t.correct || 0) + sc.correct;
+    t.best = Math.max(t.best || 0, sc.correct);
+    save();
+    renderTeacherEntry();
+    teacherSound('finish');
+    renderTeacher();
+    var scr = $('.screen[data-screen="teacher"]');
+    if (scr) scr.scrollTop = 0;
+  }
+
+  function renderTeacher() {
+    if (!teacherState) return;
+    var body = $('#teacherBody');
+    var items = teacherState.items;
+    var total = items.length;
+    var sc = TC.score(items, teacherState.picks);
+
+    if (teacherState.done) {
+      $('#teacherBig').textContent = sc.correct === total ? 'Four for four.' : 'Run complete.';
+      $('#teacherSource').textContent = total + ' questions';
+      $('#teacherAnchorLabel').textContent = 'Score';
+      $('#teacherAnchor').textContent = String(sc.correct);
+      $('#teacherAnchorUnit').textContent = '/ ' + total;
+      var best = state.teacher && state.teacher.best ? state.teacher.best : sc.correct;
+      var rows = items.map(function (it) {
+        var ok = teacherState.picks[it.id] === it.answer;
+        return '<li class="' + (ok ? 'ok' : 'miss') + '">' +
+          '<span class="tq-li-mark" aria-hidden="true">' + (ok ? '✓' : '✕') + '</span>' +
+          '<span class="tq-li-body"><span class="tq-li-title">' + escapeHtml(it.title || it.question) + '</span>' +
+          '<span class="tq-li-strand">' + escapeHtml(it.strand) + ' · ' + (ok ? 'right' : 'answer: ' + escapeHtml(it.options[it.answer])) + '</span></span></li>';
+      }).join('');
+      body.innerHTML = '<div class="tq-finish">' +
+        '<p class="tq-fin-line">You got <b>' + sc.correct + ' of ' + total + '</b> right. Best so far: ' + best + '.</p>' +
+        '<ol class="tq-list">' + rows + '</ol>' +
+        '<div class="tq-fin-actions">' +
+        '<button class="tq-next" id="teacherAgain" type="button">Teach me ' + total + ' more</button>' +
+        '<button class="tq-ghost" id="teacherDone" type="button">Back to Study</button>' +
+        '</div></div>';
+      return;
+    }
+
+    var item = items[teacherState.i];
+    var pick = teacherState.picks[item.id];
+    var answered = pick != null;
+    var right = answered && pick === item.answer;
+    $('#teacherBig').textContent = item.title || item.strand || 'Teacher mode';
+    $('#teacherSource').textContent = 'Question ' + (teacherState.i + 1) + ' of ' + total;
+    $('#teacherAnchorLabel').textContent = 'Question';
+    $('#teacherAnchor').textContent = String(teacherState.i + 1);
+    $('#teacherAnchorUnit').textContent = '/ ' + total;
+
+    var keys = ['A', 'B', 'C'];
+    var opts = item.options.map(function (o, i) {
+      var cls = 'tq-opt';
+      if (answered) {
+        if (i === item.answer) cls += ' right';
+        else if (i === pick) cls += ' wrong';
+      }
+      return '<button class="' + cls + '" type="button" data-opt="' + i + '"' + (answered ? ' disabled' : '') + '>' +
+        '<span class="tq-key" aria-hidden="true">' + (answered && i === item.answer ? '✓' : keys[i]) + '</span>' +
+        '<span class="tq-text">' + escapeHtml(o) + '</span></button>';
+    }).join('');
+    var html = '<div class="tq-card">' +
+      '<div class="tq-top"><span class="tq-strand">' + escapeHtml(item.strand) + '</span><span class="tq-count">' + (teacherState.i + 1) + ' / ' + total + '</span></div>' +
+      '<p class="tq-q" id="tqQ">' + escapeHtml(item.question) + '</p>' +
+      '<div class="tq-opts" role="group" aria-labelledby="tqQ">' + opts + '</div></div>';
+    if (answered) {
+      html += '<div class="tq-why" role="status">' +
+        '<span class="tq-verdict ' + (right ? 'right' : 'wrong') + '">' + (right ? '✓ Correct' : 'Not quite — the answer is ' + escapeHtml(item.options[item.answer])) + '</span>' +
+        '<span class="tq-why-k">The why</span>' +
+        '<div class="tq-why-title">' + escapeHtml(item.title || item.strand) + '</div>' +
+        '<p class="tq-why-body">' + escapeHtml(item.body) + '</p>' +
+        '<button class="tq-next" id="teacherNext" type="button">' +
+        (teacherState.i === total - 1 ? 'See my score' : 'Next question') + ' <svg class="ic"><use href="#i-right"/></svg></button>' +
+        '</div>';
+    }
+    body.innerHTML = html;
   }
 
 function studyExtra() {
@@ -3759,6 +3988,172 @@ function studyExtra() {
     renderAll();
     studyCue(!studyQueue().length);
   }
+
+  /* ---------- Study: series of the day (one curated 5-item set, rotates daily) ---------- */
+  var seriesState = { active: false, revealed: false };
+
+  function renderSeries() {
+    var card = $('#seriesCard');
+    if (!card) return;
+    var srs = SRS.forDay(TODAY);
+    var prog = SRS.progress(state.series, TODAY);
+    var next = SRS.nextIndex(state.series, TODAY);
+    var active = seriesState.active && next !== -1;
+    $('#seriesTitle').textContent = srs.title;
+    $('#seriesSub').textContent = srs.subject + ' · ' + srs.items.length + ' items';
+    $('#seriesDone').textContent = String(prog.done);
+    $('#seriesTotal').textContent = '/' + prog.total;
+    $('#seriesLead').textContent = srs.lead;
+    var entry = SRS.clean(state.series, TODAY);
+    var rail = $('#seriesRail');
+    rail.setAttribute('aria-label', prog.done + ' of ' + prog.total + ' done');
+    var rh = '';
+    for (var i = 0; i < prog.total; i++) {
+      var isDone = entry.done.indexOf(i) !== -1;
+      rh += '<i class="sr-node' + (isDone ? ' is-done' : '') + (active && i === next ? ' is-now' : '') + '">' +
+        (isDone ? '<svg class="ic"><use href="#i-check"/></svg>' : '') + '</i>';
+    }
+    rail.innerHTML = rh;
+    var body = $('#seriesBody');
+    var cta = $('#seriesCta');
+    if (active) {
+      var item = srs.items[next];
+      var html = '<div class="series-step"><span class="series-step-k">Item ' + (next + 1) + ' of ' + prog.total + '</span>' +
+        '<p class="series-q">' + escapeHtml(item.q) + '</p>';
+      if (!seriesState.revealed) {
+        html += '<button class="series-reveal" id="seriesReveal" type="button">Show answer</button>';
+      } else {
+        html += '<div class="series-a"><span class="series-a-label">Answer</span><p>' + escapeHtml(item.a) + '</p></div>' +
+          '<button class="series-next" id="seriesNext" type="button">' + (prog.done + 1 >= prog.total ? 'Finish series' : 'Got it · next item') + '</button>';
+      }
+      html += '</div>';
+      body.innerHTML = html;
+      cta.hidden = true;
+    } else if (prog.complete) {
+      body.innerHTML = '<div class="series-done"><b class="series-done-n">Series done</b><span class="series-done-s">Study is marked done for today.</span></div>';
+      cta.hidden = false;
+      cta.textContent = 'Replay series';
+    } else {
+      body.innerHTML = '<p class="series-nextline"><span>Up next</span>' + escapeHtml(srs.items[next].q) + '</p>';
+      cta.hidden = false;
+      cta.textContent = prog.done ? ('Continue · item ' + (next + 1)) : 'Start series';
+    }
+  }
+
+  function seriesStart(focus) {
+    if (SRS.nextIndex(state.series, TODAY) < 0) return;
+    seriesState.active = true;
+    seriesState.revealed = false;
+    renderSeries();
+    if (focus) { var rv = $('#seriesReveal'); if (rv) rv.focus(); }
+  }
+
+  function seriesCtaPress() {
+    var prog = SRS.progress(state.series, TODAY);
+    if (prog.complete) {
+      state.series = SRS.replay(TODAY);
+      save();
+      seriesStart(true);
+      return;
+    }
+    seriesStart(true);
+  }
+
+  function seriesNextPress() {
+    if (!seriesState.active) return;
+    var next = SRS.nextIndex(state.series, TODAY);
+    if (next < 0) return;
+    state.series = SRS.markDone(state.series, next, TODAY);
+    var prog = SRS.progress(state.series, TODAY);
+    seriesState.revealed = false;
+    if (prog.complete) {
+      seriesState.active = false;
+      state.studyDone = true;
+      save('series of the day');
+      seriesCueComplete();
+      renderAll();
+      var cta = $('#seriesCta');
+      if (cta) cta.focus();
+    } else {
+      save('series item ' + (next + 1));
+      seriesCueStep();
+      renderStudy();
+      var rv = $('#seriesReveal');
+      if (rv) rv.focus();
+    }
+  }
+
+  /* ---------- word of the day: one curated word per date, reveal, mark learned ---------- */
+  var wordRevealed = false;
+
+  function wordCue(kind) {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var cue = DW.cue(kind);
+    if (!cue) return;
+    var ctx = ensureAudio();
+    if (!ctx || !audio) return;
+    var t0 = ctx.currentTime + 0.02;
+    cue.notes.forEach(function (n) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = n.type || 'sine';
+      o.frequency.setValueAtTime(n.freq, t0 + n.at);
+      g.gain.setValueAtTime(0.0001, t0 + n.at);
+      g.gain.linearRampToValueAtTime(n.gain, t0 + n.at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.dur);
+      o.connect(g); g.connect(audio.master);
+      o.start(t0 + n.at); o.stop(t0 + n.at + n.dur + 0.05);
+    });
+  }
+
+  function renderWordWidget() {
+    var card = $('#wordCard');
+    if (!card) return;
+    var w = DW.wordFor(TODAY);
+    var learned = DW.isLearned(state.wordMarks, TODAY);
+    var week = DW.weekCount(state.wordMarks, TODAY);
+    $('#wordMeta').textContent = 'No. ' + w.number + ' of ' + w.total + ' · ' + week + ' this week';
+    $('#wordWord').textContent = w.word;
+    $('#wordIpa').textContent = w.ipa;
+    $('#wordPos').textContent = w.pos;
+    card.setAttribute('data-learned', learned ? 'true' : 'false');
+    var body = $('#wordBody');
+    if (!learned && !wordRevealed) {
+      body.innerHTML = '<p class="wd-hint">Say it once, then check the meaning.</p>' +
+        '<button class="wd-reveal" id="wordReveal" type="button" aria-expanded="false" aria-controls="wordBody">Reveal meaning</button>';
+      return;
+    }
+    body.innerHTML = '<div class="wd-answer">' +
+      '<p class="wd-def">' + escapeHtml(w.meaning) + '</p>' +
+      '<p class="wd-ex"><span class="wd-ex-k">In use</span>' + escapeHtml(w.example) + '</p>' +
+      '<p class="wd-origin">' + escapeHtml(w.origin) + '</p>' +
+      '</div>' +
+      '<button class="wd-learn' + (learned ? ' on' : '') + '" id="wordLearn" type="button" aria-pressed="' + (learned ? 'true' : 'false') + '" aria-label="' + (learned ? 'Learned. Tap to undo.' : 'Mark today\'s word as learned') + '">' +
+      '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + (learned ? 'Learned' : 'Mark as learned') + '</span></button>';
+  }
+
+  function wordAction(ev) {
+    var rv = ev.target.closest('#wordReveal');
+    if (rv) {
+      wordRevealed = true;
+      wordCue('reveal');
+      renderWordWidget();
+      var learn = $('#wordLearn');
+      if (learn) learn.focus({ preventScroll: true });
+      return;
+    }
+    var btn = ev.target.closest('#wordLearn');
+    if (!btn) return;
+    var was = DW.isLearned(state.wordMarks, TODAY);
+    state.wordMarks = DW.setLearned(state.wordMarks, TODAY, !was);
+    wordRevealed = true;
+    save();
+    wordCue(was ? 'reveal' : 'learned');
+    renderWordWidget();
+    var again = $('#wordLearn');
+    if (again) again.focus({ preventScroll: true });
+  }
+
+  if ($('#wordCard')) $('#wordCard').addEventListener('click', wordAction);
 
   /* ---------- year log calendar (date maths ported from solstice-calendar) ---------- */
   var CAL_MONTH = TODAY.slice(0, 7);
@@ -4508,6 +4903,7 @@ function studyExtra() {
     }
   }
 
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
@@ -4528,6 +4924,7 @@ function studyExtra() {
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
     else if (name === 'medals') renderMedals();
+    else if (name === 'lineage') renderLineage();
     else if (name === 'settings') renderSettings();
     else if (name === 'challenge') renderChallenge();
     else if (name === 'habits') { renderHabits(); renderHabitIcons(); renderHabitTemplates(); }
@@ -4885,6 +5282,30 @@ function studyExtra() {
       playChime(ctx, t + 0.02, SND.chimeFreq(0));
       playChime(ctx, t + 0.15, SND.chimeFreq(4));
     } catch (e) {}
+  }
+  function seriesCueStep() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    playTick(ctx, ctx.currentTime, 1568);
+  }
+
+  function seriesCueComplete() {
+    if (!soundOn() || (mqReduce && mqReduce.matches)) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    [392, 523.25, 659.25].forEach(function (hz, i) {
+      var when = t + i * 0.1;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(hz, when);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(0.085, when + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 1.1);
+      o.connect(g); g.connect(audio.master);
+      o.start(when); o.stop(when + 1.15);
+    });
   }
 
   function applySound() {
@@ -5273,6 +5694,50 @@ $('#studyReview').addEventListener('click', function (ev) {
     closeLearn();
     if (l && l.link && l.link.tab) setTab(l.link.tab);
   });
+  $('#seriesCard').addEventListener('click', function (ev) {
+    if (ev.target.closest('#seriesCta')) { seriesCtaPress(); return; }
+    if (ev.target.closest('#seriesReveal')) {
+      seriesState.revealed = true;
+      renderSeries();
+      var nx = $('#seriesNext');
+      if (nx) nx.focus();
+      return;
+    }
+    if (ev.target.closest('#seriesNext')) seriesNextPress();
+  });
+  $('#openTeacher').addEventListener('click', openTeacher);
+  $('#teacherBack').addEventListener('click', closeTeacher);
+  $('#teacherBody').addEventListener('click', function (ev) {
+    if (!teacherState) return;
+    var opt = ev.target.closest('.tq-opt');
+    if (opt) {
+      var item = teacherState.items[teacherState.i];
+      if (teacherState.picks[item.id] != null) return;
+      teacherState.picks[item.id] = Number(opt.getAttribute('data-opt'));
+      teacherSound('answer');
+      renderTeacher();
+      var next = $('#teacherNext');
+      if (next) next.focus();
+      return;
+    }
+    if (ev.target.closest('#teacherNext')) {
+      if (teacherState.i >= teacherState.items.length - 1) finishTeacher();
+      else {
+        teacherState.i += 1;
+        renderTeacher();
+        var scr = $('.screen[data-screen="teacher"]');
+        if (scr) scr.scrollTop = 0;
+      }
+      return;
+    }
+    if (ev.target.closest('#teacherAgain')) { openTeacher(); return; }
+    if (ev.target.closest('#teacherDone')) closeTeacher();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var scr = $('.screen.active');
+    if (scr && scr.getAttribute('data-screen') === 'teacher') closeTeacher();
+  });
   $('#restCta').addEventListener('click', function () { if (restState.running) endRest(); else startRest(); });
   $('#restCard').addEventListener('click', function (ev) {
     if (ev.target.closest('#restReveal')) { restState.revealed = true; restFocus = 'grades'; renderRestCard(); return; }
@@ -5572,6 +6037,8 @@ document.addEventListener('keydown', function (ev) {
   });
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
+  $('#openLineage').addEventListener('click', openLineage);
+  $('#closeLineage').addEventListener('click', openWeek);
   $('#ciCta').addEventListener('click', function () {
     if (CI.step < 3) { uiTick(); CI.step += 1; renderCi(); return; }
     ciFinish(false);

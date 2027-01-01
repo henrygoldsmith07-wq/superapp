@@ -1134,6 +1134,35 @@
         <div class="word-card" id="studyWord" hidden></div>
 
 
+        <div class="card series-card" id="seriesCard" aria-labelledby="seriesTitle">
+          <div class="series-top">
+            <div class="series-id">
+              <span class="series-kicker">Series of the day</span>
+              <h3 class="series-title" id="seriesTitle">Russia, 1917</h3>
+              <span class="series-sub" id="seriesSub">History · 5 items</span>
+            </div>
+            <div class="series-score">
+              <span class="series-count"><b id="seriesDone">0</b><span id="seriesTotal">/5</span></span>
+              <span class="series-rail" id="seriesRail" role="img" aria-label="0 of 5 done"></span>
+            </div>
+          </div>
+          <p class="series-lead" id="seriesLead">Five questions on the turning points from February to the NEP.</p>
+          <div class="series-body" id="seriesBody" aria-live="polite"></div>
+          <button class="series-cta" id="seriesCta" type="button">Start series</button>
+        </div>
+        <section class="card word-card" id="wordCard" aria-labelledby="wordLabel">
+          <div class="card-head">
+            <span class="card-title" id="wordLabel">Word of the day</span>
+            <span class="card-meta" id="wordMeta">No. 1 · 0 this week</span>
+          </div>
+          <div class="wd-head">
+            <h3 class="wd-word" id="wordWord">halcyon</h3>
+            <span class="wd-say"><span class="wd-ipa" id="wordIpa">/ˈhæl.si.ən/</span><span class="wd-pos" id="wordPos">adjective</span></span>
+          </div>
+          <div class="wd-body" id="wordBody" aria-live="polite"></div>
+        </section>
+        <button class="teacher-card" id="openTeacher" type="button"><span class="tc-body"><span class="tc-kicker">Teacher mode</span><span class="tc-title">Quiz first. Then the why.</span><span class="tc-sub" id="teacherSub">4 questions from your courses</span></span><span class="tc-go" aria-hidden="true"><svg class="ic"><use href="#i-right"/></svg></span></button>
+
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.studyMinutes">Study minutes</span><span class="card-meta" id="studyMinMeta">Last 7 days · target 30m</span></div>
           <div class="bars" id="studyBars" aria-label="Study minutes over the last 7 days"></div>
@@ -1223,6 +1252,27 @@
         </button>
 
         <div class="card rc" id="learnRecap"></div>
+      </section>
+
+      <!-- ================= TEACHER MODE ================= -->
+      <section class="screen teacher" data-screen="teacher" aria-label="Teacher mode" style="--ac:255,143,168;--acrgb:255,143,168">
+        <header class="area-top">
+          <button class="back-btn" id="teacherBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Study</button>
+          <span class="area-kicker">Teacher mode</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title">
+            <h2 id="teacherBig">Quiz first.</h2>
+            <span class="area-source" id="teacherSource">Question 1 of 4</span>
+          </div>
+          <div class="anchor">
+            <div class="anchor-label" id="teacherAnchorLabel">Question</div>
+            <div class="anchor-num"><span class="big" id="teacherAnchor">1</span><span class="unit" id="teacherAnchorUnit">/ 4</span></div>
+          </div>
+        </div>
+
+        <div id="teacherBody"></div>
       </section>
 
       <!-- ================= WEEK / INSIGHTS ================= -->
@@ -1363,7 +1413,7 @@
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot"></span>
-          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button> <button class="text-btn" id="openRoutines">Edit routines</button> <button class="text-btn" id="openSettings">Settings</button></span>
+          <span class="insight-text">Every finding shows its days. Correlation, not cause. <button class="text-btn" id="resetDemo">Reset sample data</button> <button class="text-btn" id="openOnboard">Set up my route</button> <button class="text-btn" id="openRoutines">Edit routines</button> <button class="text-btn" id="openLineage">Data lineage</button> <button class="text-btn" id="openSettings">Settings</button></span>
         </div>
 
       </section>
@@ -1586,6 +1636,31 @@
           <span class="area-kicker" id="chgKicker">30-day challenge</span>
         </header>
         <div id="chgBody"></div>
+      </section>
+
+      <!-- ================= DATA LINEAGE ================= -->
+      <section class="screen lineage" data-screen="lineage" aria-label="Data lineage" style="--ac:255,209,102;--acrgb:255,209,102">
+        <header class="area-top">
+          <button class="back-btn" id="closeLineage"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+          <span class="area-kicker">Data lineage</span>
+        </header>
+
+        <div class="area-head">
+          <div class="area-title"><h2>Where numbers come from</h2><span class="area-source" id="linMeta"></span></div>
+        </div>
+
+        <div class="anchor lin-anchor">
+          <div class="anchor-label" id="linZeroLabel">Sent off this phone</div>
+          <div class="anchor-num"><span class="big" id="linZero">0</span><span class="unit" id="linZeroUnit">bytes</span></div>
+          <div class="anchor-sub" id="linSub"></div>
+        </div>
+
+        <ol class="lin-rail" id="linRail"></ol>
+
+        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <span class="insight-dot"></span>
+          <span class="insight-text">No account, no network. Every install starts on the same 363-day sample year; your taps and logs sit on top of it.</span>
+        </div>
       </section>
 
       <!-- ================= SETTINGS / BACKUP ================= -->
@@ -2441,6 +2516,10 @@
 <script defer src="./src/lib/routine.js"></script>
 <script defer src="./src/lib/theme.js"></script>
 <script defer src="./src/lib/i18n.js"></script>
+<script defer src="./src/lib/series.js"></script>
+<script defer src="./src/lib/dailyword.js"></script>
+<script defer src="./src/lib/lineage.js"></script>
+<script defer src="./src/lib/teacher.js"></script>
 <script src="./src/lib/coach.js"></script>
 <script>window.__daywardCoachLegacy = window.DaywardCoach;</script>
 

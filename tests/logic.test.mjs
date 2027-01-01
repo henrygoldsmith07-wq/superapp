@@ -5329,3 +5329,221 @@ test('notify: reminders screen wires delivery behind guarded checks and quiet ho
   assert.match(css, /\.rem-notify\{[^}]*min-height:44px/);
   assert.ok(sw.includes('./src/lib/notify.js'), 'notify.js is precached');
 });
+const SER = require('../src/lib/series.js');
+const DW = require('../src/lib/dailyword.js');
+const LN = require('../src/lib/lineage.js');
+
+test('lineage: every row names a source, how, when and the decision it informs', () => {
+  const snap = {
+    today: '2026-12-29', todayLabel: '29 Dec', clock: '21:30',
+    mood: { score: 7.4, label: 'Wired', icon: 'i-bolt' },
+    sleep: { bedMin: 1392, wakeMin: 392 },
+    screen: { min: 138, capMin: 180, capLabel: '3h', capFor: 'Steady' },
+    supps: [{ name: 'Creatine', on: true }, { name: 'Vitamin D3', on: true }, { name: 'Omega-3', on: true }, { name: 'Magnesium', on: false }],
+    exercises: [{ sets: 4, reps: 8, weightKg: 70, on: true }, { sets: 3, reps: 10, weightKg: 24, perHand: true, on: true }, { sets: 3, reps: 10, weightKg: 75, on: true }, { sets: 3, reps: 15, weightKg: 10, perHand: true, on: true }],
+    cards: { due: 18, total: 26 },
+    spend: { total: 39497, budget: 60000, entries: 26 },
+    mood30: Array(30).fill(6.37),
+    finding: { effectSize: 0.62, pairs: 28, title: 'Mornings you train -> mood' },
+    historyDays: 363, energy: { score: 59 }
+  };
+  const out = LN.build(snap);
+  assert.equal(out.rows.length, 10);
+  for (const r of out.rows) for (const k of ['name', 'value', 'source', 'how', 'updated', 'informs']) assert.ok(String(r[k]).length > 0, r.id + ' missing ' + k);
+  const byId = Object.fromEntries(out.rows.map((r) => [r.id, r]));
+  assert.equal(byId.mood.value, '7.4');
+  assert.equal(byId.sleep.value, '7h 20m');
+  assert.equal(byId.screen.value, '2.3');
+  assert.equal(byId.supps.value, '3');
+  assert.equal(byId.move.value, '6,830');
+  assert.equal(byId.study.value, '18');
+  assert.equal(byId.money.value, '£394.97');
+  assert.equal(byId.mood30.value, '6.4');
+  assert.equal(byId.pulse.value, '0.62');
+  assert.equal(byId.energy.value, '59');
+  assert.equal(out.anchor.value, '0');
+  const bare = LN.build({ ...snap, supps: snap.supps.map((s) => ({ ...s, on: false })), exercises: snap.exercises.map((e) => ({ ...e, on: false })) });
+  const b = Object.fromEntries(bare.rows.map((r) => [r.id, r]));
+  assert.equal(b.move.value, '0');
+  assert.equal(b.supps.value, '0');
+});
+
+test('lineage: exercise volume counts both hands and only ticked exercises', () => {
+  assert.equal(LN.exerciseVolume([{ sets: 4, reps: 8, weightKg: 70, on: true }, { sets: 3, reps: 10, weightKg: 24, perHand: true, on: true }, { sets: 3, reps: 10, weightKg: 75, on: false }]), 4 * 8 * 70 + 3 * 10 * 24 * 2);
+  assert.equal(LN.exerciseVolume([]), 0);
+});
+
+test('series: one curated series a day, 29 Dec lands on Russia 1917', () => {
+  const s = SER.forDay(DEMO.TODAY);
+  assert.equal(s.title, 'Russia, 1917');
+  assert.equal(s.subject, 'History');
+  assert.equal(s.items.length, 5);
+  assert.ok(s.items.every((it) => it.q.length > 10 && it.a.length > 10));
+  assert.equal(SER.forDay(DEMO.TODAY).id, s.id);
+  assert.notEqual(SER.forDay('2026-12-30').id, s.id);
+  assert.equal(SER.forDay('2027-12-29').id, s.id);
+  const ids = new Set();
+  for (let d = 1; d <= 10; d++) ids.add(SER.forDay('2026-01-' + String(d).padStart(2, '0')).id);
+  assert.equal(ids.size, 10);
+  assert.equal(SER.all.length, SER.count);
+});
+
+test('series: progress is per day, cleaned and persisted in state shape', () => {
+  let e = SER.clean(null, DEMO.TODAY);
+  assert.deepEqual(e, { date: DEMO.TODAY, done: [] });
+  e = SER.markDone(e, 0, DEMO.TODAY);
+  e = SER.markDone(e, 2, DEMO.TODAY);
+  e = SER.markDone(e, 2, DEMO.TODAY);
+  assert.deepEqual(e.done, [0, 2]);
+  const p = SER.progress(e, DEMO.TODAY);
+  assert.equal(p.done, 2); assert.equal(p.total, 5); assert.equal(p.pct, 40); assert.equal(p.complete, false);
+  assert.equal(SER.nextIndex(e, DEMO.TODAY), 1);
+  assert.deepEqual(SER.clean(e, '2026-12-30'), { date: '2026-12-30', done: [] });
+  assert.deepEqual(SER.clean({ date: DEMO.TODAY, done: [-1, 9, '1', 3, 3] }, DEMO.TODAY).done, [3]);
+});
+
+test('series: finishing all five marks it complete and a replay clears it', () => {
+  let e = { date: DEMO.TODAY, done: [] };
+  for (let i = 0; i < 5; i++) {
+    assert.equal(SER.nextIndex(e, DEMO.TODAY), i);
+    e = SER.markDone(e, SER.nextIndex(e, DEMO.TODAY), DEMO.TODAY);
+  }
+  assert.equal(SER.progress(e, DEMO.TODAY).complete, true);
+  assert.equal(SER.nextIndex(e, DEMO.TODAY), -1);
+  assert.deepEqual(SER.replay(DEMO.TODAY), { date: DEMO.TODAY, done: [] });
+});
+
+test('daily word: the curated list is complete, unique and real-looking', () => {
+  assert.ok(DW.WORDS.length >= 60, 'at least 60 curated words');
+  const seen = new Set();
+  const POS = ['noun', 'verb', 'adjective', 'adverb'];
+  for (const w of DW.WORDS) {
+    assert.match(w.word, /^[a-z]+$/, 'word is plain lowercase');
+    assert.ok(!seen.has(w.word), w.word + ' appears once');
+    seen.add(w.word);
+    assert.match(w.ipa, /^\/[^/]+\/$/, w.word + ' has IPA slashes');
+    assert.ok(POS.includes(w.pos), w.word + ' part of speech');
+    assert.ok(w.meaning.length >= 20 && !/lorem/i.test(w.meaning), w.word + ' meaning');
+    assert.ok(w.example.length >= 30 && w.example.indexOf(w.word.slice(0, 4)) >= 0, w.word + ' example uses the word');
+    assert.ok(w.origin.length >= 15, w.word + ' origin');
+  }
+});
+
+test('daily word: deterministic by date and walks the whole list once per cycle', () => {
+  assert.equal(DW.indexFor('2026-12-29'), DW.indexFor('2026-12-29'));
+  assert.equal(DW.indexFor('2026-01-01'), 0);
+  const a = DW.wordFor('2026-12-29');
+  const b = DW.wordFor('2026-12-29');
+  assert.equal(a.word, b.word);
+  assert.equal(a.number, a.index + 1);
+  assert.equal(a.total, DW.WORDS.length);
+  assert.equal(a.date, '2026-12-29');
+  assert.notEqual(DW.wordFor('2026-12-29').word, DW.wordFor('2026-12-30').word);
+  const cycle = new Set();
+  for (let i = 0; i < DW.WORDS.length; i++) cycle.add(DW.wordFor(DW.addDays('2026-01-01', i)).word);
+  assert.equal(cycle.size, DW.WORDS.length, 'one full cycle shows every word exactly once');
+  assert.equal(DW.wordFor(DW.addDays('2026-01-01', DW.WORDS.length)).word, DW.WORDS[0].word, 'and then repeats');
+});
+
+test('daily word: learned marks are per date, cleaned and counted for the week', () => {
+  let marks = DW.setLearned({}, '2026-12-29', true);
+  assert.equal(DW.isLearned(marks, '2026-12-29'), true);
+  assert.equal(DW.isLearned(marks, '2026-12-28'), false);
+  marks = DW.setLearned(marks, '2026-12-27', true);
+  marks = DW.setLearned(marks, '2026-12-10', true);
+  assert.equal(DW.learnedCount(marks), 3);
+  assert.equal(DW.weekCount(marks, '2026-12-29'), 2, '23 Dec onward is the 7-day window');
+  assert.equal(DW.weekCount(marks, '2026-12-10'), 1);
+  marks = DW.setLearned(marks, '2026-12-29', false);
+  assert.equal(DW.isLearned(marks, '2026-12-29'), false);
+  assert.equal(DW.learnedCount(marks), 2);
+  assert.deepEqual(DW.normaliseMarks({ '2026-12-29': true, nope: true, '2026-12-01': false, '2026-12-02': 'yes' }), { '2026-12-29': true });
+  assert.deepEqual(DW.normaliseMarks(null), {});
+});
+
+test('daily word: sound tiers match the weight of the action', () => {
+  const reveal = DW.cue('reveal');
+  const learned = DW.cue('learned');
+  assert.equal(reveal.notes.length, 1, 'reveal is one light tick');
+  assert.ok(learned.notes.length >= 3, 'learned is a multi-note cue');
+  assert.ok(reveal.notes[0].freq > learned.notes[0].freq, 'the tick sits higher than the completing root');
+  assert.ok(reveal.notes[0].dur < learned.notes[0].dur, 'and is shorter');
+  const tail = (c) => Math.max(...c.notes.map((n) => n.at + n.dur));
+  assert.ok(tail(learned) > tail(reveal) * 4, 'the learned phrase decays longer');
+  assert.ok(learned.notes[learned.notes.length - 1].freq > learned.notes[0].freq, 'learned rises');
+  assert.equal(DW.cue('nope'), null);
+});
+
+// Teacher mode: quiz first, then the why
+const TC = require('../src/lib/teacher.js');
+
+test('teacher: extracts quiz items from both canon shapes and validates', () => {
+  const canon = [
+    { id: 'seed', name: 'Money and markets', courses: [
+      { id: 'c1', title: 'Compound returns', body: 'Interest earns interest.', quiz: { q: 'At 5% a year, 100 pounds doubles in roughly...', options: ['14 years', '5 years', '40 years'], answer: 0 } },
+      { id: 'c2', title: 'No quiz', body: 'Skipped.' }
+    ] },
+    { id: 'ideo', strand: 'Ideoglyph', field: 'Physics', title: 'Ideoglyph - Physics', courses: [
+      { id: 'p1', title: 'Ideoglyph - Physics', lessons: [
+        { id: 'l1', title: 'Inertia', body: 'Motion needs no push to continue.', quiz: { question: 'Which one-liner is Inertia?', options: ['a', 'b', 'c'], answer: 1 } }
+      ] }
+    ] },
+    { id: 'direct', strand: 'Thinking', title: 'Thinking', lessons: [
+      { id: 'l2', title: 'First principles', body: 'Strip it back.', quiz: { q: 'What is first principles?', options: ['x', 'y', 'z'], a: 2 } }
+    ] }
+  ];
+  const items = TC.extract(canon);
+  assert.equal(items.length, 3);
+  assert.deepEqual(TC.validate(items), []);
+  assert.equal(items[1].strand, 'Physics');
+  assert.equal(items[1].question, 'Which one-liner is Inertia?');
+  assert.equal(items[2].answer, 2);
+  const bad = TC.extract([{ id: 'b', name: 'B', courses: [{ id: 'x', title: 'X', body: 'b', quiz: { q: 'q', options: ['a', 'b'], answer: 5 } }] }]);
+  assert.equal(bad.length, 0);
+});
+
+test('teacher: pick is deterministic, spread across strands, and scoring is right', () => {
+  const bank = [];
+  ['move', 'sleep', 'food', 'money'].forEach((st) => {
+    for (let i = 0; i < 3; i++) bank.push({ id: st + i, strand: st, title: st + i, body: 'why ' + i, question: 'q ' + i, options: ['a', 'b', 'c'], answer: i % 3 });
+  });
+  const a = TC.pick(bank, '2026-12-29', 4, 0);
+  const b = TC.pick(bank, '2026-12-29', 4, 0);
+  assert.deepEqual(a.map(x => x.id), b.map(x => x.id));
+  assert.equal(a.length, 4);
+  assert.equal(new Set(a.map(x => x.strand)).size, 4);
+  const c = TC.pick(bank, '2026-12-29', 4, 1);
+  assert.notDeepEqual(a.map(x => x.id), c.map(x => x.id));
+  const picks = {};
+  picks[a[0].id] = a[0].answer; picks[a[1].id] = (a[1].answer + 1) % 3;
+  assert.equal(TC.grade(a[0], a[0].answer).correct, true);
+  assert.equal(TC.grade(a[1], picks[a[1].id]).correct, false);
+  const sc = TC.score(a, picks);
+  assert.equal(sc.answered, 2);
+  assert.equal(sc.correct, 1);
+  assert.equal(sc.pct, 25);
+});
+
+test('teacher: real Learning Canon files give valid questions', () => {
+  const ideo = require('../src/data/canon-ideoglyph.js');
+  const ideoItems = TC.extract(Array.isArray(ideo) ? ideo : [ideo]);
+  assert.ok(ideoItems.length > 50);
+  assert.deepEqual(TC.validate(ideoItems), []);
+  const sandbox = { window: { CANON: [] } };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(new URL('../src/data/canon-seed.js', import.meta.url), 'utf8'), sandbox);
+  const seedItems = TC.extract(sandbox.window.CANON);
+  assert.ok(seedItems.length >= 10);
+  assert.deepEqual(TC.validate(seedItems), []);
+});
+
+
+test('D25 unslop guard: word card has no decorative stripe or gradient, reveal stays quiet', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = css.indexOf('/* ---------- word of the day');
+  const end = css.indexOf('/* ---------- Teacher mode', start);
+  assert.ok(start >= 0 && end > start, 'word card CSS section exists');
+  const section = css.slice(start, end);
+  assert.ok(!/gradient/.test(section), 'no gradients in the word card');
+  assert.ok(!/border-left/.test(section), 'no decorative left stripe in the word card');
+});

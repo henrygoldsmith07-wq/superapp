@@ -160,10 +160,12 @@
         "Study",
         "Why this number? Cards due",
         "Why this number? Recall",
+        "0 of 5 done",
         "Study minutes over the last 7 days",
         "Pages read",
         "Courses",
         "Learn",
+        "Teacher mode",
         "Last 7 days insights",
         "Best day of the week",
         "Automatic theme",
@@ -206,6 +208,7 @@
         "Author",
         "Total pages",
         "30-day challenge",
+        "Data lineage",
         "Settings and backup",
         "Continue with a provider",
         "Continue with Google",
@@ -342,9 +345,24 @@
       "text": "18 cards due?"
     },
     {
+      "tag": "h3",
+      "id": "seriesTitle",
+      "text": "Russia, 1917"
+    },
+    {
+      "tag": "h3",
+      "id": "wordWord",
+      "text": "halcyon"
+    },
+    {
       "tag": "h2",
       "id": "coursesBig",
       "text": "Courses"
+    },
+    {
+      "tag": "h2",
+      "id": "teacherBig",
+      "text": "Quiz first."
     },
     {
       "tag": "h2",
@@ -380,6 +398,11 @@
       "tag": "h2",
       "id": null,
       "text": "Reading"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Where numbers come from"
     },
     {
       "tag": "h2",
