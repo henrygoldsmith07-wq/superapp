@@ -8311,3 +8311,13 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen.yearlog .mem-entry:hover{background:var(--w-1)}
 .screen.yearlog .mem-entry-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
 .screen.yearlog .mem-entry-v{font-size:13.5px;font-weight:600;color:var(--t-title)}
+/* clean-open-274 */
+.screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.screen.week .wk-entries .wx-entry{margin-top:0}
+.wk-more{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
+.wk-more > summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.wk-more > summary::-webkit-details-marker{display:none}
+.wk-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
+.wk-more[open] > summary::after{content:'–'}
+.wk-more[open] > summary{border-bottom:1px solid var(--line)}
+.wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
