@@ -54,12 +54,18 @@
     if (b.shelf === 'want') actions = '<button class="rd-act" data-rd-shelf="' + b.id + '" data-to="reading">Start</button>';
     else if (b.shelf === 'reading') actions = '<button class="rd-act" data-rd-step="' + b.id + '" data-delta="10">+10 pages</button><button class="rd-act" data-rd-shelf="' + b.id + '" data-to="read">Finish</button>';
     else actions = '<button class="rd-act" data-rd-shelf="' + b.id + '" data-to="want">Read again</button>';
+    var quotes = (b.quotes || []).map(function (q, i) {
+      return '<li class="rd-quote"><span class="rd-quote-t">“' + esc(q) + '”</span><button class="rd-quote-del" type="button" data-rd-quote-del="' + b.id + '" data-index="' + i + '" aria-label="Remove quote ' + (i + 1) + '">×</button></li>';
+    }).join('');
     return '<li class="card rd-book">' +
       '<div class="rd-head"><span class="rd-title">' + esc(b.title) + '</span><span class="rd-author">' + esc(b.author || '—') + '</span></div>' +
       prog +
       (b.shelf === 'read' || b.shelf === 'reading' ? stars(b) : '') +
       '<div class="rd-actions">' + actions + '</div>' +
       (b.note ? '<p class="rd-note">' + esc(b.note) + '</p>' : '') +
+      '<div class="rd-note-form"><input class="rd-in rd-note-in" type="text" maxlength="400" data-rd-note-input="' + b.id + '" value="' + esc(b.note || '') + '" placeholder="Note on this book" aria-label="Note for ' + esc(b.title) + '"><button class="rd-act" type="button" data-rd-note-save="' + b.id + '">Save note</button></div>' +
+      '<div class="rd-note-form"><input class="rd-in rd-note-in" type="text" maxlength="280" data-rd-quote-input="' + b.id + '" placeholder="Quote from this book" aria-label="Quote from ' + esc(b.title) + '"><button class="rd-act" type="button" data-rd-quote-add="' + b.id + '">Add quote</button></div>' +
+      (quotes ? '<ul class="rd-quotes" aria-label="Saved quotes">' + quotes + '</ul>' : '') +
       '</li>';
   }
 
@@ -112,6 +118,48 @@
     if (nav) { nav.classList.remove('hidden'); nav.inert = false; }
   }
 
+  var session = { running: false, since: 0, elapsedMs: 0, tick: null };
+  function todayISO() { var d = new Date(); function p(n) { return n < 10 ? '0' + n : '' + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function fmtClock(ms) { var s = Math.max(0, Math.floor(ms / 1000)); var m = Math.floor(s / 60); var r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+  function sessionElapsed() { return session.elapsedMs + (session.running ? Date.now() - session.since : 0); }
+  function paintSession() {
+    var timer = $('#rdTimer'), meta = $('#rdSessionMeta'), start = $('#rdStart'), stop = $('#rdStop');
+    if (timer) timer.textContent = fmtClock(sessionElapsed());
+    if (meta) meta.textContent = session.running ? 'Reading…' : (session.elapsedMs ? 'Paused' : 'Not started');
+    if (start) start.textContent = session.running ? 'Pause' : (session.elapsedMs > 0 ? 'Resume' : 'Start');
+    if (stop) stop.hidden = !(session.running || session.elapsedMs > 0);
+  }
+  function toggleSession() {
+    if (session.running) { session.elapsedMs += Date.now() - session.since; session.running = false; clearInterval(session.tick); session.tick = null; }
+    else { session.running = true; session.since = Date.now(); session.tick = setInterval(paintSession, 1000); }
+    paintSession();
+  }
+  function stopSession() {
+    if (session.running) { session.elapsedMs += Date.now() - session.since; session.running = false; clearInterval(session.tick); session.tick = null; }
+    if (session.elapsedMs < 1000) { session.elapsedMs = 0; paintSession(); return; }
+    var row = $('#rdSaveRow'); if (row) row.hidden = false;
+    paintSession();
+  }
+  function saveSession() {
+    var R = window.DaywardReading;
+    var inp = $('#rdSessionPages');
+    var note = $('#rdSessionNote');
+    var pages = inp ? parseInt(inp.value, 10) : 0;
+    if (!R) { if (note) note.textContent = 'Reading stats module unavailable'; return; }
+    if (!pages || pages < 1 || pages > 2000) { if (note) note.textContent = 'Enter 1–2000 pages'; return; }
+    var minutes = Math.max(1, Math.round(sessionElapsed() / 60000));
+    var st = {};
+    try { st = JSON.parse(window.localStorage.getItem('dayward.v1') || 'null') || {}; } catch (e) {}
+    st.reading = R.addPages(st.reading || {}, { date: todayISO(), pages: pages, minutes: minutes });
+    try { window.localStorage.setItem('dayward.v1', JSON.stringify(st)); } catch (e) {}
+    if (note) note.textContent = 'Saved ' + pages + (pages === 1 ? ' page' : ' pages') + ' · ' + minutes + ' min';
+    session.elapsedMs = 0;
+    if (inp) inp.value = '';
+    var row = $('#rdSaveRow'); if (row) row.hidden = true;
+    paintSession();
+    document.dispatchEvent(new Event('dayward:reading'));
+  }
+
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
@@ -119,6 +167,28 @@
     if (t.closest('#readGoalPlus')) { setGoal((data.goal || GOAL) + 1); return; }
     if (t.closest('#readLink')) { ev.preventDefault(); open(); return; }
     if (t.closest('#closeRead')) { ev.preventDefault(); close(); return; }
+    if (t.closest('#rdStart')) { toggleSession(); return; }
+    if (t.closest('#rdStop')) { stopSession(); return; }
+    if (t.closest('#rdSaveSession')) { saveSession(); return; }
+    var nsave = t.closest('[data-rd-note-save]');
+    if (nsave) {
+      var nid = nsave.getAttribute('data-rd-note-save');
+      var ninp = document.querySelector('[data-rd-note-input="' + nid + '"]');
+      data.books = RD.note(data.books, nid, ninp ? ninp.value : '');
+      save(); render(); return;
+    }
+    var qadd = t.closest('[data-rd-quote-add]');
+    if (qadd) {
+      var qid = qadd.getAttribute('data-rd-quote-add');
+      var qinp = document.querySelector('[data-rd-quote-input="' + qid + '"]');
+      if (qinp && qinp.value.trim()) { data.books = RD.addQuote(data.books, qid, qinp.value); save(); render(); }
+      return;
+    }
+    var qdel = t.closest('[data-rd-quote-del]');
+    if (qdel) {
+      data.books = RD.removeQuote(data.books, qdel.getAttribute('data-rd-quote-del'), Number(qdel.getAttribute('data-index')));
+      save(); render(); return;
+    }
     var tab = t.closest('.read-tab');
     if (tab) { data.shelf = tab.getAttribute('data-shelf'); save(); render(); return; }
     var act = t.closest('[data-rd-shelf]');
@@ -138,10 +208,10 @@
       data.books = RD.rate(data.books, rate.getAttribute('data-rd-rate'), Number(rate.getAttribute('data-stars')));
       save(); render(); return;
     }
-    if (t.closest('#rdAdd')) {
+    if (t.closest('#readAdd')) {
       var title = ($('#readTitle') || {}).value || '';
       var author = ($('#readAuthor') || {}).value || '';
-      var pages = Number(($('#rdPages') || {}).value || 0);
+      var pages = Number(($('#readPages') || {}).value || 0);
       if (!title.trim()) { if ($('#readTitle')) $('#readTitle').focus(); return; }
       data.books = RD.add(data.books, { title: title, author: author, pages: pages });
       data.shelf = 'want';

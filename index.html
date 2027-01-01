@@ -1614,6 +1614,19 @@
             <div class="anchor-sub" id="readGoalSub"></div>
           </div>
         </div>
+        <div class="card rd-session" id="rdSession">
+          <div class="card-head"><span class="card-title">Reading session</span><span class="card-meta" id="rdSessionMeta">Not started</span></div>
+          <div class="rd-timer-row">
+            <span class="rd-timer" id="rdTimer" aria-live="off">0:00</span>
+            <button class="rd-act" id="rdStart" type="button">Start</button>
+            <button class="rd-act" id="rdStop" type="button" hidden>Stop</button>
+          </div>
+          <div class="rd-timer-row" id="rdSaveRow" hidden>
+            <input class="rd-in rd-pages" id="rdSessionPages" type="number" inputmode="numeric" min="1" max="2000" placeholder="Pages read" aria-label="Pages read this session">
+            <button class="rd-btn" id="rdSaveSession" type="button">Save to reading stats</button>
+          </div>
+          <p class="rd-note" id="rdSessionNote" role="status"></p>
+        </div>
         <div class="read-shelves" role="group" aria-label="Filter by shelf">
           <button class="read-tab is-on" data-shelf="reading" aria-pressed="true">Reading <i id="readCountReading">0</i></button>
           <button class="read-tab" data-shelf="want" aria-pressed="false">Want to read <i id="readCountWant">0</i></button>

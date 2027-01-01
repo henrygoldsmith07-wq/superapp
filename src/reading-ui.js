@@ -67,6 +67,8 @@
     if (input) input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') log(); });
     var tab = document.querySelector('.tab[data-tab="study"]');
     if (tab) tab.addEventListener('click', function () { setTimeout(render, 50); });
+    document.addEventListener('dayward:reading', render);
+    window.DaywardReadingUI = { render: render };
     render();
   }
 
