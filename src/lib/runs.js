@@ -137,11 +137,27 @@
     return pts;
   }
 
-  /* A saved run: {id, date, km, sec, route (polyline), splits?} */
+  /* A saved run: {id, date, km, sec, paceSec, route?, points?, splits?} */
   function makeRun(input) {
     input = input || {};
     var km = parseKm(input.km);
     var sec = input.sec != null ? input.sec : parseTime(input.time);
+    if ((!(km > 0) || !(sec > 0)) && Array.isArray(input.points) && input.points.length > 1) {
+      var a = analyse(input.points);
+      km = Math.round((a.distanceM / 1000) * 100) / 100;
+      sec = a.durationS;
+      if (!(km > 0) || !(sec > 0)) return null;
+      return {
+        id: input.id || ('r' + Date.now().toString(36)),
+        date: input.date || '',
+        km: km,
+        sec: Math.round(sec),
+        paceSec: a.paceSec,
+        splits: a.splits,
+        points: input.points.map(function (q) { return { lat: q.lat, lon: q.lon, t: Math.round(q.t || 0) }; }),
+        route: encodePolyline(input.points)
+      };
+    }
     if (!(km > 0) || !(sec > 0)) return null;
     var run = {
       id: input.id || ('r' + Date.now().toString(36)),
@@ -151,7 +167,109 @@
       paceSec: paceSec(km, sec)
     };
     if (input.route) run.route = String(input.route);
+    if (Array.isArray(input.splits)) run.splits = input.splits;
     return run;
+  }
+
+  /* GPX 1.1 export of a run's points. Points are {lat, lon, t} with t in seconds
+     from the run's start; the start stamp uses the run date at 00:00 UTC. */
+  function xmlEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function toGpx(name, points, date) {
+    var pts = Array.isArray(points) ? points.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lon); }) : [];
+    var base = '';
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) base = Date.parse(date + 'T00:00:00Z');
+    var out = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<gpx version="1.1" creator="Dayward" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+      '  <trk>\n    <name>' + xmlEsc(name || 'Dayward run') + '</name>\n    <trkseg>\n';
+    for (var i = 0; i < pts.length; i++) {
+      out += '      <trkpt lat="' + pts[i].lat.toFixed(6) + '" lon="' + pts[i].lon.toFixed(6) + '">';
+      if (isFinite(pts[i].t)) {
+        var t = base ? new Date(base + Math.round(pts[i].t) * 1000).toISOString() : null;
+        if (t) out += '<time>' + t + '</time>';
+      }
+      out += '</trkpt>\n';
+    }
+    out += '    </trkseg>\n  </trk>\n</gpx>\n';
+    return out;
+  }
+
+  /* Reads a GPX track: <trkpt lat lon> with optional <time>. Returns {ok, name, points, timed}
+     where t is seconds from the first point (0 when the file has no times). */
+  function parseGpx(xml) {
+    var s = String(xml || '');
+    if (s.indexOf('<gpx') < 0) return { ok: false, error: 'That is not a GPX file.' };
+    var nameM = s.match(/<name>([\s\S]*?)<\/name>/);
+    var pts = [];
+    var re = /<trkpt\b[^>]*\blat="([-0-9.]+)"[^>]*\blon="([-0-9.]+)"[^>]*>([\s\S]*?)<\/trkpt>/g;
+    var reSelf = /<trkpt\b[^>]*\blat="([-0-9.]+)"[^>]*\blon="([-0-9.]+)"[^>]*\/>/g;
+    var m;
+    while ((m = re.exec(s))) {
+      var tm = m[3].match(/<time>([\s\S]*?)<\/time>/);
+      pts.push({ lat: parseFloat(m[1]), lon: parseFloat(m[2]), time: tm ? Date.parse(tm[1]) : NaN });
+    }
+    if (!pts.length) {
+      while ((m = reSelf.exec(s))) pts.push({ lat: parseFloat(m[1]), lon: parseFloat(m[2]), time: NaN });
+    }
+    if (pts.length < 2) return { ok: false, error: 'That GPX has no track points.' };
+    var t0 = pts[0].time;
+    var hasTime = isFinite(t0) && pts.every(function (p) { return isFinite(p.time); });
+    var points = pts.map(function (p) { return { lat: p.lat, lon: p.lon, t: hasTime ? Math.max(0, Math.round((p.time - t0) / 1000)) : 0 }; });
+    return { ok: true, name: nameM ? nameM[1].trim() : '', points: points, timed: hasTime };
+  }
+
+  /* Fit a track into a w x h box (y up = north) and return an SVG path string. */
+  function routePath(points, w, h, pad) {
+    if (!Array.isArray(points) || points.length < 2) return '';
+    w = w || 100; h = h || 56; pad = pad == null ? 4 : pad;
+    var i, lat0 = 0;
+    for (i = 0; i < points.length; i++) {
+      if (!isFinite(points[i].lat) || !isFinite(points[i].lon)) return '';
+      lat0 += points[i].lat;
+    }
+    lat0 /= points.length;
+    var kx = Math.cos(lat0 * Math.PI / 180);
+    var xs = [], ys = [], minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (i = 0; i < points.length; i++) {
+      var px = points[i].lon * kx, py = points[i].lat;
+      xs.push(px); ys.push(py);
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    var spanX = maxX - minX, spanY = maxY - minY;
+    var sx = spanX > 0 ? (w - pad * 2) / spanX : Infinity;
+    var sy = spanY > 0 ? (h - pad * 2) / spanY : Infinity;
+    var s = Math.min(sx, sy);
+    if (!isFinite(s)) return '';
+    var ox = (w - spanX * s) / 2, oy = (h - spanY * s) / 2;
+    var d = '';
+    for (i = 0; i < points.length; i++) {
+      var x = (ox + (xs[i] - minX) * s).toFixed(1);
+      var y = (h - (oy + (ys[i] - minY) * s)).toFixed(1);
+      d += (i ? 'L' : 'M') + x + ' ' + y + (i < points.length - 1 ? ' ' : '');
+    }
+    return d;
+  }
+
+  /* Bar width per split, 100 = the fastest kilometre. */
+  function splitBars(splits) {
+    if (!Array.isArray(splits) || !splits.length) return [];
+    var best = Infinity, i;
+    for (i = 0; i < splits.length; i++) {
+      var sec = splits[i] && splits[i].sec;
+      if (sec > 0 && sec < best) best = sec;
+    }
+    if (!isFinite(best) || !(best > 0)) return splits.map(function () { return 0; });
+    return splits.map(function (sp) {
+      var sec = sp && sp.sec;
+      return sec > 0 ? Math.round((best / sec) * 100) : 0;
+    });
   }
 
   function summary(runs) {
@@ -173,7 +291,7 @@
     MOVING_SPEED_MPS: MOVING_SPEED_MPS,
     haversine: haversine, parseTime: parseTime, parseKm: parseKm,
     paceSec: paceSec, paceText: paceText, fmtClock: fmtClock,
-    analyse: analyse, encodePolyline: encodePolyline, decodePolyline: decodePolyline,
-    makeRun: makeRun, summary: summary
+    analyse: analyse, encodePolyline: encodePolyline, decodePolyline: decodePolyline, routePath: routePath, splitBars: splitBars,
+    makeRun: makeRun, summary: summary, toGpx: toGpx, parseGpx: parseGpx
   };
 });

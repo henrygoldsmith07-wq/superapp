@@ -26,7 +26,18 @@
   function frequency(kind, x) {
     if (kind === 'weekly') return { num: Math.max(1, Math.min(7, Math.round(x || 1))), den: 7 };
     if (kind === 'every') return { num: 1, den: Math.max(1, Math.round(x || 2)) };
-    return { num: 1, den: 1 };
+    function strip(marks, today, days) {
+    var set = {};
+    (marks || []).forEach(function (d) { set[d] = true; });
+    var n = days || 84, out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var d = addDays(today, -i);
+      out.push({ date: d, value: set[d] ? 1 : 0 });
+    }
+    return out;
+  }
+
+  return { num: 1, den: 1 };
   }
   function rate(freq) { return freq.num / freq.den; }
 
@@ -128,10 +139,21 @@
     return n / days.length;
   }
 
+  function strip(marks, today, days) {
+    var set = {};
+    (marks || []).forEach(function (d) { set[d] = true; });
+    var n = days || 84, out = [];
+    for (var k = n - 1; k >= 0; k--) {
+      var d = addDays(today, -k);
+      out.push({ date: d, value: set[d] ? 1 : 0 });
+    }
+    return out;
+  }
+
   return {
     frequency: frequency, rate: rate, multiplier: multiplier, step: step,
     score: score, scoreSeries: scoreSeries, metDays: metDays,
     bestStreak: bestStreak, currentStreak: currentStreak,
-    heatStrip: heatStrip, completionRate: completionRate, addDays: addDays
+    heatStrip: heatStrip, completionRate: completionRate, addDays: addDays, strip: strip
   };
 });

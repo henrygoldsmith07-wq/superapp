@@ -39,6 +39,7 @@
         shelf: shelf,
         rating: finite(b.rating) && b.rating > 0 ? clamp(round1(b.rating), 0.5, 5) : null,
         note: typeof b.note === 'string' ? b.note.slice(0, 400) : '',
+        quotes: Array.isArray(b.quotes) ? b.quotes.filter(function (q) { return typeof q === 'string' && q.trim(); }).map(function (q) { return q.trim().slice(0, 280); }).slice(0, 20) : [],
         finished: typeof b.finished === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.finished) ? b.finished : null
       });
     });
@@ -95,6 +96,25 @@
     });
   }
 
+  function addQuote(list, id, text) {
+    var q = String(text || '').trim().slice(0, 280);
+    if (!q) return normalise(list);
+    return normalise(list).map(function (b) {
+      if (b.id !== id) return b;
+      var quotes = b.quotes.slice();
+      if (quotes.indexOf(q) === -1 && quotes.length < 20) quotes.push(q);
+      return Object.assign({}, b, { quotes: quotes });
+    });
+  }
+
+  function removeQuote(list, id, index) {
+    return normalise(list).map(function (b) {
+      if (b.id !== id) return b;
+      var quotes = b.quotes.filter(function (_, i) { return i !== index; });
+      return Object.assign({}, b, { quotes: quotes });
+    });
+  }
+
   function byShelf(list, shelf) {
     return normalise(list).filter(function (b) { return b.shelf === shelf; });
   }
@@ -143,7 +163,7 @@
 
   return {
     SHELVES: SHELVES, SHELF_LABEL: SHELF_LABEL, progressPct: progressPct, normalise: normalise,
-    add: add, setShelf: setShelf, setProgress: setProgress, rate: rate, note: note,
+    add: add, setShelf: setShelf, setProgress: setProgress, rate: rate, note: note, addQuote: addQuote, removeQuote: removeQuote,
     byShelf: byShelf, stats: stats, goal: goal, demo: demo
   };
 });
