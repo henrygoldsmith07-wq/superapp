@@ -458,8 +458,18 @@
     },
     {
       "tag": "h2",
+      "id": "planFocus",
+      "text": "Walk"
+    },
+    {
+      "tag": "h3",
       "id": null,
-      "text": "Today"
+      "text": "This week"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Week in review"
     },
     {
       "tag": "h2",

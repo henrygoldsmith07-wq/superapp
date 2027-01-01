@@ -6415,3 +6415,12 @@ test('route: elevation stub and day buckets', () => {
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
 });
+
+test('plan clean-up: one anchor hero and flat lists, no cards inside cards', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="plan"');
+  const chunk = html.slice(start, html.indexOf('</section>', start));
+  for (const id of ['planFocus', 'planMins', 'planDetail', 'planWhy', 'planProtein', 'planWeek', 'planEmpty', 'reviewCard', 'revStats', 'revTrend', 'revEmpty', 'revNext']) assert.ok(chunk.includes('id="' + id + '"'), id);
+  assert.ok(!/class="card/.test(chunk), 'no card inside the plan screen');
+  assert.ok(!/computed from your inputs/.test(chunk), 'no filler meta copy');
+});
