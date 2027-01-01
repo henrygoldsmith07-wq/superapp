@@ -5651,3 +5651,46 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+test('openfoodfacts: product model, Nutri-Score points and NOVA groups', () => {
+  const OFF = require('../src/lib/openfoodfacts.js');
+  const p = OFF.product(OFF.CATALOGUE[0]);
+  assert.equal(p.name, 'Nutella');
+  assert.equal(p.brand, 'Ferrero');
+  assert.equal(p.barcode, '3017620422003');
+  assert.equal(p.per100.sugars, 56.3);
+  assert.equal(p.per100.energyKcal, 539);
+  assert.equal(p.nutriscore, 'E');
+  assert.equal(p.nova, 4);
+  assert.equal(OFF.nova(4).label, 'Nova 4 · ultra-processed');
+  assert.equal(OFF.nova(0).group, null);
+  const cheese = OFF.nutriScore({ energyKj: 1600, sugars: 0.5, satFat: 20, sodiumMg: 600, fruitVegPct: 0, fibre: 0, protein: 24 });
+  assert.equal(cheese.negative, 4 + 0 + 10 + 6);
+  assert.equal(cheese.positive, 5);
+  assert.equal(cheese.grade, OFF.gradeFor(cheese.score));
+  const sugary = OFF.nutriScore({ energyKj: 2252, sugars: 56.3, satFat: 10.6, sodiumMg: 107, fruitVegPct: 0, fibre: 0, protein: 6.3 });
+  assert.equal(sugary.grade, 'E');
+  const veg = OFF.nutriScore({ energyKj: 200, sugars: 1, satFat: 0.1, sodiumMg: 20, fruitVegPct: 90, fibre: 3, protein: 2 });
+  assert.equal(veg.grade, 'A');
+});
+
+test('openfoodfacts: search, per-portion scaling and day totals', () => {
+  const OFF = require('../src/lib/openfoodfacts.js');
+  assert.equal(OFF.search(OFF.CATALOGUE, 'cola').length, 1);
+  assert.equal(OFF.search(OFF.CATALOGUE, 'heinz')[0].name, 'Heinz Tomato Ketchup');
+  assert.equal(OFF.search(OFF.CATALOGUE, '3017')[0].barcode, '3017620422003');
+  assert.equal(OFF.search(OFF.CATALOGUE, '').length, 5);
+  assert.equal(OFF.search(OFF.CATALOGUE, 'zzz').length, 0);
+  const chicken = OFF.product(OFF.CATALOGUE[4]);
+  const portion = OFF.perPortion(chicken, 150);
+  assert.equal(portion.kcal, 165);
+  assert.equal(portion.protein, 36);
+  assert.equal(OFF.perPortion(null, 100), null);
+  const e = OFF.logEntry(chicken, 150);
+  assert.equal(e.kcal, 165);
+  const t = OFF.dayTotals([e, { kcal: 200, protein: 10 }]);
+  assert.equal(t.kcal, 365);
+  assert.equal(t.protein, 46);
+  assert.equal(t.count, 2);
+  assert.equal(OFF.product({ nutriments: {} }), null);
+});

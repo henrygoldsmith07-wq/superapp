@@ -189,3 +189,5 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 D25 libs: lineage.js, series.js, dailyword.js, teacher.js.
 
 Full paths: src/lib/lineage.js, src/lib/series.js, src/lib/dailyword.js, src/lib/teacher.js.
+
+| **Open Food Facts** | **openfoodfacts** (openfoodfacts/openfoodfacts-server, ODbL data / AGPL-3.0 code) | `src/lib/openfoodfacts.js` + `src/openfoodfacts-ui.js` — OFF product shape (per 100 g nutriments, serving size, Nutri-Score, NOVA), Nutri-Score points table, per-portion scaling, search over a bundled 5-product sample, portion log; Food screen card |

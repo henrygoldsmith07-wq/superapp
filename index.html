@@ -1045,6 +1045,13 @@
           <div class="flist" id="foodList"></div>
         </div>
         <div class="fpane" id="fpane-shop" hidden></div>
+      
+        <div class="card off-card" id="offCard" aria-label="Open Food Facts lookup">
+          <div class="card-head"><span class="card-title">Open Food Facts</span><span class="card-meta" id="offMeta">Bundled sample</span></div>
+          <input class="off-input" id="offQuery" type="search" placeholder="Search a product or barcode" aria-label="Search Open Food Facts products">
+          <ul class="off-list" id="offList"></ul>
+          <div class="off-log" id="offLog"></div>
+        </div>
       </section>
 
       <!-- ================= SUPPS ================= -->
@@ -2505,6 +2512,8 @@
 <script defer src="./src/lib/moodlog.js"></script>
 <script defer src="./src/lib/review.js"></script>
 <script defer src="./src/lib/food.js"></script>
+<script defer src="./src/lib/openfoodfacts.js"></script>
+<script defer src="./src/openfoodfacts-ui.js"></script>
 <script defer src="./src/lib/barcode.js"></script>
 <script defer src="./src/lib/off.js"></script>
 <script defer src="./src/lib/foodloop.js"></script>

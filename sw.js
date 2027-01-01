@@ -1,6 +1,7 @@
 /* Dayward service worker — precaches the app shell and serves it cache-first, so a reload works offline. */
-const VERSION = 'dayward-shell-v17';
-const SHELL = [  './',
+const VERSION = 'dayward-shell-v18';
+const SHELL = [
+  './',
   './src/lib/breath.js',
   './index.html',
   './manifest.webmanifest',
@@ -141,6 +142,8 @@ const SHELL = [  './',
   './vendor/purify.min.js',
   './vendor/Sortable.min.js',
   './src/lib/tasks.js',
+  './src/lib/openfoodfacts.js',
+  './src/openfoodfacts-ui.js'
 ];
 
 self.addEventListener('install', (event) => {
