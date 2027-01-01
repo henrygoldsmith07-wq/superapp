@@ -198,9 +198,11 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 
 ## D25 additions
 
-D25 libs: lineage.js, series.js, dailyword.js, teacher.js.
+D25 libs: lineage.js, series.js, dailyword.js, teacher.js, jury.js.
 
-Full paths: src/lib/lineage.js, src/lib/series.js, src/lib/dailyword.js, src/lib/teacher.js.
+Full paths: src/lib/lineage.js, src/lib/series.js, src/lib/dailyword.js, src/lib/teacher.js, src/lib/jury.js.
 
 - src/lib/whatsnew.js — What is New + Review cooldown logic (version compare, 60-day ask window).
 | **Open Food Facts** | **openfoodfacts** (openfoodfacts/openfoodfacts-server, ODbL data / AGPL-3.0 code) | `src/lib/openfoodfacts.js` + `src/openfoodfacts-ui.js` — OFF product shape (per 100 g nutriments, serving size, Nutri-Score, NOVA), Nutri-Score points table, per-portion scaling, search over a bundled 5-product sample, portion log; Food screen card |
+
+- src/lib/jury.js - the five-judge first-run vote: the five judges each return free or cash from goal, days, blockers and strictness, with one dissenter when the majority decides.
