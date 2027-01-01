@@ -61,3 +61,12 @@ test('Selected states on Food carry readable text in both themes', () => {
   assert.ok(!/#FFB3A4/.test(ruleBody('.fg-add{')), '.fg-add must not use the light-theme-invisible pink');
   assert.ok(!/#FFB3A4/.test(ruleBody('.fbtn{')), '.fbtn must not use the light-theme-invisible pink');
 });
+
+test('the card system is flat: no 180deg card gradients', () => {
+  for (const bad of ['linear-gradient(180deg,#131A28,#0F1521)', 'linear-gradient(180deg,#1A1E30,#131727)', 'linear-gradient(180deg,#151D2C,#111824)', 'linear-gradient(180deg,var(--card-top),var(--card-bot))', 'linear-gradient(180deg,var(--card-hi-top),var(--card-hi-bot))', 'linear-gradient(180deg,#FFE08F,#FFD166)', 'linear-gradient(90deg,rgba(var(--sun-rgb),.75),var(--sun))']) {
+    assert.ok(!css.includes(bad), 'card gradient is back: ' + bad);
+  }
+  assert.ok(ruleBody('.bk-btn{').includes('background:#FFD166'), '.bk-btn must be a flat sun fill');
+  assert.ok(ruleBody('.coach{').includes('background:#151D2C'), '.coach must be a flat surface');
+  assert.ok(ruleBody('.wx-entry{').includes('background:#131A28'), '.wx-entry must be a flat surface');
+});
