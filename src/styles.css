@@ -7674,3 +7674,10 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+
+/* clean-open-258 — Screen screen cleanup: one anchor, one accent, no duplicate labels */
+.screen[data-screen="screen"] .area-head{margin-top:0}
+.screen[data-screen="screen"] .cap-scale{justify-content:space-between}
+.screen[data-screen="screen"] .cap-scale span{font-variant-numeric:tabular-nums}
+.screen[data-screen="screen"] .log-controls{margin-top:10px}
+.screen[data-screen="screen"] #screenMore .insight-more{display:none}
