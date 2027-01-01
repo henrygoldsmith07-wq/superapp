@@ -2476,10 +2476,14 @@
       <div class="ob-top">
         <button class="ob-back" id="obBack" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button>
         <div class="ob-progress" id="obProgress"></div>
+        <span class="ob-count" id="obCount"></span>
         <button class="ob-skip" id="obSkip">Skip</button>
       </div>
       <div class="ob-stage" id="obStage"></div>
-      <div class="ob-foot"><button class="ob-cta" id="obCta">Continue</button></div>
+      <div class="ob-foot">
+        <button class="ob-cta" id="obCta">Continue</button>
+        <p class="ob-fine" id="obFine" hidden></p>
+      </div>
     </div>
 
     <!-- check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction -->
@@ -2665,6 +2669,7 @@
 <script defer src="./src/lib/wins.js"></script>
 <script defer src="./src/lib/keys.js"></script>
 <script defer src="./src/lib/judges.js"></script>
+<script defer src="./src/lib/jury.js"></script>
 <script defer src="./src/lib/pending.js"></script>
 <script defer src="./src/lib/aiplan.js"></script>
 <script defer src="./vendor/marked.min.js"></script>
