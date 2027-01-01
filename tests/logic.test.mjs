@@ -5674,3 +5674,56 @@ test('weather-live: geocoding URL and results become place options', () => {
   assert.equal(places[0].label, 'Cardiff, GB');
   assert.deepEqual(WXL.parseGeocode({}), []);
 });
+
+const RT = require('../src/lib/route.js');
+
+test('route: haversine distance and a 1 km track', () => {
+  const a = { lat: 51.5, lon: -0.1 }, b = { lat: 51.5, lon: -0.1 + 0.014 };
+  const d = RT.haversine(a, b);
+  assert.ok(d > 950 && d < 1000, 'about a kilometre east: ' + d);
+  assert.equal(RT.haversine(a, a), 0);
+  const pts = [{ lat: 51.5, lon: -0.1 }, { lat: 51.5, lon: -0.086 }];
+  const s = RT.summary(pts, { durationSec: 342 });
+  assert.ok(s.distanceM > 950 && s.distanceM < 1000, 'distance ' + s.distanceM);
+  assert.equal(s.points, 2);
+  assert.match(s.pace, /^[0-9]+:[0-9][0-9] \/km$/);
+  assert.equal(RT.fmtPace(342), '5:42 /km');
+  assert.equal(RT.fmtPace(RT.pace(1000, 342)), '5:42 /km');
+  assert.equal(RT.fmtPace(null), '—');
+});
+
+test('route: bounds, projection and svg path fit the box', () => {
+  const pts = [{ lat: 51.5, lon: -0.1 }, { lat: 51.52, lon: -0.08 }, { lat: 51.51, lon: -0.12 }];
+  const b = RT.bounds(pts);
+  assert.equal(b.minLat, 51.5);
+  assert.equal(b.maxLat, 51.52);
+  assert.equal(b.minLon, -0.12);
+  assert.equal(b.maxLon, -0.08);
+  const xy = RT.project(pts, 100, 100, 4);
+  assert.equal(xy.length, 3);
+  for (const p of xy) { assert.ok(p.x >= 0 && p.x <= 100); assert.ok(p.y >= 0 && p.y <= 100); }
+  assert.ok(xy[0].y > xy[1].y, 'north is up');
+  const path = RT.svgPath(pts, 100, 100, 4);
+  assert.ok(path.startsWith('M') && path.includes(' L') && !path.includes('Z'));
+  assert.equal(RT.svgPath([], 100, 100), '');
+  assert.equal(RT.bounds([]), null);
+});
+
+test('route: elevation stub and day buckets', () => {
+  const pts = [
+    { lat: 51.5, lon: -0.1, t: new Date(2027, 0, 2, 7, 0).getTime(), ele: 10 },
+    { lat: 51.51, lon: -0.09, t: new Date(2027, 0, 2, 7, 10).getTime(), ele: 25 },
+    { lat: 51.52, lon: -0.08, t: new Date(2027, 0, 2, 7, 20).getTime(), ele: 18 },
+    { lat: 51.53, lon: -0.07, t: new Date(2027, 0, 3, 7, 20).getTime(), ele: 30 }
+  ];
+  const e = RT.elevation(pts);
+  assert.deepEqual(e, { gain: 27, loss: 7 });
+  assert.equal(RT.elevation([{ lat: 51.5, lon: -0.1 }]), null);
+  const buckets = RT.dayBucket(pts);
+  assert.equal(Object.keys(buckets).length, 2);
+  const first = Object.keys(buckets).sort()[0];
+  assert.equal(buckets[first].length, 3);
+  const s = RT.summary(pts, { durationSec: 1200 });
+  assert.ok(s.distanceM > 3000);
+  assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
+});
