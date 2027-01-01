@@ -5065,7 +5065,7 @@ function studyExtra() {
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
     else if (name === 'savelater') renderSavelater();
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); renderRuns(); renderLongevity(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); renderRuns(); renderLongevity(); renderRhythm(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') renderSleep();
     else if (name === 'supps') renderSupps();
@@ -7298,6 +7298,58 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       }).join('');
       return '<div class="rw-row"><div class="rw-top"><span class="rw-name">' + r.name + '</span><span class="rw-e1">' + (r.bestE1rm ? r.bestE1rm.e1rm : '—') + ' kg e1RM</span></div><div class="rw-bands">' + bands + '</div></div>';
     }).join('');
+  }
+
+  function renderRhythm() {
+    var card = $('#rhythmCard'), R = window.DaywardRhythm;
+    if (!card || !R) return;
+    var sessions = state.sessions || [];
+    var r = R.rhythm(sessions);
+    var meta = $('#rhythmMeta');
+    if (meta) meta.textContent = r.sessions ? (r.sessions + (r.sessions === 1 ? ' session' : ' sessions') + ' logged') : 'No sessions yet';
+    var strip = $('#rhythmStrip'), note = $('#rhythmNote'), pairsEl = $('#rhythmPairs');
+    if (!r.sessions) {
+      if (strip) strip.innerHTML = '';
+      if (note) note.textContent = 'Log a couple of sessions and Dayward shows which station you take on which weekday, then pairs your lifts around the busy ones.';
+      if (pairsEl) pairsEl.innerHTML = '';
+      return;
+    }
+    var todayIdx = R.dayIndex(TODAY);
+    var owner = R.owners(sessions, TODAY);
+    if (strip) {
+      var html = '<div class="rh-row"><span class="rh-lbl"></span>' + R.DAYS.map(function (d, i) {
+        return '<span class="rh-day' + (i === todayIdx ? ' is-today' : '') + '">' + d[0] + '</span>';
+      }).join('') + '</div>';
+      r.stations.slice(0, 4).forEach(function (st) {
+        html += '<div class="rh-row"><span class="rh-lbl">' + escHtml(st.name) + '</span>' + st.days.map(function (n, i) {
+          return '<span class="rh-cell' + (n ? ' on' : '') + (i === todayIdx ? ' is-today' : '') + '" title="' + n + ' of ' + r.days[i] + ' ' + R.DAYS[i] + ' ' + (r.days[i] === 1 ? 'session' : 'sessions') + '">' + (n > 1 ? n : '') + '</span>';
+        }).join('') + '</div>';
+      });
+      strip.innerHTML = html;
+    }
+    if (note) note.textContent = R.ownerNote(owner) || 'No station has settled into a weekday yet.';
+    if (pairsEl) {
+      var todays = (D.exercises || []).map(function (e) { return { name: e.name, sets: e.sets }; });
+      var busy = owner.busy.map(function (b) { return b.name; });
+      var sup = R.supersets(todays, busy);
+      if (!todays.length) {
+        pairsEl.innerHTML = '';
+      } else if (sup.pairs.length) {
+        pairsEl.innerHTML = sup.pairs.map(function (p) {
+          var order = R.rotation(p).map(function (t) { return t.side + t.round; }).join(' ');
+          return '<div class="rh-pair">' +
+            '<span class="rh-pair-k">Superset</span>' +
+            '<span class="rh-pair-a">A - ' + escHtml(p.a.name) + '</span>' +
+            '<span class="rh-pair-b">B - ' + escHtml(p.b.name) + '</span>' +
+            '<span class="rh-pair-o">' + order + ' - ' + p.rounds + (p.rounds === 1 ? ' round' : ' rounds') + '</span>' +
+          '</div>';
+        }).join('');
+      } else if (busy.length) {
+        pairsEl.innerHTML = '<p class="rh-note">Nothing in today\'s plan sits on a busy station, so run it in order.</p>';
+      } else {
+        pairsEl.innerHTML = '';
+      }
+    }
   }
 
   function renderLongevity() {

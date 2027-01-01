@@ -6661,3 +6661,78 @@ test('challenge screen: one anchor, no legend or nested card, controls still wir
   for (const id of ['chgCheck', 'chgPause', 'chgResume', 'chgRestart', 'chgChange', 'data-chg-check', 'data-chg=']) assert.ok(block.includes(id), id + ' still rendered');
   assert.match(css, /\/\* clean-open-277 /, 'sweep CSS block present');
 });
+
+
+/* ---------- Stations: weekday rhythm and supersets (rhythm-open-261) ---------- */
+const RH = require('../src/lib/rhythm.js');
+
+test('stations: a lift maps to its kit and the rhythm counts weekdays from real sessions', () => {
+  assert.equal(RH.stationFor('Smith Machine Shrug'), 'Smith machine');
+  assert.equal(RH.stationFor('Reverse Dumbbell Curl'), 'Dumbbells');
+  assert.equal(RH.stationFor('Lat Pulldown'), 'Cable stack');
+  assert.equal(RH.stationFor('Barbell Bench Press'), 'Barbell');
+  assert.equal(RH.stationFor(''), '');
+  const sessions = [
+    { date: '2026-12-22', exercises: [{ name: 'Smith Machine Shrug' }, { name: 'Reverse Dumbbell Curl' }] },
+    { date: '2026-12-29', exercises: [{ name: 'Smith Machine Shrug' }, { name: 'Wide Grip Smith Machine Row' }] },
+    { date: '2026-12-30', exercises: [{ name: 'Reverse Dumbbell Curl' }] }
+  ];
+  const r = RH.rhythm(sessions);
+  assert.equal(r.sessions, 3);
+  const smith = r.stations.find((s) => s.name === 'Smith machine');
+  assert.equal(smith.total, 2);
+  assert.equal(smith.days[1], 2, 'two Tuesdays on the Smith machine');
+  assert.equal(r.days[1], 2);
+  assert.deepEqual(RH.rhythm([]).stations, []);
+  assert.equal(RH.rhythm([{ date: 'nope', exercises: [{ name: 'Lat Pulldown' }] }]).sessions, 0);
+});
+
+test('stations: owners picks the station that owns a weekday and words it', () => {
+  const sessions = [
+    { date: '2026-12-22', exercises: [{ name: 'Smith Machine Shrug' }] },
+    { date: '2026-12-29', exercises: [{ name: 'Smith Machine Shrug' }, { name: 'Lat Pulldown' }] }
+  ];
+  const o = RH.owners(sessions, '2026-12-29');
+  assert.equal(o.weekday, 1);
+  assert.equal(o.of, 2);
+  assert.deepEqual(o.busy.map((b) => b.name), ['Smith machine']);
+  assert.equal(o.busy[0].count, 2);
+  assert.match(RH.ownerNote(o), /^Smith machine has taken 2 of your 2 Tue sessions\.$/);
+  assert.equal(RH.ownerNote(RH.owners([], '2026-12-29')), '');
+});
+
+test('stations: a busy station gets paired with a free one and the rotation alternates', () => {
+  const ex = [
+    { name: 'Smith Machine Shrug', sets: 3 },
+    { name: 'Reverse Dumbbell Curl', sets: 4 },
+    { name: 'Lat Pulldown', sets: 3 }
+  ];
+  const sup = RH.supersets(ex, ['Smith machine']);
+  assert.equal(sup.pairs.length, 1);
+  assert.equal(sup.pairs[0].a.name, 'Smith Machine Shrug');
+  assert.equal(sup.pairs[0].b.name, 'Reverse Dumbbell Curl');
+  assert.equal(sup.pairs[0].rounds, 4);
+  assert.equal(sup.solo.length, 1);
+  assert.deepEqual(RH.rotation(sup.pairs[0]).slice(0, 4).map((t) => t.side + t.round), ['A1', 'B1', 'A2', 'B2']);
+  const none = RH.supersets(ex, []);
+  assert.equal(none.pairs.length, 0);
+  assert.equal(none.solo.length, 3);
+  assert.equal(RH.supersets([{ name: 'Smith Machine Shrug' }], ['Smith machine']).pairs.length, 0);
+});
+
+test('stations: the Move screen carries the Stations card with honest empty states', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['rhythmCard', 'rhythmMeta', 'rhythmStrip', 'rhythmNote', 'rhythmPairs']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from index.html');
+  }
+  assert.match(html, /src="\.\/src\/lib\/rhythm\.js"/);
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /Log a couple of sessions and Dayward shows which station/);
+  assert.match(app, /renderRhythm\(\)/);
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /src\/lib\/rhythm\.js/);
+  const mod = fs.readFileSync(new URL('../docs/MODULES.md', import.meta.url), 'utf8');
+  assert.match(mod, /src\/lib\/rhythm\.js/);
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\/\* rhythm-open-261 \*\//);
+});
