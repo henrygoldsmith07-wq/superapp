@@ -6489,3 +6489,21 @@ test('study clean: the word card closes before the retention card and study keep
   const study = html.slice(s, e > 0 ? e : s + 6000);
   assert.equal((study.match(/class="anchor"/g) || []).length, 1, 'study has exactly one anchor');
 });
+
+test('learn screen: one title, one lesson card, real read time, no filler meta', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="learn"');
+  const end = html.indexOf('</section>', start);
+  const sec = html.slice(start, end);
+  assert.match(sec, /<h2>Learn<\/h2>/);
+  assert.ok(!/lc-kicker|lc-streak|area-kicker/.test(sec), 'no tracked-capital chips or duplicate kicker in the learn screen');
+  assert.match(sec, /id="learnStreakS"/);
+  assert.match(sec, /id="learnTitleS"/);
+  assert.match(sec, /id="learnSubS"/);
+  assert.match(app, /function lessonReadMin/);
+  assert.match(app, /lessonReadMin\(l\) \+ ' min read'/);
+  assert.ok(!/card-meta">All time/.test(app), 'no filler meta in the recap head');
+  assert.match(css, /\/\* clean-open-266 \*\//);
+});
