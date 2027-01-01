@@ -6556,3 +6556,22 @@ test('reading: the anchor sub-line is one short phrase (goal met / N to go)', ()
   assert.equal(RD.goalShort({ target: 24, read: 24, left: 0 }), 'Goal met');
   assert.equal(RD.goalShort({ target: 0 }), 'No goal yet');
 });
+
+test('lineage screen: one anchor, plain rows, each row opens in place and is remembered', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const at = html.indexOf('data-screen="lineage"');
+  const sec = html.slice(at, html.indexOf('</section>', at));
+  assert.equal((sec.match(/id="linRail"/g) || []).length, 1);
+  assert.ok(!/lin-node|lin-meta|lin-m\"/.test(app), 'the four labelled micro-rows are gone');
+  assert.match(app, /class="lin-row" data-lin=/);
+  assert.match(app, /aria-expanded=/);
+  assert.match(app, /aria-controls="linD-/);
+  assert.match(app, /dayward\.linOpen\.v1/);
+  assert.match(app, /closest\('\.lin-row'\)/);
+  const i = css.indexOf('/* clean-open-280 */');
+  assert.ok(i > 0, 'lineage css block exists');
+  assert.ok(/\.lineage \.lin-row\{[^}]*min-height:56px/.test(css.slice(i)), 'rows are a 44px+ tap target');
+  assert.ok(!/gradient/.test(css.slice(i)), 'no gradients in the lineage block');
+});

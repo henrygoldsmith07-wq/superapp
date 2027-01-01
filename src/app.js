@@ -3432,23 +3432,41 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#linZeroUnit').textContent = out.anchor.unit;
     $('#linZeroLabel').textContent = out.anchor.label;
     $('#linSub').textContent = out.anchor.sub;
-    var live = out.rows.filter(function (r) { return r.updated.indexOf('Today') === 0; }).length;
-    $('#linMeta').innerHTML = out.rows.length + ' metrics<br>' + live + ' live · ' + (out.rows.length - live) + ' sample';
     rail.innerHTML = out.rows.map(function (r) {
-      return '<li class="lin-row" data-lin="' + r.id + '">' +
-        '<span class="lin-node" aria-hidden="true"><svg class="ic"><use href="#' + r.icon + '"/></svg></span>' +
-        '<div class="lin-body">' +
-          '<div class="lin-top"><span class="lin-name">' + escapeHtml(r.name) + '</span>' +
-          '<span class="lin-val">' + escapeHtml(r.value) + (r.unit ? ' <i>' + escapeHtml(r.unit) + '</i>' : '') + '</span></div>' +
-          '<dl class="lin-meta">' +
-            '<div class="lin-m"><dt>Source</dt><dd>' + escapeHtml(r.source) + '</dd></div>' +
-            '<div class="lin-m"><dt>How</dt><dd>' + escapeHtml(r.how) + '</dd></div>' +
-            '<div class="lin-m"><dt>Updated</dt><dd>' + escapeHtml(r.updated) + '</dd></div>' +
-            '<div class="lin-m"><dt>Informs</dt><dd>' + escapeHtml(r.informs) + '</dd></div>' +
-          '</dl>' +
-        '</div>' +
+      var open = linOpen === r.id;
+      return '<li class="lin-item">' +
+        '<button type="button" class="lin-row" data-lin="' + r.id + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="linD-' + r.id + '">' +
+          '<span class="lin-main">' +
+            '<span class="lin-name">' + escapeHtml(r.name) + '</span>' +
+            '<span class="lin-src">' + escapeHtml(r.source) + '</span>' +
+          '</span>' +
+          '<span class="lin-val">' + escapeHtml(r.value) + (r.unit ? ' <i>' + escapeHtml(r.unit) + '</i>' : '') + '</span>' +
+          '<span class="lin-cue" aria-hidden="true"></span>' +
+        '</button>' +
+        '<dl class="lin-detail" id="linD-' + r.id + '"' + (open ? '' : ' hidden') + '>' +
+          '<div><dt>How</dt><dd>' + escapeHtml(r.how) + '</dd></div>' +
+          '<div><dt>Updated</dt><dd>' + escapeHtml(r.updated) + '</dd></div>' +
+          '<div><dt>Informs</dt><dd>' + escapeHtml(r.informs) + '</dd></div>' +
+        '</dl>' +
       '</li>';
     }).join('');
+  }
+
+  /* Lineage rows open one at a time; the open one is remembered across reloads. */
+  var LIN_OPEN_KEY = 'dayward.linOpen.v1';
+  var linOpen = '';
+  try { linOpen = window.localStorage.getItem(LIN_OPEN_KEY) || ''; } catch (e) { linOpen = ''; }
+
+  function toggleLinRow(btn) {
+    if (!btn) return;
+    var id = btn.getAttribute('data-lin') || '';
+    var open = btn.getAttribute('aria-expanded') === 'true';
+    var item = btn.parentNode;
+    var detail = item ? item.querySelector('.lin-detail') : null;
+    btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    if (detail) detail.hidden = open;
+    linOpen = open ? '' : id;
+    try { window.localStorage.setItem(LIN_OPEN_KEY, linOpen); } catch (e) { /* ignore */ }
   }
 
   /* check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction */
@@ -6264,6 +6282,11 @@ document.addEventListener('keydown', function (ev) {
   $('#closeYearlog').addEventListener('click', openWeek);
   $('#openLineage').addEventListener('click', openLineage);
   $('#closeLineage').addEventListener('click', openWeek);
+  var linRailEl = $('#linRail');
+  if (linRailEl) linRailEl.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.lin-row') : null;
+    if (btn) toggleLinRow(btn);
+  });
   $('#ciCta').addEventListener('click', function () {
     if (CI.step < 3) { uiTick(); CI.step += 1; renderCi(); return; }
     ciFinish(false);
