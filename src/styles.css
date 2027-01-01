@@ -5122,6 +5122,11 @@ button.ec-item.allday .ec-time{color:var(--sun)}
 .ec-confirm-q{margin:0;font-size:12.5px;line-height:1.45;color:var(--text)}
 .ec-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:4px 4px 4px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);font-size:12.5px;color:var(--text)}
 .ec-undo-btn{color:var(--sun);border-color:rgba(var(--sun-rgb),.4)}
+.ec-scope{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;border:0;min-width:0}
+.ec-scope legend{padding:0;margin-bottom:2px}
+.ec-scope-opt{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;color:var(--text);cursor:pointer}
+.ec-scope-opt input{width:20px;height:20px;margin:0;accent-color:var(--sun)}
+.ec-scope-opt input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 
 /* day detail sheet */
 .sheet-wrap{position:absolute;inset:0;z-index:calc(var(--z-hud) + 19);display:none}
@@ -7247,6 +7252,9 @@ html[data-theme="paper"] .dev-cell{background:var(--card-top)}
 .tk-save:focus-visible{outline:2px solid rgba(var(--tk),.6);outline-offset:2px}
 .tk-cancel{appearance:none;border:0;background:none;color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;min-height:44px;padding:0 12px;cursor:pointer;position:relative}
 .tk-cancel:focus-visible{outline:2px solid rgba(var(--tk),.6);outline-offset:2px;border-radius:8px}
+.tk-row.soon .tk-tick{border-color:rgb(var(--tk));box-shadow:0 0 0 3px rgba(var(--tk),.14)}
+.tk-row.soon .tk-text{color:#F4F6FA}
+.tk-row.soon .tk-sub{color:rgb(var(--tk))}
 
 /* === r5: weather 7-day outlook + week line === */
 .wx-days{grid-template-columns:repeat(7,1fr);gap:4px}

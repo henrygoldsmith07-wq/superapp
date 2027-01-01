@@ -4298,6 +4298,8 @@ function studyExtra() {
   var EV_WEEK = TODAY;
   var CAL_TAB = 'events';
   var EV_EDIT = null;
+  var EV_EDIT_DATE = null;
+  var EV_SCOPE = 'this';
   var EV_CONFIRM = false;
   var EV_UNDO = null;
 
@@ -4326,29 +4328,41 @@ function studyExtra() {
     return html;
   }
 
+  function evScopeHtml(legend, name, checked) {
+    return '<fieldset class="ec-scope"><legend class="ec-opt-l">' + legend + '</legend>' +
+      '<label class="ec-scope-opt"><input type="radio" name="' + name + '" value="this"' + (checked === 'this' ? ' checked' : '') + '><span>This event only</span></label>' +
+      '<label class="ec-scope-opt"><input type="radio" name="' + name + '" value="all"' + (checked === 'all' ? ' checked' : '') + '><span>All events</span></label>' +
+    '</fieldset>';
+  }
+
   function evEditorHtml(ev) {
     var allDay = !ev.start;
+    var repeated = !!ev.rrule;
+    var occDate = repeated && CVE.isDate(EV_EDIT_DATE) ? EV_EDIT_DATE : ev.date;
+    var showDate = repeated && EV_SCOPE === 'this' ? occDate : ev.date;
     var actions = EV_CONFIRM
       ? '<div class="ec-confirm" role="alertdialog" aria-label="Delete this event?">' +
-          '<p class="ec-confirm-q">Delete \u201c' + escHtml(ev.title) + '\u201d? You can undo straight after.</p>' +
+          '<p class="ec-confirm-q">Delete \u201c' + escHtml(ev.title) + '\u201d' + (repeated ? ' on ' + CVE.dayLabel(occDate, TODAY) : '') + '? You can undo straight after.</p>' +
+          (repeated ? evScopeHtml('Delete', 'delScope', 'this') : '') +
           '<div class="ec-ed-actions"><button class="ec-danger" type="button" data-ev-act="confirm-del">Delete</button>' +
           '<button class="ec-ghost" type="button" data-ev-act="cancel-del">Keep it</button></div></div>'
       : '<div class="ec-ed-actions"><button class="ec-save" type="submit">Save</button>' +
           '<button class="ec-cancel" type="button" data-ev-act="cancel-edit">Cancel</button>' +
           '<button class="ec-del" type="button" data-ev-act="ask-del">Delete</button></div>';
     return '<form class="ec-editor" data-ev-edit="' + escHtml(ev.id) + '" autocomplete="off" aria-label="Edit ' + escHtml(ev.title) + '">' +
-      '<p class="ec-ed-head">Edit event' + (ev.rrule ? ' \u00b7 ' + escHtml(CVE.repeatLabel(ev.rrule)) : '') + '</p>' +
+      '<p class="ec-ed-head">Edit event' + (repeated ? ' \u00b7 ' + escHtml(CVE.repeatLabel(ev.rrule)) + ' \u00b7 ' + escHtml(CVE.dayLabel(occDate, TODAY)) : '') + '</p>' +
       '<label class="ec-opt"><span class="ec-opt-l">Title</span>' +
         '<input class="ec-input" name="title" type="text" maxlength="80" required value="' + escHtml(ev.title) + '"></label>' +
       '<div class="ec-add-opts">' +
-        '<label class="ec-opt"><span class="ec-opt-l">Date</span><input class="ec-date" name="date" type="date" required value="' + ev.date + '"></label>' +
-        '<label class="ec-opt"><span class="ec-opt-l">Repeats</span><select class="ec-repeat" name="repeat">' + evRepeatSelect(ev) + '</select></label>' +
+        '<label class="ec-opt"><span class="ec-opt-l">Date</span><input class="ec-date" name="date" type="date" required value="' + showDate + '"></label>' +
+        '<label class="ec-opt"><span class="ec-opt-l">Repeats</span><select class="ec-repeat" name="repeat"' + (repeated && EV_SCOPE === 'this' ? ' disabled' : '') + '>' + evRepeatSelect(ev) + '</select></label>' +
       '</div>' +
       '<div class="ec-ed-time">' +
         '<label class="ec-opt"><span class="ec-opt-l">Starts</span><input class="ec-date" name="start" type="time" value="' + (ev.start || '') + '"></label>' +
         '<label class="ec-opt"><span class="ec-opt-l">Ends</span><input class="ec-date" name="end" type="time" value="' + (ev.end || '') + '"></label>' +
       '</div>' +
       '<label class="ec-check"><input type="checkbox" name="allday"' + (allDay ? ' checked' : '') + '><span>All day</span></label>' +
+      (repeated ? evScopeHtml('Save changes to', 'scope', EV_SCOPE) : '') +
       actions +
     '</form>';
   }
@@ -4371,7 +4385,8 @@ function studyExtra() {
   function openEvEditor(id, occDate) {
     var ev = CVE.findEvent(evState(), id);
     if (!ev) return;
-    EV_EDIT = id; EV_CONFIRM = false;
+    EV_EDIT = id; EV_CONFIRM = false; EV_SCOPE = 'this';
+    EV_EDIT_DATE = CVE.isDate(occDate) ? occDate : ev.date;
     if (CVE.isDate(occDate)) {
       EV_SELECTED = occDate; EV_MONTH = occDate.slice(0, 7); EV_WEEK = occDate;
     }
@@ -4381,7 +4396,7 @@ function studyExtra() {
 
   function closeEvEditor(restoreFocus) {
     var id = EV_EDIT;
-    EV_EDIT = null; EV_CONFIRM = false;
+    EV_EDIT = null; EV_CONFIRM = false; EV_EDIT_DATE = null;
     renderEvents();
     if (restoreFocus) focusEv(evSel(id));
   }
@@ -4398,6 +4413,8 @@ function studyExtra() {
     var cur = CVE.findEvent(evState(), id);
     if (!cur) return;
     var allDay = !!form.elements.allday.checked;
+    var scopeEl = form.querySelector('input[name="scope"]:checked');
+    var scope = scopeEl ? scopeEl.value : 'all';
     var patch = {
       title: form.elements.title.value,
       date: form.elements.date.value,
@@ -4405,8 +4422,29 @@ function studyExtra() {
       start: allDay ? null : form.elements.start.value,
       end: allDay ? null : form.elements.end.value
     };
+    if (cur.rrule && scope === 'this') {
+      var occDate = CVE.isDate(EV_EDIT_DATE) ? EV_EDIT_DATE : cur.date;
+      var thisNext = CVE.editOccurrence(evState(), id, occDate, patch);
+      if (!thisNext) {
+        evHintMsg('Give it a title and a date first.', false);
+        focusEv('.ec-editor input[name="title"]');
+        return;
+      }
+      state.events = thisNext;
+      EV_EDIT = null; EV_CONFIRM = false; EV_EDIT_DATE = null; EV_UNDO = null;
+      save('event edited');
+      var ov = null;
+      for (var i = 0; i < thisNext.length; i++) if (thisNext[i].seriesId === id && thisNext[i].seriesDate === occDate) { ov = thisNext[i]; break; }
+      var showDate = ov ? ov.date : occDate;
+      EV_SELECTED = showDate; EV_MONTH = showDate.slice(0, 7); EV_WEEK = showDate;
+      renderEvents();
+      if (ov) evHintMsg('Saved ' + ov.title + ' \u00b7 ' + CVE.dayLabel(ov.date, TODAY) + ' \u00b7 this event only.', true);
+      focusEv(ov ? evSel(ov.id) : evSel(id));
+      return;
+    }
     var rep = form.elements.repeat.value;
     if (rep !== 'custom') patch.repeat = rep;
+    if (cur.rrule && CVE.isDate(EV_EDIT_DATE) && EV_EDIT_DATE !== cur.date && patch.date === EV_EDIT_DATE) delete patch.date;
     var next = CVE.updateEvent(evState(), id, patch);
     if (!next) {
       evHintMsg('Give it a title and a date first.', false);
@@ -4414,7 +4452,7 @@ function studyExtra() {
       return;
     }
     state.events = next;
-    EV_EDIT = null; EV_CONFIRM = false; EV_UNDO = null;
+    EV_EDIT = null; EV_CONFIRM = false; EV_EDIT_DATE = null; EV_UNDO = null;
     save('event edited');
     var ev = CVE.findEvent(next, id);
     if (ev) { EV_SELECTED = ev.date; EV_MONTH = ev.date.slice(0, 7); EV_WEEK = ev.date; }
@@ -4426,29 +4464,55 @@ function studyExtra() {
   }
 
   function confirmEvDelete() {
-    var r = CVE.deleteEvent(evState(), EV_EDIT);
-    if (!r) return;
+    var cur = CVE.findEvent(evState(), EV_EDIT);
+    if (!cur) return;
+    var scopeSel = document.querySelector('.ec-editor input[name="delScope"]:checked');
+    var scope = scopeSel ? scopeSel.value : 'this';
+    var r, undo;
+    if (cur.rrule && scope === 'this') {
+      var occDate = CVE.isDate(EV_EDIT_DATE) ? EV_EDIT_DATE : cur.date;
+      r = CVE.deleteOccurrence(evState(), EV_EDIT, occDate);
+      if (!r) return;
+      undo = { kind: 'occurrence', snapshot: r.undo, title: cur.title + ' \u00b7 ' + CVE.dayLabel(occDate, TODAY) };
+    } else {
+      r = CVE.deleteEvent(evState(), EV_EDIT);
+      if (!r) return;
+      undo = { kind: 'event', snapshot: r.undo, title: r.undo.event.title };
+    }
     state.events = r.list;
-    EV_EDIT = null; EV_CONFIRM = false;
-    EV_UNDO = { snapshot: r.undo, title: r.undo.event.title };
+    EV_EDIT = null; EV_CONFIRM = false; EV_EDIT_DATE = null;
+    EV_UNDO = undo;
     save('event deleted');
     renderEvents();
-    evHintMsg('Deleted ' + r.undo.event.title + '.', false);
+    evHintMsg('Deleted ' + undo.title + '.', false);
     focusEv('[data-ev-act="undo"]');
   }
 
   function undoEvDelete() {
     if (!EV_UNDO) return;
     var snap = EV_UNDO.snapshot;
-    var next = CVE.restoreEvent(evState(), snap);
+    var next = EV_UNDO.kind === 'occurrence' ? CVE.restoreOccurrence(evState(), snap) : CVE.restoreEvent(evState(), snap);
+    var title = EV_UNDO.title;
     EV_UNDO = null;
     if (!next) { renderEvents(); return; }
     state.events = next;
     save('event restored');
+    if (EV_UNDO_KIND(snap)) {
+      EV_SELECTED = snap.occDate; EV_MONTH = snap.occDate.slice(0, 7); EV_WEEK = snap.occDate;
+      EV_EDIT_DATE = null;
+      renderEvents();
+      evHintMsg('Restored ' + title + '.', true);
+      focusEv(evSel(snap.seriesId));
+      return;
+    }
     EV_SELECTED = snap.event.date; EV_MONTH = snap.event.date.slice(0, 7); EV_WEEK = snap.event.date;
     renderEvents();
     evHintMsg('Restored ' + snap.event.title + ' \u00b7 ' + CVE.dayLabel(snap.event.date, TODAY) + (snap.event.rrule ? ' \u00b7 ' + CVE.repeatLabel(snap.event.rrule) : '') + '.', true);
     focusEv(evSel(snap.event.id));
+  }
+
+  function EV_UNDO_KIND(snap) {
+    return !!(snap && snap.seriesId && snap.occDate && !snap.event);
   }
 
 
@@ -4557,7 +4621,7 @@ function studyExtra() {
   }
 
   function evStep(dir) {
-    EV_EDIT = null; EV_CONFIRM = false;
+    EV_EDIT = null; EV_EDIT_DATE = null; EV_CONFIRM = false;
     if (EV_VIEW === 'month') {
       EV_MONTH = CVE.addMonths(EV_MONTH + '-01', dir).slice(0, 7);
       EV_SELECTED = EV_MONTH === TODAY.slice(0, 7) ? TODAY : EV_MONTH + '-01';
@@ -4570,7 +4634,7 @@ function studyExtra() {
 
   function evSelect(iso) {
     if (!CVE.isDate(iso)) return;
-    EV_EDIT = null; EV_CONFIRM = false;
+    EV_EDIT = null; EV_EDIT_DATE = null; EV_CONFIRM = false;
     EV_SELECTED = iso;
     EV_MONTH = iso.slice(0, 7);
     EV_WEEK = iso;
@@ -6450,6 +6514,14 @@ $('#calEvents').addEventListener('submit', function (ev) {
   if (!f) return;
   ev.preventDefault();
   saveEventEdit(f);
+});
+$('#calEvents').addEventListener('change', function (ev) {
+  var r = ev.target;
+  if (!r || r.name !== 'scope') return;
+  EV_SCOPE = r.value === 'all' ? 'all' : 'this';
+  var f = r.closest ? r.closest('.ec-editor') : null;
+  var rep = f ? f.querySelector('select[name="repeat"]') : null;
+  if (rep) rep.disabled = EV_SCOPE === 'this';
 });
 $('#calEvents').addEventListener('keydown', function (ev) {
   if (ev.key !== 'Escape' || !EV_EDIT) return;
@@ -11655,6 +11727,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       '<label class="tk-fl"><span class="tk-fl-k">Priority</span><select class="tk-esel" name="priority">' + opts + '</select></label>' +
       '<label class="tk-fl"><span class="tk-fl-k">Repeat</span><select class="tk-esel" name="repeat">' + reps + '</select></label>' +
       '<label class="tk-fl"><span class="tk-fl-k">Due</span><input class="tk-esel" name="due" type="date" value="' + (t.due || '') + '"></label>' +
+      '<label class="tk-fl"><span class="tk-fl-k">Due time</span><input class="tk-esel" name="dueTime" type="time" value="' + (t.dueTime || '') + '"></label>' +
       '</div>' +
       '<div class="tk-erow"><button class="tk-save" type="submit">Save</button><button class="tk-cancel" type="button" data-task-act="cancel-edit">Cancel</button></div>' +
       '</form></li>';
@@ -11683,19 +11756,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var list = $('#taskList');
     if (list) {
       var sorted = TK.sortTasks(state.tasks, TODAY);
+      var nowMs = Date.now();
       list.innerHTML = sorted.map(function (t) {
         var st = TK.statusOf(t, TODAY);
         var done = st === 'done';
+        var soon = !done && TK.isDueSoon(t, nowMs);
         var pri = TK.PRIORITIES[TK.priorityIndex(t.priority)];
         var id = escHtml(t.id);
         var name = escHtml(t.text);
         var bits = [TK.dueLabel(t, TODAY)];
+        if (t.dueTime) bits.push(t.dueTime);
+        if (soon) bits.push('Due within the hour');
         var rep = TK.repeatLabel(t);
         if (rep) bits.push(rep);
         if (t.repeat !== 'none' && t.streak > 0) bits.push(t.streak + '-day streak');
         var bars = '';
         for (var b = 1; b <= 3; b++) bars += '<i' + (b <= t.priority ? ' class="on"' : '') + '></i>';
-        var row = '<li class="tk-row pri-' + t.priority + (done ? ' done' : '') + (taskMenuId === t.id ? ' open' : '') + '">' +
+        var row = '<li class="tk-row pri-' + t.priority + (done ? ' done' : '') + (soon ? ' soon' : '') + (taskMenuId === t.id ? ' open' : '') + '">' +
           '<button class="tk-tick" type="button" data-task-id="' + id + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + (done ? 'Done: ' : 'Complete ') + name + '"' + (done ? ' disabled' : '') + '><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>' +
           '<span class="tk-body"><span class="tk-text">' + name + '</span><span class="tk-sub">' + escHtml(bits.join(' · ')) + '</span></span>' +
           '<span class="tk-pri pri-' + t.priority + '" title="' + pri.label + '" aria-label="Priority: ' + pri.label + '">' + bars + '</span>' +
@@ -11793,7 +11870,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       text: form.elements.text.value,
       priority: form.elements.priority.value,
       repeat: form.elements.repeat.value,
-      due: form.elements.due.value || null
+      due: form.elements.due.value || null,
+      dueTime: form.elements.dueTime.value || null
     };
     var next = TK.editTask(cur, patch, TODAY);
     if (!next) {

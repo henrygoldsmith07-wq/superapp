@@ -543,11 +543,14 @@
       var end = start && isTime(e.end) && e.end > start ? e.end : null;
       var ruleIn = typeof e.rrule === 'string' ? e.rrule : (e.rrule && typeof e.rrule === 'object' && e.rrule.freq ? rruleString(e.rrule) : null);
       var rule = ruleIn ? parseRRule(ruleIn) : null;
-      out.push({
+      var ev = {
         id: id, title: title, date: e.date, start: start, end: end,
         rrule: rule ? rruleString(rule) : null,
         exdates: Array.isArray(e.exdates) ? e.exdates.filter(isDate) : []
-      });
+      };
+      if (typeof e.seriesId === 'string' && e.seriesId) ev.seriesId = e.seriesId.slice(0, 40);
+      if (isDate(e.seriesDate)) ev.seriesDate = e.seriesDate;
+      out.push(ev);
     });
     return out;
   }
@@ -561,12 +564,15 @@
   /* ---------- editing, deleting and restoring a user event ---------- */
 
   function cloneEvent(ev) {
-    return {
+    var c = {
       id: ev.id, title: ev.title, date: ev.date,
       start: ev.start || null, end: ev.end || null,
       rrule: ev.rrule || null,
       exdates: Array.isArray(ev.exdates) ? ev.exdates.slice() : []
     };
+    if (ev.seriesId) c.seriesId = ev.seriesId;
+    if (isDate(ev.seriesDate)) c.seriesDate = ev.seriesDate;
+    return c;
   }
 
   function findEvent(list, id) {
@@ -635,7 +641,8 @@
     return normaliseEvents(base.map(function (e) { return e && e.id === id ? next : e; }));
   }
 
-  /* delete one event: the list plus an undo snapshot holding the exact event and its slot */
+  /* delete one event: the list plus an undo snapshot holding the exact event and its slot.
+     Deleting a series also takes its edited occurrences with it, so undo can bring them back. */
   function deleteEvent(list, id) {
     var base = Array.isArray(list) ? list.slice() : [];
     var idx = -1;
@@ -643,7 +650,13 @@
     if (idx < 0) return null;
     var removed = cloneEvent(base[idx]);
     base.splice(idx, 1);
-    return { list: normaliseEvents(base), undo: { event: removed, index: idx } };
+    var overrides = [];
+    for (var j = base.length - 1; j >= 0; j--) {
+      if (base[j] && base[j].seriesId === id) { overrides.unshift(cloneEvent(base[j])); base.splice(j, 1); }
+    }
+    var undo = { event: removed, index: idx };
+    if (overrides.length) undo.overrides = overrides;
+    return { list: normaliseEvents(base), undo: undo };
   }
 
   /* put a deleted event back in its old slot, repeat rule and exdates included */
@@ -654,7 +667,154 @@
     var base = Array.isArray(list) ? list.slice() : [];
     var at = Math.max(0, Math.min(base.length, Number(snapshot.index) || 0));
     base.splice(at, 0, ev);
+    if (Array.isArray(snapshot.overrides)) {
+      snapshot.overrides.forEach(function (o) {
+        if (o && o.id && o.seriesId === ev.id && cleanTitle(o.title) && isDate(o.date)) base.push(cloneEvent(o));
+      });
+    }
     return normaliseEvents(base);
+  }
+
+  /* ---------- single-occurrence edits (EXDATE + standalone override linked to the series) ---------- */
+
+  function overrideId(seriesId, occDate) {
+    return ('ov-' + occDate + '-' + String(seriesId)).slice(0, 40);
+  }
+
+  function findOverride(list, seriesId, occDate) {
+    var arr = Array.isArray(list) ? list : [];
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] && arr[i].seriesId === seriesId && arr[i].seriesDate === occDate) return arr[i];
+    }
+    return null;
+  }
+
+  function isOccurrenceDate(ev, occDate) {
+    if (!ev || !ev.rrule || !isDate(occDate)) return false;
+    return expandEvent(ev, occDate, occDate).length > 0;
+  }
+
+  function withExdate(ev, occDate) {
+    var ex = Array.isArray(ev.exdates) ? ev.exdates.slice() : [];
+    if (ex.indexOf(occDate) < 0) ex.push(occDate);
+    ex.sort();
+    var next = cloneEvent(ev);
+    next.exdates = ex;
+    return next;
+  }
+
+  /* apply the user's edits to one occurrence record: title, date, time/all-day */
+  function patchOccurrence(cur, patch) {
+    var p = patch && typeof patch === 'object' ? patch : {};
+    var next = cloneEvent(cur);
+    if (p.title !== undefined) {
+      var title = cleanTitle(p.title);
+      if (!title) return null;
+      next.title = title;
+    }
+    if (p.date !== undefined) {
+      if (!isDate(p.date)) return null;
+      next.date = p.date;
+    }
+    if (p.allDay === true) { next.start = null; next.end = null; }
+    if (p.start !== undefined) next.start = isTime(p.start) ? p.start : null;
+    if (p.end !== undefined) next.end = isTime(p.end) ? p.end : null;
+    if (!next.start) next.end = null;
+    else if (next.end && next.end <= next.start) next.end = null;
+    next.rrule = null;
+    delete next.exdates;
+    next.exdates = [];
+    return next;
+  }
+
+  /* split one occurrence off its series: EXDATE on the series + a standalone override
+     carrying the edited fields and a link back (seriesId + seriesDate) for undo. */
+  function splitOccurrence(list, id, occDate, patch) {
+    var base = Array.isArray(list) ? list : [];
+    var series = findEvent(base, id);
+    if (!series || !series.rrule || !isDate(occDate)) return null;
+    var existing = findOverride(base, id, occDate);
+    if (!existing && !isOccurrenceDate(series, occDate)) return null;
+    var seed = existing || {
+      id: overrideId(series.id, occDate), title: series.title, date: occDate,
+      start: series.start || null, end: series.end || null, rrule: null, exdates: [],
+      seriesId: series.id, seriesDate: occDate
+    };
+    var ov = patchOccurrence(seed, patch);
+    if (!ov) return null;
+    ov.seriesId = series.id;
+    ov.seriesDate = occDate;
+    ov.rrule = null;
+    var nextSeries = withExdate(series, occDate);
+    var out = base.map(function (e) {
+      if (e && e.id === id) return nextSeries;
+      if (existing && e && e.id === existing.id) return ov;
+      return e;
+    });
+    if (!existing) out.push(ov);
+    var normalised = normaliseEvents(out);
+    return {
+      list: normalised,
+      override: findEvent(normalised, ov.id),
+      undo: {
+        seriesId: id, occDate: occDate,
+        exdates: Array.isArray(series.exdates) ? series.exdates.slice() : [],
+        hadOverride: !!existing,
+        override: existing ? cloneEvent(existing) : null
+      }
+    };
+  }
+
+  /* edit a single occurrence without touching the series */
+  function editOccurrence(list, id, occDate, patch) {
+    var r = splitOccurrence(list, id, occDate, patch);
+    return r ? r.list : null;
+  }
+
+  /* delete a single occurrence: EXDATE only, or drop its override too. */
+  function deleteOccurrence(list, id, occDate) {
+    var base = Array.isArray(list) ? list : [];
+    var series = findEvent(base, id);
+    if (!series || !series.rrule || !isDate(occDate)) return null;
+    var existing = findOverride(base, id, occDate);
+    var alreadyOut = Array.isArray(series.exdates) && series.exdates.indexOf(occDate) >= 0;
+    if (alreadyOut && !existing) return null;
+    if (!existing && !isOccurrenceDate(series, occDate)) return null;
+    var removedIdx = -1;
+    var out = [];
+    base.forEach(function (e, i) {
+      if (existing && e && e.id === existing.id) { removedIdx = i; return; }
+      out.push(e && e.id === id ? withExdate(series, occDate) : e);
+    });
+    return {
+      list: normaliseEvents(out),
+      undo: {
+        seriesId: id, occDate: occDate,
+        exdates: Array.isArray(series.exdates) ? series.exdates.slice() : [],
+        override: existing ? cloneEvent(existing) : null,
+        index: removedIdx
+      }
+    };
+  }
+
+  /* undo one of the single-occurrence edits or deletes */
+  function restoreOccurrence(list, undo) {
+    if (!undo || typeof undo.seriesId !== 'string' || !isDate(undo.occDate)) return null;
+    var base = Array.isArray(list) ? list : [];
+    var series = findEvent(base, undo.seriesId);
+    if (!series) return null;
+    var restored = cloneEvent(series);
+    restored.exdates = Array.isArray(undo.exdates) ? undo.exdates.filter(isDate).slice() : [];
+    var out = base.map(function (e) { return e && e.id === undo.seriesId ? restored : e; });
+    if (undo.override && undo.override.id) {
+      var at = -1;
+      for (var i = 0; i < out.length; i++) if (out[i] && out[i].id === undo.override.id) { at = i; break; }
+      if (at >= 0) out[at] = cloneEvent(undo.override);
+      else out.push(cloneEvent(undo.override));
+    } else if (undo.hadOverride === false || undo.override === null) {
+      out = out.filter(function (e) { return !(e && e.seriesId === undo.seriesId && e.seriesDate === undo.occDate); });
+    }
+    return normaliseEvents(out);
   }
 
   /* re-expand one event over a window after an edit or an undo */
@@ -675,6 +835,8 @@
     groupByDay: groupByDay, agenda: agenda, dayAgenda: dayAgenda, weekAgenda: weekAgenda, monthDots: monthDots,
     parseQuickAdd: parseQuickAdd, makeEvent: makeEvent, normaliseEvents: normaliseEvents, addEvent: addEvent,
     findEvent: findEvent, repeatKind: repeatKind, updateEvent: updateEvent, deleteEvent: deleteEvent,
-    restoreEvent: restoreEvent, expandById: expandById
+    restoreEvent: restoreEvent, expandById: expandById,
+    splitOccurrence: splitOccurrence, editOccurrence: editOccurrence,
+    deleteOccurrence: deleteOccurrence, restoreOccurrence: restoreOccurrence
   };
 });

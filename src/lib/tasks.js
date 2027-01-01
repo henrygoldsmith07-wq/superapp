@@ -30,6 +30,7 @@
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function isTime(s) { return typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s); }
   function isDate(s) {
     if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
     var p = s.split('-').map(Number);
@@ -107,11 +108,12 @@
     return null;
   }
 
-  /* quick-add: "Pay rent @weekly:mon,thu #tomorrow !high" -> fields + cleaned text */
+  /* quick-add: "Pay rent @weekly:mon,thu #tomorrow !high" -> fields + cleaned text.
+     A clock token ("18:00", "6pm", "@9:30") sets an optional due time. */
   function parseQuickAdd(raw, today) {
     var text = String(raw == null ? '' : raw).trim();
     if (!text) return null;
-    var out = { text: '', priority: 0, repeat: 'none', days: [], due: null, repeatFrom: 'due' };
+    var out = { text: '', priority: 0, repeat: 'none', days: [], due: null, dueTime: null, repeatFrom: 'due' };
     var keep = [];
     text.split(/\s+/).forEach(function (tok) {
       var m;
@@ -129,10 +131,30 @@
         var d = parseDue(tok.slice(1), today);
         if (d) { out.due = d; return; }
       }
+      if (!out.due && /^(today|tod|tomorrow|tmr|tom)$/i.test(tok)) {
+        var bd = parseDue(tok, today);
+        if (bd) { out.due = bd; return; }
+      }
+      if (out.dueTime == null) {
+        var tm = /^@?(\d{1,2}):(\d{2})$/.exec(tok);
+        if (tm && Number(tm[1]) < 24 && Number(tm[2]) < 60) {
+          out.dueTime = pad2(Number(tm[1])) + ':' + tm[2];
+          return;
+        }
+        tm = /^@?(\d{1,2})(am|pm)$/i.exec(tok);
+        if (tm) {
+          var h12 = Number(tm[1]);
+          if (h12 >= 1 && h12 <= 12) {
+            out.dueTime = pad2((h12 % 12) + (tm[2].toLowerCase() === 'pm' ? 12 : 0)) + ':00';
+            return;
+          }
+        }
+      }
       keep.push(tok);
     });
     out.text = keep.join(' ').replace(/\s+/g, ' ').trim();
     if (!out.text) return null;
+    if (out.dueTime && !out.due && isDate(today)) out.due = today;
     if (out.repeat === 'daily' && !out.due) out.due = today;
     if (out.repeat === 'weekly' && !out.due) out.due = out.days.length ? nextMatchOnOrAfter(today, out.days) : today;
     return out;
@@ -154,11 +176,13 @@
     var due = isDate(parsed.due) ? parsed.due : null;
     if (rep === 'daily' && !due) due = today;
     if (rep === 'weekly' && !due) due = days.length ? nextMatchOnOrAfter(today, days) : today;
+    var dueTime = due && isTime(parsed.dueTime) ? parsed.dueTime : null;
     return {
       id: 'task-' + (Number(count || 0) + 1) + '-' + slug(text),
       text: text,
       priority: priorityIndex(parsed.priority),
       due: due,
+      dueTime: dueTime,
       repeat: rep,
       days: days,
       repeatFrom: parsed.repeatFrom === 'done' ? 'done' : 'due',
@@ -180,6 +204,7 @@
       text: h.text.trim().slice(0, 80),
       priority: priorityIndex(h.priority),
       due: isDate(h.due) ? h.due : null,
+      dueTime: isDate(h.due) && isTime(h.dueTime) ? h.dueTime : null,
       repeat: rep,
       days: rep === 'weekly' ? parseDays(h.days) : [],
       repeatFrom: h.repeatFrom === 'done' ? 'done' : 'due',
@@ -235,6 +260,11 @@
       if (p.due === null || p.due === '') next.due = null;
       else if (isDate(p.due)) next.due = p.due;
     }
+    if (p.dueTime !== undefined) {
+      if (p.dueTime === null || p.dueTime === '') next.dueTime = null;
+      else if (isTime(p.dueTime)) next.dueTime = p.dueTime;
+    }
+    if (!next.due) next.dueTime = null;
     if (next.repeat !== 'weekly') next.days = [];
     else if (!next.days.length) next.days = isDate(next.due) ? [dow(next.due)] : [];
     if (next.repeat !== 'none' && !next.due && isDate(today)) {
@@ -407,26 +437,52 @@
   }
 
   /* Order: overdue -> today -> upcoming -> no date -> done.
-     In the two urgent buckets priority leads; upcoming is led by the nearest date. */
+     In the two urgent buckets priority leads; upcoming is led by the nearest date.
+     Same-day tasks come earliest clock time first (no time = start of the day). */
   function sortTasks(list, today) {
     var rank = { overdue: 0, today: 1, upcoming: 2, none: 3, done: 4 };
+    function byDue(a, b) {
+      var da = a.due || '9999-99-99', db = b.due || '9999-99-99';
+      if (da !== db) return da < db ? -1 : 1;
+      var ta = a.dueTime || '', tb = b.dueTime || '';
+      if (ta !== tb) return ta < tb ? -1 : 1;
+      return 0;
+    }
     return (list || []).slice().sort(function (a, b) {
       var sa = statusOf(a, today), sb = statusOf(b, today);
       if (rank[sa] !== rank[sb]) return rank[sa] - rank[sb];
       var pa = PRIORITIES[priorityIndex(a.priority)].weight;
       var pb = PRIORITIES[priorityIndex(b.priority)].weight;
-      var da = a.due || '9999-99-99', db = b.due || '9999-99-99';
       if (sa === 'upcoming') {
-        if (da !== db) return da < db ? -1 : 1;
+        var du = byDue(a, b);
+        if (du) return du;
         if (pa !== pb) return pb - pa;
       } else if (sa !== 'done') {
         if (pa !== pb) return pb - pa;
-        if (da !== db) return da < db ? -1 : 1;
+        var dr = byDue(a, b);
+        if (dr) return dr;
       }
       var ca = a.created || '', cb = b.created || '';
       if (ca !== cb) return ca < cb ? -1 : 1;
       return String(a.id).localeCompare(String(b.id));
     });
+  }
+
+  /* when a task is due as a local timestamp: the due date at its due time (00:00 when untimed) */
+  function dueAt(task) {
+    if (!task || !isDate(task.due)) return null;
+    var t = isTime(task.dueTime) ? task.dueTime : '00:00';
+    var p = task.due.split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), Number(t.slice(0, 2)), Number(t.slice(3, 5))).getTime();
+  }
+
+  /* reminder cue: the task has a clock time and falls within the next hour of `now` */
+  function isDueSoon(task, now) {
+    if (!task || task.done || !isTime(task.dueTime) || !isDate(task.due)) return false;
+    var at = dueAt(task);
+    var n = now == null ? Date.now() : (now instanceof Date ? now.getTime() : Number(now));
+    if (at == null || !Number.isFinite(n)) return false;
+    return at >= n && at - n <= 3600000;
   }
 
   function fmtShort(iso) {
@@ -474,6 +530,7 @@
     MAX_VALUE: MAX_VALUE,
     MIN_VALUE: MIN_VALUE,
     isDate: isDate,
+    isTime: isTime,
     addDays: addDays,
     dow: dow,
     diffDays: diffDays,
@@ -503,6 +560,8 @@
     statusOf: statusOf,
     sortTasks: sortTasks,
     dueLabel: dueLabel,
+    dueAt: dueAt,
+    isDueSoon: isDueSoon,
     repeatLabel: repeatLabel,
     summary: summary
   };

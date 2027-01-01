@@ -5564,6 +5564,7 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
 });
 
 const CVE = require('../src/lib/calviews.js');
+const TK = require('../src/lib/tasks.js');
 
 test('calviews: updateEvent edits title, date, time and all-day in place', () => {
   const ev = CVE.makeEvent({ id: 'ev-a', title: 'Dentist', date: '2027-01-05', start: '09:30', end: '10:00' });
@@ -5650,4 +5651,151 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   assert.deepEqual(CVE.expandById(back, 'ev-b', '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04', '2027-01-06']);
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
+});
+
+/* ---------- wave 4: single-occurrence edits + task due-time reminders ---------- */
+
+test('calviews: editOccurrence splits one occurrence off the series with an EXDATE + linked override', () => {
+  const gym = CVE.makeEvent({ id: 'ev-gym', title: 'Gym', date: '2027-01-04', start: '18:00', end: '19:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const list = [gym];
+  const edited = CVE.editOccurrence(list, 'ev-gym', '2027-01-06', { title: 'Gym (legs)', start: '19:00' });
+  assert.ok(Array.isArray(edited));
+  assert.equal(edited.length, 2);
+  const series = edited.find((e) => e.id === 'ev-gym');
+  assert.deepEqual(series.exdates, ['2027-01-06']);
+  assert.equal(series.rrule, 'FREQ=WEEKLY;BYDAY=MO,WE', 'series repeat rule unchanged');
+  assert.equal(series.title, 'Gym', 'series title unchanged');
+  const ov = edited.find((e) => e.seriesId === 'ev-gym');
+  assert.equal(ov.seriesDate, '2027-01-06');
+  assert.equal(ov.date, '2027-01-06');
+  assert.equal(ov.title, 'Gym (legs)');
+  assert.equal(ov.start, '19:00');
+  assert.equal(ov.end, null);
+  assert.equal(ov.rrule, null, 'override is a standalone event');
+  const occ = CVE.occurrences(edited, '2027-01-04', '2027-01-10');
+  assert.deepEqual(occ.map((o) => o.date + '|' + o.title), ['2027-01-04|Gym', '2027-01-06|Gym (legs)']);
+  assert.equal(occ[0].start, '18:00');
+  assert.equal(occ[1].start, '19:00');
+  const again = CVE.editOccurrence(edited, 'ev-gym', '2027-01-06', { title: 'Gym (legs + core)', start: '18:30', end: '19:30' });
+  assert.equal(again.filter((e) => e.seriesId === 'ev-gym').length, 1, 'editing the same occurrence rewrites its override');
+  assert.deepEqual(again.find((e) => e.id === 'ev-gym').exdates, ['2027-01-06'], 'EXDATE not duplicated');
+  const ov2 = again.find((e) => e.seriesId === 'ev-gym');
+  assert.equal(ov2.title, 'Gym (legs + core)');
+  assert.equal(ov2.start, '18:30');
+  assert.equal(ov2.end, '19:30');
+  const moved = CVE.editOccurrence(edited, 'ev-gym', '2027-01-06', { date: '2027-01-07' });
+  assert.deepEqual(CVE.occurrences(moved, '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04', '2027-01-07']);
+  assert.equal(CVE.editOccurrence(list, 'ev-gym', '2027-01-05', { title: 'Nope' }), null, 'not an occurrence date');
+  assert.equal(CVE.editOccurrence(list, 'ev-gym', '2027-01-06', { title: '   ' }), null, 'blank title');
+  assert.equal(CVE.editOccurrence(list, 'missing', '2027-01-06', { title: 'Nope' }), null);
+  const one = CVE.makeEvent({ id: 'ev-one', title: 'Dentist', date: '2027-01-05', start: '09:30' });
+  assert.equal(CVE.editOccurrence([one], 'ev-one', '2027-01-05', { title: 'x' }), null, 'non-repeating event has no occurrence to split');
+  assert.equal(list[0].exdates.length, 0, 'input list untouched');
+});
+
+test('calviews: splitOccurrence exposes the override and restoreOccurrence unwinds an edit', () => {
+  const gym = CVE.makeEvent({ id: 'ev-gym', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const split = CVE.splitOccurrence([gym], 'ev-gym', '2027-01-04');
+  assert.ok(split && split.list && split.override && split.undo);
+  assert.equal(split.override.title, 'Gym');
+  assert.equal(split.override.date, '2027-01-04');
+  assert.equal(split.override.seriesId, 'ev-gym');
+  assert.equal(split.undo.hadOverride, false);
+  const edited = CVE.editOccurrence([gym], 'ev-gym', '2027-01-06', { title: 'Gym (legs)' });
+  const snap = CVE.splitOccurrence(edited, 'ev-gym', '2027-01-06', { title: 'Gym (legs + core)' });
+  assert.equal(snap.undo.hadOverride, true, 'undo snapshot holds the earlier override');
+  assert.equal(snap.undo.override.title, 'Gym (legs)');
+  const back = CVE.restoreOccurrence(snap.list, snap.undo);
+  assert.equal(back.find((e) => e.seriesId === 'ev-gym').title, 'Gym (legs)');
+  const fresh = CVE.splitOccurrence([gym], 'ev-gym', '2027-01-06', { title: 'Gym (legs)' });
+  const undone = CVE.restoreOccurrence(fresh.list, fresh.undo);
+  assert.deepEqual(undone.map((e) => e.id), ['ev-gym']);
+  assert.deepEqual(undone[0].exdates, []);
+  assert.equal(CVE.restoreOccurrence(fresh.list, null), null);
+  assert.equal(CVE.restoreOccurrence(fresh.list, { seriesId: 'nope', occDate: '2027-01-06' }), null);
+});
+
+test('calviews: deleteOccurrence removes just one occurrence and undo brings it back', () => {
+  const gym = CVE.makeEvent({ id: 'ev-gym', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const r = CVE.deleteOccurrence([gym], 'ev-gym', '2027-01-06');
+  assert.ok(r);
+  assert.deepEqual(CVE.occurrences(r.list, '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04']);
+  assert.deepEqual(r.list[0].exdates, ['2027-01-06']);
+  assert.equal(CVE.deleteOccurrence(r.list, 'ev-gym', '2027-01-06'), null, 'already deleted');
+  const back = CVE.restoreOccurrence(r.list, r.undo);
+  assert.deepEqual(CVE.occurrences(back, '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  assert.deepEqual(back[0].exdates, []);
+  const edited = CVE.editOccurrence([gym], 'ev-gym', '2027-01-06', { title: 'Gym (legs)' });
+  const d2 = CVE.deleteOccurrence(edited, 'ev-gym', '2027-01-06');
+  assert.equal(d2.list.length, 1, 'the override goes with its occurrence');
+  assert.deepEqual(CVE.occurrences(d2.list, '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04']);
+  const back2 = CVE.restoreOccurrence(d2.list, d2.undo);
+  assert.deepEqual(CVE.occurrences(back2, '2027-01-04', '2027-01-10').map((o) => o.date + '|' + o.title), ['2027-01-04|Gym', '2027-01-06|Gym (legs)']);
+  assert.equal(CVE.deleteOccurrence([gym], 'ev-gym', '2027-01-05'), null, 'not an occurrence date');
+});
+
+test('calviews: deleting a series takes its edited occurrences and undo restores both', () => {
+  const gym = CVE.makeEvent({ id: 'ev-gym', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const drink = CVE.makeEvent({ id: 'ev-d', title: 'Drink', date: '2027-01-05' });
+  const edited = CVE.editOccurrence([gym, drink], 'ev-gym', '2027-01-06', { title: 'Gym (legs)' });
+  const del = CVE.deleteEvent(edited, 'ev-gym');
+  assert.deepEqual(del.list.map((e) => e.id), ['ev-d']);
+  assert.equal(del.undo.overrides.length, 1);
+  const back = CVE.restoreEvent(del.list, del.undo);
+  assert.deepEqual(back.map((e) => e.id).sort(), ['ev-d', 'ev-gym', del.undo.overrides[0].id].sort());
+  assert.deepEqual(CVE.occurrences(back, '2027-01-04', '2027-01-10').map((o) => o.date + '|' + o.title), ['2027-01-04|Gym', '2027-01-05|Drink', '2027-01-06|Gym (legs)']);
+});
+
+test('tasks: quick add parses an optional due time from a clock token', () => {
+  const t = TK.createTask('pay rent today 18:00', '2027-01-01', 0);
+  assert.equal(t.text, 'pay rent');
+  assert.equal(t.due, '2027-01-01');
+  assert.equal(t.dueTime, '18:00');
+  assert.equal(t.repeat, 'none');
+  const tm = TK.createTask('call bank tomorrow 9:05', '2027-01-01', 1);
+  assert.equal(tm.text, 'call bank');
+  assert.equal(tm.due, '2027-01-02');
+  assert.equal(tm.dueTime, '09:05');
+  const pm = TK.createTask('Gym 6pm #2027-01-03', '2027-01-01', 2);
+  assert.equal(pm.text, 'Gym');
+  assert.equal(pm.due, '2027-01-03');
+  assert.equal(pm.dueTime, '18:00');
+  const noDate = TK.createTask('pay rent 18:00', '2027-01-01', 3);
+  assert.equal(noDate.due, '2027-01-01', 'a lone clock token anchors to today');
+  assert.equal(noDate.dueTime, '18:00');
+  const plain = TK.createTask('Buy milk', '2027-01-01', 4);
+  assert.equal(plain.dueTime, null);
+  assert.equal(plain.due, null);
+  assert.equal(TK.createTask('Pay rent 25:99', '2027-01-01', 5).text, 'Pay rent 25:99', 'invalid clock stays in the title');
+  assert.equal(TK.normalise([{ text: 'x', due: '2027-01-01', dueTime: '18:00' }])[0].dueTime, '18:00');
+  assert.equal(TK.normalise([{ text: 'x', due: null, dueTime: '18:00' }])[0].dueTime, null);
+  assert.equal(TK.normalise([{ text: 'x', due: '2027-01-01', dueTime: '6pm' }])[0].dueTime, null);
+  assert.equal(TK.editTask(t, { dueTime: '07:30' }).dueTime, '07:30');
+  assert.equal(TK.editTask(t, { dueTime: '25:00' }).dueTime, '18:00', 'invalid time ignored');
+  assert.equal(TK.editTask(t, { dueTime: null }).dueTime, null);
+  assert.equal(TK.editTask(t, { due: null }).dueTime, null, 'clearing the date clears the time');
+});
+
+test('tasks: dueAt and isDueSoon flag a task inside the next hour only', () => {
+  const t = TK.createTask('pay rent today 18:00', '2027-01-01', 0);
+  const at = new Date(2027, 0, 1, 18, 0, 0, 0).getTime();
+  assert.equal(TK.dueAt(t), at);
+  assert.equal(TK.dueAt({ due: null }), null);
+  assert.equal(TK.dueAt(TK.createTask('x today', '2027-01-01', 1)), new Date(2027, 0, 1, 0, 0, 0, 0).getTime());
+  assert.equal(TK.isDueSoon(t, at - 3600000), true, 'exactly an hour out still counts');
+  assert.equal(TK.isDueSoon(t, at - 30 * 60000), true);
+  assert.equal(TK.isDueSoon(t, at - 61 * 60000), false);
+  assert.equal(TK.isDueSoon(t, at + 1), false, 'a past due time is overdue, not soon');
+  assert.equal(TK.isDueSoon(TK.createTask('x today', '2027-01-01', 2), at), false, 'no clock time, no reminder cue');
+  assert.equal(TK.isDueSoon({ due: '2027-01-01', dueTime: '18:00', done: true }, at - 60000), false, 'done tasks stay quiet');
+  assert.equal(TK.isDueSoon(t, new Date(at - 20 * 60000)), true);
+});
+
+test('tasks: same-day tasks order by due time, untimed first', () => {
+  const a = TK.createTask('A today 18:00', '2027-01-01', 0);
+  const b = TK.createTask('B today 09:00', '2027-01-01', 1);
+  const c = TK.createTask('C today', '2027-01-01', 2);
+  assert.deepEqual(TK.sortTasks([a, b, c], '2027-01-01').map((t) => t.text), ['C', 'B', 'A']);
+  const hi = TK.createTask('Hard 20:00 !high', '2027-01-01', 3);
+  assert.deepEqual(TK.sortTasks([a, b, hi], '2027-01-01').map((t) => t.text), ['Hard', 'B', 'A'], 'priority still leads the urgent bucket');
 });
