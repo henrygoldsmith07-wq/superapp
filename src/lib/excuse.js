@@ -48,6 +48,24 @@
 
   var SUPP_NAMES = { creatine: 'creatine', d3: 'vitamin D3', omega: 'omega-3', mag: 'magnesium' };
 
+  // Excuses that only hold while Move is still open. `logged` is the suffix after
+  // "<Move> is logged", `fair` is the reply when nothing is logged yet.
+  var MOVE_BLOCKERS = {
+    weather: { logged: '. Weather was not the blocker.', fair: 'Fair — 10 minutes outside still counts, rain or not.' },
+    motivation: { logged: '. Motivation is optional. Nice try.', fair: 'Fair — motivation follows action. Ten minutes, then decide.' },
+    kit: { logged: '. Laundry was not the blocker.', fair: 'Fair — bodyweight at home counts. Ten minutes.' },
+    commute: { logged: '. Traffic was not the blocker.', fair: 'Fair — the day is not over. Ten minutes when home.' },
+    social: { logged: '. The catch-up cost you nothing.', fair: 'Fair — enjoy the evening. Ten minutes tomorrow.' },
+    bored: { logged: '. Boring, and done. Nice try.', fair: 'Fair — change the exercise, not the habit. Pick one.' },
+    timeofday: { logged: '. Time of day is no excuse.', fair: 'Fair — the day is not over. Ten minutes fits.' },
+    kids: { logged: '. The kids were not the blocker.', fair: 'Fair — kids come first. Ten minutes once they rest.' },
+    travel: { logged: '. Travel was not the blocker.', fair: 'Fair — hotel-room push-ups count. Ten minutes.' },
+    chores: { logged: '. Chores were not the blocker.', fair: 'Fair — chores count as steps. Ten minutes after.' },
+    money: { logged: '. Cost was not the blocker.', fair: 'Fair — bodyweight at home is free. Ten minutes.' },
+    restday: { logged: ', rest day or not. Nice try.', fair: 'Fair — planned rest counts. Back at it tomorrow.' },
+    hungry: { logged: '. Lunch was not the blocker.', fair: 'Fair — eat first, then ten minutes. Fuel helps.' }
+  };
+
   function matchRule(text) {
     for (var i = 0; i < RULES.length; i++) if (RULES[i].re.test(text)) return RULES[i].key;
     return null;
@@ -114,35 +132,16 @@
       if (short) return { real: true, fact: 'Sleep log: ' + fmtMin(sleep) + '. Fair — set two alarms tonight.' };
       return { real: false, fact: 'Sleep log says ' + fmtMin(sleep) + '. Alarm was not the issue.' };
     }
-    if (key === 'weather') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Weather was not the blocker.' };
-      return { real: true, fact: 'Fair — 10 minutes outside still counts, rain or not.' };
+    var blocker = MOVE_BLOCKERS[key];
+    if (blocker) {
+      if (ctx.moveDone) return { real: false, fact: logged + blocker.logged };
+      return { real: true, fact: blocker.fair };
     }
     if (key === 'sore') {
       return { real: true, fact: 'Fair — sore means go lighter. Walk 10 minutes.' };
     }
     if (key === 'rest') {
       return { real: true, fact: 'That one is real. Rest up and come back tomorrow.' };
-    }
-    if (key === 'motivation') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Motivation is optional. Nice try.' };
-      return { real: true, fact: 'Fair — motivation follows action. Ten minutes, then decide.' };
-    }
-    if (key === 'kit') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Laundry was not the blocker.' };
-      return { real: true, fact: 'Fair — bodyweight at home counts. Ten minutes.' };
-    }
-    if (key === 'commute') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Traffic was not the blocker.' };
-      return { real: true, fact: 'Fair — the day is not over. Ten minutes when home.' };
-    }
-    if (key === 'social') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. The catch-up cost you nothing.' };
-      return { real: true, fact: 'Fair — enjoy the evening. Ten minutes tomorrow.' };
-    }
-    if (key === 'bored') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Boring, and done. Nice try.' };
-      return { real: true, fact: 'Fair — change the exercise, not the habit. Pick one.' };
     }
     if (key === 'forgot') {
       var miss = firstMissing(supps);
@@ -155,34 +154,6 @@
     if (key === 'did') {
       if (ctx.moveDone) return { real: true, fact: 'Then you are done — the log backs you up.' };
       return { real: false, fact: 'Log says nothing yet. Go make it true.' };
-    }
-    if (key === 'timeofday') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Time of day is no excuse.' };
-      return { real: true, fact: 'Fair — the day is not over. Ten minutes fits.' };
-    }
-    if (key === 'kids') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. The kids were not the blocker.' };
-      return { real: true, fact: 'Fair — kids come first. Ten minutes once they rest.' };
-    }
-    if (key === 'travel') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Travel was not the blocker.' };
-      return { real: true, fact: 'Fair — hotel-room push-ups count. Ten minutes.' };
-    }
-    if (key === 'chores') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Chores were not the blocker.' };
-      return { real: true, fact: 'Fair — chores count as steps. Ten minutes after.' };
-    }
-    if (key === 'money') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Cost was not the blocker.' };
-      return { real: true, fact: 'Fair — bodyweight at home is free. Ten minutes.' };
-    }
-    if (key === 'restday') {
-      if (ctx.moveDone) return { real: false, fact: logged + ', rest day or not. Nice try.' };
-      return { real: true, fact: 'Fair — planned rest counts. Back at it tomorrow.' };
-    }
-    if (key === 'hungry') {
-      if (ctx.moveDone) return { real: false, fact: logged + '. Lunch was not the blocker.' };
-      return { real: true, fact: 'Fair — eat first, then ten minutes. Fuel helps.' };
     }
     if (key === 'slump') {
       if (short) return { real: true, fact: 'Sleep log: ' + fmtMin(sleep) + '. Fair — an early night tonight.' };

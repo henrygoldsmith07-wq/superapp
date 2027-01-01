@@ -12754,6 +12754,26 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   var wxLive = null;
 
+  function setText(sel, text) { var el = $(sel); if (el) el.textContent = text; }
+  function setHtml(sel, html) { var el = $(sel); if (el) el.innerHTML = html; }
+
+  function wxRenderNudges() {
+    var nudgeLib = window.DaywardWeatherNudges;
+    var nudgeHost = $('#wxNudges');
+    if (!nudgeHost || !nudgeLib) return;
+    var runEl = $('.station[data-key="move"] [data-f="time"]');
+    var runAt = null;
+    if (runEl) {
+      var rm = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(runEl.textContent || '');
+      if (rm) runAt = (+rm[1]) * 60 + (+rm[2]);
+    }
+    var ns = nudgeLib.nudges(WXD, { runAt: runAt });
+    nudgeHost.innerHTML = ns.map(function (n) {
+      return '<li class="wx-nudge" data-k="' + n.key + '"><svg class="ic" aria-hidden="true"><use href="#' + n.icon + '"/></svg><span>' + n.text + '</span></li>';
+    }).join('');
+    nudgeHost.hidden = ns.length === 0;
+  }
+
   function renderWeather() {
     if (!WXD || !WL) return;
     var W = wxLive || WXD;
@@ -12761,59 +12781,38 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var nowT = W.now != null ? W.now : W.hours[W.nowHour].t;
     var line = WL.dayLine(W);
     var rainH = WL.firstRain(W.hours);
-    var hero = $('#wxHero');
-    if (hero) hero.innerHTML = wxArtSvg(W.cond);
-    var el;
-    el = $('#wxTemp'); if (el) el.textContent = nowT + '°';
-    el = $('#wxCond'); if (el) el.textContent = (W.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : W.cond.charAt(0).toUpperCase() + W.cond.slice(1));
-    el = $('#wxHiLo'); if (el) el.textContent = 'H ' + W.hi + '° · L ' + W.lo + '°';
-    el = $('#wxLineText'); if (el) el.textContent = line;
+    setHtml('#wxHero', wxArtSvg(W.cond));
+    setText('#wxTemp', nowT + '°');
+    setText('#wxCond', (W.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : W.cond.charAt(0).toUpperCase() + W.cond.slice(1)));
+    setText('#wxHiLo', 'H ' + W.hi + '° · L ' + W.lo + '°');
+    setText('#wxLineText', line);
     /* wx:graph — hourly temperature + rain probability graph */
     var graphLib = window.DaywardWeatherGraph;
-    var gEl = $('#wxGraph');
-    if (gEl && graphLib) {
-      gEl.innerHTML = graphLib.svg(WXD);
-      el = $('#wxGraphSum'); if (el) el.textContent = graphLib.summary(WXD);
+    if (graphLib && $('#wxGraph')) {
+      setHtml('#wxGraph', graphLib.svg(WXD));
+      setText('#wxGraphSum', graphLib.summary(WXD));
     }
     /* wx:screen — what to wear and sunrise/sunset on the Weather screen */
     var wearLib = window.DaywardWeatherWear, sunLib = window.DaywardWeatherSun;
     if (wearLib) {
       var wearInfo = wearLib.wear(WXD);
-      el = $('#wxWearText'); if (el) el.textContent = wearInfo.text;
-      el = $('#wxWearUse'); if (el) el.setAttribute('href', '#' + wearInfo.icon);
+      setText('#wxWearText', wearInfo.text);
+      var wu = $('#wxWearUse'); if (wu) wu.setAttribute('href', '#' + wearInfo.icon);
     }
     if (sunLib) {
       var sunInfo = sunLib.copy(WXD);
-      el = $('#wxSunText'); if (el) el.textContent = sunInfo.line + ' · ' + sunInfo.countdown;
+      setText('#wxSunText', sunInfo.line + ' · ' + sunInfo.countdown);
     }
     /* wx:nudges — rain around a planned run, high UV, sunset soon */
-    var nudgeLib = window.DaywardWeatherNudges;
-    var nudgeHost = $('#wxNudges');
-    if (nudgeHost && nudgeLib) {
-      var runEl = $('.station[data-key="move"] [data-f="time"]');
-      var runAt = null;
-      if (runEl) {
-        var rm = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(runEl.textContent || '');
-        if (rm) runAt = (+rm[1]) * 60 + (+rm[2]);
-      }
-      var ns = nudgeLib.nudges(WXD, { runAt: runAt });
-      nudgeHost.innerHTML = ns.map(function (n) {
-        return '<li class="wx-nudge" data-k="' + n.key + '"><svg class="ic" aria-hidden="true"><use href="#' + n.icon + '"/></svg><span>' + n.text + '</span></li>';
-      }).join('');
-      nudgeHost.hidden = ns.length === 0;
-    }
-    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
-    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
-    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
-    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
-    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
-    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
-    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
-    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
-    el = $('#wxEntryLine'); if (el) el.textContent = line;
-    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
-    el = $('#wxPlaceLabel'); if (el) el.textContent = wxLive ? W.place : 'London · sample';
-    el = $('#wxNote'); if (el) el.textContent = wxLive ? 'Live forecast · ' + W.attribution : 'Sample weather · deterministic prototype dataset';
+    wxRenderNudges();
+    setHtml('#wxHourly', wxStripSvg(W));
+    setHtml('#wxDays', wxDaysHtml(W));
+    setText('#wxWeekLine', WL.weekLine(W));
+    setHtml('#wxEntryArt', '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>');
+    setText('#wxEntryLine', line);
+    setText('#wxEntrySub', nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°');
+    setText('#wxPlaceLabel', wxLive ? W.place : 'London · sample');
+    setText('#wxNote', wxLive ? 'Live forecast · ' + W.attribution : 'Sample weather · deterministic prototype dataset');
   }
 
   function wxSetLive(live) {
@@ -13602,6 +13601,75 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       '<div class="chg-picks">' + rows + '</div>';
   }
 
+  function chgCellsHtml(p, ch) {
+    return p.cells.map(function (c) {
+      var cls = 'chg-cell ' + c.status + (c.n === chgLastChecked ? ' pop' : '');
+      var glyph = c.status === 'done'
+        ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>'
+        : '<span class="chg-n">' + c.n + '</span>';
+      if (c.status === 'today') {
+        return '<button type="button" class="' + cls + '" data-chg-check="1" aria-label="Day ' + c.n + ', today. Check in">' + glyph + '</button>';
+      }
+      return '<span class="' + cls + '" aria-hidden="true">' + glyph + '</span>';
+    }).join('');
+  }
+
+  function chgAnchorHtml(ch, p, complete, ended, paused) {
+    if (complete) {
+      return '<div class="anchor">' +
+        '<div class="anchor-label">Days done</div>' +
+        '<div class="anchor-num"><span class="big">30</span><span class="unit">/ 30</span></div>' +
+        '<div class="anchor-sub"><b>Complete.</b> ' + fmtDateShort(ch.start) + ' → ' + fmtDateShort(p.end) + '</div>' +
+      '</div>';
+    }
+    if (ended) {
+      return '<div class="anchor">' +
+        '<div class="anchor-label">Days done</div>' +
+        '<div class="anchor-num"><span class="big">' + p.done + '</span><span class="unit">/ 30</span></div>' +
+        '<div class="anchor-sub">' + p.missed + ' missed · the window closed on ' + fmtDateShort(p.end) + '</div>' +
+      '</div>';
+    }
+    return '<div class="anchor">' +
+      '<div class="anchor-label">' + (paused ? 'Paused before day' : 'Day') + '</div>' +
+      '<div class="anchor-num"><span class="big">' + p.day + '</span><span class="unit">/ 30</span></div>' +
+      '<div class="anchor-sub"><b>' + p.done + ' done</b> · ' + p.missed + ' missed · ' + p.left + ' left' + (paused ? ' · clock frozen' : '') + '</div>' +
+    '</div>';
+  }
+
+  function chgGoalHtml(ch, p, complete, ended, paused) {
+    if (complete) {
+      return '<div class="chg-goal chg-goal-done">' +
+        '<span class="chg-goal-kicker">30 of 30</span>' +
+        '<p class="chg-goal-text">A full 30 days, checked in. Restart it whenever you want another run.</p>' +
+      '</div>';
+    }
+    if (ended) {
+      return '<div class="chg-goal chg-goal-done">' +
+        '<span class="chg-goal-kicker">Run closed</span>' +
+        '<p class="chg-goal-text">The 30 days ran out with ' + p.done + ' checked in. Restart to take another run at it.</p>' +
+      '</div>';
+    }
+    return '<div class="chg-goal">' +
+      '<span class="chg-goal-kicker">' + (paused ? 'Paused at day ' + p.day : 'Day ' + p.day + ' · ' + fmtDateShort(TODAY)) + '</span>' +
+      '<p class="chg-goal-text">' + esc(CH.goalFor(ch, p.day)) + '</p>' +
+    '</div>';
+  }
+
+  function chgCtaHtml(p, complete, todayCell) {
+    if (p.status === 'paused') return '<button type="button" class="chg-cta" id="chgResume">Resume challenge</button>';
+    if (todayCell && todayCell.status === 'today') return '<button type="button" class="chg-cta" id="chgCheck">Check in for day ' + p.day + '</button>';
+    if (todayCell && todayCell.status === 'done' && !complete) return '<div class="chg-caught"><svg class="ic"><use href="#i-check"/></svg><span>Checked in today · day ' + p.day + '</span></div>';
+    return '';
+  }
+
+  function chgControlsHtml(p) {
+    var controls = '';
+    if (p.status === 'active') controls += '<button type="button" class="chg-btn" id="chgPause">Pause</button>';
+    controls += '<button type="button" class="chg-btn' + (chgConfirm === 'restart' ? ' armed' : '') + '" id="chgRestart">' + (chgConfirm === 'restart' ? 'Tap again to restart' : 'Restart') + '</button>';
+    if (p.done > 0) controls += '<button type="button" class="chg-btn' + (chgConfirm === 'change' ? ' armed' : '') + '" id="chgChange">' + (chgConfirm === 'change' ? 'Tap again to change' : 'Change challenge') + '</button>';
+    return controls;
+  }
+
   function renderChallenge() {
     if (!CH) return;
     var scr = $('.screen[data-screen="challenge"]');
@@ -13627,80 +13695,23 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
     var source = complete ? 'Complete' : paused ? 'Paused' : ended ? 'Window closed' : p.status === 'upcoming' ? ('Starts ' + fmtDateShort(ch.start)) : ('Day ' + p.day + ' of 30');
 
-    var cells = p.cells.map(function (c) {
-      var cls = 'chg-cell ' + c.status + (c.n === chgLastChecked ? ' pop' : '');
-      var glyph = c.status === 'done'
-        ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>'
-        : '<span class="chg-n">' + c.n + '</span>';
-      if (c.status === 'today') {
-        return '<button type="button" class="' + cls + '" data-chg-check="1" aria-label="Day ' + c.n + ', today. Check in">' + glyph + '</button>';
-      }
-      return '<span class="' + cls + '" aria-hidden="true">' + glyph + '</span>';
-    }).join('');
-
     var html = '<div class="area-head">' +
       '<div class="area-title"><h2>' + esc(def.name) + '</h2><span class="area-source">' + source + '</span></div>' +
     '</div>';
-
-    if (complete) {
-      html += '<div class="anchor">' +
-        '<div class="anchor-label">Days done</div>' +
-        '<div class="anchor-num"><span class="big">30</span><span class="unit">/ 30</span></div>' +
-        '<div class="anchor-sub"><b>Complete.</b> ' + fmtDateShort(ch.start) + ' → ' + fmtDateShort(p.end) + '</div>' +
-      '</div>';
-    } else if (ended) {
-      html += '<div class="anchor">' +
-        '<div class="anchor-label">Days done</div>' +
-        '<div class="anchor-num"><span class="big">' + p.done + '</span><span class="unit">/ 30</span></div>' +
-        '<div class="anchor-sub">' + p.missed + ' missed · the window closed on ' + fmtDateShort(p.end) + '</div>' +
-      '</div>';
-    } else {
-      html += '<div class="anchor">' +
-        '<div class="anchor-label">' + (paused ? 'Paused before day' : 'Day') + '</div>' +
-        '<div class="anchor-num"><span class="big">' + p.day + '</span><span class="unit">/ 30</span></div>' +
-        '<div class="anchor-sub"><b>' + p.done + ' done</b> · ' + p.missed + ' missed · ' + p.left + ' left' + (paused ? ' · clock frozen' : '') + '</div>' +
-      '</div>';
-    }
+    html += chgAnchorHtml(ch, p, complete, ended, paused);
 
     var chgKey = '<span class="chg-ki"><i class="k-done"></i>Done</span>' +
       (paused ? '<span class="chg-ki"><i class="k-paused"></i>Paused</span>' : '<span class="chg-ki"><i class="k-today"></i>Today</span>') +
       '<span class="chg-ki"><i class="k-missed"></i>Missed</span>';
     html += '<div class="chg-gridcard">' +
       '<div class="card-head"><span class="card-title">The 30 days</span><span class="card-meta">' + p.done + ' done · ' + p.missed + ' missed</span></div>' +
-      '<div class="chg-grid" role="group" aria-label="30-day grid, ' + p.done + ' done, ' + p.missed + ' missed' + (todayCell && todayCell.status === 'today' ? ', today open' : '') + '">' + cells + '</div>' +
+      '<div class="chg-grid" role="group" aria-label="30-day grid, ' + p.done + ' done, ' + p.missed + ' missed' + (todayCell && todayCell.status === 'today' ? ', today open' : '') + '">' + chgCellsHtml(p, ch) + '</div>' +
       '<div class="chg-key">' + chgKey + '</div>' +
     '</div>';
 
-    if (complete) {
-      html += '<div class="chg-goal chg-goal-done">' +
-        '<span class="chg-goal-kicker">30 of 30</span>' +
-        '<p class="chg-goal-text">A full 30 days, checked in. Restart it whenever you want another run.</p>' +
-      '</div>';
-    } else if (ended) {
-      html += '<div class="chg-goal chg-goal-done">' +
-        '<span class="chg-goal-kicker">Run closed</span>' +
-        '<p class="chg-goal-text">The 30 days ran out with ' + p.done + ' checked in. Restart to take another run at it.</p>' +
-      '</div>';
-    } else {
-      html += '<div class="chg-goal">' +
-        '<span class="chg-goal-kicker">' + (paused ? 'Paused at day ' + p.day : 'Day ' + p.day + ' · ' + fmtDateShort(TODAY)) + '</span>' +
-        '<p class="chg-goal-text">' + esc(CH.goalFor(ch, p.day)) + '</p>' +
-      '</div>';
-    }
-
-    if (paused) {
-      html += '<button type="button" class="chg-cta" id="chgResume">Resume challenge</button>';
-    } else if (todayCell && todayCell.status === 'today') {
-      html += '<button type="button" class="chg-cta" id="chgCheck">Check in for day ' + p.day + '</button>';
-    } else if (todayCell && todayCell.status === 'done' && !complete) {
-      html += '<div class="chg-caught"><svg class="ic"><use href="#i-check"/></svg><span>Checked in today · day ' + p.day + '</span></div>';
-    }
-
-    var controls = '';
-    if (p.status === 'active') controls += '<button type="button" class="chg-btn" id="chgPause">Pause</button>';
-    controls += '<button type="button" class="chg-btn' + (chgConfirm === 'restart' ? ' armed' : '') + '" id="chgRestart">' + (chgConfirm === 'restart' ? 'Tap again to restart' : 'Restart') + '</button>';
-    if (p.done > 0) controls += '<button type="button" class="chg-btn' + (chgConfirm === 'change' ? ' armed' : '') + '" id="chgChange">' + (chgConfirm === 'change' ? 'Tap again to change' : 'Change challenge') + '</button>';
-    html += '<div class="chg-controls">' + controls + '</div>';
+    html += chgGoalHtml(ch, p, complete, ended, paused);
+    html += chgCtaHtml(p, complete, todayCell);
+    html += '<div class="chg-controls">' + chgControlsHtml(p) + '</div>';
 
     html += '<div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">' +
       '<span class="insight-dot"></span>' +
