@@ -45,3 +45,16 @@ test('coach plan: no recovery inputs means a light default, no invented numbers'
   assert.match(r.protein.text, /Add your weight/);
   assert.ok(!/\d+ g protein today/.test(r.why));
 });
+
+test('week in review: refuses to guess on thin data, and reviews sessions, protein and HRV trend when present', () => {
+  const thin = C.weeklyReview({});
+  assert.equal(thin.ok, false);
+  assert.match(thin.reason, /Not enough data yet/);
+  const r = C.weeklyReview({ sessionsThisWeek: 3, proteinWeek: [100, 120, 140], hrvWeek: [50, 52, 60, 64], sleepDays: 5, hrvDays: 4 });
+  assert.equal(r.ok, true);
+  assert.equal(r.sessions, 3);
+  assert.equal(r.proteinAvg, 120);
+  assert.equal(r.trend.direction, 'up');
+  assert.match(r.trend.text, /HRV vs earlier this week/);
+  assert.ok(Array.isArray(r.nextWeek));
+});

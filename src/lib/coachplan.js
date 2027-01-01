@@ -116,5 +116,27 @@
     return { ok: true, days: plan, today: todayPlan(inp, inp.today), label: LABEL };
   }
 
-  return { todayPlan: todayPlan, weeklyPlan: weeklyPlan, recoveryBand: recoveryBand, proteinTarget: proteinTarget, dataDays: dataDays, LABEL: LABEL, DAY_NAMES: DAY_NAMES };
+  function weeklyReview(inp) {
+    inp = inp || {};
+    var avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; };
+    var sessions = n(inp.sessionsThisWeek) || 0;
+    var protein = (inp.proteinWeek || []).filter(function (v) { return Number.isFinite(v) && v > 0; });
+    var hrv = (inp.hrvWeek || []).filter(function (v) { return Number.isFinite(v) && v > 0; });
+    var days = dataDays(inp);
+    if (days < 3 && !sessions && !protein.length && !hrv.length) {
+      return { ok: false, reason: 'Not enough data yet \u2014 log sleep, steps, HRV or meals for 3 days to see your week.', label: LABEL };
+    }
+    var proteinAvg = protein.length ? Math.round(avg(protein)) : null;
+    var trend = null;
+    if (hrv.length >= 4) {
+      var half = Math.floor(hrv.length / 2);
+      var a = avg(hrv.slice(0, half)), b = avg(hrv.slice(half));
+      var pct = a ? Math.round((b / a - 1) * 100) : 0;
+      trend = { pct: pct, direction: pct > 2 ? 'up' : pct < -2 ? 'down' : 'flat', text: (pct >= 0 ? '+' : '') + pct + '% HRV vs earlier this week' };
+    }
+    var week = weeklyPlan(inp);
+    return { ok: true, sessions: sessions, proteinAvg: proteinAvg, trend: trend, nextWeek: week.ok ? week.days : [], label: LABEL };
+  }
+
+  return { todayPlan: todayPlan, weeklyPlan: weeklyPlan, recoveryBand: recoveryBand, proteinTarget: proteinTarget, dataDays: dataDays, weeklyReview: weeklyReview, LABEL: LABEL, DAY_NAMES: DAY_NAMES };
 });

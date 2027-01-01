@@ -9861,7 +9861,41 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
   var planBackEl = $('#planBack');
   if (planBackEl) planBackEl.addEventListener('click', function () { setTab('today'); });
+  function renderWeekReview() {
+    var CP = window.DaywardCoachPlan;
+    var stats = $('#revStats');
+    if (!CP || !stats) return;
+    var log = state.recLog || {};
+    var dates = Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
+    var hrvWeek = dates.slice(-7).map(function (d) { return log[d].hrvMs; }).filter(function (v) { return Number.isFinite(v); });
+    var sStart = TODAY ? new Date(TODAY + 'T00:00:00Z').getTime() - 6 * 86400000 : 0;
+    var wk = (Array.isArray(state.sessions) ? state.sessions : []).filter(function (s) {
+      if (!s || !s.date) return false;
+      return new Date(s.date + 'T00:00:00Z').getTime() >= sStart;
+    });
+    var inp = coachInputs();
+    inp.sessionsThisWeek = wk.length;
+    inp.hrvWeek = hrvWeek;
+    inp.proteinWeek = [];
+    var r = CP.weeklyReview(inp);
+    var empty = $('#revEmpty');
+    if (!r.ok) {
+      stats.innerHTML = '';
+      $('#revTrend').textContent = '';
+      $('#revNext').innerHTML = '';
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    stats.innerHTML = '<span class="rev-stat"><b>' + r.sessions + '</b> sessions</span>' +
+      '<span class="rev-stat"><b>' + (r.proteinAvg != null ? r.proteinAvg + ' g' : '\u2014') + '</b> protein avg</span>';
+    $('#revTrend').textContent = r.trend ? r.trend.text + ' \u00b7 ' + CP.LABEL : 'HRV trend: log 4 days of HRV to see it \u00b7 ' + CP.LABEL;
+    $('#revNext').innerHTML = r.nextWeek.map(function (d) {
+      return '<div class="plan-row"><span class="plan-day">' + d.day + '</span><b class="plan-focus">' + d.focus + '</b><span class="plan-det">' + d.detail + '</span></div>';
+    }).join('');
+  }
   renderHealthWidget();
+  renderWeekReview();
   renderPlan();
   window.__daywardOpenOnboarding = openOb;
 

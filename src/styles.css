@@ -7691,3 +7691,11 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .plan-focus{font-size:13.5px;color:var(--t-title)}
 .plan-det{grid-column:2;font-size:12.5px;line-height:1.35;color:var(--muted)}
 .plan-empty{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+
+/* ---------- week in review: four honest numbers ---------- */
+.rev-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.rev-stat{flex:1 1 40%;display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--muted)}
+.rev-stat b{font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--t-title);font-variant-numeric:tabular-nums}
+.rev-note{margin:0 0 8px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.rev-empty{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.rev-next{display:flex;flex-direction:column;gap:8px}
