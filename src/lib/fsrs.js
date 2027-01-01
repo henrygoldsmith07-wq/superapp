@@ -230,11 +230,44 @@
     });
   }
 
+  /* Days with at least one card due, for today and the next days-1 days. */
+  function forecast(cards, today, days) {
+    var start = today instanceof Date ? today.getTime() : new Date(today).getTime();
+    var n = days || 14;
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var dayStart = start + i * DAY_MS;
+      var dayEnd = dayStart + DAY_MS;
+      var count = 0;
+      (cards || []).forEach(function (c) {
+        if (!c || !c.due) return;
+        var due = c.due instanceof Date ? c.due.getTime() : new Date(c.due).getTime();
+        if (i === 0 ? due < dayEnd : (due >= dayStart && due < dayEnd)) count += 1;
+      });
+      out.push({ day: i, due: count });
+    }
+    return out;
+  }
+
+  /* Average probability a card is still remembered today (0-100), or null if no reviewed card. */
+  function predictedRetention(cards, today) {
+    var t = today instanceof Date ? today.getTime() : new Date(today).getTime();
+    var sum = 0, n = 0;
+    (cards || []).forEach(function (c) {
+      if (!c || !(c.stability > 0)) return;
+      var last = c.lastReview ? (c.lastReview instanceof Date ? c.lastReview.getTime() : new Date(c.lastReview).getTime()) : t;
+      var elapsed = Math.max(0, (t - last) / DAY_MS);
+      sum += retrievability(c.stability, elapsed);
+      n += 1;
+    });
+    return n ? Math.round(sum / n * 100) : null;
+  }
+
   return {
     State: State, Rating: Rating, DEFAULT_W: DEFAULT_W,
     defaults: defaults, newCard: newCard, repeat: repeat,
     retrievability: retrievability, nextInterval: nextInterval,
-    dueCount: dueCount, fromSm2: fromSm2, migrateDecks: migrateDecks,
+    dueCount: dueCount, fromSm2: fromSm2, migrateDecks: migrateDecks, forecast: forecast, predictedRetention: predictedRetention,
     ATTRIBUTION: 'FSRS algorithm ported from open-spaced-repetition/fsrs.js (MIT)'
   };
 });

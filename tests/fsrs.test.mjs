@@ -99,3 +99,20 @@ test('fsrs: migrateDecks adds FSRS state to every card without touching SM-2 fie
   assert.equal(decks[0].cards[0].fsrs, undefined);
   assert.equal(F.migrateDecks(out, T0)[0].cards[1].fsrs, out[0].cards[1].fsrs);
 });
+
+test('fsrs: forecast buckets due cards over 14 days and predictedRetention averages retrievability', () => {
+  const day = 86400000;
+  const cards = [
+    { due: new Date(T0.getTime() - day), stability: 10, lastReview: new Date(T0.getTime() - 10 * day) },
+    { due: new Date(T0.getTime() + 3 * day), stability: 10, lastReview: T0 }
+  ];
+  const f = F.forecast(cards, T0, 14);
+  assert.equal(f.length, 14);
+  assert.equal(f[0].due, 1);
+  assert.equal(f[3].due, 1);
+  assert.equal(f[1].due, 0);
+  const pct = F.predictedRetention(cards, T0);
+  assert.ok(pct > 0 && pct <= 100);
+  assert.equal(F.predictedRetention([], T0), null);
+  assert.equal(F.predictedRetention([{ stability: 10 }], T0), 100);
+});
