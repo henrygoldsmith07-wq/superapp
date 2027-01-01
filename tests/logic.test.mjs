@@ -5667,3 +5667,13 @@ test('budget: setPlan edits one envelope without mutating the default plan', () 
   assert.ok(app.includes('class="env-in"'));
   assert.ok(app.includes('BG.setPlan'));
 });
+
+test('chart: draw helper is exported and the Sleep trend + Pulse chart are mounted', () => {
+  assert.equal(typeof CG.draw, 'function');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['sleepTrend', 'sleepTrendMeta', 'pulseChart', 'pulseChartMeta']) assert.ok(html.includes('id="' + id + '"'), 'missing #' + id);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function renderSleepTrend()'));
+  assert.ok(app.includes('function renderPulseChart(findings)'));
+  assert.ok(app.includes('renderPulseChart(topFindings)'));
+});

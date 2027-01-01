@@ -983,6 +983,11 @@
           <div class="bars" id="sleepBars" aria-label="Sleep hours over the last 7 nights"></div>
         </div>
 
+        <div class="card">
+          <div class="card-head"><span class="card-title">Sleep trend</span><span class="card-meta" id="sleepTrendMeta">last 14 nights · hours</span></div>
+          <div class="chart-wrap"><canvas id="sleepTrend" aria-label="Sleep hours over the last 14 nights"></canvas></div>
+        </div>
+
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot" style="background:var(--sleep);box-shadow:0 0 8px rgba(var(--sleep-rgb),.6)"></span>
           <span class="insight-text" id="sleepInsight">Magnesium days: <b>7h 17m</b> vs <b>7h 14m</b> · 363 days</span>
@@ -1330,6 +1335,10 @@
         </button>
 
         <div id="weekFindings"></div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Top findings by effect size</span><span class="card-meta" id="pulseChartMeta">d · standard deviations</span></div>
+          <div class="chart-wrap"><canvas id="pulseChart" aria-label="Top findings by effect size"></canvas></div>
+        </div>
 
         <div id="moodWeather"></div>
 

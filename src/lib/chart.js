@@ -91,5 +91,28 @@
     return mounted;
   }
 
-  return { ATTRIBUTION: ATTRIBUTION, shiftMonth: shiftMonth, lastMonths: lastMonths, series: series, mount: mount };
+  var drawn = {};
+
+  /* Generic Chart.js draw with Dayward token defaults (no gradients) for non-money charts. */
+  function draw(canvas, cfg) {
+    if (!canvas || typeof window === 'undefined' || !window.Chart) return null;
+    var id = canvas.id || 'chart';
+    if (drawn[id]) { try { drawn[id].destroy(); } catch (e) {} drawn[id] = null; }
+    var css = (typeof getComputedStyle === 'function') ? getComputedStyle(document.documentElement) : null;
+    var text = css ? (css.getPropertyValue('--muted') || '').trim() : '';
+    var grid = css ? (css.getPropertyValue('--line') || '').trim() : '';
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cfg.options = cfg.options || {};
+    cfg.options.responsive = true;
+    cfg.options.maintainAspectRatio = false;
+    cfg.options.animation = reduce ? false : { duration: 220 };
+    cfg.options.plugins = Object.assign({ legend: { display: false } }, cfg.options.plugins || {});
+    cfg.options.scales = cfg.options.scales || {};
+    cfg.options.scales.x = Object.assign({ grid: { display: false }, ticks: { color: text || '#888', font: { size: 10 } } }, cfg.options.scales.x || {});
+    cfg.options.scales.y = Object.assign({ grid: { color: grid || 'rgba(255,255,255,.08)' }, border: { display: false }, ticks: { color: text || '#888', font: { size: 10 } } }, cfg.options.scales.y || {});
+    drawn[id] = new window.Chart(canvas.getContext('2d'), cfg);
+    return drawn[id];
+  }
+
+  return { ATTRIBUTION: ATTRIBUTION, shiftMonth: shiftMonth, lastMonths: lastMonths, series: series, mount: mount, draw: draw };
 });

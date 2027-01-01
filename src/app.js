@@ -2592,8 +2592,48 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (s) s.innerHTML = (currentLang() === 'cy' ? 'Coffi diwethaf <b>' : 'Last coffee <b>') + cut + (currentLang() === 'cy' ? '</b> · hanner oes ~5.5 h cyn ' : '</b> · half-life ~5.5 h before ') + fmtClock(bed) + (currentLang() === 'cy' ? ' diffodd golau' : ' lights-out');
   }
 
+  function renderSleepTrend() {
+    var cv = $('#sleepTrend');
+    if (!cv || !CG) return;
+    var days = HISTORY.slice(-14);
+    CG.draw(cv, {
+      type: 'line',
+      data: {
+        labels: days.map(function (x) { return String(x.date).slice(8, 10); }),
+        datasets: [{
+          label: 'Sleep hours',
+          data: days.map(function (x) { return Math.round(x.sleepMin / 6) / 10; }),
+          borderColor: 'rgba(154,151,255,.9)',
+          backgroundColor: 'rgba(154,151,255,.14)',
+          fill: true, tension: 0.35, pointRadius: 2, borderWidth: 2
+        }]
+      },
+      options: { scales: { y: { beginAtZero: true, suggestedMax: 9, ticks: { callback: function (v) { return v + 'h'; } } } } }
+    });
+    if ($('#sleepTrendMeta')) $('#sleepTrendMeta').textContent = 'last ' + days.length + ' nights · hours';
+  }
+
+  function renderPulseChart(findings) {
+    var cv = $('#pulseChart');
+    if (!cv || !CG || !findings || !findings.length) return;
+    CG.draw(cv, {
+      type: 'bar',
+      data: {
+        labels: findings.map(function (f) { return f.aLabel + ' → ' + f.outcomeName; }),
+        datasets: [{
+          label: 'Effect size (d)',
+          data: findings.map(function (f) { return f.effect.value; }),
+          backgroundColor: findings.map(function (f) { return 'rgba(' + (f.outcomeRgb || '147,157,178') + ',.8)'; }),
+          borderWidth: 0
+        }]
+      },
+      options: { indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+    });
+  }
+
   function renderSleep() {
     var d = derive(), m = d.m;
+    renderSleepTrend();
     var avg7 = Math.round(LAST7.reduce(function (s, day) { return s + day.sleepMin; }, 0) / LAST7.length);
     $('#sleepBig').textContent = fmtMin(TODAY_DATA.sleepMin);
     $('#sleepSource').textContent = '7-day avg ' + fmtMin(avg7);
@@ -2984,6 +3024,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
     html += '</ol>';
     $('#weekFindings').innerHTML = html;
+    renderPulseChart(topFindings);
     renderMoodWeather();
 
     var w = wrappedStats();
