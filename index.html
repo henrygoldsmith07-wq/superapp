@@ -1434,55 +1434,43 @@
           <span class="area-kicker">Year log · 2026</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title"><h2>Mood</h2><span class="area-source" id="ylRange">Mon 30 Nov<br>Tue 29 Dec</span></div>
+        <h2 class="yl-title">Mood</h2>
+
+        <div class="yl-empty" id="ylEmpty" hidden>
+          <h2 class="yl-empty-title">No mood logged yet</h2>
+          <p class="yl-empty-copy">Pick how you feel on Today and the year fills in from here.</p>
+          <button class="yl-cta" id="ylGoToday" type="button">Log today's mood</button>
         </div>
 
-        <div class="yl-anchor">
-          <div class="anchor yl-anchor-main">
+        <div class="yl-body" id="ylBody">
+          <div class="yl-anchor">
             <div class="anchor-label">30-day average</div>
             <div class="anchor-num"><span class="big" id="ylAvg">6.4</span><span class="unit">/ 10</span></div>
-            <div class="anchor-sub" id="ylSub">Year 6.3 · today 7.4, Wired</div>
+            <div class="anchor-sub" id="ylSub"></div>
           </div>
-          <div class="ywk" id="ywk" role="img" aria-label="Mood this week">
-            <span class="ywk-label" data-i18n="mood.week">Mood this week</span>
-            <div class="ywk-spark" id="weekSpark"></div>
-            <span class="ywk-val" id="ywkVal">0.0</span>
-          </div>
-        </div>
 
-        <div class="card moodlog">
-          <div class="card-head"><span class="card-title" data-i18n="card.last30">Last 30 days</span><span class="card-meta" data-i18n="mood.cellDay">1 cell = 1 day</span></div>
-          <div class="mstrip" id="moodStrip" role="img" aria-label="Mood heat-strip for the last 30 days"></div>
-          <div class="mline" id="moodLine" aria-hidden="true"></div>
-          <div class="mkey" id="moodKey"></div>
-        </div>
+          <section class="yl-year" aria-label="Mood over the year">
+            <div class="yl-sec-head"><span class="yl-sec-title">The year</span><span class="yl-sec-meta" id="ylYearMeta"></span></div>
+            <div class="yl-year-grid" id="ylYearGrid" role="img" aria-label="Mood for each day of the year"></div>
+            <div class="yl-key" id="ylKey" aria-hidden="true"></div>
+            <div class="yl-key-note" data-i18n="mood.cellDay">1 cell = 1 day</div>
+          </section>
 
+          <section class="yl-movers" id="ylMovers" hidden>
+            <div class="yl-sec-head"><span class="yl-sec-title">What moved your mood</span><span class="yl-sec-meta" id="moversMeta"></span></div>
+            <div class="movers" id="moversList"></div>
+          </section>
 
-        <div class="card m90card">
-          <div class="card-head"><span class="card-title" data-i18n="card.last90">The last 90 days</span><span class="card-meta" id="m90Meta">1 Oct – 29 Dec · avg 6.5</span></div>
-          <div class="mline" id="moodLine90" aria-hidden="true"></div>
-          <div class="m90-notes" id="m90Notes"></div>
-        </div>
+          <section class="yl-checkin" id="moodCheckCard">
+            <div class="yl-sec-head"><span class="yl-sec-title">Today's check-in</span><span class="yl-sec-meta" id="moodCheckMeta"></span></div>
+            <div id="moodCheckBody"></div>
+          </section>
 
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.movedMood">What moved your mood</span><span class="card-meta" id="moversMeta">8 check-ins · 90 days</span></div>
-          <div class="movers" id="moversList"></div>
+          <button class="mem-entry" id="openMemories" type="button">
+            <span class="mem-entry-k">Memories</span>
+            <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
+          </button>
         </div>
-
-        <div class="card" id="moodCheckCard">
-          <div class="card-head"><span class="card-title" data-i18n="card.checkIn">Today's check-in</span><span class="card-meta" id="moodCheckMeta">30 seconds</span></div>
-          <div id="moodCheckBody"></div>
-        </div>
-
-        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
-          <span class="insight-dot"></span>
-          <span class="insight-text">The five bands split the 0–10 mood score into the same feels as Today. Sample year log · 363 days.</span>
-        </div>
-              <button class="card mem-entry" id="openMemories" type="button">
-          <span class="mem-entry-k">Memories</span>
-          <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
-        </button>
       </section>
       <!-- ================= YEAR LOG / CALENDAR ================= -->
       <section class="screen cal" data-screen="calendar" aria-label="Calendar" style="--ac:255,209,102;--acrgb:255,209,102">

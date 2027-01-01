@@ -185,8 +185,8 @@
         "Open the 30-day challenge",
         "Medals wall",
         "Year log",
-        "Mood this week",
-        "Mood heat-strip for the last 30 days",
+        "Mood over the year",
+        "Mood for each day of the year",
         "Calendar",
         "Calendar view",
         "Events calendar",
@@ -374,6 +374,11 @@
       "tag": "h2",
       "id": null,
       "text": "Mood"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "No mood logged yet"
     },
     {
       "tag": "h2",
