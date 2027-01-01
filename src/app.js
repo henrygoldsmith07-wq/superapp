@@ -6986,48 +6986,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.innerHTML = html;
   }
 
-  function renderRunner() {
-    var el = $('#runnerInner');
-    if (!runner || !el) return;
-    if (runner.summary) { renderRunnerSummary(el); return; }
-    var cur = runnerCurrent();
-    var doneSets = runnerLoggedSets();
-    var totSets = runnerTotalSets();
-    var resting = runnerResting();
-    var remain = resting ? Math.max(0, (runner.restEndsAt - Date.now()) / 1000) : SE.REST_SECONDS;
-    var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
-    var html = '';
-
-    html += '<header class="srep-top">' +
-      '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
-      '<span class="srep-top-title">' + derive().moveTitle + '</span>' +
-      '<span class="srep-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + D.exercises.length : 'All sets logged') + '</span>' +
-      '</header>';
-
-    if (cur) {
-      html += '<section class="sr-head">' +
-        '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
-        '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
-        '<p class="srep-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
-        '</section>';
-      if (cur.set === 0 && CO) {
-        var wu = CO.warmupSets({ targetLoad: cur.ex.bodyweight ? 0 : cur.ex.weightKg, targetReps: cur.ex.reps });
-        var wuTxt = wu.map(function (w) { return w.weightKg ? (w.weightKg + ' kg × ' + w.reps) : ('× ' + w.reps); }).join(' · ');
-        html += '<p class="sr-warm">Warm-up · ' + wuTxt + '</p>';
-      }
-    } else {
-      html += '<section class="sr-head">' +
-        '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
-        '<h2 class="sr-name">All sets logged.</h2>' +
-        '<p class="srep-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
-        '</section>';
-    }
-
-    var rowI = cur ? cur.i : D.exercises.length - 1;
-    var rowEx = D.exercises[rowI];
-    var doneCount = runner.logged[rowI].length;
-    html += '<div class="sr-sets" role="list" aria-label="' + rowEx.name + ' sets">';
-    var priorBest = runner.priorBest || (runner.priorBest = SE.bestByExercise(state.sessions || []));
+  function srSetsHtml(rowEx, rowI, cur, doneCount, priorBest) {
+    var html = '<div class="sr-sets" role="list" aria-label="' + rowEx.name + ' sets">';
     for (var s = 0; s < rowEx.sets; s++) {
       var isDone = s < doneCount;
       var isNow = !!cur && s === doneCount;
@@ -7044,37 +7004,98 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="sr-tag">' + tag + '</span>' +
         '</div>';
     }
-    html += '</div>';
+    return html + '</div>';
+  }
 
+  function srDotsHtml(frac) {
     var dots = '';
     for (var k = 0; k < RING_DOTS; k++) {
       var ang = (-90 + k * (360 / RING_DOTS)) * Math.PI / 180;
       dots += '<circle class="sr-mark' + (k < Math.round(frac * RING_DOTS) ? ' on' : '') + '" cx="' + (80 + 47 * Math.cos(ang)).toFixed(1) + '" cy="' + (80 + 47 * Math.sin(ang)).toFixed(1) + '" r="1.8"/>';
     }
-    var inCard = resting && runner.card;
-    var centre = inCard
-      ? '<button class="srep-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
+    return dots;
+  }
+
+  function srCentreHtml(resting, remain, inCard) {
+    if (inCard) {
+      return '<button class="srep-card' + (runner.card.revealed ? ' revealed' : '') + '" id="srCard" aria-label="Recall card · tap to reveal the answer">' +
           '<span class="srep-card-sub">' + runner.card.subject + ' · recall</span>' +
           '<span class="srep-card-q' + (runner.card.revealed ? ' is-answer' : '') + '">' + (runner.card.revealed ? runner.card.a : runner.card.q) + '</span>' +
           '<span class="srep-card-t"><span id="srCardT">' + fmtSec(Math.ceil(remain)) + '</span> · ' + (runner.card.revealed ? 'answer' : 'tap to reveal') + '</span>' +
-        '</button>'
-      : '<div class="sr-mid"><span class="srep-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
-    html += '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
+        '</button>';
+    }
+    return '<div class="sr-mid"><span class="srep-num" id="srNum">' + (resting ? Math.ceil(remain) : SE.REST_SECONDS) + '</span><span class="sr-lbl">' + (resting ? 'rest' : 'rest · 90s') + '</span></div>';
+  }
+
+  function srRestHtml(resting, frac, remain, cur, inCard) {
+    var actions;
+    if (resting) {
+      actions = '<div class="sr-rest-actions">' +
+          (inCard && runner.card.revealed ? '<button class="sr-got' + (runner.card.got ? ' on' : '') + '" id="srGot">' + (runner.card.got ? 'Got it ✓' : 'Got it') + '</button>' : '') +
+          '<button class="sr-skip" id="srSkip">Skip rest</button>' +
+        '</div>';
+    } else {
+      actions = '<span class="sr-rest-note">' + (cur ? '90 s rest · one recall card each' : 'all sets done') + '</span>';
+    }
+    return '<div class="sr-rest' + (resting ? ' resting' : '') + (runner.pulse ? ' pulse' : '') + '">' +
       '<div class="sr-ringwrap">' +
         '<svg class="sr-ring" viewBox="0 0 160 160" aria-hidden="true">' +
           '<circle class="sr-track" cx="80" cy="80" r="64"/>' +
           '<circle class="sr-arc" id="srArc" cx="80" cy="80" r="64" stroke-dasharray="' + RING_C.toFixed(2) + '" stroke-dashoffset="' + (RING_C * (1 - frac)).toFixed(2) + '"/>' +
-          '<g id="srMarks">' + dots + '</g>' +
+          '<g id="srMarks">' + srDotsHtml(frac) + '</g>' +
         '</svg>' +
-        centre +
+        srCentreHtml(resting, remain, inCard) +
       '</div>' +
-      (resting
-        ? '<div class="sr-rest-actions">' +
-            (inCard && runner.card.revealed ? '<button class="sr-got' + (runner.card.got ? ' on' : '') + '" id="srGot">' + (runner.card.got ? 'Got it ✓' : 'Got it') + '</button>' : '') +
-            '<button class="sr-skip" id="srSkip">Skip rest</button>' +
-          '</div>'
-        : '<span class="sr-rest-note">' + (cur ? '90 s rest · one recall card each' : 'all sets done') + '</span>') +
+      actions +
       '</div>';
+  }
+
+  function srHeadHtml(cur, doneSets, totSets) {
+    if (cur) {
+      var head = '<section class="sr-head">' +
+        '<span class="sr-eyebrow"><i class="sr-dot"></i>Set ' + (cur.set + 1) + ' of ' + cur.ex.sets + '</span>' +
+        '<h2 class="sr-name">' + cur.ex.name + '</h2>' +
+        '<p class="srep-meta">' + cur.ex.weightKg + ' kg' + (cur.ex.perHand ? ' / hand' : '') + ' × ' + cur.ex.reps + ' reps · ' + cur.ex.sets + ' sets</p>' +
+        '</section>';
+      if (cur.set === 0 && CO) {
+        var wu = CO.warmupSets({ targetLoad: cur.ex.bodyweight ? 0 : cur.ex.weightKg, targetReps: cur.ex.reps });
+        var wuTxt = wu.map(function (w) { return w.weightKg ? (w.weightKg + ' kg × ' + w.reps) : ('× ' + w.reps); }).join(' · ');
+        head += '<p class="sr-warm">Warm-up · ' + wuTxt + '</p>';
+      }
+      return head;
+    }
+    return '<section class="sr-head">' +
+      '<span class="sr-eyebrow"><i class="sr-dot"></i>Session complete</span>' +
+      '<h2 class="sr-name">All sets logged.</h2>' +
+      '<p class="srep-meta">' + doneSets + ' of ' + totSets + ' sets · finish to see the summary</p>' +
+      '</section>';
+  }
+
+  function renderRunner() {
+    var el = $('#runnerInner');
+    if (!runner || !el) return;
+    if (runner.summary) { renderRunnerSummary(el); return; }
+    var cur = runnerCurrent();
+    var doneSets = runnerLoggedSets();
+    var totSets = runnerTotalSets();
+    var resting = runnerResting();
+    var remain = resting ? Math.max(0, (runner.restEndsAt - Date.now()) / 1000) : SE.REST_SECONDS;
+    var frac = Math.max(0, Math.min(1, remain / SE.REST_SECONDS));
+
+    var html = '<header class="srep-top">' +
+      '<button class="sr-close" id="srClose" aria-label="Close session"><svg class="ic"><use href="#i-close"/></svg></button>' +
+      '<span class="srep-top-title">' + derive().moveTitle + '</span>' +
+      '<span class="srep-top-meta">' + (cur ? 'Exercise ' + (cur.i + 1) + ' / ' + D.exercises.length : 'All sets logged') + '</span>' +
+      '</header>';
+    html += srHeadHtml(cur, doneSets, totSets);
+
+    var rowI = cur ? cur.i : D.exercises.length - 1;
+    var rowEx = D.exercises[rowI];
+    var doneCount = runner.logged[rowI].length;
+    var priorBest = runner.priorBest || (runner.priorBest = SE.bestByExercise(state.sessions || []));
+    html += srSetsHtml(rowEx, rowI, cur, doneCount, priorBest);
+    var inCard = resting && runner.card;
+    html += srRestHtml(resting, frac, remain, cur, inCard);
 
     if (cur) {
       html += '<button class="sr-log" id="srLog"><span class="sr-log-main">Log set</span><span class="sr-log-sub">' + cur.ex.weightKg + ' kg × ' + cur.ex.reps + '</span></button>';
