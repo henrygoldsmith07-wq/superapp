@@ -97,11 +97,40 @@
     return list;
   }
 
+  /* Snooze a reminder by mins (default 10) from now or its own time, wrapping midnight. */
+  function snooze(min, nowMin, mins) {
+    var step = Number(mins);
+    if (!isFinite(step) || step <= 0) step = 10;
+    var base = Math.max(nowOf(nowMin == null ? 0 : nowMin), min == null ? 0 : nowOf(min));
+    return ((Math.round(base) + Math.round(step)) % DAY + DAY) % DAY;
+  }
+
+  /* Copy the list, replacing the time of any reminder named in snoozes (id -> minute). */
+  function applySnooze(list, snoozes) {
+    if (!snoozes) return list;
+    return list.map(function (r) {
+      var s = snoozes[r.id];
+      if (s == null) return r;
+      var copy = {};
+      for (var k in r) copy[k] = r[k];
+      copy.snoozedFrom = r.min;
+      copy.min = nowOf(s);
+      copy.time = fmtTime(copy.min);
+      copy.snoozed = true;
+      return copy;
+    });
+  }
+
   /* Decorate the reminders for a given clock time: past ones dim, the next one lights up. */
   function buildSchedule(ctx) {
     ctx = ctx || {};
     var nowMin = nowOf(ctx.nowMin == null ? 0 : ctx.nowMin);
-    var reminders = buildReminders(ctx);
+    var reminders = applySnooze(buildReminders(ctx), ctx.snoozes);
+    if (ctx.repeats) reminders.forEach(function (r) { if (ctx.repeats[r.id]) r.repeat = true; });
+    reminders.sort(function (a, b) {
+      if (a.min !== b.min) return a.min - b.min;
+      return a.kind === b.kind ? 0 : (a.kind === 'station' ? -1 : 1);
+    });
     var next = null, last = null, done = 0;
     reminders.forEach(function (r) {
       r.done = !!r.done;
@@ -133,6 +162,8 @@
     fmtTime: fmtTime,
     gapText: gapText,
     buildReminders: buildReminders,
-    buildSchedule: buildSchedule
+    buildSchedule: buildSchedule,
+    snooze: snooze,
+    applySnooze: applySnooze
   };
 });

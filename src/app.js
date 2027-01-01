@@ -1801,6 +1801,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     return d.getHours() * 60 + d.getMinutes();
   }
 
+  function remDayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
   function reminderInput() {
     var stations = [];
     $$('.station').forEach(function (st) {
@@ -1818,11 +1823,18 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       });
     });
     var m = MOODS[state.mood] || {};
+    var snoozes = null;
+    if (state.remSnooze && state.remSnooze.day === remDayKey() && state.remSnooze.id != null) {
+      snoozes = {};
+      snoozes[state.remSnooze.id] = state.remSnooze.min;
+    }
     return {
       stations: stations,
       plan: { curfew: m.curfew, magnesium: m.magnesium, lights: m.lights, wind: m.wind },
       sleepPlan: state.sleepPlan,
       focus: state.focus,
+      snoozes: snoozes,
+      repeats: state.remRepeat || null,
       nowMin: reminderNowMin()
     };
   }
@@ -1831,7 +1843,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var cls = 'rem-row' + (r.past ? ' past' : '') + (r.isNext ? ' next' : '');
     var go = r.area ? ' data-rem-go="' + r.area + '"' : '';
     var gap = r.isNext ? 'Next' : (r.past ? '' : RM.gapText(r.gap));
-    var detail = r.detail || (r.kind === 'plan' ? "From today's plan" : '');
+    var detail = (r.detail || (r.kind === 'plan' ? "From today's plan" : '')) + (r.snoozed ? ' · Snoozed' : '') + (r.repeat ? ' · Daily' : '');
     return '<li class="' + cls + '" data-area="' + r.area + '">' +
       '<span class="rem-time">' + r.time + '</span>' +
       '<span class="rem-rail" aria-hidden="true"><span class="rem-node"></span></span>' +
@@ -1874,6 +1886,14 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     }
     host.innerHTML = sched.reminders.map(reminderRow).join('');
     if (meta) meta.textContent = sched.done + ' of ' + sched.total + ' done · now ' + sched.nowTime;
+    var act = $('#remActions');
+    if (act) act.hidden = !sched.next;
+    var rep = $('#remRepeat');
+    if (rep) {
+      var isRep = !!(sched.next && state.remRepeat && state.remRepeat[sched.next.id]);
+      rep.setAttribute('aria-pressed', isRep ? 'true' : 'false');
+      rep.textContent = isRep ? 'Repeats daily' : 'Repeat daily';
+    }
     renderReminderNotify();
     scheduleReminderNotification();
   }
@@ -5669,6 +5689,26 @@ function studyExtra() {
     } else {
       finish(ask.value);
     }
+  });
+  var remSnoozeBtn = $('#remSnooze');
+  if (remSnoozeBtn) remSnoozeBtn.addEventListener('click', function () {
+    if (!RM) return;
+    var sched = RM.buildSchedule(reminderInput());
+    if (!sched.next) return;
+    state.remSnooze = { id: sched.next.id, min: RM.snooze(sched.next.min, reminderNowMin(), 10), day: remDayKey() };
+    save();
+    renderReminders();
+  });
+  var remRepeatBtn = $('#remRepeat');
+  if (remRepeatBtn) remRepeatBtn.addEventListener('click', function () {
+    if (!RM) return;
+    var sched = RM.buildSchedule(reminderInput());
+    var r = sched.next || sched.reminders[0];
+    if (!r) return;
+    state.remRepeat = state.remRepeat || {};
+    if (state.remRepeat[r.id]) delete state.remRepeat[r.id]; else state.remRepeat[r.id] = true;
+    save();
+    renderReminders();
   });
   var remListEl = $('#remList');
   if (remListEl) remListEl.addEventListener('click', function (ev) {
