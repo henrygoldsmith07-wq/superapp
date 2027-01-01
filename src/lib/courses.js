@@ -17,6 +17,12 @@
     return next;
   }
 
+  function unmarkRead(read, id) {
+    var next = Object.assign({}, read || {});
+    delete next[id];
+    return next;
+  }
+
   function strandProgress(strand, read) {
     var list = (strand && strand.courses) || [];
     var done = list.filter(function (c) { return isRead(read, c.id); }).length;
@@ -139,7 +145,7 @@
     return problems;
   }
 
-  return { isRead: isRead, markRead: markRead, strandProgress: strandProgress, totals: totals,
+  return { isRead: isRead, markRead: markRead, unmarkRead: unmarkRead, strandProgress: strandProgress, totals: totals,
     findStrand: findStrand, findCourse: findCourse, nextUnread: nextUnread,
     normalise: normalise, courseLessons: courseLessons, strandLabel: strandLabel, validate: validate };
 });

@@ -5110,7 +5110,7 @@ function studyExtra() {
   function renderStudySched() {
     if (!$('#studySched')) return;
     var cur = studyScheduler();
-    $('#studySched .sched-btn').forEach(function (b) {
+    document.querySelectorAll('#studySched .sched-btn').forEach(function (b) {
       var on = b.getAttribute('data-scheduler') === cur;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -5873,7 +5873,14 @@ $('#studyReview').addEventListener('click', function (ev) {
   var coursesLinkEl = $('#coursesLink');
   if (coursesLinkEl) coursesLinkEl.addEventListener('click', openCourses);
   var coursesBackEl = $('#coursesBack');
-  if (coursesBackEl) coursesBackEl.addEventListener('click', function () { setTab('study'); });
+  if (coursesBackEl) coursesBackEl.addEventListener('click', function () {
+    if (!coursesView.strandId && !coursesView.courseId) { setTab('study'); return; }
+    if (coursesView.courseId) { coursesView.courseId = null; coursesView.pick = null; coursesView.lesson = 0; }
+    else if (coursesView.strandId) coursesView.strandId = null;
+    renderCourses();
+    var scr = $('.screen[data-screen="courses"]');
+    if (scr) scr.scrollTop = 0;
+  });
   var coursesBodyEl = $('#coursesBody');
   if (coursesBodyEl) coursesBodyEl.addEventListener('click', function (ev) {
     var cs = $('.screen[data-screen="courses"]');
@@ -5902,7 +5909,9 @@ $('#studyReview').addEventListener('click', function (ev) {
     }
     if (ev.target.closest('#courseDone')) {
       if (!coursesView.courseId) return;
-      state.courses = CRS.markRead(state.courses, coursesView.courseId, TODAY);
+      state.courses = CRS.isRead(state.courses, coursesView.courseId)
+        ? CRS.unmarkRead(state.courses, coursesView.courseId)
+        : CRS.markRead(state.courses, coursesView.courseId, TODAY);
       save();
       renderCourses();
     }
@@ -11418,11 +11427,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   var coursesView = { strandId: null, courseId: null, pick: null, lesson: 0 };
 
-  function coursesAnchor(label, num, unit, sub) {
-    var el = $('#coursesAnchorLabel'); if (el) el.textContent = label;
+  function coursesAnchor(num, unit, sub) {
     var p = $('#coursesPct'); if (p) p.textContent = String(num);
     var u = $('#coursesUnit'); if (u) u.textContent = unit;
-    var s = $('#coursesSource'); if (s) s.textContent = sub;
+    var s = $('#coursesSource'); if (s) s.textContent = sub || '';
+    var st = $('#coursesSteps'); if (st) st.innerHTML = '';
   }
 
   function renderCourses() {
@@ -11436,8 +11445,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!strands.length) {
       $('#coursesBackText').textContent = 'Study';
       $('#coursesBig').textContent = 'Courses';
-      coursesAnchor('Read', 0, '%', 'No strands yet');
-      body.innerHTML = '<div class="courses-empty"><b>No courses yet</b><span>The learning canon loads with the app data.</span></div>';
+      coursesAnchor(0, 'of 0 read', '');
+      body.innerHTML = '<div class="courses-empty"><b>No courses yet</b><span>Nothing is loaded to read. Go back to Study and try again.</span></div>';
       return;
     }
 
@@ -11448,11 +11457,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var les = CRS.courseLessons(co);
       var li = Math.max(0, Math.min(coursesView.lesson || 0, les.length - 1));
       var les1 = les[li];
-      var spr = CRS.strandProgress(found.strand, state.courses);
       var read = CRS.isRead(state.courses, co.id);
       $('#coursesBackText').textContent = found.strand.name;
       $('#coursesBig').textContent = co.title;
-      coursesAnchor('Lesson', li + 1, 'of ' + les.length, spr.read + ' of ' + spr.total + ' read in ' + found.strand.name);
+      coursesAnchor(li + 1, 'of ' + les.length + (les.length === 1 ? ' lesson' : ' lessons'), '');
       var q = les1.quiz || { q: '', options: [], answer: 0 };
       var opts = (q.options || []).map(function (o, i) {
         var cls = 'qz-opt';
@@ -11470,11 +11478,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       }
       var more = li < les.length - 1;
       var foot = more
-        ? '<div class="course-foot"><button class="ls-done next" id="courseNext" type="button"><span>Next lesson</span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div>'
-        : '<div class="course-foot"><button class="ls-done' + (read ? ' done' : '') + '" id="courseDone" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + (read ? 'Read' : 'Mark as read') + '</span></button></div>';
-      body.innerHTML = '<div class="course-meta">' + escapeHtml(les1.title || ('Lesson ' + (li + 1))) + '</div>' +
-        '<div class="course-body">' + escapeHtml(les1.body) + '</div>' +
-        '<div class="quiz"><div class="qz-q">' + escapeHtml(q.q) + '</div><div class="qz-opts">' + opts + '</div>' + fb + '</div>' + foot;
+        ? '<button class="c-cta" id="courseNext" type="button">Next lesson</button>'
+        : '<button class="c-cta' + (read ? ' done' : '') + '" id="courseDone" type="button">' + (read ? 'Mark as unread' : 'Mark as read') + '</button>';
+      body.innerHTML = '<div class="c-lesson-head">' + escapeHtml((les1.title || ('Lesson ' + (li + 1))).replace(/^\s*\d+\s*[·.\-–]\s*/, '')) + '</div>' +
+        '<p class="c-text">' + escapeHtml(les1.body) + '</p>' +
+        '<div class="c-quiz"><div class="c-q">' + escapeHtml(q.q) + '</div><div class="qz-opts">' + opts + '</div>' + fb + '</div>' + foot;
       return;
     }
 
@@ -11485,31 +11493,37 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       $('#coursesBig').textContent = strand.name;
       var sp = CRS.strandProgress(strand, state.courses);
       var next = CRS.nextUnread(strand, state.courses);
-      coursesAnchor('Read', sp.pct, '%', sp.read + ' of ' + sp.total + ' read' + (strand.blurb ? ' · ' + strand.blurb : ''));
-      body.innerHTML = (strand.blurb ? '<div class="strand-meta">' + escapeHtml(strand.blurb) + '</div>' : '') +
-        strand.courses.map(function (c) {
-          var done = CRS.isRead(state.courses, c.id);
-          var isNext = !done && next && next.id === c.id;
-          var n = CRS.courseLessons(c).length;
-          return '<button class="course-row' + (done ? ' done' : '') + (isNext ? ' next' : '') + '" data-course="' + c.id + '" type="button">' +
-            '<span class="cr-check"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>' +
-            '<span class="cr-body"><span class="cr-title">' + escapeHtml(c.title) + '</span>' +
-            '<span class="cr-sub">' + (isNext ? 'Next · ' : '') + n + (n === 1 ? ' lesson' : ' lessons') + '</span></span>' +
-            '<svg class="ic cr-go" aria-hidden="true"><use href="#i-right"/></svg></button>';
-        }).join('');
+      coursesAnchor(sp.read, 'of ' + sp.total + ' read', strand.blurb || '');
+      body.innerHTML = '<div class="c-list">' + strand.courses.map(function (c) {
+        var done = CRS.isRead(state.courses, c.id);
+        var isNext = !done && next && next.id === c.id;
+        var n = CRS.courseLessons(c).length;
+        return '<button class="c-lesson' + (done ? ' done' : '') + (isNext ? ' next' : '') + '" data-course="' + c.id + '" type="button">' +
+          '<span class="c-mark" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>' +
+          '<span class="c-lesson-name">' + escapeHtml(c.title) + '</span>' +
+          '<span class="c-lesson-meta">' + (isNext ? 'Next' : n + (n === 1 ? ' lesson' : ' lessons')) + '</span></button>';
+      }).join('') + '</div>';
       return;
     }
 
     $('#coursesBackText').textContent = 'Study';
     $('#coursesBig').textContent = 'Courses';
-    coursesAnchor('Read', tot.pct, '%', strands.length + ' strands · ' + tot.read + ' of ' + tot.total + ' read');
-    body.innerHTML = strands.map(function (s) {
-      var p = CRS.strandProgress(s, state.courses);
-      return '<button class="strand-row" data-strand="' + s.id + '" type="button">' +
-        '<span class="sr-body"><span class="sr-name">' + escapeHtml(s.name) + '</span>' +
-        '<span class="sr-blurb">' + escapeHtml(s.blurb || '') + '</span></span>' +
-        '<span class="sr-prog"><b>' + p.read + ' of ' + p.total + '</b><i><em style="width:' + p.pct + '%"></em></i></span></button>';
+    coursesAnchor(tot.read, 'of ' + tot.total + ' read', '');
+    var steps = $('#coursesSteps');
+    if (steps) steps.innerHTML = strands.map(function (s) {
+      var sp2 = CRS.strandProgress(s, state.courses);
+      return '<i><b style="width:' + sp2.pct + '%"></b></i>';
     }).join('');
+    body.innerHTML = '<div class="c-list">' + strands.map(function (s) {
+      var p = CRS.strandProgress(s, state.courses);
+      var len = 2 * Math.PI * 13;
+      var full = p.total > 0 && p.read >= p.total;
+      return '<button class="c-mod' + (full ? ' full' : '') + '" data-strand="' + s.id + '" type="button">' +
+        '<svg class="c-ring" viewBox="0 0 32 32" aria-hidden="true"><circle class="c-ring-bg" cx="16" cy="16" r="13"/>' +
+        '<circle class="c-ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + len.toFixed(1) + '" stroke-dashoffset="' + (len * (1 - p.pct / 100)).toFixed(1) + '"/></svg>' +
+        '<span class="c-mod-name">' + escapeHtml(s.name) + '</span>' +
+        '<span class="c-mod-count">' + p.read + '/' + p.total + '</span></button>';
+    }).join('') + '</div>';
   }
 
   function drawDotMatrixCanvas(c, text, cx, top, o) {
