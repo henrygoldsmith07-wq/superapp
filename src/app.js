@@ -9899,7 +9899,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (onToday) doneTodayN++;
       var info = habitWeekInfo(h);
       var marks = h.done ? Object.keys(h.done).filter(function (k) { return h.done[k]; }).sort() : [];
-      var lfreq = LOOP ? LOOP.frequency('weekly', Math.max(1, Math.min(7, h.days || 7))) : null;
+      var lfreq = LOOP ? LOOP.freqOfHabit(h) : null;
+      var lskips = h.skips || {};
+      var lskipToday = !!lskips[TODAY];
+      var lwskip = lfreq ? LOOP.streakWithSkip(lfreq, marks, lskips, TODAY) : 0;
+      var lflabel = lfreq ? LOOP.freqLabel(lfreq) : (h.days + ' of 7');
       var lscore = lfreq ? Math.round(LOOP.score(lfreq, marks, TODAY) * 100) : 0;
       var lbest = lfreq ? LOOP.bestStreak(lfreq, marks) : 0;
       var lheat = '';
@@ -9919,11 +9923,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         '<span class="hb-drag" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13.5" r="1.4"/><circle cx="7.5" cy="13.5" r="1.4"/></svg></span>' +
         '<span class="hb-ring">' + habitRing(info.weekDone, info.target) + '<span class="hr-num">' + info.weekDone + '/' + info.target + '</span></span>' +
         '<div class="hb-body">' +
-          '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
+          '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + lflabel + (lskipToday ? ' · skipped' : '') + '</span></div>' +
           '<div class="hb-dots" aria-hidden="true">' + cells + '</div>' +
-          '<div class="hb-meta">score <b>' + lscore + '</b> · best <b>' + lbest + '</b> d · now <b>' + info.ws.current + '</b> wk</div>' +
+          '<div class="hb-meta">score <b>' + lscore + '</b> · best <b>' + lbest + '</b> d · with skip <b>' + lwskip + '</b> d</div>' +
           '<div class="hb-heat" aria-hidden="true">' + lheat + '</div>' +
         '</div>' +
+        '<button type="button" class="hb-skip' + (lskipToday ? ' on' : '') + '" data-skip="' + esc(h.id) + '" aria-pressed="' + (lskipToday ? 'true' : 'false') + '" aria-label="Skip ' + esc(h.name) + ' today">Skip</button>' +
         '<span class="hb-move" role="group" aria-label="Reorder ' + esc(h.name) + '">' +
           '<button type="button" class="hb-move-btn hb-up" aria-label="Move ' + esc(h.name) + ' up"' + (idx === 0 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
           '<button type="button" class="hb-move-btn hb-down" aria-label="Move ' + esc(h.name) + ' down"' + (idx === list.length - 1 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
@@ -10090,6 +10095,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   var hfDays = 3;
+  var hfKind = 'weekly';
   var hfIcon = HB.ICONS[0].icon;
 
   function syncHabitForm() {
@@ -10099,8 +10105,14 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    $('.hf-freq').forEach(function (b) {
+      var on = b.getAttribute('data-fkind') === hfKind;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if ($('#habitDaysLbl')) $('#habitDaysLbl').textContent = hfKind === 'every' ? 'Every n days' : 'Days a week';
     $('#habitDaysMinus').disabled = hfDays <= 1;
-    $('#habitDaysPlus').disabled = hfDays >= 7;
+    $('#habitDaysPlus').disabled = hfDays >= (hfKind === 'every' ? 30 : 7);
   }
 
   function openHabitForm() {
@@ -10109,6 +10121,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#habitName').value = '';
     $('#habitName').removeAttribute('aria-invalid');
     hfDays = 3;
+    hfKind = 'weekly';
     hfIcon = HB.ICONS[0].icon;
     renderHabitIcons();
     syncHabitForm();
@@ -10124,7 +10137,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var nameEl = $('#habitName');
     var name = (nameEl.value || '').trim();
     if (!name) { nameEl.setAttribute('aria-invalid', 'true'); nameEl.focus(); return; }
-    var h = HB.newHabit({ name: name, days: hfDays, icon: hfIcon }, TODAY, (state.habits || []).length);
+    var h = HB.newHabit({ name: name, days: hfKind === 'weekly' ? hfDays : 7, icon: hfIcon, freq: { kind: hfKind, n: hfDays } }, TODAY, (state.habits || []).length);
     if (!h) return;
     state.habits = (state.habits || []).concat([h]);
     save();
@@ -10143,6 +10156,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (plus) plus.addEventListener('click', function () { hfDays = Math.min(7, hfDays + 1); syncHabitForm(); });
     var minus = $('#habitDaysMinus');
     if (minus) minus.addEventListener('click', function () { hfDays = Math.max(1, hfDays - 1); syncHabitForm(); });
+    $('.hf-freq').forEach(function (b) {
+      b.addEventListener('click', function () {
+        hfKind = b.getAttribute('data-fkind') === 'every' ? 'every' : 'weekly';
+        hfDays = hfKind === 'every' ? Math.min(hfDays, 30) : Math.min(hfDays, 7);
+        syncHabitForm();
+      });
+    });
     var icons = $('#habitIcons');
     if (icons) icons.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('.hf-ic') : null;
@@ -10166,6 +10186,18 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     });
     var list = $('#habitList');
     if (list) list.addEventListener('click', function (ev) {
+      var sb = ev.target.closest ? ev.target.closest('.hb-skip') : null;
+      if (sb) {
+        var sid = sb.getAttribute('data-skip');
+        var hh = (state.habits || []).filter(function (x) { return x.id === sid; })[0];
+        if (hh) {
+          hh.skips = hh.skips || {};
+          if (hh.skips[TODAY]) delete hh.skips[TODAY]; else hh.skips[TODAY] = true;
+          save('skip habit');
+          renderHabits();
+        }
+        return;
+      }
       var t = ev.target.closest ? ev.target.closest('.hb-tick') : null;
       if (t) {
         var row = t.closest ? t.closest('.habit') : null;

@@ -1813,7 +1813,14 @@
           <label class="hf-label" for="habitName">Habit name</label>
           <input class="hf-input" id="habitName" maxlength="40" autocomplete="off" placeholder="e.g. Walk 30 minutes">
           <div class="hf-row">
-            <span class="hf-lbl">Days a week</span>
+            <span class="hf-lbl">Frequency</span>
+            <span class="hf-actions" role="group" aria-label="Habit frequency">
+              <button type="button" class="hf-cancel hf-freq on" data-fkind="weekly" aria-pressed="true">Weekly</button>
+              <button type="button" class="hf-cancel hf-freq" data-fkind="every" aria-pressed="false">Every n days</button>
+            </span>
+          </div>
+          <div class="hf-row">
+            <span class="hf-lbl" id="habitDaysLbl">Days a week</span>
             <span class="hf-actions">
               <button type="button" class="hf-cancel" id="habitDaysMinus" aria-label="One fewer day">&minus;</button>
               <span class="hf-lbl" id="habitDays" style="min-width:14px;text-align:center">3</span>

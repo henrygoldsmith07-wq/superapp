@@ -92,7 +92,9 @@
         icon: typeof h.icon === 'string' ? h.icon : 'i-spark',
         a: typeof h.a === 'string' ? h.a : 'sun',
         created: typeof h.created === 'string' ? h.created : '2026-01-01',
-        done: (h.done && typeof h.done === 'object') ? h.done : {}
+        done: (h.done && typeof h.done === 'object') ? h.done : {},
+        freq: (h.freq && (h.freq.kind === 'weekly' || h.freq.kind === 'every')) ? { kind: h.freq.kind, n: Math.max(1, Math.min(30, Math.round(h.freq.n || 1))) } : null,
+        skips: (h.skips && typeof h.skips === 'object') ? h.skips : {}
       });
     });
     return out.length ? out : null;
@@ -104,7 +106,9 @@
     var ic = ICONS.filter(function (x) { return x.icon === input.icon; })[0] || ICONS[0];
     return {
       id: 'hab-' + (Number(count) + 1) + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 18),
-      name: name, days: clampDays(input.days), icon: ic.icon, a: ic.a, created: today, done: {}
+      name: name, days: clampDays(input.days), icon: ic.icon, a: ic.a, created: today, done: {},
+      freq: (input && input.freq && (input.freq.kind === 'weekly' || input.freq.kind === 'every')) ? { kind: input.freq.kind, n: Math.max(1, Math.min(30, Math.round(input.freq.n || 1))) } : null,
+      skips: {}
     };
   }
 

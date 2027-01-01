@@ -61,3 +61,33 @@ test('loop: the Habits screen wires DaywardLoop score, best streak and 30-day he
   assert.match(app, /class="hb-heat"/);
   assert.match(css, /\.hb-heat i\.on/);
 });
+
+test('loop: per-habit frequency types (weekly / every n days / legacy days)', () => {
+  const H = require('../src/lib/habits.js');
+  assert.deepEqual(L.freqOfHabit({ days: 3 }), { num: 3, den: 7 });
+  assert.deepEqual(L.freqOfHabit({ days: 7 }), { num: 7, den: 7 });
+  assert.deepEqual(L.freqOfHabit({ days: 3, freq: { kind: 'every', n: 4 } }), { num: 1, den: 4 });
+  assert.deepEqual(L.freqOfHabit({ days: 3, freq: { kind: 'weekly', n: 2 } }), { num: 2, den: 7 });
+  assert.equal(L.freqLabel({ num: 3, den: 7 }), '3 a week');
+  assert.equal(L.freqLabel({ num: 1, den: 4 }), 'every 4 days');
+  assert.equal(L.freqLabel({ num: 1, den: 1 }), 'every day');
+  const nh = H.newHabit({ name: 'Stretch', days: 7, icon: 'i-spark', freq: { kind: 'every', n: 3 } }, '2026-12-31', 0);
+  assert.deepEqual(nh.freq, { kind: 'every', n: 3 });
+  assert.deepEqual(nh.skips, {});
+  const norm = H.normalise([{ name: 'Walk', days: 5, freq: { kind: 'weekly', n: 4 }, skips: { '2026-12-30': true } }]);
+  assert.deepEqual(norm[0].freq, { kind: 'weekly', n: 4 });
+  assert.equal(norm[0].skips['2026-12-30'], true);
+});
+
+test('loop: a skip day holds the streak (streak as it would be with a skip used)', () => {
+  const daily = L.frequency('daily');
+  const marks = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30'];
+  assert.equal(L.currentStreakWithSkips(daily, marks, {}, '2026-12-30'), 6);
+  assert.equal(L.currentStreakWithSkips(daily, marks, {}, '2026-12-31'), 0, 'unmet today breaks the streak');
+  assert.equal(L.streakWithSkip(daily, marks, {}, '2026-12-31'), 7, 'a skip used today holds the streak (6 days + the skipped day)');
+  assert.equal(L.currentStreakWithSkips(daily, marks, { '2026-12-31': true }, '2026-12-31'), 7);
+  assert.equal(L.bestStreakWithSkips(daily, marks, { '2026-12-24': true }), 7);
+  const weekly = L.frequency('weekly', 3);
+  const wm = ['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-08', '2026-12-10', '2026-12-12'];
+  assert.ok(L.streakWithSkip(weekly, wm, {}, '2026-12-07') >= 4, '3-a-week window meets from the 4th');
+});

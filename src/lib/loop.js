@@ -66,9 +66,10 @@
   }
 
   /* Loop-style streak: a day is met when the trailing window of `den` days holds at least `num` marks. */
-  function metDays(freq, marks) {
+  function metDays(freq, marks, skips) {
     var set = {};
     (marks || []).forEach(function (d) { set[d] = true; });
+    Object.keys(skips || {}).forEach(function (d) { if (skips[d]) set[d] = true; });
     var days = Object.keys(set).sort();
     if (!days.length) return [];
     var start = days[0], end = days[days.length - 1];
@@ -128,10 +129,51 @@
     return n / days.length;
   }
 
+
+  /* Loop Frequency types per habit: h.freq = { kind: 'weekly', n } or { kind: 'every', n }; legacy habits use days/7 */
+  function freqOfHabit(h) {
+    var f = h && h.freq;
+    if (f && f.kind === 'every') return frequency('every', f.n || 2);
+    if (f && f.kind === 'weekly') return frequency('weekly', f.n || (h && h.days) || 1);
+    return frequency('weekly', (h && h.days) ? h.days : 7);
+  }
+  function freqLabel(freq) {
+    if (freq.den === 1) return 'every day';
+    if (freq.den === 7) return freq.num === 1 ? '1 a week' : freq.num + ' a week';
+    if (freq.num === 1) return 'every ' + freq.den + ' days';
+    return freq.num + ' every ' + freq.den + ' days';
+  }
+  function bestStreakWithSkips(freq, marks, skips) {
+    var met = metDays(freq, marks, skips), best = 0, cur = 0, prev = null;
+    met.forEach(function (d) {
+      cur = (prev && dayIndex(d) - dayIndex(prev) === 1) ? cur + 1 : 1;
+      if (cur > best) best = cur;
+      prev = d;
+    });
+    return best;
+  }
+  function currentStreakWithSkips(freq, marks, skips, today) {
+    var met = metDays(freq, marks, skips), set = {};
+    met.forEach(function (d) { set[d] = true; });
+    var d = today || (met.length ? met[met.length - 1] : null), cur = 0, guard = 0;
+    if (!d) return 0;
+    while (set[d] && guard++ < 4000) { cur++; d = addDays(d, -1); }
+    return cur;
+  }
+  /* the streak as it would be if a skip were used today */
+  function streakWithSkip(freq, marks, skips, today) {
+    var s = {};
+    Object.keys(skips || {}).forEach(function (k) { if (skips[k]) s[k] = true; });
+    s[today] = true;
+    return currentStreakWithSkips(freq, marks, s, today);
+  }
+
   return {
     frequency: frequency, rate: rate, multiplier: multiplier, step: step,
     score: score, scoreSeries: scoreSeries, metDays: metDays,
     bestStreak: bestStreak, currentStreak: currentStreak,
+    freqOfHabit: freqOfHabit, freqLabel: freqLabel,
+    bestStreakWithSkips: bestStreakWithSkips, currentStreakWithSkips: currentStreakWithSkips, streakWithSkip: streakWithSkip,
     heatStrip: heatStrip, completionRate: completionRate, addDays: addDays
   };
 });
