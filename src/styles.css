@@ -7918,3 +7918,20 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .ht-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ht-n{font-size:17px;font-weight:650;letter-spacing:-.02em;color:var(--t-strong);font-variant-numeric:tabular-nums}
 .ht-k{font-size:10.5px;line-height:1.3;color:var(--muted)}
+/* clean-open-257 — Today declutter: one anchor (the route), fewer numbers, quieter chrome.
+   Removes duplicate cards (health, imported health, weather widgets, digest, morning brief line)
+   and the per-station "Tip" micro-label; keeps every id mounted for app.js. */
+.screen[data-screen="today"] #hwWidget,
+.screen[data-screen="today"] #todayHealth,
+.screen[data-screen="today"] #wxJob2,
+.screen[data-screen="today"] #wxJob3Wear,
+.screen[data-screen="today"] #wxJob4,
+.screen[data-screen="today"] #todayDigest,
+.screen[data-screen="today"] #briefLine,
+.screen[data-screen="today"] .st-tip-k{display:none!important}
+.screen[data-screen="today"] .sec-head{margin-top:20px}
+.screen[data-screen="today"] .dayline{margin-top:6px}
+.screen[data-screen="today"] .readout{border-radius:18px;background:var(--card-top);box-shadow:inset 0 1px 0 var(--w-2),0 10px 24px -18px rgba(0,0,0,.6)}
+.screen[data-screen="today"] .readout .rt-text{font-size:12.5px;line-height:1.3}
+.screen[data-screen="today"] .station .st-title{font-weight:700}
+.screen[data-screen="today"] .week-card{margin-top:16px}
