@@ -1504,6 +1504,14 @@
           <button class="read-tab" data-shelf="want" aria-pressed="false">Want to read <i id="readCountWant">0</i></button>
           <button class="read-tab" data-shelf="read" aria-pressed="false">Read <i id="readCountRead">0</i></button>
         </div>
+        <div class="rd-goal-row">
+          <label class="rd-goal-lbl" for="readGoalInput">Yearly goal</label>
+          <div class="rd-goal-ctrl">
+            <button class="rd-goal-btn" id="readGoalMinus" type="button" aria-label="Lower yearly goal by one book">−</button>
+            <input class="rd-goal-input" id="readGoalInput" type="number" inputmode="numeric" min="1" max="365" value="24" aria-label="Books to read this year">
+            <button class="rd-goal-btn" id="readGoalPlus" type="button" aria-label="Raise yearly goal by one book">+</button>
+          </div>
+        </div>
         <ul class="rd-list" id="readList"></ul>
         <div class="rd-add">
           <input class="rd-in" id="readTitle" placeholder="Title" aria-label="Book title">

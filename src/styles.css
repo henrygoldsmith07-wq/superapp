@@ -7348,3 +7348,12 @@ html[data-theme="paper"] .mstack{opacity:1}
 /* ---------- Money: spend-by-month chart (Chart.js, MIT) ---------- */
 .chart-wrap{position:relative;height:190px;margin-top:4px}
 .chart-wrap canvas{display:block;width:100%!important;height:100%!important}
+
+/* ---------- Reading: editable yearly goal ---------- */
+.rd-goal-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
+.rd-goal-lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rd-goal-ctrl{display:flex;align-items:center;gap:6px}
+.rd-goal-btn{appearance:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:20px;line-height:1;cursor:pointer}
+.rd-goal-btn:active{transform:scale(.95)}
+.rd-goal-input{width:64px;height:44px;text-align:center;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.rd-goal-btn:focus-visible,.rd-goal-input:focus-visible{outline:2px solid var(--study);outline-offset:2px}
