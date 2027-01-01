@@ -1032,6 +1032,7 @@
         <div class="fpane" id="fpane-week"></div>
         <div class="fpane" id="fpane-recipes" hidden>
           <input class="fsearch" id="foodSearch" type="search" placeholder="Search recipes" aria-label="Search recipes" autocomplete="off" spellcheck="false">
+          <button type="button" class="fbtn" id="recipeImport">Import a recipe</button>
           <div class="fchips" id="foodSlotChips" role="group" aria-label="Meal slot">
             <button type="button" class="fchip" data-fslot="all" aria-pressed="true">All</button>
             <button type="button" class="fchip" data-fslot="breakfast" aria-pressed="false">Breakfast</button>
@@ -2140,6 +2141,28 @@
       </section>
     </div>
 
+
+    <!-- recipe import sheet: paste a recipe or fetch a URL -->
+    <div class="ri" id="riSheet" aria-hidden="true">
+      <button type="button" class="cook-backdrop" id="riBackdrop" aria-label="Close recipe import" tabindex="-1"></button>
+      <section class="cook-sheet ri-sheet" role="dialog" aria-modal="true" aria-labelledby="riTitle">
+        <span class="cook-grip" aria-hidden="true"></span>
+        <div class="cook-head">
+          <span class="cook-kicker">Recipe import</span>
+          <button type="button" class="cook-close" id="riClose" aria-label="Close recipe import"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="cook-name" id="riTitle">Add a recipe</h3>
+        <form class="fg-form" id="riUrlForm" novalidate>
+          <input class="fg-in" id="riUrl" type="url" placeholder="https://…" aria-label="Recipe page URL" autocomplete="off" spellcheck="false">
+          <button type="submit" class="fg-add">Fetch the page</button>
+        </form>
+        <textarea class="fg-in ri-text" id="riText" rows="5" placeholder="Or paste the recipe: title, Serves 4, Ingredients, Method" aria-label="Paste recipe text"></textarea>
+        <button type="button" class="fg-add" id="riParse">Read pasted text</button>
+        <div class="ri-result" id="riResult" aria-live="polite"></div>
+        <div class="ri-saved" id="riSaved"></div>
+      </section>
+    </div>
+
     <!-- cook sheet: opens from a meal row -->
     <div class="cook" id="cook" aria-hidden="true">
       <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
@@ -2507,6 +2530,7 @@
 <script defer src="./src/lib/food.js"></script>
 <script defer src="./src/lib/barcode.js"></script>
 <script defer src="./src/lib/off.js"></script>
+<script defer src="./src/lib/recipeimport.js"></script>
 <script defer src="./src/lib/foodloop.js"></script>
 <script defer src="./src/lib/study.js"></script>
 <script defer src="./src/lib/fsrs.js"></script>

@@ -1378,6 +1378,85 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (note) note.textContent = 'Added ' + name + ' · ' + grams + ' g to today';
   }
 
+  var RIR = window.DaywardRecipeImport;
+  var riDraft = null;
+
+  function importedRecipes() { return Array.isArray(state.importedRecipes) ? state.importedRecipes : []; }
+
+  function renderImportedSaved() {
+    var box = $('#riSaved');
+    var list = importedRecipes();
+    if (!box) return;
+    box.innerHTML = list.length
+      ? '<span class="bc-recent-lbl">Saved recipes</span>' + list.map(function (r) {
+          return '<button type="button" class="bc-chip" data-ri-open="' + r.id + '">' + esc(r.title) + (r.bookmarked ? ' ★' : '') + '</button>';
+        }).join('')
+      : '<p class="fg-empty">No imported recipes yet — paste one above.</p>';
+  }
+
+  function renderRecipeImportDraft() {
+    var box = $('#riResult');
+    if (!box) return;
+    if (!riDraft) { box.innerHTML = ''; return; }
+    var r = riDraft;
+    var html = '<div class="bc-card"><span class="bc-tag">' + esc(r.source || 'Pasted text') + ' · ' + r.servings + ' servings</span>' +
+      '<strong class="bc-name">' + esc(r.title) + '</strong>' +
+      '<span class="bc-macros">' + r.ingredients.length + ' ingredients · ' + r.steps.length + ' steps</span></div>' +
+      '<ul class="ri-ing">' + r.ingredients.map(function (it) { return '<li>' + esc(RIR.formatIngredient(it)) + '</li>'; }).join('') + '</ul>' +
+      '<ol class="ri-steps">' + r.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
+      (r.tags.length ? '<div class="bc-badges">' + r.tags.map(function (t) { return '<span class="bc-badge">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      '<button type="button" class="fg-add" id="riSave">Save recipe</button>';
+    box.innerHTML = html;
+  }
+
+  function openRecipeImport() {
+    var sh = $('#riSheet');
+    renderImportedSaved();
+    renderRecipeImportDraft();
+    sh.classList.add('open'); sh.setAttribute('aria-hidden', 'false');
+    $('#riText').focus();
+  }
+
+  function closeRecipeImport() {
+    var sh = $('#riSheet');
+    sh.classList.remove('open'); sh.setAttribute('aria-hidden', 'true');
+  }
+
+  function riParseText() {
+    var r = RIR.parseRecipeText($('#riText').value);
+    var box = $('#riResult');
+    if (!r.ok) { box.innerHTML = '<p class="bc-msg bad">' + esc(r.reason) + '</p>'; return; }
+    riDraft = r;
+    renderRecipeImportDraft();
+  }
+
+  function riFetchUrl(ev) {
+    if (ev) ev.preventDefault();
+    var url = $('#riUrl').value.trim();
+    var box = $('#riResult');
+    if (!/^https?:\/\//i.test(url)) { box.innerHTML = '<p class="bc-msg bad">Enter a full http(s) page address.</p>'; return; }
+    box.innerHTML = '<p class="bc-msg">Fetching the page…</p>';
+    RIR.importFromUrl(url).then(function (res) {
+      if (res.status !== 'ok') {
+        box.innerHTML = '<p class="bc-msg bad">' + (res.status === 'offline' ? 'Could not reach that page. Check the connection or paste the text.' : 'No recipe found on that page. Paste the text instead.') + '</p>';
+        return;
+      }
+      riDraft = res.recipe;
+      renderRecipeImportDraft();
+    });
+  }
+
+  function riSave() {
+    if (!riDraft) return;
+    state.importedRecipes = RIR.saveRecipe(importedRecipes(), riDraft);
+    save('imported recipe');
+    riDraft = null;
+    renderRecipeImportDraft();
+    renderImportedSaved();
+    var box = $('#riResult');
+    if (box) box.innerHTML = '<p class="bc-msg">Recipe saved. Tap it in Saved recipes to log it.</p>';
+  }
+
   function openCook(i) {
     var plan = F.planFor(TODAY, state.foodVariant, state.foodFridge, F.quickPicks(state.foodQuick, TODAY));
     var m = plan.meals[i];
@@ -6034,6 +6113,22 @@ document.addEventListener('keydown', function (ev) {
   $('#bcBackdrop').addEventListener('click', closeBarcode);
   $('#bcForm').addEventListener('submit', barcodeSubmit);
   $('#bcLookup').addEventListener('click', runBarcodeLookup);
+  $('#recipeImport').addEventListener('click', openRecipeImport);
+  $('#riClose').addEventListener('click', closeRecipeImport);
+  $('#riBackdrop').addEventListener('click', closeRecipeImport);
+  $('#riUrlForm').addEventListener('submit', riFetchUrl);
+  $('#riParse').addEventListener('click', riParseText);
+  $('#riResult').addEventListener('click', function (ev) { if (ev.target && ev.target.id === 'riSave') riSave(); });
+  $('#riSaved').addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-ri-open]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-ri-open');
+    var found = importedRecipes().filter(function (r) { return r.id === id; })[0];
+    if (!found) return;
+    riDraft = found;
+    renderRecipeImportDraft();
+  });
+
   $('#bcOnline').addEventListener('submit', addBarcodeToToday);
   $('#bcInput').addEventListener('input', barcodeInput);
   $('#bcRecent').addEventListener('click', function (e) {

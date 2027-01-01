@@ -7674,3 +7674,12 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+
+/* recipe import sheet */
+.ri{position:fixed;inset:0;z-index:var(--z-toast);display:none}
+.ri.open{display:block}
+.ri-sheet{max-height:82vh;overflow-y:auto}
+.ri-text{width:100%;margin-top:8px;font-family:inherit;resize:vertical}
+.ri-result{margin-top:10px}
+.ri-ing,.ri-steps{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.ri-saved{margin-top:12px}

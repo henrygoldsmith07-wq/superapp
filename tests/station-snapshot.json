@@ -260,6 +260,10 @@
         "Close barcode lookup",
         "Close barcode lookup",
         "Barcode digits",
+        "Close recipe import",
+        "Close recipe import",
+        "Recipe page URL",
+        "Paste recipe text",
         "Close cook timer",
         "Close cook timer",
         "Portions",
@@ -448,6 +452,11 @@
       "tag": "h3",
       "id": "bcTitle",
       "text": "Scan or type a barcode"
+    },
+    {
+      "tag": "h3",
+      "id": "riTitle",
+      "text": "Add a recipe"
     },
     {
       "tag": "h3",

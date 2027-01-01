@@ -5651,3 +5651,122 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+const RI = require('../src/lib/recipeimport.js');
+
+test('recipeimport: ingredient lines split qty, unit and name', () => {
+  assert.deepEqual(RI.parseIngredient('2 tbsp olive oil'), { raw: '2 tbsp olive oil', qty: 2, unit: 'tbsp', name: 'olive oil' });
+  assert.deepEqual(RI.parseIngredient('500g chicken breast'), { raw: '500g chicken breast', qty: 500, unit: 'g', name: 'chicken breast' });
+  const half = RI.parseIngredient('1/2 tsp salt');
+  assert.equal(half.qty, 0.5);
+  assert.equal(half.unit, 'tsp');
+  assert.equal(half.name, 'salt');
+  const eggs = RI.parseIngredient('3 eggs');
+  assert.equal(eggs.qty, 3);
+  assert.equal(eggs.unit, '');
+  assert.equal(eggs.name, 'eggs');
+  const taste = RI.parseIngredient('Salt to taste');
+  assert.equal(taste.qty, null);
+  assert.equal(taste.name, 'Salt to taste');
+  assert.equal(RI.parseIngredient(''), null);
+  assert.equal(RI.parseIngredient('- 200 g spinach').qty, 200);
+  assert.equal(RI.parseIngredient('- 200 g spinach').unit, 'g');
+});
+
+test('recipeimport: pasted recipe text becomes a recipe with steps, servings and tags', () => {
+  const text = `Easy Chickpea Curry
+Serves 4
+Tags: vegan, quick
+
+Ingredients
+2 tbsp olive oil
+1 onion, chopped
+2 tins chickpeas
+400 ml coconut milk
+Salt to taste
+
+Method
+1. Soften the onion in the oil.
+2. Add the spices and toast for a minute.
+3. Tip in the chickpeas and coconut milk and simmer.
+
+#weeknight`;
+  const r = RI.parseRecipeText(text);
+  assert.equal(r.ok, true);
+  assert.equal(r.title, 'Easy Chickpea Curry');
+  assert.equal(r.servings, 4);
+  assert.equal(r.ingredients.length, 5);
+  assert.equal(r.ingredients[0].name, 'olive oil');
+  assert.equal(r.ingredients[0].qty, 2);
+  assert.equal(r.steps.length, 3);
+  assert.equal(r.steps[1], 'Add the spices and toast for a minute.');
+  assert.deepEqual(r.tags, ['vegan', 'quick', 'weeknight']);
+  const bad = RI.parseRecipeText('just a line of text');
+  assert.equal(bad.ok, false);
+  assert.match(bad.reason, /Ingredients/);
+});
+
+test('recipeimport: JSON-LD pages give title, ingredients, sections of steps and keywords', () => {
+  const page = `<html><head><script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"x"},{"@type":"Recipe","name":"Lentil Soup","recipeYield":"6 servings",
+   "recipeIngredient":["250 g red lentils","1 onion","1.5 L stock"],
+   "recipeInstructions":[{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"Fry the onion."},{"@type":"HowToStep","text":"Add lentils and stock."}]}],
+   "keywords":"soup, vegan","url":"https://example.test/lentil-soup"}]}
+  </script></head><body></body></html>`;
+  const node = RI.extractJsonLd(page);
+  assert.equal(node.name, 'Lentil Soup');
+  const r = RI.fromJsonLd(node);
+  assert.equal(r.ok, true);
+  assert.equal(r.title, 'Lentil Soup');
+  assert.equal(r.servings, 6);
+  assert.equal(r.ingredients.length, 3);
+  assert.equal(r.ingredients[0].qty, 250);
+  assert.equal(r.ingredients[1].name, 'onion');
+  assert.deepEqual(r.steps, ['Fry the onion.', 'Add lentils and stock.']);
+  assert.deepEqual(r.tags, ['soup', 'vegan']);
+  assert.equal(r.source, 'https://example.test/lentil-soup');
+  assert.equal(RI.extractJsonLd('<html></html>'), null);
+  assert.equal(RI.fromJsonLd(null).ok, false);
+});
+
+test('recipeimport: importFromUrl handles ok, no recipe and offline from a mocked fetch', async () => {
+  const html = '<script type="application/ld+json">{"@type":"Recipe","name":"Toast","recipeYield":1,"recipeIngredient":["2 slices bread"],"recipeInstructions":["Toast the bread."]}</script>';
+  const ok = await RI.importFromUrl('https://example.test/toast', async () => ({ ok: true, status: 200, text: async () => html }));
+  assert.equal(ok.status, 'ok');
+  assert.equal(ok.recipe.title, 'Toast');
+  assert.equal(ok.recipe.source, 'https://example.test/toast');
+  const none = await RI.importFromUrl('https://example.test/none', async () => ({ ok: true, status: 200, text: async () => '<html>no recipe</html>' }));
+  assert.equal(none.status, 'no_recipe');
+  const off = await RI.importFromUrl('https://example.test/x', async () => { throw new Error('offline'); });
+  assert.equal(off.status, 'offline');
+  const bad = await RI.importFromUrl('https://example.test/x', async () => ({ ok: false, status: 403, text: async () => '' }));
+  assert.equal(bad.status, 'offline');
+});
+
+test('recipeimport: scaling, saving, bookmarks, tags and filtering', () => {
+  const base = RI.parseRecipeText('Omelette\nServes 2\n\nIngredients\n4 eggs\n1 tbsp butter\nSalt to taste\n\nMethod\n1. Whisk.\n2. Fry.');
+  const scaled = RI.scaleRecipe(base, 4);
+  assert.equal(scaled.servings, 4);
+  assert.equal(scaled.ingredients[0].qty, 8);
+  assert.equal(scaled.ingredients[1].qty, 2);
+  assert.equal(scaled.ingredients[2].qty, null);
+  assert.equal(RI.formatIngredient(scaled.ingredients[0]), '8 eggs');
+  assert.equal(RI.formatIngredient(scaled.ingredients[2]), 'Salt to taste');
+
+  let saved = RI.saveRecipe([], base);
+  saved = RI.saveRecipe(saved, { title: 'Soup', servings: 4, ingredients: [{ qty: 1, unit: 'l', name: 'stock' }], steps: ['Boil'], tags: ['vegan'] });
+  assert.equal(saved.length, 2);
+  assert.equal(saved[0].bookmarked, true);
+  assert.equal(saved[1].id, 'ir2');
+  const ids = saved.map(x => x.id);
+  assert.notEqual(ids[0], ids[1]);
+  saved = RI.toggleBookmark(saved, saved[0].id);
+  assert.equal(saved[0].bookmarked, false);
+  saved = RI.toggleTag(saved, saved[0].id, 'Breakfast');
+  assert.ok(saved[0].tags.includes('breakfast'));
+  assert.deepEqual(RI.allTags(saved), ['breakfast', 'vegan']);
+  assert.equal(RI.filterRecipes(saved, { bookmarked: true }).length, 1);
+  assert.equal(RI.filterRecipes(saved, { tag: 'vegan' }).length, 1);
+  assert.equal(RI.filterRecipes(saved, { q: 'stock' }).length, 1);
+  assert.equal(RI.filterRecipes(saved, { q: 'zzz' }).length, 0);
+});
