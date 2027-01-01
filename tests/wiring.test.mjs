@@ -31,3 +31,9 @@ test('wiring: each tick control id exists in the markup', () => {
   for (const id of ['habitList', 'suppList', 'taskList', 'screenMinus', 'screenPlus']) assert.ok(set.has(id), 'missing #' + id);
   assert.ok(html.includes('class="wt-btn"'), 'no water glass buttons');
 });
+
+test('wiring: the Habits screen renders on tab switch and its add button is bound once', () => {
+  assert.equal(count('habitsAdd', 'click'), 1, 'habitsAdd click bound ' + count('habitsAdd', 'click') + ' times');
+  const dirty = app.match(/var DIRTY = \{[^}]*\}/g) || [];
+  assert.ok(dirty.length > 0 && dirty[dirty.length - 1].includes('habits: true'), 'the last DIRTY map must list habits or the tab never re-renders');
+});
