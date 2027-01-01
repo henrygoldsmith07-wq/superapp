@@ -7969,3 +7969,13 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-267 */
+[data-screen="supps"] .area-head{margin-bottom:2px}
+[data-screen="supps"] .area-head .anchor{width:100%}
+[data-screen="supps"] .area-head .anchor-num .big{font-size:64px;line-height:.95;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--t-title);background:none;border:0;padding:0}
+[data-screen="supps"] .area-head .anchor-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+[data-screen="supps"] > .list{margin:14px 0 16px;border-radius:20px;overflow:hidden;background:var(--card-top);box-shadow:inset 0 1px 0 var(--w-3),0 18px 34px -26px rgba(0,0,0,.8)}
+[data-screen="supps"] > .card{margin-top:14px}
+[data-screen="supps"] .card-meta{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[data-screen="supps"] .blood-note{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
