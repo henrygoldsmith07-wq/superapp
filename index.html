@@ -1583,7 +1583,7 @@
       </section>
 
       <!-- ================= READING ================= -->
-      <section class="screen read" data-screen="read" aria-label="Reading shelves and yearly goal" style="--ac:255,143,168;--acrgb:255,143,168">
+            <section class="screen read" data-screen="read" aria-label="Reading shelves and yearly goal" style="--ac:255,143,168;--acrgb:255,143,168">
         <header class="area-top">
           <button class="back-btn" id="closeRead"><svg class="ic"><use href="#i-left"/></svg>Study</button>
           <span class="area-kicker">Reading</span>
@@ -1596,32 +1596,30 @@
             <div class="anchor-sub" id="readGoalSub"></div>
           </div>
         </div>
-        <div class="card rd-session" id="rdSession">
-          <div class="card-head"><span class="card-title">Reading session</span><span class="card-meta" id="rdSessionMeta">Not started</span></div>
-          <div class="rd-timer-row">
-            <span class="rd-timer" id="rdTimer" aria-live="off">0:00</span>
-            <button class="rd-act" id="rdStart" type="button">Start</button>
-            <button class="rd-act" id="rdStop" type="button" hidden>Stop</button>
+
+        <div class="rd-session" id="rdSession">
+          <span class="rd-timer" id="rdTimer" aria-live="off">0:00</span>
+          <button class="rd-act" id="rdStart" type="button">Start</button>
+          <button class="rd-act" id="rdStop" type="button" hidden>Stop</button>
+          <span class="rd-note" id="rdSessionNote" role="status"></span>
+          <div class="rd-save" id="rdSaveRow" hidden>
+            <input class="rd-in rd-pages" id="rdSessionPages" type="number" inputmode="numeric" min="1" max="2000" placeholder="Pages read" aria-label="Pages read">
+            <button class="rd-btn" id="rdSaveSession" type="button">Save</button>
           </div>
-          <div class="rd-timer-row" id="rdSaveRow" hidden>
-            <input class="rd-in rd-pages" id="rdSessionPages" type="number" inputmode="numeric" min="1" max="2000" placeholder="Pages read" aria-label="Pages read this session">
-            <button class="rd-btn" id="rdSaveSession" type="button">Save to reading stats</button>
-          </div>
-          <p class="rd-note" id="rdSessionNote" role="status"></p>
         </div>
+
         <div class="read-shelves" role="group" aria-label="Filter by shelf">
           <button class="read-tab is-on" data-shelf="reading" aria-pressed="true">Reading <i id="readCountReading">0</i></button>
           <button class="read-tab" data-shelf="want" aria-pressed="false">Want to read <i id="readCountWant">0</i></button>
           <button class="read-tab" data-shelf="read" aria-pressed="false">Read <i id="readCountRead">0</i></button>
-        </div>
-        <div class="rd-goal-row">
-          <label class="rd-goal-lbl" for="readGoalInput">Yearly goal</label>
-          <div class="rd-goal-ctrl">
+          <span class="rd-goal">
+            <label class="rd-goal-lbl" for="readGoalInput">Goal</label>
             <button class="rd-goal-btn" id="readGoalMinus" type="button" aria-label="Lower yearly goal by one book">−</button>
             <input class="rd-goal-input" id="readGoalInput" type="number" inputmode="numeric" min="1" max="365" value="24" aria-label="Books to read this year">
             <button class="rd-goal-btn" id="readGoalPlus" type="button" aria-label="Raise yearly goal by one book">+</button>
-          </div>
+          </span>
         </div>
+
         <ul class="rd-list" id="readList"></ul>
         <div class="rd-add">
           <input class="rd-in" id="readTitle" placeholder="Title" aria-label="Book title">

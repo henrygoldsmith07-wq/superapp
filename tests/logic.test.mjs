@@ -6549,3 +6549,10 @@ test('weather screen: trimmed to two cards, no sample chips, picker intact', () 
     assert.ok(s.includes('id="' + id + '"'), 'weather keeps #' + id);
   }
 });
+
+test('reading: the anchor sub-line is one short phrase (goal met / N to go)', () => {
+  const RD = require('../src/lib/openreads.js');
+  assert.equal(RD.goalShort({ target: 24, read: 3, left: 21 }), '21 to go');
+  assert.equal(RD.goalShort({ target: 24, read: 24, left: 0 }), 'Goal met');
+  assert.equal(RD.goalShort({ target: 0 }), 'No goal yet');
+});
