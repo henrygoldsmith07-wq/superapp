@@ -6010,3 +6010,52 @@ test('chart: draw helper is exported and the Sleep trend + Pulse chart are mount
   assert.ok(app.includes('function renderPulseChart(findings)'));
   assert.ok(app.includes('renderPulseChart(topFindings)'));
 });
+
+test('reminders: snooze moves a reminder forward and wraps midnight', () => {
+  const RM = require('../src/lib/reminders.js');
+  assert.equal(RM.snooze(21 * 60, 20 * 60, 10), 21 * 60 + 10);
+  assert.equal(RM.snooze(21 * 60, 20 * 60, null), 21 * 60 + 10);
+  assert.equal(RM.snooze(21 * 60, 20 * 60, -5), 21 * 60 + 10);
+  assert.equal(RM.snooze(23 * 60 + 55, 23 * 60 + 55, 10), 5);
+  assert.equal(RM.snooze(null, 23 * 60 + 55, 10), 5);
+});
+
+test('reminders: buildSchedule applies snoozes, sorts them and marks daily repeats', () => {
+  const RM = require('../src/lib/reminders.js');
+  const ctx = {
+    stations: [
+      { key: 'move', area: 'move', time: '07:10', title: 'Push day', done: false },
+      { key: 'supps', area: 'supps', time: '21:00', title: 'Magnesium', done: false }
+    ],
+    plan: {},
+    sleepPlan: null,
+    focus: null,
+    nowMin: 7 * 60
+  };
+  const plain = RM.buildSchedule(ctx);
+  assert.equal(plain.next.id, 'st-move');
+  assert.equal(plain.reminders[0].snoozed, undefined);
+  const snoozed = RM.buildSchedule(Object.assign({}, ctx, { snoozes: { 'st-move': 12 * 60 } }));
+  const moved = snoozed.reminders.find((r) => r.id === 'st-move');
+  assert.equal(moved.time, '12:00');
+  assert.equal(moved.snoozed, true);
+  assert.equal(moved.snoozedFrom, 7 * 60 + 10);
+  assert.equal(snoozed.next.id, 'st-move');
+  assert.equal(snoozed.next.snoozed, true);
+  assert.equal(snoozed.reminders[0].id, 'st-move');
+  const repeated = RM.buildSchedule(Object.assign({}, ctx, { repeats: { 'st-supps': true } }));
+  assert.equal(repeated.reminders.find((r) => r.id === 'st-supps').repeat, true);
+  assert.equal(repeated.reminders.find((r) => r.id === 'st-move').repeat, undefined);
+});
+
+test('reminders: the screen wires Snooze 10 min and Repeat daily', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /id="remSnooze"[^>]*>Snooze 10 min</);
+  assert.match(html, /id="remRepeat"[^>]*aria-pressed="false"/);
+  assert.match(app, /RM\.snooze\(sched\.next\.min, reminderNowMin\(\), 10\)/);
+  assert.match(app, /state\.remSnooze = \{ id: sched\.next\.id/);
+  assert.match(app, /state\.remRepeat\[r\.id\] = true/);
+  assert.match(css, /\.rem-snooze,\.rem-repeat\{[^}]*min-height:44px/);
+});

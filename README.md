@@ -78,6 +78,7 @@ src/lib/*.js          88 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          88 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          92 pure UMD modules, one per feature (see docs/MODULES.md)
 src/lib/*.js          89 pure UMD modules, one per feature (see docs/MODULES.md)
+src/lib/*.js          99 pure UMD modules, one per feature (see docs/MODULES.md)
 src/data/*.js         18 Learning Canon data files (window.CANON) + ideoglyph concept list
 src/fonts/            bricolage.woff2, dmmono-400.woff2, dmmono-500.woff2 (OFL)
 manifest.webmanifest  PWA manifest (name, theme #0B0E14, 4 icons)
