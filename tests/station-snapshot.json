@@ -256,6 +256,8 @@
         "Flow dictation",
         "Clean-up level",
         "My plan",
+        "Saved for later",
+        "Filter saved items",
         "Close coach tip",
         "Close barcode lookup",
         "Close barcode lookup",
@@ -274,8 +276,6 @@
         "Close tomorrow plan",
         "One priority for tomorrow",
         "Close lesson",
-        "Saved for later",
-        "Filter saved items",
         "Main",
         "Close note",
         "Prompt category",
@@ -447,6 +447,11 @@
       "text": "Today"
     },
     {
+      "tag": "h2",
+      "id": null,
+      "text": "Saved for later"
+    },
+    {
       "tag": "h3",
       "id": "bcTitle",
       "text": "Scan or type a barcode"
@@ -465,11 +470,6 @@
       "tag": "h3",
       "id": "lsTitle",
       "text": ""
-    },
-    {
-      "tag": "h2",
-      "id": null,
-      "text": "Saved for later"
     },
     {
       "tag": "h3",
