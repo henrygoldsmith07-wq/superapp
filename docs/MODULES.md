@@ -187,9 +187,12 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 |---|---|---|---|
 | **Tasks** | **Tasks.org** (`tasks/tasks`, GPL-3.0, `RepeatTaskHelper.kt`); **Habitica** (`HabitRPG/habitica`, GPL-3.0, `scoreTask.js`, `updateStats.js`, `statHelpers.js`) | Recurrence anchoring on the due date or completion day, weekly BYDAY next-match rule, `0.9747^value` XP delta, priority weights 0.1 / 1 / 1.5 / 2, streak bonus 1 + streak/100 (min +1), level thresholds 25×lvl / 150 at 5 / `round((.25 lvl² + 10 lvl + 139.75)/10)×10` → `src/lib/tasks.js` | Quick-add grammar (`@daily @weekly:mon,thu #tomorrow !high`), deterministic XP + level rollover, priority ordering, Today block with level anchor, XP bar, tick-off and empty state. Full attribution and omissions: `docs/PORT-TASKS.md` |
 | Runs | `src/lib/runs.js` | OpenTracks-style run log and route recorder (Apache-2.0): great-circle distance, moving time, kilometre splits, polyline encode/decode, run validation and summary | `parseTime`, `parseKm`, `paceSec`, `paceText`, `analyse`, `encodePolyline`, `decodePolyline`, `makeRun`, `summary` | `runs` | `tests/logic.test.mjs` |
+| Longevity | `src/lib/longevity.js` | Weekly training track for zone 2 cardio, strength and mobility: WHO 2020 weekly targets (150 min moderate, 2 strength days, 2 mobility days), readiness from last night's sleep and recent load, four-week series | `PLAN, TRACKS, planFor, weekStart, weekTotals, trackProgress, readiness, series, elapsed, minutesFrom` | `longevity` | `tests/logic.test.mjs` |
 
 ## D25 additions
 
 D25 libs: lineage.js, series.js, dailyword.js, teacher.js.
 
 Full paths: src/lib/lineage.js, src/lib/series.js, src/lib/dailyword.js, src/lib/teacher.js.
+
+- src/lib/whatsnew.js — What is New + Review cooldown logic (version compare, 60-day ask window).

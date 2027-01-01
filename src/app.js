@@ -5136,8 +5136,7 @@ function studyExtra() {
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
     else if (name === 'savelater') renderSavelater();
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); }
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderRuns(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); renderRuns(); renderLongevity(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') { renderSleep(); renderRecovery(); }
     else if (name === 'supps') renderSupps();
@@ -8907,6 +8906,126 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       return '<div class="rw-row"><div class="rw-top"><span class="rw-name">' + r.name + '</span><span class="rw-e1">' + (r.bestE1rm ? r.bestE1rm.e1rm : '—') + ' kg e1RM</span></div><div class="rw-bands">' + bands + '</div></div>';
     }).join('');
   }
+
+  function renderLongevity() {
+    var card = $('#longevityCard'), L = window.DaywardLongevity;
+    if (!card || !L) return;
+    var log = state.longevity && typeof state.longevity === 'object' ? state.longevity : (state.longevity = { sessions: [], active: null });
+    var sessions = L.cleanSessions(log.sessions);
+    var totals = L.weekTotals(sessions, L.weekStart(TODAY));
+    var plan = L.planFor(TODAY);
+    var active = log.active && log.active.kind ? log.active : null;
+    var meta = $('#lgMeta');
+    if (meta) meta.textContent = totals.sessions ? (totals.sessions + (totals.sessions === 1 ? ' session' : ' sessions') + ' this week') : 'Not started';
+
+    var sleepMin = TODAY_DATA && Number(TODAY_DATA.sleepMin) ? Number(TODAY_DATA.sleepMin) : 0;
+    var wake = Number(state.sleepPlan && state.sleepPlan.wakeMin), bed = Number(state.sleepPlan && state.sleepPlan.bedtimeMin);
+    var targetSleep = isFinite(wake) && isFinite(bed) ? ((wake - bed + 1440) % 1440 || 450) : 450;
+    var from = L.addDays(TODAY, -1);
+    var recent = sessions.filter(function (s) { return s.date >= from && s.date <= TODAY; }).length +
+      (state.sessions || []).filter(function (s) { return s && s.date >= from && s.date <= TODAY; }).length;
+    var ready = L.readiness({ sleepMin: sleepMin, targetMin: targetSleep, trainedLast2: recent });
+    var readyEl = $('#lgReady'), bandEl = $('#lgReadyBand'), basisEl = $('#lgReadyBasis');
+    if (ready) {
+      if (readyEl) readyEl.textContent = String(ready.score);
+      if (bandEl) bandEl.textContent = ready.band;
+      if (basisEl) basisEl.textContent = ready.basis;
+    } else {
+      if (readyEl) readyEl.textContent = '\u2014';
+      if (bandEl) bandEl.textContent = '';
+      if (basisEl) basisEl.textContent = 'No sleep on record for last night - log it on Today and Dayward scores readiness from it.';
+    }
+
+    var titleEl = $('#lgTodayTitle'), minEl = $('#lgTodayMin'), stepsEl = $('#lgSteps'), startBtn = $('#lgStart');
+    if (plan) {
+      if (titleEl) titleEl.textContent = (active ? 'In session - ' : '') + plan.title;
+      if (minEl) minEl.textContent = active ? L.fmtTimer(L.elapsed(active, Date.now())) : plan.minutes + ' min';
+      if (stepsEl) stepsEl.innerHTML = plan.steps.map(function (st) { return '<li>' + escHtml(st) + '</li>'; }).join('');
+    }
+    if (startBtn) {
+      startBtn.classList.toggle('on', !!active);
+      startBtn.textContent = active ? ('Stop - ' + L.fmtTimer(L.elapsed(active, Date.now()))) : 'Start session';
+    }
+
+    var weekEl = $('#lgWeek');
+    if (weekEl) {
+      var ws = L.weekStart(TODAY);
+      var done = {};
+      sessions.forEach(function (s) { done[s.date] = (done[s.date] || 0) + 1; });
+      weekEl.innerHTML = L.PLAN.map(function (p) {
+        var iso = L.addDays(ws, p.dow);
+        var lbl = ['M', 'T', 'W', 'T', 'F', 'S', 'S'][p.dow];
+        var cls = 'lg-day ' + p.kind + (done[iso] ? ' done' : '') + (iso === TODAY ? ' today' : '');
+        return '<div class="' + cls + '" title="' + escHtml(p.title + ' - ' + p.minutes + ' min') + '"><span class="lg-day-lbl">' + lbl + '</span><span class="lg-day-dot"><i></i></span></div>';
+      }).join('');
+    }
+
+    var tracksEl = $('#lgTracks');
+    if (tracksEl) {
+      tracksEl.innerHTML = L.trackProgress(totals).map(function (t) {
+        return '<div class="lg-track' + (t.met ? ' met' : '') + '">' +
+          '<div class="lg-track-top"><span class="lg-track-label">' + escHtml(t.label) + '</span>' +
+          '<span class="lg-track-val">' + t.value + ' / ' + t.target + ' ' + escHtml(t.unit) + ' this week</span></div>' +
+          '<div class="lg-track-bar"><i style="width:' + t.pct + '%"></i></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    var weeksEl = $('#lgWeeks');
+    if (weeksEl) {
+      var ser = L.series(sessions, TODAY, 4);
+      var total = ser.reduce(function (n, w) { return n + w.sessions; }, 0);
+      if (!total) {
+        weeksEl.innerHTML = '<p class="lg-empty">No sessions on record yet - start today and the last four weeks fill in here.</p>';
+      } else {
+        var max = Math.max.apply(null, ser.map(function (w) { return w.sessions; }).concat([1]));
+        weeksEl.innerHTML = ser.map(function (w, i) {
+          var h = w.sessions ? Math.max(8, Math.round((w.sessions / max) * 100)) : 0;
+          return '<div class="lg-wk' + (i === ser.length - 1 ? ' lg-wk-now' : '') + '">' +
+            '<div class="lg-wk-bar"><i style="height:' + h + '%"></i></div>' +
+            '<span class="lg-wk-lbl">' + w.start.slice(5).replace('-', '/') + '</span>' +
+          '</div>';
+        }).join('');
+      }
+    }
+  }
+
+  (function initLongevity() {
+    var btn = $('#lgStart');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var L = window.DaywardLongevity;
+      if (!L) return;
+      var log = state.longevity && typeof state.longevity === 'object' ? state.longevity : (state.longevity = { sessions: [], active: null });
+      var status = $('#lgStatus');
+      if (log.active && log.active.kind) {
+        var kind = log.active.kind;
+        var mins = L.minutesFrom(L.elapsed(log.active, Date.now()));
+        log.sessions = L.logSession(log.sessions, { date: TODAY, kind: kind, minutes: mins });
+        log.active = null;
+        save('longevity session');
+        renderLongevity();
+        if (status) status.textContent = 'Logged ' + mins + ' min of ' + L.kindLabel(kind) + ' today.';
+        return;
+      }
+      var plan = L.planFor(TODAY);
+      if (!plan) return;
+      log.active = { kind: plan.kind, date: TODAY, startedAt: Date.now() };
+      save('longevity start');
+      renderLongevity();
+      if (status) status.textContent = plan.title + ' started - stop it when you are done.';
+    });
+    setInterval(function () {
+      var log = state.longevity;
+      if (!log || !log.active || !log.active.kind) return;
+      var L = window.DaywardLongevity;
+      if (!L) return;
+      var el = $('#lgTodayMin'), b = $('#lgStart');
+      var txt = L.fmtTimer(L.elapsed(log.active, Date.now()));
+      if (el) el.textContent = txt;
+      if (b) b.textContent = 'Stop - ' + txt;
+    }, 1000);
+  })();
 
   function renderRuns() {
     var box = $('#runsList'), meta = $('#runsMeta');
