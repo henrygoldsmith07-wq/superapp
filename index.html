@@ -330,6 +330,7 @@
 
         <div class="dayline" id="dayline">
           <span class="rail-traveller" id="traveller" aria-hidden="true"></span>
+          <div class="dayarc" id="dayArc" aria-hidden="true"></div>
           <div class="station" data-key="move" data-area="move" data-done="true">
             <button class="st-time st-tip" type="button" data-tip="move" aria-label="Coach tip for Move"><span data-f="time">07:10</span><span class="st-meta"><span class="st-tip-k">Tip</span></span></button>
             <div class="rail"><span class="node"><svg class="ic"><use href="#i-check"/></svg></span></div>
@@ -338,6 +339,7 @@
                 <span class="st-tile"><svg class="ic"><use href="#i-move"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Push day</span><span class="st-detail" data-f="detail">35 min · Arise PPL</span></span>
               </button>
+              <span class="st-dose" data-f="dose"></span>
               <button class="rt-btn" data-routine-toggle="morning" aria-expanded="false" aria-label="Show morning routine steps"><span class="rt-dots" data-routine-dots="morning"></span><svg class="ic rt-chev-sm"><use href="#i-right"/></svg></button>
               <button class="st-check" data-toggle="move" aria-label="Mark Move done"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
@@ -351,6 +353,7 @@
                 <span class="st-tile"><svg class="ic"><use href="#i-supps"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Creatine + D3</span><span class="st-detail" data-f="detail">2 of 2 taken</span></span>
               </button>
+              <span class="st-dose" data-f="dose"></span>
               <button class="st-check" data-toggle="suppsAM" aria-label="Mark morning supplements done"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
           </div>
@@ -362,6 +365,7 @@
                 <span class="st-tile"><svg class="ic"><use href="#i-screen"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">2h 18m so far</span><span class="st-detail" data-f="detail">Cap 3h · 42m left</span></span>
               </button>
+              <span class="st-dose" data-f="dose"></span>
               <button class="st-check" data-toggle="screen" aria-label="Log screen check"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
           </div>
@@ -373,6 +377,7 @@
                 <span class="st-tile"><svg class="ic"><use href="#i-study"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">18 cards due</span><span class="st-detail" data-f="detail">Revise · 3 decks</span></span>
               </button>
+              <span class="st-dose" data-f="dose"></span>
               <button class="st-check" data-toggle="study" aria-label="Mark study done"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
           </div>
@@ -384,6 +389,7 @@
                 <span class="st-tile"><svg class="ic"><use href="#i-supps"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Magnesium 300mg</span><span class="st-detail" data-f="detail">Evening dose</span></span>
               </button>
+              <span class="st-dose" data-f="dose"></span>
               <button class="st-check" data-toggle="suppsPM" aria-label="Mark magnesium done"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
           </div>
@@ -395,12 +401,16 @@
                 <span class="st-tile"><svg class="ic"><use href="#i-sleep"/></svg></span>
                 <span class="st-text"><span class="st-title" data-f="title">Lights out</span><span class="st-detail" data-f="detail">7h 20m last night</span></span>
               </button>
+              <span class="st-dose" data-f="dose"></span>
               <button class="rt-btn" data-routine-toggle="evening" aria-expanded="false" aria-label="Show evening routine steps"><span class="rt-dots" data-routine-dots="evening"></span><svg class="ic rt-chev-sm"><use href="#i-right"/></svg></button>
               <button class="st-check" data-toggle="sleep" aria-label="Mark wind-down done"><svg class="ic"><use href="#i-check"/></svg></button>
             </div>
             <div class="substeps" data-substeps="evening" hidden></div>
           </div>
         </div>
+
+        <p class="day-nudge" id="dayNudge" hidden></p>
+        <button class="plan-chip" id="planChip" type="button" hidden></button>
 
         <!-- wx:job2 start -->
         <section class="wxh" id="wxJob2" aria-label="Next hours, sample weather">
@@ -1386,6 +1396,11 @@
           <span class="wx-entry-body"><span class="wx-entry-k">Weather &middot; sample</span><span class="wx-entry-t" id="wxEntryLine">&mdash;</span><span class="wx-entry-s" id="wxEntrySub">&mdash;</span></span>
           <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
         </button>
+        <button class="wx-entry" id="healthEntry" type="button">
+          <span class="wx-entry-art"><svg class="ic"><use href="#i-steady"/></svg></span>
+          <span class="wx-entry-body"><span class="wx-entry-k">Health</span><span class="wx-entry-t">Physical age</span><span class="wx-entry-s">Weekly goals and today&rsquo;s numbers</span></span>
+          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+        </button>
         <button class="wx-entry" id="habitsEntry" type="button">
           <span class="wx-entry-art"><svg class="ic"><use href="#i-check"/></svg></span>
           <span class="wx-entry-body"><span class="wx-entry-k">Habits</span><span class="wx-entry-t">Weekly habits</span><span class="wx-entry-s">Tick, add templates, keep a run</span></span>
@@ -2231,6 +2246,44 @@
         </div>
 </section>
 
+          <section class="screen health" data-screen="health" aria-label="Health" style="--ac:154,151,255;--acrgb:154,151,255">
+        <header class="area-top">
+          <button class="back-btn" id="healthBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Health &middot; computed from your logs</span>
+        </header>
+        <div class="area-head">
+          <div class="area-title"><h2>Health</h2><span class="area-source" id="healthSource">your<br>logs</span></div>
+        </div>
+
+        <section class="age-card" id="ageCard" aria-label="Physical age">
+          <div class="age-top">
+            <div class="age-main">
+              <span class="age-k">Physical age</span>
+              <div class="age-num"><span class="age-approx" aria-hidden="true">&asymp;</span><b id="ageValue">&mdash;</b></div>
+              <p class="age-delta" id="ageDelta">Add your birth year to compare with your real age</p>
+            </div>
+            <div class="age-side">
+              <label class="age-k" for="ageYear">Real age</label>
+              <span class="age-real" id="ageReal">&mdash;</span>
+              <input class="age-input" id="ageYear" type="number" inputmode="numeric" min="1900" max="2012" step="1" placeholder="Birth year" aria-label="Birth year">
+            </div>
+          </div>
+          <div class="age-spark" id="ageSpark" aria-hidden="true"></div>
+          <div class="age-foot">
+            <span class="age-trend" id="ageTrend"></span>
+            <button class="age-more" id="ageMore" type="button" aria-expanded="false" aria-controls="ageBreakdown">Breakdown</button>
+          </div>
+          <ul class="age-break" id="ageBreakdown" hidden></ul>
+          <p class="age-note">An estimate from your own logs &mdash; sleep, training, screen time and steps. Not a medical test.</p>
+        </section>
+
+        <h3 class="health-h">Weekly goals</h3>
+        <div class="hgoal-list" id="healthGoals"></div>
+
+        <h3 class="health-h">Today</h3>
+        <div class="htoday" id="healthToday"></div>
+      </section>
+
     <section class="screen sl" data-screen="savelater" aria-label="Saved for later" style="--ac:255,209,102;--acrgb:255,209,102">
       <header class="area-top">
         <button class="back-btn" id="slBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Week</button>
@@ -2721,6 +2774,8 @@
 <script defer src="./src/lib/sources.js"></script>
 <script defer src="./src/lib/runs.js"></script>
 <script defer src="./src/lib/longevity.js"></script>
+<script defer src="./src/lib/dayplan.js"></script>
+<script defer src="./src/lib/healthage.js"></script>
 <script defer src="./src/lib/sources-parse.js"></script>
 <script defer src="./src/lib/devices.js"></script>
 <script defer src="./src/weather-data.js"></script>

@@ -230,7 +230,8 @@
       teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
       teacher: { runs: 0, best: 0, answered: 0, correct: 0 },
       tomorrow: null,
-      aiKey: ''
+      aiKey: '',
+      birthYear: null
     };
   }
 
@@ -2068,6 +2069,19 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       : (Math.abs(d.remaining) + 'm ' + (cy ? 'dros derfyn ' : 'over ') + m.capLabel + (cy ? '' : ' cap'));
     var exDone = state.exercises.filter(Boolean).length;
     var suppsTaken = (state.supps[0] ? 1 : 0) + (state.supps[1] ? 1 : 0);
+    var moveMinM = /(\d+)\s*min/.exec(m.moveDetail || '');
+    var sleepGoalMin = 450;
+    if (state.sleepPlan && isFinite(state.sleepPlan.wakeMin) && isFinite(state.sleepPlan.bedtimeMin)) {
+      sleepGoalMin = ((state.sleepPlan.wakeMin - state.sleepPlan.bedtimeMin + 1440) % 1440) || 450;
+    }
+    var doseFor = {
+      move: moveMinM ? (moveMinM[1] + ' min') : '',
+      suppsAM: '2 to take',
+      screen: 'cap ' + m.capLabel,
+      study: d.studyLeft ? (d.studyLeft + ' ' + I18n.t(d.studyLeft === 1 ? 'station.cardDue' : 'station.cardsDue', currentLang())) : '',
+      suppsPM: '1 to take',
+      sleep: fmtMin(sleepGoalMin)
+    };
     var stations = {
       move: { done: d.moveDone, title: d.moveTitle, detail: d.moveDone ? m.moveDetail : (exDone + (cy ? ' o ' + D.exercises.length + ' ymarferiad' : ' of ' + D.exercises.length + ' exercises')) },
       suppsAM: { done: d.suppsAM, title: D.supps.length ? 'Creatine + D3' : 'Morning supplements', detail: D.supps.length ? (cy ? ((d.suppsAM ? 2 : suppsTaken) + " o 2 wedi'u cymryd") : (d.suppsAM ? '2 of 2 taken' : (suppsTaken + ' of 2 taken'))) : 'Nothing logged yet' },
@@ -2086,9 +2100,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       var info = stations[key];
       if (!info) return;
       st.setAttribute('data-done', info.done ? 'true' : 'false');
-      var t = $('[data-f="title"]', st), de = $('[data-f="detail"]', st);
+      var t = $('[data-f="title"]', st), de = $('[data-f="detail"]', st), dose = $('[data-f="dose"]', st);
       if (t) t.textContent = info.title;
       if (de) de.textContent = info.detail;
+      if (dose) dose.textContent = doseFor[key] || '';
       if (info.done) done++;
     });
     var pmTime = $('.station[data-key="suppsPM"] [data-f="time"]');
@@ -2156,7 +2171,84 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       }
     }
     renderStationTips();
+    renderDayPlan();
   }
+
+  var DP_LABEL = { move: '', suppsAM: 'morning pack', screen: 'screen check', study: 'study block', suppsPM: 'evening pack', sleep: 'wind-down' };
+
+  /* ---------- the day arc, the one contextual nudge and the one-tap chip ----------
+     Everything is read back off the six mounted stations, so the arc, the nudge and the
+     chip can never disagree with the list above them. */
+  function dayPlanList() {
+    var out = [];
+    $$('#dayline .station').forEach(function (st) {
+      var key = st.getAttribute('data-key');
+      var timeEl = st.querySelector('[data-f="time"]');
+      var titleEl = st.querySelector('[data-f="title"]');
+      var title = titleEl ? (titleEl.textContent || '').trim() : '';
+      out.push({
+        key: key,
+        area: st.getAttribute('data-area') || '',
+        time: timeEl ? (timeEl.textContent || '').trim() : '',
+        title: title,
+        label: DP_LABEL[key] || title,
+        done: st.getAttribute('data-done') === 'true'
+      });
+    });
+    return out;
+  }
+
+  function renderDayPlan() {
+    var DP = window.DaywardDayPlan;
+    if (!DP) return;
+    var list = dayPlanList();
+    var host = $('#dayArc');
+    if (host) {
+      var wpx = Math.max(240, Math.round(host.clientWidth || 300));
+      var a = DP.arc(list, { nowMin: NOW_MIN, w: wpx });
+      if (!a.ok) {
+        host.hidden = true;
+        host.innerHTML = '';
+      } else {
+        host.hidden = false;
+        host.innerHTML = '<svg viewBox="0 0 ' + a.w + ' ' + a.h + '" width="100%" height="' + a.h + '" aria-hidden="true" focusable="false">' +
+          '<line class="arc-base" x1="' + a.base.x1 + '" y1="' + a.base.y + '" x2="' + a.base.x2 + '" y2="' + a.base.y + '"/>' +
+          '<path class="arc-line" d="' + a.path + '"/>' +
+          (a.now ? '<circle class="arc-now" cx="' + a.now.x.toFixed(1) + '" cy="' + a.now.y.toFixed(1) + '" r="4"/>' : '') +
+          a.dots.map(function (d) {
+            return '<circle class="arc-dot' + (d.done ? ' on' : '') + '" data-area="' + d.area + '" cx="' + d.x.toFixed(1) + '" cy="' + d.y.toFixed(1) + '" r="' + (d.done ? 3.6 : 3) + '"/>';
+          }).join('') +
+        '</svg>';
+      }
+    }
+    var nEl = $('#dayNudge');
+    if (nEl) {
+      var todayEvents = (Array.isArray(state.events) ? state.events : []).filter(function (e) { return e && e.date === TODAY; });
+      var n = DP.nudge(list, { nowMin: NOW_MIN, events: todayEvents });
+      if (n) { nEl.textContent = n.text; nEl.hidden = false; }
+      else { nEl.textContent = ''; nEl.hidden = true; }
+    }
+    var chipEl = $('#planChip');
+    if (chipEl) {
+      var c = DP.chip(list);
+      if (c) {
+        chipEl.hidden = false;
+        chipEl.textContent = c.text + ' \u2191';
+        chipEl.setAttribute('data-chip-key', c.key);
+        chipEl.setAttribute('aria-label', c.text + ' \u2014 mark it done');
+      } else {
+        chipEl.hidden = true;
+        chipEl.textContent = '';
+        chipEl.removeAttribute('data-chip-key');
+      }
+    }
+  }
+
+  var planChipEl = $('#planChip');
+  if (planChipEl) planChipEl.addEventListener('click', function () {
+    var key = planChipEl.getAttribute('data-chip-key');
+    if (key) toggleStation(key);
+  });
 
   /* morning-light reminder: the Screen station is in its morning state until its check is ticked
      and no morning light is logged; while it is, the nudge fires on Today. */
@@ -5130,8 +5222,8 @@ function studyExtra() {
     }
   }
 
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true };
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true, health: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true, health: true };
   function studyScheduler() { return state.studyScheduler === 'fsrs' ? 'fsrs' : 'sm2'; }
 
   function fsrsCards() {
@@ -5203,6 +5295,7 @@ function studyExtra() {
     else if (name === 'money') { renderMoney(); renderMoneyLedger(); renderMoneyBudgetVA(); }
     else if (name === 'money') renderMoney();
     else if (name === 'breath') renderBreath();
+    else if (name === 'health') renderHealthScreen();
     else if (name === 'food') renderFoodScreen();
     else if (name === 'yearlog') renderYearlog();
     else if (name === 'calendar') renderCalendar();
@@ -9081,6 +9174,160 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (el) el.textContent = txt;
       if (b) b.textContent = 'Stop - ' + txt;
     }, 1000);
+  })();
+
+  /* ---------- Health: physical age, weekly goals and today's numbers ----------
+     Every number is computed: the age estimate from the last 7 days of history
+     plus an imported steps average, the bars from the longevity sessions and the
+     sleep nights in history, the today row from today's logs. */
+  function healthAgeInputs() {
+    var HA = window.DaywardHealthAge;
+    var L = window.DaywardLongevity;
+    if (!HA) return null;
+    var week = HISTORY.slice(-7);
+    var avg = HA.averages(week);
+    var h = state.health && Array.isArray(state.health.rows) && state.health.rows.length ? state.health : sourceHealth();
+    var stepsToday = null, stepsAvg = null;
+    if (h && Array.isArray(h.rows) && h.rows.length) {
+      var rowT = null;
+      h.rows.forEach(function (r) { if (r && r.date === TODAY) rowT = r; });
+      if (rowT && Number.isFinite(rowT.steps) && rowT.steps > 0) stepsToday = rowT.steps;
+      if (h.summary && Number.isFinite(h.summary.stepsAvg)) stepsAvg = h.summary.stepsAvg;
+    }
+    var realAge = null;
+    if (Number.isFinite(state.birthYear)) {
+      realAge = new Date(TODAY + 'T00:00:00Z').getUTCFullYear() - state.birthYear;
+      if (!(realAge >= 5 && realAge <= 110)) realAge = null;
+    }
+    var sessions = L && state.longevity ? L.cleanSessions(state.longevity.sessions) : [];
+    var totals = L ? L.weekTotals(sessions, L.weekStart(TODAY)) : { zone2: 0, strength: 0, mobility: 0 };
+    var activeMin = 0;
+    sessions.forEach(function (s) { if (s.date === TODAY) activeMin += s.minutes; });
+    (state.runs || []).forEach(function (r) { if (r && r.date === TODAY) activeMin += Math.round((Number(r.sec) || 0) / 60); });
+    return {
+      HA: HA, week: week, avg: avg, realAge: realAge, stepsToday: stepsToday, stepsAvg: stepsAvg,
+      sleepTarget: 450, sleepNights: HA.sleepNights(week, 450),
+      zone2Min: totals.zone2, strengthSessions: totals.strength,
+      activeMin: activeMin, sleepMin: Number(TODAY_DATA.sleepMin) || 0
+    };
+  }
+
+  function renderHealthScreen() {
+    var inp = healthAgeInputs();
+    if (!inp) return;
+    var HA = inp.HA;
+    var est = HA.estimate({
+      realAge: inp.realAge,
+      sleepAvgMin: inp.avg.sleepAvgMin,
+      sleepTargetMin: inp.sleepTarget,
+      daysLogged: inp.avg.logged,
+      trainDays: inp.avg.trainDays,
+      screenAvgMin: inp.avg.screenAvgMin,
+      screenCapMin: 180,
+      stepsAvg: inp.stepsAvg
+    });
+    var valEl = $('#ageValue'), realEl = $('#ageReal'), deltaEl = $('#ageDelta'), yearEl = $('#ageYear');
+    if (yearEl && document.activeElement !== yearEl) yearEl.value = Number.isFinite(state.birthYear) ? String(state.birthYear) : '';
+    if (realEl) realEl.textContent = inp.realAge != null ? String(inp.realAge) : '\u2014';
+    if (valEl) valEl.textContent = est.physicalAge != null ? est.physicalAge.toFixed(1) : '\u2014';
+    if (deltaEl) {
+      if (est.physicalAge == null) deltaEl.textContent = 'Add your birth year to compare with your real age';
+      else {
+        var gap = Math.abs(est.delta).toFixed(1);
+        deltaEl.textContent = est.delta === 0 ? ('Level with your age, ' + inp.realAge)
+          : (gap + ' years ' + (est.delta < 0 ? 'younger' : 'older') + ' than your age ' + inp.realAge);
+      }
+    }
+
+    var weeks = HA.series(HISTORY, { today: TODAY, realAge: inp.realAge, weeks: 12, stepsAvg: inp.stepsAvg });
+    var sparkEl = $('#ageSpark'), trendEl = $('#ageTrend');
+    if (sparkEl) {
+      if (weeks.length < 2) sparkEl.innerHTML = '';
+      else {
+        var vals = weeks.map(function (w) { return w.physicalAge != null ? w.physicalAge : w.delta; });
+        var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+        var span = (hi - lo) || 1;
+        var W = 300, H = 40, pad = 6;
+        var pts = vals.map(function (v, i) {
+          var x = pad + (W - 2 * pad) * (i / (vals.length - 1));
+          var y = H - pad - ((v - lo) / span) * (H - 2 * pad);
+          return x.toFixed(1) + ' ' + y.toFixed(1);
+        });
+        var lastPair = pts[pts.length - 1].split(' ');
+        sparkEl.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" focusable="false">' +
+          '<polyline class="age-spark-line" points="' + pts.join(' ') + '" fill="none"/>' +
+          '<circle class="age-spark-dot" cx="' + lastPair[0] + '" cy="' + lastPair[1] + '" r="3"/>' +
+        '</svg>';
+      }
+    }
+    if (trendEl) {
+      if (weeks.length < 2) trendEl.textContent = '';
+      else {
+        var a0 = weeks[0].physicalAge != null ? weeks[0].physicalAge : weeks[0].delta;
+        var a1 = weeks[weeks.length - 1].physicalAge != null ? weeks[weeks.length - 1].physicalAge : weeks[weeks.length - 1].delta;
+        var dlt = Math.round((a1 - a0) * 10) / 10;
+        trendEl.textContent = dlt === 0 ? ('Level over the last ' + weeks.length + ' weeks')
+          : (Math.abs(dlt).toFixed(1) + ' years ' + (dlt < 0 ? 'younger' : 'older') + ' in ' + weeks.length + ' weeks');
+      }
+    }
+
+    var brkEl = $('#ageBreakdown');
+    if (brkEl) {
+      brkEl.innerHTML = est.ok
+        ? est.parts.map(function (p) {
+            return '<li class="age-row"><span class="age-row-l">' + escHtml(p.label) + '</span>' +
+              '<span class="age-row-d">' + escHtml(p.detail) + '</span>' +
+              '<b class="age-row-v">' + HA.signed(p.years) + '</b></li>';
+          }).join('') +
+          '<li class="age-row age-row-note"><span class="age-row-d">Years are Dayward&rsquo;s own weights over the last 7 days, not a clinical measure.</span></li>'
+        : '<li class="age-row"><span class="age-row-d">No sleep, training or screen days logged yet &mdash; the estimate fills in as they arrive.</span></li>';
+    }
+
+    var goalsEl = $('#healthGoals');
+    if (goalsEl) {
+      goalsEl.innerHTML = HA.goals({ zone2Min: inp.zone2Min, strengthSessions: inp.strengthSessions, sleepNights: inp.sleepNights }).map(function (g) {
+        return '<div class="hgoal' + (g.met ? ' met' : '') + '">' +
+          '<div class="hgoal-top"><span class="hgoal-l">' + escHtml(g.label) + '</span><span class="hgoal-v">' + escHtml(g.line) + '</span></div>' +
+          '<div class="hgoal-bar"><i style="width:' + g.pct + '%"></i></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    var todayEl = $('#healthToday');
+    if (todayEl) {
+      var row = HA.today({ stepsToday: inp.stepsToday, stepsAvg: inp.stepsAvg, activeMin: inp.activeMin, sleepMin: inp.sleepMin });
+      var stepsTxt = row.steps.value != null ? fmtKg(row.steps.value) : '\u2014';
+      var stepsKey = row.steps.value == null ? 'Steps · no import yet' : (row.steps.isAvg ? 'Steps · 7-day average' : 'Steps');
+      todayEl.innerHTML =
+        '<div class="ht-cell"><b class="ht-n">' + stepsTxt + '</b><span class="ht-k">' + stepsKey + '</span></div>' +
+        '<div class="ht-cell"><b class="ht-n">' + row.active.minutes + '</b><span class="ht-k">Active min today</span></div>' +
+        '<div class="ht-cell"><b class="ht-n">' + (row.sleep.minutes > 0 ? fmtMin(row.sleep.minutes) : '—') + '</b><span class="ht-k">Sleep last night</span></div>';
+    }
+
+    var srcEl = $('#healthSource');
+    if (srcEl) srcEl.innerHTML = 'your<br>logs';
+  }
+
+  (function initHealth() {
+    var yearEl = $('#ageYear');
+    if (yearEl) yearEl.addEventListener('change', function () {
+      var v = Math.round(Number(yearEl.value));
+      state.birthYear = (Number.isFinite(v) && v >= 1900 && v <= 2012) ? v : null;
+      save('birth year');
+      renderHealthScreen();
+    });
+    var moreEl = $('#ageMore');
+    if (moreEl) moreEl.addEventListener('click', function () {
+      var brk = $('#ageBreakdown');
+      if (!brk) return;
+      var open = brk.hidden;
+      brk.hidden = !open;
+      moreEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    var backEl = $('#healthBack');
+    if (backEl) backEl.addEventListener('click', function () { setTab('today'); });
+    var entryEl = $('#healthEntry');
+    if (entryEl) entryEl.addEventListener('click', function () { setTab('health'); });
   })();
 
   function renderRuns() {

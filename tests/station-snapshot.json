@@ -269,6 +269,9 @@
         "Flow dictation",
         "Clean-up level",
         "My plan",
+        "Health",
+        "Physical age",
+        "Birth year",
         "Saved for later",
         "Filter saved items",
         "Close coach tip",
@@ -458,6 +461,21 @@
     },
     {
       "tag": "h2",
+      "id": null,
+      "text": "Today"
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Health"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Weekly goals"
+    },
+    {
+      "tag": "h3",
       "id": null,
       "text": "Today"
     },
