@@ -214,15 +214,13 @@
         "30-day challenge",
         "Data lineage",
         "Settings and backup",
+        "Language / Iaith",
+        "Backup JSON",
+        "Your AI key (optional)",
         "Continue with a provider",
         "Continue with Google",
         "Continue with Apple",
         "Continue with GitHub",
-        "Language / Iaith",
-        "Backup JSON",
-        "Your AI key (optional)",
-        "Connections",
-        "Accountability partner",
         "Partner code",
         "Reminders",
         "Today's reminders",
@@ -422,7 +420,47 @@
     {
       "tag": "h3",
       "id": null,
-      "text": "Account"
+      "text": "Language"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "In your backup13 fields · today"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Restore a backup"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Bring your own AI key"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Connections0 connected"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "AccountLocal only"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "DeviceNo device yet"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "Accountability partnerShared streak &middot; 0 days"
+    },
+    {
+      "tag": "h3",
+      "id": null,
+      "text": "This device"
     },
     {
       "tag": "h2",

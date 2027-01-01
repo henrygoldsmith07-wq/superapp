@@ -6516,3 +6516,20 @@ test('breath screen: one pattern note under the ring, no per-button notes', () =
   assert.ok(!app.includes('br-pat-note'), 'pattern buttons carry no inline note');
   assert.ok(!html.includes('class="breath-card"'), 'the nested card wrapper is gone');
 });
+
+test('settings screen: plain groups instead of nested cards, every control still mounted', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="settings"');
+  const sec = html.slice(start, html.indexOf('</section>', html.indexOf('id="clearBtn"')));
+  assert.ok(sec.length > 2000, 'settings section found');
+  assert.ok(!/class="card /.test(sec), 'no card inside the settings screen');
+  assert.ok(!/card-head/.test(sec), 'no card-head rows inside the settings screen');
+  assert.match(sec, /class="set-group"/);
+  assert.match(sec, /class="set-gh"/);
+  for (const id of ['exportBtn', 'importBtn', 'langSeg', 'aiKeyInput', 'sourcesList', 'devGrid', 'partnerLinkBtn', 'clearBtn', 'loadSample', 'resetEmpty']) {
+    assert.ok(sec.includes('id="' + id + '"'), 'missing ' + id);
+  }
+  assert.ok(css.includes('clean-open-269'), 'settings css block present');
+  assert.ok(css.includes('.screen.settings .set-group{background:transparent;border:0;border-top:1px solid var(--line)'), 'flat group rule present');
+});

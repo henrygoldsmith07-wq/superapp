@@ -8166,3 +8166,24 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen.breath .br-start{max-width:340px;margin-top:14px;border-radius:999px;min-height:54px}
 .screen.breath .br-sum{margin:12px 0 0;text-align:center;max-width:300px}
 @media (prefers-reduced-motion: reduce){.screen.breath *{animation:none!important}}
+/* clean-open-269 */
+.screen.settings .set-hero{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:16px 0 6px}
+.screen.settings .set-h2{font-family:var(--font);font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--t-title);margin:0}
+.screen.settings .set-hero-meta{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.screen.settings .set-group{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0 6px;margin:0;box-shadow:none}
+.screen.settings .set-gh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.screen.settings .set-gh-meta{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:none;color:var(--dim)}
+.screen.settings .set-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.screen.settings .bk-btn,.screen.settings .acct-btn,.screen.settings .pr-btn,.screen.settings .text-btn,.screen.settings .bk-clear,.screen.settings .acct-prov,.screen.settings .lang-btn{min-height:44px}
+.screen.settings .bk-btn{flex:1 1 auto;min-width:140px}
+.screen.settings .lang-seg{display:inline-flex;gap:6px}
+.screen.settings .lang-btn{padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-family:var(--font);font-size:13px}
+.screen.settings .lang-btn.on{background:rgba(var(--ac),.16);border-color:rgba(var(--ac),.5);color:var(--ac)}
+.screen.settings .set-status{margin-top:8px;font-family:var(--mono);font-size:9px;letter-spacing:.04em;color:var(--dim)}
+.screen.settings .acct,.screen.settings .src-list,.screen.settings .dev-grid{background:transparent;border:0;padding:0}
+.screen.settings .acct-input,.screen.settings .byok-input,.screen.settings .pr-input{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:15px}
+.screen.settings .bk-json{width:100%;min-height:88px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--w-1);color:var(--text);font-family:var(--mono);font-size:12px}
+.screen.settings .acct-row,.screen.settings .acct-social,.screen.settings .bk-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.screen.settings .dropzone{min-height:96px;border:1px dashed var(--line-strong);border-radius:14px;background:transparent}
+.screen.settings .src-note,.screen.settings .dev-lead,.screen.settings .byok-note,.screen.settings .acct-note{margin:0 0 10px;font-family:var(--font);font-size:13px;line-height:1.5;color:var(--muted)}
+.screen.settings .bk-clear{margin-top:10px;color:#FF6B6B;border-color:rgba(255,107,107,.35)}
