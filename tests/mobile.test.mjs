@@ -13,6 +13,7 @@ test('mobile shell: Capacitor config pins app id, name, webDir and https scheme'
   assert.equal(cfg.appName, 'Dayward');
   assert.equal(cfg.webDir, '.');
   assert.equal(cfg.server.androidScheme, 'https');
+  assert.deepEqual(cfg.plugins.StatusBar, { overlaysWebView: false, style: 'DARK', hidden: true, backgroundColor: '#0B0E14' });
 });
 
 test('mobile shell: package.json carries the Capacitor deps and scripts', () => {
@@ -22,9 +23,10 @@ test('mobile shell: package.json carries the Capacitor deps and scripts', () => 
   for (const s of ['sync', 'open:ios', 'open:android']) assert.ok(pkg.scripts[s], s);
 });
 
-test('installability: manifest is standalone with 192, 512 and a maskable icon that exist', () => {
+test('installability: manifest is fullscreen (no OS status bar) with 192, 512 and a maskable icon that exist', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
-  assert.equal(m.display, 'standalone');
+  assert.equal(m.display, 'fullscreen');
+  assert.equal(m.display_override[0], 'fullscreen');
   assert.ok(m.start_url && m.start_url.length > 0);
   const sizes = m.icons.map((i) => i.sizes);
   assert.ok(sizes.includes('192x192') && sizes.includes('512x512'));

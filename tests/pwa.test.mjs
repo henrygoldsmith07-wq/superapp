@@ -95,7 +95,7 @@ test('PWA: the shell reloads offline from the service worker cache', { skip: chr
 
   const manifest = await page.evaluate(async () => (await fetch('./manifest.webmanifest')).json());
   assert.equal(manifest.short_name, 'Dayward');
-  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.display, 'fullscreen');
   assert.equal(manifest.theme_color, '#0B0E14');
   assert.equal(manifest.background_color, '#0B0E14');
   assert.equal(manifest.icons.length, 4);

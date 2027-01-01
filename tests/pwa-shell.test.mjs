@@ -42,7 +42,7 @@ test('PWA shell: manifest icons match their PNG headers and are precached', asyn
   const { shell } = await shellList();
   const manifest = JSON.parse(await read('manifest.webmanifest'));
   assert.equal(manifest.short_name, 'Dayward');
-  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.display, 'fullscreen');
   assert.equal(manifest.theme_color, '#0B0E14');
   assert.equal(manifest.background_color, '#0B0E14');
   for (const icon of manifest.icons) {
@@ -156,8 +156,8 @@ test('PWA manifest: canonical single manifest link, installable fields and head 
   assert.equal(manifest.dir, 'ltr');
   assert.equal(manifest.start_url, './index.html');
   assert.equal(manifest.scope, './');
-  assert.equal(manifest.display, 'standalone');
-  assert.ok(Array.isArray(manifest.display_override) && manifest.display_override[0] === 'standalone');
+  assert.equal(manifest.display, 'fullscreen');
+  assert.ok(Array.isArray(manifest.display_override) && manifest.display_override[0] === 'fullscreen');
   assert.deepEqual(manifest.categories, ['health', 'lifestyle', 'productivity']);
   assert.equal(manifest.theme_color, '#0B0E14');
   assert.equal(manifest.background_color, '#0B0E14');

@@ -9,6 +9,12 @@
     "SplashScreen": {
       "launchShowDuration": 600,
       "backgroundColor": "#0B0E14"
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "hidden": true,
+      "backgroundColor": "#0B0E14"
     }
   }
 }
