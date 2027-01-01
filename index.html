@@ -1727,25 +1727,15 @@
       <section class="screen lineage" data-screen="lineage" aria-label="Data lineage" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
           <button class="back-btn" id="closeLineage"><svg class="ic"><use href="#i-left"/></svg>Week</button>
-          <span class="area-kicker">Data lineage</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title"><h2>Where numbers come from</h2><span class="area-source" id="linMeta"></span></div>
-        </div>
+        <h2 class="lin-h">Where numbers come from</h2>
 
-        <div class="anchor lin-anchor">
-          <div class="anchor-label" id="linZeroLabel">Sent off this phone</div>
-          <div class="anchor-num"><span class="big" id="linZero">0</span><span class="unit" id="linZeroUnit">bytes</span></div>
-          <div class="anchor-sub" id="linSub"></div>
-        </div>
+        <p class="lin-zero-cap" id="linZeroLabel">Sent off this phone</p>
+        <p class="lin-zero"><span class="big" id="linZero">0</span><span class="unit" id="linZeroUnit">bytes</span></p>
+        <p class="lin-sub" id="linSub"></p>
 
-        <ol class="lin-rail" id="linRail"></ol>
-
-        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
-          <span class="insight-dot"></span>
-          <span class="insight-text">No account, no network. Every install starts on the same 363-day sample year; your taps and logs sit on top of it.</span>
-        </div>
+        <ul class="lin-list" id="linRail"></ul>
       </section>
 
       <!-- ================= SETTINGS / BACKUP ================= -->
