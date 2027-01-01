@@ -5673,3 +5673,10 @@ test('move library: weekly hard sets per muscle line is rendered from the real s
   assert.match(app, /No hard sets logged this week yet/);
   assert.match(css, /\.lib-week\{[^}]*font-family:var\(--mono\)/);
 });
+
+test('move library: weekly sets line shows each muscle against its weekly target', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /var WEEK_SETS_MUSCLE = \{ Chest: 'Chest', Shoulders: 'Shoulders', Triceps: 'Arms', Back: 'Back' \};/);
+  assert.match(app, /WEEK_SETS\.map\(function \(g\) \{/);
+  assert.match(app, /return key \+ ' ' \+ \(byM\[key\] \|\| 0\) \+ ' of ' \+ g\.target;/);
+});
