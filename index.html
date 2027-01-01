@@ -402,6 +402,45 @@
           </div>
         </div>
 
+        <!-- wx:job2 start -->
+        <section class="wxh" id="wxJob2" aria-label="Next hours, sample weather">
+          <div class="wxh-head">
+            <span class="wxh-k">Next hours</span>
+            <span class="wxh-line" id="wxJob2Line"></span>
+            <span class="wxh-sample">sample</span>
+          </div>
+          <ol class="wxh-row" id="wxJob2Row"></ol>
+        </section>
+        <!-- wx:job2 end -->
+
+        <!-- wx:job3 start -->
+        <p class="wx-job3" id="wxJob3Wear" aria-label="What to wear">
+          <svg class="ic wx-job3-ic" aria-hidden="true"><use id="wxJob3Use" href="#i-w-rain"/></svg>
+          <span class="wx-job3-t" id="wxJob3Text">Rain from 18:00 — coat + umbrella</span>
+          <span class="wx-job3-k">sample</span>
+        </p>
+        <!-- wx:job3 end -->
+
+        <!-- wx:job4 start -->
+        <div class="wx4-sun" id="wxJob4" role="group" aria-label="Sunrise and sunset">
+          <svg class="ic wx4-ic" aria-hidden="true"><use href="#i-w-sun"/></svg>
+          <span class="wx4-main">
+            <span class="wx4-t" id="wxJob4Rise"></span>
+            <svg class="wx4-arc" viewBox="0 0 44 16" aria-hidden="true">
+              <line class="wx4-hz" x1="1" y1="14" x2="43" y2="14"/>
+              <path class="wx4-path" d="M3 14 A 19 10 0 0 1 41 14"/>
+              <circle class="wx4-dot" id="wxJob4Dot" cx="22" cy="4" r="3"/>
+            </svg>
+            <span class="wx4-t" id="wxJob4Set"></span>
+            <span class="wx4-sep">·</span>
+            <span id="wxJob4Daylight"></span>
+            <span class="wx4-sep">·</span>
+            <span class="wx4-cd" id="wxJob4Count"></span>
+          </span>
+          <span class="wx4-sample" id="wxJob4Sample">sample</span>
+        </div>
+        <!-- wx:job4 end -->
+
         <button class="week-card" id="openWeek2" aria-label="Open last 7 days" data-i18n-aria="today.openLast7">
           <div class="wc-top">
             <span class="sec-label" data-i18n="today.last7">Last 7 days</span>
@@ -1665,6 +1704,7 @@
 
         <div class="area-head">
           <div class="area-title"><h2>Reminders</h2><span class="area-source">From today's route</span></div>
+          <button class="rem-notify" id="remNotify" type="button" aria-pressed="false">Turn on reminders</button>
         </div>
 
         <div class="rem-hero" id="remHero">
@@ -1822,6 +1862,11 @@
           </div>
         </div>
         <div class="wx-line"><span class="wx-line-dot"></span><span class="wx-line-t" id="wxLineText">Rain at 18:00 &mdash; walk before it.</span></div>
+        <div class="wx-lines">
+          <p class="wx-wear" id="wxWearRow"><svg class="ic" aria-hidden="true"><use id="wxWearUse" href="#i-w-rain"/></svg><span id="wxWearText">&mdash;</span><span class="wx-lines-k">sample</span></p>
+          <p class="wx-sunline" id="wxSunRow"><svg class="ic" aria-hidden="true"><use href="#i-w-sun"/></svg><span id="wxSunText">&mdash;</span><span class="wx-lines-k">sample</span></p>
+        </div>
+        <ul class="wx-nudges" id="wxNudges" aria-label="Weather nudges" hidden></ul>
         <div class="card wx-card">
           <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span><span class="card-meta">Temp line &middot; rain bars &middot; sample</span></div>
           <div id="wxHourly"></div>
@@ -2416,6 +2461,10 @@
 <script defer src="./src/lib/devices.js"></script>
 <script defer src="./src/weather-data.js"></script>
 <script defer src="./src/lib/weather.js"></script>
+<script defer src="./src/lib/weather-hourly.js"></script>
+<script defer src="./src/lib/weather-wear.js"></script>
+<script defer src="./src/lib/weather-sun.js"></script>
+<script defer src="./src/lib/weather-nudges.js"></script>
 <script defer src="./src/lib/weather-live.js"></script>
 <script defer src="./src/lib/moodweather.js"></script>
 <script defer src="./src/lib/body.js"></script>
@@ -2479,6 +2528,7 @@
 <script defer src="./vendor/chart.umd.min.js"></script>
 <script defer src="./src/lib/chart.js"></script>
 <script defer src="./src/lib/breath.js"></script>
+<script defer src="./src/lib/notify.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/lib/openreads.js"></script>

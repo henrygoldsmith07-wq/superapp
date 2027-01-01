@@ -1842,6 +1842,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       empty.hidden = false;
       host.innerHTML = '';
       if (meta) meta.textContent = 'No stations set';
+      renderReminderNotify();
+      scheduleReminderNotification();
       return;
     }
     hero.hidden = false;
@@ -1860,6 +1862,43 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     }
     host.innerHTML = sched.reminders.map(reminderRow).join('');
     if (meta) meta.textContent = sched.done + ' of ' + sched.total + ' done · now ' + sched.nowTime;
+    renderReminderNotify();
+    scheduleReminderNotification();
+  }
+
+  var NT = window.DaywardNotify;
+  var remNotifyTimer = null;
+
+  function reminderNotifyState() {
+    var supported = typeof window !== 'undefined' && typeof window.Notification !== 'undefined';
+    var perm = supported ? window.Notification.permission : '';
+    return NT ? NT.permission({ supported: supported, permission: perm }) : 'unsupported';
+  }
+
+  function renderReminderNotify() {
+    var btn = $('#remNotify');
+    if (!btn || !NT) return;
+    var st = reminderNotifyState();
+    var on = state.reminderNotify === true && st === 'granted';
+    btn.textContent = on ? 'Notifications on' : NT.permissionLabel(st);
+    btn.setAttribute('data-state', st);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.disabled = st === 'denied' || st === 'unsupported';
+  }
+
+  function scheduleReminderNotification() {
+    if (remNotifyTimer) { clearTimeout(remNotifyTimer); remNotifyTimer = null; }
+    if (!NT || !RM) return;
+    if (!NT.canFire(reminderNotifyState(), state.reminderNotify)) return;
+    var p = NT.plan(RM.buildSchedule(reminderInput()), reminderNowMin(), null);
+    if (!p || p.waitMin > 24 * 60) return;
+    var fire = function () {
+      remNotifyTimer = null;
+      var n = NT.build(p.next);
+      NT.safe(function () { return new Notification(n.title, { body: n.body, tag: n.tag }); });
+      renderReminderNotify();
+    };
+    remNotifyTimer = setTimeout(fire, Math.max(1000, p.waitMin * 60000));
   }
 
   window.addEventListener('load', function () {
@@ -1916,6 +1955,63 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     }
   }
 
+  /* wx:job2 — hourly forecast strip on Today (next hours from now) */
+  function renderWxHourly() {
+    var WX = window.DaywardWeather;
+    var HW = window.DaywardWeatherHourly;
+    var row = $('#wxJob2Row'), line = $('#wxJob2Line');
+    if (!WX || !HW || !row) return;
+    var list = HW.nextHours(WX.hours, WX.nowHour, 7);
+    var fracs = HW.rainFracs(list);
+    var parts = [], html = '';
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      var mm = h.rain ? (Math.round(h.rain * 10) / 10) + ' mm rain' : 'no rain';
+      parts.push((h.now ? 'now' : HW.clockLabel(h.h)) + ' ' + h.t + ' degrees, ' + mm);
+      html += '<li class="wxh-col' + (h.now ? ' now' : '') + '">' +
+        '<span class="wxh-h">' + HW.hourLabel(h) + '</span>' +
+        '<b class="wxh-t">' + h.t + '&deg;</b>' +
+        '<span class="wxh-bar' + (h.rain ? '' : ' dry') + '"><i style="height:' + Math.round(fracs[i] * 100) + '%"></i></span>' +
+        '</li>';
+    }
+    row.innerHTML = html;
+    row.setAttribute('aria-label', 'Hourly forecast, sample: ' + parts.join('; ') + '.');
+    if (line) line.textContent = HW.rainLine(list);
+  }
+
+  /* wx:job3 — what to wear: one plain line from the sample weather */
+  function renderWxJob3() {
+    var el = $('#wxJob3Wear');
+    if (!el) return;
+    var wx = window.DaywardWeather, wear = window.DaywardWeatherWear;
+    if (!wx || !wear) { el.hidden = true; return; }
+    var w = wear.wear(wx);
+    var txt = $('#wxJob3Text'), use = $('#wxJob3Use');
+    if (txt) txt.textContent = w.text;
+    if (use) use.setAttribute('href', '#' + w.icon);
+    el.setAttribute('aria-label', 'What to wear: ' + w.text + ' · ' + wx.SAMPLE_NOTE);
+  }
+
+  /* wx:job4 — sunrise/sunset line on Today; maths in src/lib/weather-sun.js */
+  function renderWxJob4() {
+    var wx = window.DaywardWeather, WS = window.DaywardWeatherSun;
+    var root = document.getElementById('wxJob4');
+    if (!wx || !WS || !root) return;
+    var c = WS.copy(wx);
+    var put = function (id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
+    put('wxJob4Rise', c.rise);
+    put('wxJob4Set', c.set);
+    put('wxJob4Daylight', c.daylight);
+    put('wxJob4Count', c.countdown);
+    var dot = document.getElementById('wxJob4Dot');
+    if (dot) {
+      var f = WS.dayFrac(wx);
+      dot.setAttribute('cx', (22 - 19 * Math.cos(Math.PI * f)).toFixed(1));
+      dot.setAttribute('cy', (14 - 10 * Math.sin(Math.PI * f)).toFixed(1));
+    }
+    root.setAttribute('aria-label', 'Sunrise ' + c.rise + ', sunset ' + c.set + ', ' + c.daylight + '. ' + c.countdown + '. Sample weather.');
+  }
+
   function renderToday() {
     var d = derive(), m = d.m;
     var cy = currentLang() === 'cy';
@@ -1957,6 +2053,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       : (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
     renderTodayDigest(d, m);
     renderNoteAffordance();
+    renderWxHourly(); /* wx:job2 */
+    renderWxJob3(); /* wx:job3 */
+    renderWxJob4(); /* wx:job4 */
     renderTodayHealth();
 
     var mini = $('#weaveMini');
@@ -4977,6 +5076,30 @@ function studyExtra() {
   if (remCloseBtn) remCloseBtn.addEventListener('click', closeReminders);
   var remSetupBtn = $('#remSetup');
   if (remSetupBtn) remSetupBtn.addEventListener('click', function () { openOb(); });
+  var remNotifyBtn = $('#remNotify');
+  if (remNotifyBtn && NT) remNotifyBtn.addEventListener('click', function () {
+    if (typeof window.Notification === 'undefined') { renderReminderNotify(); return; }
+    if (state.reminderNotify === true && reminderNotifyState() === 'granted') {
+      state.reminderNotify = false;
+      save();
+      renderReminderNotify();
+      scheduleReminderNotification();
+      return;
+    }
+    var finish = function (res) {
+      state.reminderNotify = res === 'granted';
+      save();
+      renderReminderNotify();
+      scheduleReminderNotification();
+    };
+    var ask = NT.safe(function () { return window.Notification.requestPermission(); });
+    if (!ask.ok) { renderReminderNotify(); return; }
+    if (ask.value && typeof ask.value.then === 'function') {
+      ask.value.then(finish, function () { renderReminderNotify(); });
+    } else {
+      finish(ask.value);
+    }
+  });
   var remListEl = $('#remList');
   if (remListEl) remListEl.addEventListener('click', function (ev) {
     var go = ev.target.closest('[data-rem-go]');
@@ -11311,6 +11434,33 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el = $('#wxCond'); if (el) el.textContent = (WXD.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : WXD.cond.charAt(0).toUpperCase() + WXD.cond.slice(1));
     el = $('#wxHiLo'); if (el) el.textContent = 'H ' + WXD.hi + '° · L ' + WXD.lo + '°';
     el = $('#wxLineText'); if (el) el.textContent = line;
+    /* wx:screen — what to wear and sunrise/sunset on the Weather screen */
+    var wearLib = window.DaywardWeatherWear, sunLib = window.DaywardWeatherSun;
+    if (wearLib) {
+      var wearInfo = wearLib.wear(WXD);
+      el = $('#wxWearText'); if (el) el.textContent = wearInfo.text;
+      el = $('#wxWearUse'); if (el) el.setAttribute('href', '#' + wearInfo.icon);
+    }
+    if (sunLib) {
+      var sunInfo = sunLib.copy(WXD);
+      el = $('#wxSunText'); if (el) el.textContent = sunInfo.line + ' · ' + sunInfo.countdown;
+    }
+    /* wx:nudges — rain around a planned run, high UV, sunset soon */
+    var nudgeLib = window.DaywardWeatherNudges;
+    var nudgeHost = $('#wxNudges');
+    if (nudgeHost && nudgeLib) {
+      var runEl = $('.station[data-key="move"] [data-f="time"]');
+      var runAt = null;
+      if (runEl) {
+        var rm = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(runEl.textContent || '');
+        if (rm) runAt = (+rm[1]) * 60 + (+rm[2]);
+      }
+      var ns = nudgeLib.nudges(WXD, { runAt: runAt });
+      nudgeHost.innerHTML = ns.map(function (n) {
+        return '<li class="wx-nudge" data-k="' + n.key + '"><svg class="ic" aria-hidden="true"><use href="#' + n.icon + '"/></svg><span>' + n.text + '</span></li>';
+      }).join('');
+      nudgeHost.hidden = ns.length === 0;
+    }
     el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(WXD);
     el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(WXD);
     el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(WXD);

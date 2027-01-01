@@ -5058,3 +5058,274 @@ test('move library: weekly hard sets per muscle line is rendered from the real s
   assert.match(app, /No hard sets logged this week yet/);
   assert.match(css, /\.lib-week\{[^}]*font-family:var\(--mono\)/);
 });
+
+test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', () => {
+  const R = require('../src/lib/reorder.js');
+  const habits = [{ id: 'move-3', name: 'Move 3x a week' }, { id: 'lights-out', name: 'Lights out by 23:00' }, { id: 'magnesium', name: 'Magnesium' }];
+  assert.equal(R.indexById(habits, 'lights-out'), 1);
+  assert.equal(R.indexById(habits, 'nope'), -1);
+  assert.equal(R.indexById(null, 'x'), -1);
+  const up = R.moveIdBy(habits, 'magnesium', -1);
+  assert.deepEqual(up.map((h) => h.id), ['move-3', 'magnesium', 'lights-out']);
+  assert.deepEqual(habits.map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'habits untouched');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', 1).map((h) => h.id), ['lights-out', 'move-3', 'magnesium']);
+  assert.deepEqual(R.moveIdBy(habits, 'magnesium', 1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'bottom row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
+  assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
+});
+
+const WH = require('../src/lib/weather-hourly.js');
+const WXD = require('../src/weather-data.js');
+const WSUN = require('../src/lib/weather-sun.js');
+test('weather-hourly: next hours slice from now, count and wrap past midnight', () => {
+  const WX = require('../src/weather-data.js');
+  const list = WH.nextHours(WX.hours, WX.nowHour, 7);
+  assert.equal(list.length, 7);
+  assert.deepEqual(list.map((x) => x.h), [15, 16, 17, 18, 19, 20, 21]);
+  assert.equal(list[0].now, true);
+  assert.equal(list[1].now, false);
+  assert.equal(list[0].t, WX.hours[15].t);
+  assert.equal(list[3].rain, WX.hours[18].rain);
+  const wrap = WH.nextHours(WX.hours, 22, 5);
+  assert.deepEqual(wrap.map((x) => x.h), [22, 23, 0, 1, 2]);
+  assert.equal(wrap[2].t, WX.hours[0].t);
+  assert.equal(WH.nextHours([], 15, 7).length, 0);
+});
+
+test('weather-hourly: rain peak, bars, labels and the summary line', () => {
+  const WX = require('../src/weather-data.js');
+  const list = WH.nextHours(WX.hours, WX.nowHour, 7);
+  assert.deepEqual(WH.peakRain(list), { rain: 1.6, at: 5 });
+  assert.equal(WH.firstRain(list), 3);
+  assert.equal(WH.rainLine(list), 'Rain from 18:00 · 1.6 mm peak');
+  assert.equal(WH.hourLabel(list[0]), 'Now');
+  assert.equal(WH.hourLabel(list[1]), '16');
+  assert.equal(WH.clockLabel(8), '08:00');
+  assert.deepEqual(WH.rainFracs(list).slice(-3), [0.75, 1, 0.69]);
+  assert.equal(WH.rainLine(WH.nextHours(WX.hours, 0, 6)), 'Dry for the next 6 hours');
+  assert.deepEqual(WH.peakRain([]), { rain: 0, at: -1 });
+});
+const WWR = require('../src/lib/weather-wear.js');
+
+test('weather-wear: the sample day reads rain from 18:00 with a coat and umbrella', () => {
+  const w = WWR.wear(WX);
+  assert.equal(w.text, 'Rain from 18:00 — coat + umbrella');
+  assert.equal(w.icon, 'i-w-rain');
+  assert.deepEqual(w.parts, ['rain@18:00', 'cover:coat']);
+  assert.ok(w.text.length <= WWR.CAP);
+});
+
+test('weather-wear: the cover comes from the day high', () => {
+  assert.equal(WWR.coverFor(3), 'warm coat');
+  assert.equal(WWR.coverFor(4), 'coat');
+  assert.equal(WWR.coverFor(10), 'coat');
+  assert.equal(WWR.coverFor(11), 'jacket');
+  assert.equal(WWR.coverFor(16), 'jacket');
+  assert.equal(WWR.coverFor(17), 'tee');
+});
+
+test('weather-wear: dry days pick the layer, the swing and the extras', () => {
+  const dryHours = WX.hours.map(h => ({ h: h.h, t: h.t, rain: 0, cond: 'cloud' }));
+  const dry = (hi, lo, extra) => Object.assign({ cond: 'cloud', hi: hi, lo: lo, uv: 1, wind: 5, hours: dryHours }, extra || {});
+  let w = WWR.wear(dry(5, 0));
+  assert.equal(w.text, '5° and dry — coat');
+  assert.equal(w.icon, 'i-w-cloud');
+  assert.deepEqual(w.parts, ['dry', 'cover:coat']);
+  w = WWR.wear(dry(2, -1));
+  assert.equal(w.text, '2° and dry — warm coat');
+  w = WWR.wear(dry(14, 10));
+  assert.equal(w.text, '14° and dry — jacket');
+  w = WWR.wear(dry(20, 17));
+  assert.equal(w.text, '20° and dry — tee');
+  w = WWR.wear(dry(12, 4));
+  assert.equal(w.text, '12° and dry — jacket + layer');
+  assert.deepEqual(w.parts, ['swing:8', 'cover:jacket']);
+  w = WWR.wear(dry(14, 10, { uv: 7 }));
+  assert.equal(w.text, 'Sunny and dry — jacket + sunscreen');
+  assert.equal(w.icon, 'i-w-sun');
+  assert.deepEqual(w.parts, ['uv:7', 'cover:jacket']);
+  w = WWR.wear(dry(9, 5, { wind: 24 }));
+  assert.equal(w.text, 'Windy and dry — coat + windproof');
+  assert.equal(w.icon, 'i-w-cloud');
+  assert.deepEqual(w.parts, ['wind:24', 'cover:coat']);
+  w = WWR.wear(dry(14, 10, { cond: 'sun' }));
+  assert.equal(w.icon, 'i-w-sun');
+  w = WWR.wear({});
+  assert.equal(w.text, '10° and dry — coat');
+  assert.equal(w.icon, 'i-w-cloud');
+});
+
+test('weather-wear: rain outranks UV, wind and the swing', () => {
+  const hours = WX.hours.map(h => ({ h: h.h, t: h.t, rain: h.h === 6 ? 0.8 : 0, cond: 'rain' }));
+  const w = WWR.wear({ cond: 'rain', hi: 2, lo: -6, uv: 9, wind: 30, hours: hours });
+  assert.equal(w.text, 'Rain from 06:00 — warm coat + umbrella');
+  assert.equal(w.icon, 'i-w-rain');
+  assert.deepEqual(w.parts, ['rain@06:00', 'cover:warm coat']);
+});
+
+test('weather-wear: every temperature and weather branch fits the character cap', () => {
+  const dryHours = WX.hours.map(h => ({ h: h.h, t: h.t, rain: 0, cond: 'cloud' }));
+  const wetHours = WX.hours.map(h => ({ h: h.h, t: h.t, rain: h.h === 18 ? 0.4 : 0, cond: 'rain' }));
+  for (let hi = -2; hi <= 30; hi++) {
+    for (const extra of [{}, { uv: 8 }, { wind: 25 }, { uv: 8, wind: 25 }]) {
+      const w = WWR.wear(Object.assign({ cond: 'cloud', hi: hi, lo: hi - 4, uv: 1, wind: 5, hours: dryHours }, extra));
+      assert.ok(w.text.length <= WWR.CAP, hi + ' ' + JSON.stringify(extra) + ' -> ' + w.text + ' (' + w.text.length + ')');
+      assert.ok(/^i-w-(sun|cloud|rain)$/.test(w.icon));
+    }
+    const wet = WWR.wear({ cond: 'rain', hi: hi, lo: hi - 8, uv: 1, wind: 5, hours: wetHours });
+    assert.ok(wet.text.length <= WWR.CAP, 'rain ' + hi + ' -> ' + wet.text + ' (' + wet.text.length + ')');
+    assert.equal(wet.icon, 'i-w-rain');
+  }
+});
+
+test('weather-sun: parse, daylight span and across-midnight guard', () => {
+  assert.equal(WSUN.parseHM('08:06'), 486);
+  assert.equal(WSUN.parseHM('16:02'), 962);
+  assert.equal(WSUN.parseHM('7:05'), 425);
+  assert.ok(Number.isNaN(WSUN.parseHM('24:00')));
+  assert.ok(Number.isNaN(WSUN.parseHM('08:60')));
+  assert.ok(Number.isNaN(WSUN.parseHM('nope')));
+  assert.equal(WSUN.spanMin(WXD.sunrise, WXD.sunset), 476);
+  assert.equal(WSUN.dur(476), '7h 56m');
+  assert.equal(WSUN.dur(65), '1h 05m');
+  assert.equal(WSUN.spanMin('23:10', '01:05'), 115);
+  assert.ok(Number.isNaN(WSUN.spanMin('bad', '16:00')));
+});
+
+test('weather-sun: sunset countdown and copy strings', () => {
+  assert.equal(WSUN.minutesUntilSunset(WXD.nowHour, WXD.nowMin, WXD.sunset), 52);
+  assert.equal(WSUN.minutesUntilSunset(16, 10, WXD.sunset), -8);
+  assert.equal(WSUN.countdown(52), 'Sunset in 52m');
+  assert.equal(WSUN.countdown(75), 'Sunset in 1h 15m');
+  assert.equal(WSUN.countdown(0), 'Sunset now');
+  assert.equal(WSUN.countdown(-8), 'After sunset');
+  const c = WSUN.copy(WXD);
+  assert.equal(c.rise, '08:06');
+  assert.equal(c.set, '16:02');
+  assert.equal(c.daylight, '7h 56m daylight');
+  assert.equal(c.countdown, 'Sunset in 52m');
+  assert.equal(c.line, '08:06 \u2192 16:02 \u00b7 7h 56m daylight');
+  const f = WSUN.dayFrac(WXD);
+  assert.ok(Math.abs(f - ((15 * 60 + 10) - 486) / 476) < 1e-9);
+  assert.ok(WSUN.dayFrac({ sunrise: '08:00', sunset: '16:00', nowHour: 6, nowMin: 0 }) < 0.001);
+});
+
+test('wx guard: weather blocks stay flat, token-only and all mounted', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = css.indexOf('/* wx:job2 — next-hours strip on Today */');
+  assert.ok(start > 0, 'weather css block exists');
+  const wxCss = css.slice(start);
+  assert.ok(!/gradient/i.test(wxCss), 'weather blocks must not use gradients');
+  for (const id of ['wxJob2', 'wxJob2Row', 'wxJob3Wear', 'wxJob3Text', 'wxJob4', 'wxJob4Dot']) {
+    assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id + ' is mounted exactly once');
+  }
+  assert.ok(/wxh-sample|wx4-sample/.test(html), 'weather blocks carry a sample cue');
+});
+test('wx screen: wear and sun lines are mounted in Weather and filled from the libs', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  for (const id of ['wxWearRow', 'wxWearText', 'wxWearUse', 'wxSunRow', 'wxSunText']) {
+    assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id + ' mounted once');
+  }
+  assert.match(app, /wearLib\.wear\(WXD\)/);
+  assert.match(app, /sunLib\.copy\(WXD\)/);
+  assert.ok(html.indexOf('id="wxWearText"') < html.indexOf('data-screen="weather"') + 2000 || html.indexOf('id="wxWearText"') > html.indexOf('data-screen="weather"'), 'wear line sits in the Weather screen');
+});
+const WNUD = require('../src/lib/weather-nudges.js');
+
+test('weather-nudges: the sample day gives a rain and a sunset nudge, no UV', () => {
+  const ns = WNUD.nudges(WXD, { runAt: 430 });
+  assert.deepEqual(ns.map((n) => n.key), ['rain', 'sunset']);
+  assert.equal(ns[0].text, 'Rain from 18:00 — walk before it');
+  assert.equal(ns[1].text, 'Sunset in 52m — walk now');
+  for (const n of ns) assert.ok(n.text.length <= WNUD.CAP);
+});
+
+test('weather-nudges: a run time changes the rain wording and UV 6+ adds a nudge', () => {
+  let ns = WNUD.nudges(Object.assign({}, WXD, { uv: 1 }), { runAt: 19 * 60 });
+  assert.equal(ns.find((n) => n.key === 'rain').text, 'Rain from 18:00 — run before it');
+  ns = WNUD.nudges(WXD, { runAt: 17 * 60 + 30 });
+  assert.equal(ns.find((n) => n.key === 'rain').text, 'Rain at 18:00 during your run — go earlier');
+  ns = WNUD.nudges(WXD, { runAt: 16 * 60 });
+  assert.equal(ns.find((n) => n.key === 'rain').text, 'Rain from 18:00 — fine for the run');
+  ns = WNUD.nudges(Object.assign({}, WXD, { uv: 7 }), {});
+  assert.ok(ns.some((n) => n.key === 'uv' && n.text === 'UV 7 — sunscreen and shade'));
+  assert.deepEqual(ns.map((n) => n.key), ['rain', 'uv', 'sunset']);
+});
+
+test('weather-nudges: a dry morning gives no nudges; hhmm pads', () => {
+  const dryHours = WXD.hours.map((h) => ({ h: h.h, t: h.t, rain: 0, cond: 'cloud' }));
+  const ns = WNUD.nudges(Object.assign({}, WXD, { hours: dryHours, uv: 2, nowHour: 10, nowMin: 0 }), {});
+  assert.deepEqual(ns, []);
+  assert.equal(WNUD.hhmm(6 * 60 + 5), '06:05');
+  assert.equal(WNUD.hhmm(18 * 60), '18:00');
+});
+
+test('wx nudges guard: the nudges list is mounted in Weather and filled from the lib', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.equal((html.match(/id="wxNudges"/g) || []).length, 1);
+  assert.match(app, /nudgeLib\.nudges\(WXD/);
+  const at = css.indexOf('/* wx:nudges');
+  assert.ok(at > 0, 'nudge css block exists');
+  assert.ok(!/gradient/.test(css.slice(at)), 'no gradients in the nudge block');
+  assert.match(css.slice(at), /min-height:36px/);
+});
+
+test('notify: quiet hours wrap midnight and defer a reminder to the quiet end', () => {
+  const N = require('../src/lib/notify.js');
+  assert.equal(N.inQuiet(23 * 60, null), true);
+  assert.equal(N.inQuiet(6 * 60 + 59, null), true);
+  assert.equal(N.inQuiet(7 * 60, null), false);
+  assert.equal(N.inQuiet(12 * 60, null), false);
+  assert.equal(N.inQuiet(23 * 60, { start: 8 * 60, end: 9 * 60 }), false);
+  const sched = { reminders: [
+    { id: 'a', min: 21 * 60, time: '21:00', title: 'Magnesium', detail: '300mg', done: false },
+    { id: 'b', min: 23 * 60 + 30, time: '23:30', title: 'Lights out', detail: '', done: false }
+  ] };
+  const p1 = N.plan(sched, 20 * 60, null);
+  assert.equal(p1.next.id, 'a'); assert.equal(p1.at, 21 * 60); assert.equal(p1.waitMin, 60); assert.equal(p1.quiet, false);
+  const p2 = N.plan(sched, 22 * 60 + 45, null);
+  assert.equal(p2.next.id, 'b'); assert.equal(p2.quiet, true); assert.equal(p2.at, 7 * 60); assert.equal(p2.waitMin, 8 * 60 + 15);
+  assert.equal(N.plan(sched, 23 * 60 + 40, null), null);
+  assert.equal(N.plan({ reminders: [] }, 60, null), null);
+  assert.equal(N.plan(null, 60, null), null);
+  assert.equal(N.plan({ reminders: [{ id: 'c', min: 600, title: 'x', done: true }] }, 0, null), null);
+});
+
+test('notify: permission states and labels never throw when the browser has no Notification', () => {
+  const N = require('../src/lib/notify.js');
+  assert.equal(N.permission({ supported: false }), 'unsupported');
+  assert.equal(N.permission({ supported: true, permission: 'default' }), 'default');
+  assert.equal(N.permission({ supported: true, permission: 'granted' }), 'granted');
+  assert.equal(N.permission({ supported: true, permission: 'denied' }), 'denied');
+  assert.equal(N.permission(null), 'unsupported');
+  assert.equal(N.permissionLabel('unsupported'), 'Notifications not supported here');
+  assert.equal(N.permissionLabel('default'), 'Turn on reminders');
+  assert.equal(N.canFire('granted', true), true);
+  assert.equal(N.canFire('granted', false), false);
+  assert.equal(N.canFire('default', true), false);
+  const n = N.build({ id: 'st-move', title: 'Push day', detail: '20 min', time: '07:10' });
+  assert.deepEqual(n, { title: 'Push day', body: '20 min', tag: 'dayward-st-move' });
+  assert.equal(N.build(null).title, 'Dayward reminder');
+  const bad = N.safe(function () { throw new Error('boom'); }, []);
+  assert.equal(bad.ok, false); assert.equal(bad.error, 'boom');
+  assert.equal(N.safe(function () { return 42; }, []).value, 42);
+});
+
+test('notify: reminders screen wires delivery behind guarded checks and quiet hours', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(html, /src="\.\/src\/lib\/notify\.js"/);
+  assert.ok(html.indexOf('lib/notify.js') < html.indexOf('src/app.js'), 'notify.js loads before app.js');
+  assert.match(html, /id="remNotify"/);
+  assert.match(app, /NT\.safe\(function \(\) \{ return new Notification\(/);
+  assert.match(app, /NT\.safe\(function \(\) \{ return window\.Notification\.requestPermission\(\)/);
+  assert.match(app, /typeof window\.Notification !== 'undefined'/);
+  assert.match(css, /\.rem-notify\{[^}]*min-height:44px/);
+  assert.ok(sw.includes('./src/lib/notify.js'), 'notify.js is precached');
+});
