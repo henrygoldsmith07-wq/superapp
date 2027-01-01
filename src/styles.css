@@ -7969,3 +7969,33 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-272 */
+.screen.memories .mem-hero{margin:8px 2px 4px}
+.screen.memories .mem-hero h2{margin:0;font-family:var(--font);font-size:14px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.screen.memories .mem-count{display:flex;align-items:baseline;gap:8px;margin-top:8px}
+.screen.memories .mem-num{font-family:var(--font);font-size:64px;font-weight:700;letter-spacing:-.05em;line-height:.92;color:var(--sun);font-variant-numeric:tabular-nums}
+.screen.memories .mem-unit{font-size:14px;color:var(--muted)}
+.screen.memories .mem-sub{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+.screen.memories .mem-stack{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column}
+.screen.memories .mem-row{padding:16px 2px;border-top:1px solid var(--line)}
+.screen.memories .mem-row:first-child{border-top:0;padding-top:4px}
+.screen.memories .mem-row-head{display:flex;align-items:baseline;gap:10px}
+.screen.memories .mem-ynum{font-family:var(--font);font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.screen.memories .mem-ago{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.screen.memories .mem-facts{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--t-body)}
+.screen.memories .mem-f + .mem-f{margin-left:12px}
+.screen.memories .mem-f b{color:var(--t-strong);font-weight:700;font-variant-numeric:tabular-nums}
+.screen.memories .mem-note{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--t-body)}
+.screen.memories .mem-empty{padding:16px 2px;border-top:1px solid var(--line)}
+.screen.memories .mem-empty-title{margin:0;font-size:16px;font-weight:600;color:var(--t-strong)}
+.screen.memories .mem-empty-copy{margin:6px 0 12px;font-size:13px;line-height:1.45;color:var(--muted)}
+.screen.memories .mem-btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--sun);color:var(--ink,#10161F);font-family:var(--font);font-size:13.5px;font-weight:700;cursor:pointer}
+.screen.memories .mem-note-form{display:flex;gap:8px;margin-top:18px}
+.screen.memories .mem-note-input{flex:1;min-width:0;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:14px}
+.screen.memories .mem-note-input::placeholder{color:var(--dim)}
+.screen.memories .mem-note-input:focus-visible,.screen.memories .mem-save:focus-visible,.screen.memories .mem-btn:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.screen.memories .mem-save{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:13.5px;font-weight:600;cursor:pointer}
+.screen.memories .mem-foot{margin:10px 2px 0;min-height:16px;font-size:12.5px;color:var(--muted)}
+.screen.memories .mem-foot.ok{color:var(--supps)}
+/* /clean-open-272 */

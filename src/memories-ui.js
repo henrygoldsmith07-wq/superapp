@@ -17,7 +17,7 @@
       var raw = window.localStorage.getItem(STORE_KEY);
       if (!raw) return {};
       var s = JSON.parse(raw);
-      return s && s.version === 1 ? s : {};
+      return s && typeof s === 'object' ? s : {};
     } catch (e) { return {}; }
   }
 
@@ -36,20 +36,16 @@
   }
 
   function factHtml(f) {
-    return '<span class="mem-fact"><span class="mem-fk">' + esc(f.label) + '</span>' +
-      '<span class="mem-fv">' + esc(f.value) + '</span></span>';
+    return '<span class="mem-f"><b>' + esc(f.value) + '</b> ' + esc(f.label) + '</span>';
   }
 
   function rowHtml(row) {
-    var head = '<div class="mem-year"><span class="mem-ynum">' + row.year + '</span>' +
-      '<span class="mem-ago">' + esc(row.agoLabel) + '</span></div>';
-    if (!row.filled) {
-      var gap = row.noDate ? row.label : ('No record in ' + row.year + '.');
-      return '<li class="card mem-row is-gap">' + head + '<p class="mem-gap">' + esc(gap) + '</p></li>';
-    }
-    var facts = row.facts.length ? '<div class="mem-facts">' + row.facts.map(factHtml).join('') + '</div>' : '';
+    var facts = row.facts.length ? '<p class="mem-facts">' + row.facts.slice(0, 3).map(factHtml).join('') + '</p>' : '';
     var note = row.note ? '<p class="mem-note">' + esc(row.note) + '</p>' : '';
-    return '<li class="card mem-row">' + head + facts + note + '</li>';
+    return '<li class="mem-row">' +
+      '<div class="mem-row-head"><span class="mem-ynum">' + row.year + '</span>' +
+      '<span class="mem-ago">' + esc(row.agoLabel) + '</span></div>' +
+      facts + note + '</li>';
   }
 
   function render() {
@@ -59,16 +55,20 @@
 
     var title = $('#memTitle');
     if (title) title.textContent = MEM.dayName(anchor);
-    var src = $('#memSource');
-    if (src) src.textContent = 'On this day · ' + model.label;
     var count = $('#memCount');
     if (count) count.textContent = String(model.filledYears);
     var unit = $('#memCountUnit');
     if (unit) unit.textContent = model.filledYears === 1 ? 'year on record' : 'years on record';
     var sub = $('#memSub');
     if (sub) {
-      if (!model.hasHistory) sub.textContent = 'No earlier ' + model.label + ' logged yet';
-      else sub.textContent = model.label + ' · ' + model.earliest + ' to ' + (Number(String(anchor).slice(0, 4)) - 1);
+      if (!model.hasHistory) sub.textContent = 'Nothing logged for ' + model.label + ' yet';
+      else sub.textContent = 'Oldest entry: ' + model.earliest;
+    }
+
+    var inp = $('#memNoteInput');
+    if (inp) {
+      var notes = (readState() || {}).notes || {};
+      inp.value = notes[anchor] ? String(notes[anchor]) : '';
     }
 
     var stack = $('#memStack');
@@ -76,25 +76,31 @@
       if (!model.hasHistory) {
         stack.innerHTML = '<li class="mem-empty">' +
           '<p class="mem-empty-title">Nothing from earlier years yet.</p>' +
-          '<p class="mem-empty-copy">Dayward keeps a line for each day you log. When ' + esc(model.label) +
-          ' comes round again, today’s mood, sleep, training and notes will be waiting here.</p>' +
+          '<p class="mem-empty-copy">Leave a line below and it will be waiting here next year.</p>' +
           '<button class="mem-btn" id="memGoToday" type="button">Log today</button>' +
           '</li>';
       } else {
-        stack.innerHTML = model.years.map(rowHtml).join('');
+        stack.innerHTML = model.years.filter(function (r) { return r.filled; }).map(rowHtml).join('');
       }
     }
 
     var foot = $('#memFoot');
-    if (foot) {
-      if (model.hasHistory && model.filledYears === 1 && model.gapYears === 0) {
-        foot.innerHTML = '<p class="mem-foot-line">One ' + esc(model.label) + ' so far. Log today and this stack gets a second step next year.</p>';
-      } else if (model.hasHistory && model.gapYears > 0) {
-        foot.innerHTML = '<p class="mem-foot-line">' + model.filledYears + ' of ' + model.years.length + ' years on record.</p>';
-      } else {
-        foot.innerHTML = '';
-      }
-    }
+    if (foot && !foot.dataset.msg) foot.textContent = '';
+  }
+
+  function saveNote() {
+    var inp = $('#memNoteInput');
+    var foot = $('#memFoot');
+    var text = inp ? inp.value.replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+    if (!text) { if (foot) { foot.textContent = 'Write a line first.'; foot.className = 'mem-foot'; } return; }
+    var s = readState();
+    if (!s.version) s.version = 3;
+    s.notes = s.notes || {};
+    s.notes[anchorDate()] = text;
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) {}
+    if (inp) inp.value = '';
+    render();
+    if (foot) { foot.textContent = 'Saved for today.'; foot.className = 'mem-foot ok'; foot.dataset.msg = '1'; }
   }
 
   function open() {
@@ -103,6 +109,8 @@
     });
     var nav = $('#nav');
     if (nav) { nav.classList.add('hidden'); nav.inert = true; }
+    var footEl = $('#memFoot');
+    if (footEl) { delete footEl.dataset.msg; footEl.textContent = ''; footEl.className = 'mem-foot'; }
     render();
     var scr = $('.screen[data-screen="memories"]');
     if (scr) scr.scrollTop = 0;
@@ -125,6 +133,11 @@
     if (!t || !t.closest) return;
     if (t.closest('#openMemories')) { ev.preventDefault(); open(); return; }
     if (t.closest('#closeMemories') || t.closest('#memGoToday')) { ev.preventDefault(); close(); return; }
+    if (t.closest('#memNoteSave')) { ev.preventDefault(); saveNote(); return; }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'memNoteInput') { ev.preventDefault(); saveNote(); }
   });
 
   document.addEventListener('keydown', function (ev) {
