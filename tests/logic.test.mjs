@@ -5036,3 +5036,25 @@ test('digest: Today line switches to Welsh with lang cy and leaves the English p
   assert.ok(empty.why.indexOf('0 o 6 gorsaf') >= 0);
   assert.equal(DG.todayDigest(base, DEMO, {}), en);
 });
+
+test('a11y audit script: walks every tab plus Week at 390x844 in all four themes and fails on serious findings', () => {
+  const s = readFileSync(new URL('../scripts/a11y-audit.mjs', import.meta.url), 'utf8');
+  assert.match(s, /const THEMES = \['dusk', 'dawn', 'forest', 'paper'\]/);
+  assert.match(s, /width: 390, height: 844/);
+  assert.match(s, /#nav \[data-tab\]/);
+  assert.match(s, /#openWeek/);
+  assert.match(s, /wcag2aa/);
+  assert.match(s, /v\.impact === 'serious' \|\| v\.impact === 'critical'/);
+  assert.match(s, /process\.exit\(1\)/);
+});
+
+test('move library: weekly hard sets per muscle line is rendered from the real session log', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /id="libWeek"/);
+  assert.match(app, /weeklyMuscleVolume\(state\.sessions \|\| \[\], \{ todayISO: TODAY, weeks: 1 \}\)/);
+  assert.match(app, /Hard sets this week · /);
+  assert.match(app, /No hard sets logged this week yet/);
+  assert.match(css, /\.lib-week\{[^}]*font-family:var\(--mono\)/);
+});

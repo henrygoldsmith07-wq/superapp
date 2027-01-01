@@ -8145,6 +8145,17 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         return '<button type="button" class="lib-recent-chip" data-ex="' + escHtml(re.id) + '">' + escHtml(re.name) + '</button>';
       }).join('');
     }
+    var weekEl = $('#libWeek');
+    if (weekEl) {
+      var ACO = CO;
+      var wrows = ACO && ACO.weeklyMuscleVolume ? ACO.weeklyMuscleVolume(state.sessions || [], { todayISO: TODAY, weeks: 1 }) : [];
+      var cur = wrows.length ? wrows[wrows.length - 1] : null;
+      var byM = cur && cur.byMuscle ? Object.keys(cur.byMuscle).map(function (k) { return { muscle: k, sets: cur.byMuscle[k] }; }) : [];
+      byM.sort(function (a, b) { return b.sets - a.sets; });
+      weekEl.textContent = byM.length
+        ? 'Hard sets this week · ' + byM.slice(0, 4).map(function (r) { return r.muscle + ' ' + r.sets; }).join(' · ') + (byM.length > 4 ? ' · +' + (byM.length - 4) + ' more' : '')
+        : 'No hard sets logged this week yet';
+    }
     var meta = $('#libMeta');
     if (meta) meta.textContent = items.length === exData.length ? (exData.length + ' lifts') : (items.length + ' of ' + exData.length + ' lifts');
   }

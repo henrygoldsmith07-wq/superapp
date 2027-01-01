@@ -5846,6 +5846,7 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 .lib-recent[hidden]{display:none}
 .lib-recent-chip{appearance:none;flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text);font-family:var(--font);font-size:12px;cursor:pointer}
 .lib-recent-chip:hover{border-color:var(--line-strong)}
+.lib-week{margin:10px 0 0;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.5}
 .lib-credit{margin:10px 0 0;font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--dim)}
 button.lib-row{display:block;width:100%;appearance:none;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;cursor:pointer;color:inherit}
 button.lib-row:first-child{border-top:0;padding-top:2px}
