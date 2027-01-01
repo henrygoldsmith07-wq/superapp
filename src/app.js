@@ -6528,7 +6528,7 @@ document.addEventListener('keydown', function (ev) {
     var sum = AC.summary(results);
     $('#achEarned').textContent = sum.earned;
     $('#achTotal').textContent = sum.total;
-    $('#medalsSource').textContent = sum.total + ' milestones · ' + sum.pct + '% earned';
+    $('#medalsSource').textContent = sum.total + ' milestones';
     $('#achTierline').innerHTML =
       '<span class="aw-t aw-t-gold"><i></i>' + sum.gold + ' gold</span>' +
       '<span class="aw-t aw-t-silver"><i></i>' + sum.silver + ' silver</span>' +
@@ -6543,7 +6543,6 @@ document.addEventListener('keydown', function (ev) {
             '<span class="aw-line">' + r.line + '</span>' +
             '<span class="aw-pips" aria-hidden="true"><i class="' + (r.tier >= 1 ? 'on' : '') + '"></i><i class="' + (r.tier >= 2 ? 'on' : '') + '"></i><i class="' + (r.tier >= 3 ? 'on' : '') + '"></i></span>' +
           '</span>' +
-          '<span class="aw-bar" aria-hidden="true"><i style="width:' + Math.round(r.pct * 100) + '%"></i></span>' +
         '</article>';
       }).join('');
       return '<section class="aw-group" aria-label="' + g.label + ' achievements">' +
