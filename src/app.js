@@ -5131,7 +5131,7 @@ function studyExtra() {
   }
 
   var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true };
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true };
+  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true, savelater: true, courses: true, challenge: true, money: true, weather: true, reminders: true, breath: true, learn: true };
   function studyScheduler() { return state.studyScheduler === 'fsrs' ? 'fsrs' : 'sm2'; }
 
   function fsrsCards() {
@@ -6277,30 +6277,6 @@ document.addEventListener('keydown', function (ev) {
       save();
       renderFoodShop();
     }
-  });
-  $('#habitsAdd').addEventListener('click', function () {
-    if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm();
-  });
-  $('#habitDaysMinus').addEventListener('click', function () { hfDays = Math.max(1, hfDays - 1); syncHabitForm(); });
-  $('#habitDaysPlus').addEventListener('click', function () { hfDays = Math.min(7, hfDays + 1); syncHabitForm(); });
-  $('#habitIcons').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.hf-ic');
-    if (!b) return;
-    hfIcon = b.getAttribute('data-icon');
-    syncHabitForm();
-  });
-  $('#habitCancel').addEventListener('click', closeHabitForm);
-  $('#habitForm').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var input = $('#habitName');
-    var name = input.value.trim();
-    if (!name) { input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
-    state.habits = state.habits || [];
-    var h = HB.newHabit({ name: name, days: hfDays, icon: hfIcon }, TODAY, state.habits.length);
-    if (h) state.habits.push(h);
-    save('habit');
-    closeHabitForm();
-    renderHabits();
   });
   $$('.wt-btn').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -11602,23 +11578,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function renderHabits() {
     var list = state.habits || [];
-    $('#habitCount').textContent = list.length;
     var doneTodayN = 0, html = '';
     list.forEach(function (h, idx) {
       var onToday = !!(h.done && h.done[TODAY]);
       if (onToday) doneTodayN++;
       var info = habitWeekInfo(h);
       var marks = h.done ? Object.keys(h.done).filter(function (k) { return h.done[k]; }).sort() : [];
-      var lfreq = LOOP ? LOOP.frequency('weekly', Math.max(1, Math.min(7, h.days || 7))) : null;
-      var lscore = lfreq ? Math.round(LOOP.score(lfreq, marks, TODAY) * 100) : 0;
-      var lbest = lfreq ? LOOP.bestStreak(lfreq, marks) : 0;
-      var lheat = '';
-      if (LOOP) {
-        for (var hi = 29; hi >= 0; hi--) {
-          var hIso = H.addDays(TODAY, -hi);
-          lheat += '<i class="' + ((h.done && h.done[hIso]) ? 'on' : '') + '"></i>';
-        }
-      }
       var cells = '';
       for (var i = 0; i < 7; i++) {
         var iso = H.addDays(info.weekStart, i);
@@ -11626,19 +11591,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         cells += '<i class="hb-dot' + (on ? ' on' : '') + (iso === TODAY ? ' today' : '') + (iso > TODAY ? ' future' : '') + '"></i>';
       }
       html += '<div class="habit" role="listitem" data-id="' + esc(h.id) + '" data-a="' + esc(h.a || 'sun') + '">' +
-        '<span class="hb-drag" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13.5" r="1.4"/><circle cx="7.5" cy="13.5" r="1.4"/></svg></span>' +
         '<span class="hb-ring">' + habitRing(info.weekDone, info.target) + '<span class="hr-num">' + info.weekDone + '/' + info.target + '</span></span>' +
         '<div class="hb-body">' +
-          '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
+          '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span></div>' +
           '<div class="hb-dots" aria-hidden="true">' + cells + '</div>' +
-          '<div class="hb-meta">score <b>' + lscore + '</b> · best <b>' + lbest + '</b> d · now <b>' + info.ws.current + '</b> wk</div>' +
-          '<div class="hb-heat" aria-hidden="true">' + lheat + '</div>' +
         '</div>' +
-        '<span class="hb-move" role="group" aria-label="Reorder ' + esc(h.name) + '">' +
-          '<button type="button" class="hb-move-btn hb-up" aria-label="Move ' + esc(h.name) + ' up"' + (idx === 0 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
-          '<button type="button" class="hb-move-btn hb-down" aria-label="Move ' + esc(h.name) + ' down"' + (idx === list.length - 1 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
-        '</span>' +
-        '<button type="button" class="hb-detail" data-detail="' + esc(h.id) + '" aria-label="Details for ' + esc(h.name) + '"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>' +
+        '<button type="button" class="hb-detail" data-detail="' + esc(h.id) + '" aria-label="Open ' + esc(h.name) + '"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>' +
         '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
       '</div>';
     });
@@ -11677,9 +11635,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     else if (!g.hasData) sub = 'Nothing ticked in the last 20 weeks. Today is still open.';
     else if (st.activeDays === st.openDays) sub = 'Longest ' + st.longest + ' days \u00b7 a tick on all ' + st.openDays + ' days so far.';
     else sub = 'Longest ' + st.longest + ' days \u00b7 ticked on ' + st.activeDays + ' of ' + st.openDays + ' days (' + Math.round(st.rate * 100) + '%).';
-    $('#heatSub').textContent = sub;
-    var weekSub = $('#openHabitsSub');
-    if (weekSub) weekSub.textContent = 'Last 20 weeks \u00b7 ' + list.length + ' habit' + (list.length === 1 ? '' : 's');
 
     var names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     var dows = '';
@@ -11777,7 +11732,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#hdName').textContent = h.name;
     $('#hdFreq').textContent = LOOP.freqLabel ? LOOP.freqLabel(freq) : (freq.den === 7 ? (freq.num === 7 ? 'every day' : freq.num + ' a week') : 'every ' + freq.den + ' days');
     $('#hdBest').textContent = LOOP.bestStreak(freq, marks);
+    $('#hdScore').textContent = Math.round(LOOP.score(freq, marks, TODAY) * 100);
     $('#hdRate').textContent = rate + '%';
+    var hdList = state.habits || [];
+    var hdIndex = hdList.map(function (x) { return x.id; }).indexOf(h.id);
+    var hdUpBtn = $('#hdUp'), hdDownBtn = $('#hdDown');
+    if (hdUpBtn) hdUpBtn.disabled = hdIndex <= 0;
+    if (hdDownBtn) hdDownBtn.disabled = hdIndex < 0 || hdIndex === hdList.length - 1;
     $('#hdStrip').innerHTML = strip.map(function (c) { return '<i class="' + (c.value ? 'on' : '') + '"></i>'; }).join('');
     $('#hdNote').value = h.note || '';
   }
@@ -11809,6 +11770,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       h.note = hdNote.value.slice(0, 120);
       save('habit note');
     });
+    var hdUpBtn = $('#hdUp');
+    if (hdUpBtn) hdUpBtn.addEventListener('click', function () { if (hdId) { moveHabit(hdId, -1); renderHabitDetail(); } });
+    var hdDownBtn = $('#hdDown');
+    if (hdDownBtn) hdDownBtn.addEventListener('click', function () { if (hdId) { moveHabit(hdId, 1); renderHabitDetail(); } });
     var hdSheet = $('#habitDetail');
     if (hdSheet) hdSheet.addEventListener('click', function (ev) { if (ev.target === hdSheet) closeHabitDetail(); });
   })();
@@ -11894,8 +11859,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   (function initHabits() {
-    var add = $('#habitsAdd');
-    if (add) add.addEventListener('click', function () { if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm(); });
+    $('#habitsAdd').addEventListener('click', function () { if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm(); });
     var form = $('#habitForm');
     if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); saveHabit(); });
     var cancel = $('#habitCancel');

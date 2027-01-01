@@ -7969,3 +7969,15 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-263 */
+.screen[data-screen="habits"] .habit{grid-template-columns:none;gap:10px;padding:12px}
+.screen[data-screen="habits"] .hb-name{font-size:15px;white-space:normal}
+.screen[data-screen="habits"] .hb-dots{gap:7px}
+.screen[data-screen="habits"] .hb-tick{width:44px;height:44px;min-width:44px}
+.screen[data-screen="habits"] .hb-detail{width:44px;height:44px;display:grid;place-items:center;color:var(--muted);opacity:.7}
+.screen[data-screen="habits"] .habit-list{margin-top:14px;gap:8px}
+.screen[data-screen="habits"] .habit-add{margin-top:14px}
+.hd-move{display:flex;gap:8px;margin-top:12px}
+.hd-move-btn{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.hd-move-btn:disabled{opacity:.4;cursor:default}

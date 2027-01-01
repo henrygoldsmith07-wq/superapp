@@ -56,10 +56,10 @@ test('loop: the Habits screen wires DaywardLoop score, best streak and 30-day he
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(html, /src="\.\/src\/lib\/loop\.js"/);
   assert.match(app, /window\.DaywardLoop/);
-  assert.match(app, /LOOP\.score\(lfreq, marks, TODAY\)/);
-  assert.match(app, /LOOP\.bestStreak\(lfreq, marks\)/);
-  assert.match(app, /class="hb-heat"/);
-  assert.match(css, /\.hb-heat i\.on/);
+  assert.match(app, /LOOP\.score\(freq, marks, TODAY\)/);
+  assert.match(app, /LOOP\.bestStreak\(freq, marks\)/);
+  assert.match(app, /hdScore/);
+  assert.match(app, /hdScore/);
 });
 
 test('loop: per-habit detail strip (12 weeks), completion rate and note wiring', () => {

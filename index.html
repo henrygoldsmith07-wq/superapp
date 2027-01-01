@@ -2073,14 +2073,13 @@
           <span class="area-kicker" id="habitMeta">week of 28 Dec</span>
         </header>
         <div class="area-head">
-          <div class="area-title"><h2><span id="habitDoneToday">0</span> <span class="habit-of" id="habitOf">of 5</span></h2><span class="area-source">habits<br>done today</span></div>
+          <div class="area-title"><h2><span id="habitDoneToday">0</span> <span class="habit-of" id="habitOf">of 5</span></h2><span class="area-source">done today</span></div>
         </div>
         <section class="heat" id="habitHeat" aria-labelledby="heatTitle">
           <div class="heat-head">
             <span class="heat-kicker" id="heatTitle">Streak calendar</span>
             <label class="heat-pickbox"><select class="heat-pick" id="heatPick" aria-label="Habits shown"></select></label>
           </div>
-          <p class="heat-range" id="openHabitsSub">Last 20 weeks</p>
           <div class="heat-lead">
             <span class="heat-num" id="heatCurrent">0</span>
             <span class="heat-unit" id="heatUnit">day streak</span>
@@ -2099,7 +2098,6 @@
             <span aria-hidden="true">Less</span><i class="lv0" aria-hidden="true"></i><i class="lv1" aria-hidden="true"></i><i class="lv2" aria-hidden="true"></i><i class="lv3" aria-hidden="true"></i><i class="lv4" aria-hidden="true"></i><span aria-hidden="true">More</span>
           </div>
         </section>
-        <p class="habit-tally"><b id="habitCount">5</b> habits &middot; weekly targets &middot; tick when done</p>
         <div class="habit-list" id="habitList" role="list"></div>
         <button class="habit-add" id="habitsAdd" type="button" aria-expanded="false" aria-controls="habitForm"><span aria-hidden="true">+</span>Add a habit</button>
         <form class="habit-form" id="habitForm" hidden>
@@ -2124,7 +2122,6 @@
             <button type="submit" class="hf-save">Add habit</button>
           </div>
         </form>
-        <p class="habit-foot">Small, weekly targets &middot; tick when done</p>
       </section>
 
       <div class="hd-sheet" id="habitDetail" role="dialog" aria-modal="true" aria-labelledby="hdName" aria-hidden="true">
@@ -2136,9 +2133,13 @@
           <div class="hd-name" id="hdName">Habit</div>
           <div class="hd-stats">
             <span class="hd-stat"><b id="hdBest">0</b><i>best streak</i></span>
-            <span class="hd-stat"><b id="hdRate">0%</b><i>12-week rate</i></span>
+            <span class="hd-stat"><b id="hdRate">0%</b><i>12-week rate</i></span><span class="hd-stat"><b id="hdScore">0</b><i>score</i></span>
           </div>
           <div class="hd-strip" id="hdStrip" aria-hidden="true"></div>
+          <div class="hd-move">
+            <button type="button" class="hd-move-btn" id="hdUp">Move up</button>
+            <button type="button" class="hd-move-btn" id="hdDown">Move down</button>
+          </div>
           <label class="hd-note-lbl" for="hdNote">One-line note</label>
           <input class="hd-note" id="hdNote" maxlength="120" autocomplete="off" placeholder="Why this habit matters">
         </div>
