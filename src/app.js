@@ -10587,6 +10587,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
       $('#devLine').textContent = RC.deviceLine(null).text;
       if ($('#recLoad')) $('#recLoad').textContent = '';
+      renderRecoveryTrend();
       return;
     }
     big.textContent = String(rec.score);
@@ -10598,6 +10599,36 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
     var stL = RC.strain(REC_SAMPLE.sessions.map(function (x) { return { minutes: x.minutes, avgHr: x.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 }; }));
     if ($('#recLoad')) $('#recLoad').textContent = 'Strain today ' + stL.strain.toFixed(1) + ' / 21 \u00b7 ' + stL.band;
+    renderRecoveryTrend();
+  }
+
+  function renderRecoveryTrend() {
+    var RC = window.DaywardRecovery;
+    var el = $('#recSeries'), why = $('#recTrend');
+    if (!RC || !el || !why) return;
+    var log = state.recLog || {};
+    var dates = Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
+    var hrvVals = dates.map(function (d) { return log[d].hrvMs; }).filter(Number.isFinite);
+    var rhrVals = dates.map(function (d) { return log[d].restingHr; }).filter(Number.isFinite);
+    var hrvBase = RC.baseline(hrvVals, 7), rhrBase = RC.baseline(rhrVals, 7);
+    var points = [];
+    for (var i = 6; i >= 0; i--) {
+      var iso = CAL.addDays(TODAY, -i);
+      var e = log[iso];
+      if (!e) continue;
+      var rec = RC.recovery({ hrvMs: e.hrvMs, hrvBase: hrvBase, restingHr: e.restingHr, restingHrBase: rhrBase });
+      if (rec) points.push({ date: iso, score: rec.score });
+    }
+    if (points.length < 3) {
+      el.innerHTML = '';
+      why.textContent = 'Recovery trend needs 3 days of HRV or resting HR \u00b7 ' + points.length + ' so far';
+      return;
+    }
+    el.innerHTML = points.map(function (p) {
+      return '<i style="height:' + Math.max(6, Math.round(p.score)) + '%"' + (p.date === TODAY ? ' class="today"' : '') + '></i>';
+    }).join('');
+    var tr = RC.trend(points);
+    why.textContent = tr ? (tr.text + ' \u00b7 ' + points[points.length - 1].score + '% today') : '';
   }
 
   function renderStrain() {

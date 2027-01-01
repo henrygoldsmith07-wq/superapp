@@ -124,6 +124,20 @@
     return { state: 'on', text: device.name + ' · connected' + batt };
   }
 
+  function trend(points) {
+    if (!points || points.length < 3) return null;
+    var avg = points.reduce(function (s, p) { return s + p.score; }, 0) / points.length;
+    var last = points[points.length - 1].score;
+    var diff = Math.round(last - avg);
+    return {
+      avg: Math.round(avg),
+      last: last,
+      diff: diff,
+      text: diff === 0 ? ('Level with your ' + points.length + '-day average')
+        : ((diff > 0 ? 'Up ' + diff : 'Down ' + Math.abs(diff)) + ' from your ' + points.length + '-day average')
+    };
+  }
+
   return {
     baseline: baseline,
     hrvPart: hrvPart,
@@ -134,6 +148,7 @@
     strainBand: strainBand,
     strain: strain,
     strainFromMinutes: strainFromMinutes,
+    trend: trend,
     sleepBreakdown: sleepBreakdown,
     deviceLine: deviceLine
   };

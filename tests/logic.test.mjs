@@ -5651,3 +5651,14 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+test('recovery trend: needs 3 days, and reads up/down against the average', () => {
+  const R = require('../src/lib/recovery.js');
+  assert.equal(R.trend([{ score: 70 }, { score: 72 }]), null);
+  const up = R.trend([{ score: 70 }, { score: 76 }, { score: 82 }]);
+  assert.equal(up.diff, 6);
+  assert.equal(up.text, 'Up 6 from your 3-day average');
+  const down = R.trend([{ score: 80 }, { score: 78 }, { score: 70 }]);
+  assert.equal(down.text, 'Down 6 from your 3-day average');
+  assert.equal(R.trend([{ score: 70 }, { score: 70 }, { score: 70 }]).text, 'Level with your 3-day average');
+});

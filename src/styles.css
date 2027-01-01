@@ -7674,3 +7674,8 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+
+/* ===== recovery 7-day series ===== */
+.rec-series{display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px}
+.rec-series i{flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:rgba(var(--acrgb),.5);display:block}
+.rec-series i.today{background:rgb(var(--acrgb))}
