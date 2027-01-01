@@ -6415,3 +6415,15 @@ test('route: elevation stub and day buckets', () => {
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
 });
+
+test('week cleanup (clean-open-274): entries grouped, secondary cards folded', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="week"');
+  const week = html.slice(start, html.indexOf('</section>', html.indexOf('id="openWrapped"')));
+  assert.ok(start > 0 && week.length > 1000, 'week screen found');
+  assert.match(week, /<details class="wk-more">[\s\S]*id="openYearlog"[\s\S]*id="openWrapped"[\s\S]*<\/details>/, 'secondary cards folded into one details group');
+  assert.match(week, /class="wk-entries"[\s\S]*id="saveEntry"/, 'entry links grouped');
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('/* clean-open-274 */'), 'week cleanup CSS block present');
+  assert.ok(css.trimEnd().indexOf('/* clean-open-274 */') > css.length - 3000, 'cleanup CSS appended at the end');
+});

@@ -1381,21 +1381,23 @@
           <span class="yc-sub" id="yearSub">318 days logged � 17 perfect</span>
         </button>
 
-        <button class="wx-entry" id="wxEntry" type="button">
-          <span class="wx-entry-art" id="wxEntryArt"><svg class="ic"><use href="#i-w-cloud"/></svg></span>
-          <span class="wx-entry-body"><span class="wx-entry-k">Weather &middot; sample</span><span class="wx-entry-t" id="wxEntryLine">&mdash;</span><span class="wx-entry-s" id="wxEntrySub">&mdash;</span></span>
-          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
-        </button>
-        <button class="wx-entry" id="habitsEntry" type="button">
-          <span class="wx-entry-art"><svg class="ic"><use href="#i-check"/></svg></span>
-          <span class="wx-entry-body"><span class="wx-entry-k">Habits</span><span class="wx-entry-t">Weekly habits</span><span class="wx-entry-s">Tick, add templates, keep a run</span></span>
-          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
-        </button>
-        <button class="wx-entry" id="saveEntry" type="button">
-          <span class="wx-entry-art"><svg class="ic"><use href="#i-week"/></svg></span>
-          <span class="wx-entry-body"><span class="wx-entry-k">Saved for later</span><span class="wx-entry-t" id="saveEntryLine">Reading list</span><span class="wx-entry-s" id="saveEntrySub">Save a link, tag it, read it later</span></span>
-          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
-        </button>
+        <div class="wk-entries">
+          <button class="wx-entry" id="wxEntry" type="button">
+            <span class="wx-entry-art" id="wxEntryArt"><svg class="ic"><use href="#i-w-cloud"/></svg></span>
+            <span class="wx-entry-body"><span class="wx-entry-t" id="wxEntryLine">&mdash;</span><span class="wx-entry-s" id="wxEntrySub">Weather</span></span>
+            <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+          </button>
+          <button class="wx-entry" id="habitsEntry" type="button">
+            <span class="wx-entry-art"><svg class="ic"><use href="#i-check"/></svg></span>
+            <span class="wx-entry-body"><span class="wx-entry-t">Habits</span><span class="wx-entry-s">Weekly targets</span></span>
+            <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+          </button>
+          <button class="wx-entry" id="saveEntry" type="button">
+            <span class="wx-entry-art"><svg class="ic"><use href="#i-week"/></svg></span>
+            <span class="wx-entry-body"><span class="wx-entry-t" id="saveEntryLine">Saved for later</span><span class="wx-entry-s" id="saveEntrySub">Reading list</span></span>
+            <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+          </button>
+        </div>
 
         <div id="weekFindings"></div>
         <div class="card">
@@ -1457,6 +1459,8 @@
           </div>
           <ol class="note-list" id="noteList"></ol>
         </section>
+        <details class="wk-more">
+          <summary>More in Dayward</summary>
         <button class="year-card" id="openYearlog" aria-label="Open the year log">
           <span class="yc-top"><span class="sec-label">Year log · 2026</span><span class="yc-go">Open <svg class="ic"><use href="#i-right"/></svg></span></span>
           <span class="yc-strip" id="yearStrip" aria-hidden="true"></span>
@@ -1482,6 +1486,7 @@
           </span>
           <svg class="ic wrap-arrow"><use href="#i-right"/></svg>
         </button>
+        </details>
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot"></span>
