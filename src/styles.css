@@ -7969,3 +7969,43 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-273 — year log: one anchor (30-day average), one year grid, plain rows, one CTA */
+.screen.yearlog .yl-title{margin:10px 0 0;font-size:27px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--t-strong)}
+.screen.yearlog .yl-anchor{display:block;margin-top:22px}
+.screen.yearlog .yl-anchor .anchor-num .big{font-size:56px}
+.screen.yearlog .yl-anchor .anchor-sub{font-size:13px;color:var(--muted)}
+.screen.yearlog .yl-body[hidden],.screen.yearlog .yl-empty[hidden],.screen.yearlog .yl-movers[hidden]{display:none}
+.screen.yearlog .yl-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:34px}
+.screen.yearlog .yl-empty-title{margin:0;font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.15;color:var(--t-strong)}
+.screen.yearlog .yl-empty-copy{margin:0;max-width:30ch;font-size:14px;line-height:1.5;color:var(--muted)}
+.screen.yearlog .yl-year{margin-top:30px}
+.screen.yearlog .yl-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.screen.yearlog .yl-sec-title{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.screen.yearlog .yl-sec-meta{font-family:var(--mono);font-size:9.5px;letter-spacing:.03em;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
+.screen.yearlog .yl-year-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,5px);grid-auto-columns:minmax(0,1fr);gap:1.7px}
+.screen.yearlog .yl-yc{display:block;border-radius:2px;background:rgb(var(--mrgb));opacity:.92}
+.screen.yearlog .yl-yc.blank{background:var(--w-2);opacity:1}
+.screen.yearlog .yl-yc.today{box-shadow:0 0 0 1.5px var(--t-strong)}
+.screen.yearlog .yl-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}
+.screen.yearlog .yl-key-i{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--muted)}
+.screen.yearlog .yl-key-sw{width:8px;height:8px;border-radius:2px;background:rgb(var(--mrgb))}
+.screen.yearlog .yl-key-note{margin-top:10px;font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--dim)}
+.screen.yearlog .yl-movers{margin-top:30px}
+.screen.yearlog .mv-row{grid-template-columns:44px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.screen.yearlog .mv-row:first-child{border-top:0;padding-top:0}
+.screen.yearlog .mv-delta{font-size:13px;font-weight:600}
+.screen.yearlog .mv-date,.screen.yearlog .mv-band{text-transform:none;letter-spacing:.01em;font-size:10px}
+.screen.yearlog .mv-date{color:var(--muted)}
+.screen.yearlog .mv-text{font-size:13.5px;line-height:1.45;color:var(--t-body)}
+.screen.yearlog .yl-checkin{margin-top:30px}
+.screen.yearlog .ci-blurb{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.screen.yearlog .ci-edit{margin-top:12px}
+.screen.yearlog .yl-cta,.screen.yearlog .ci-open{appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:var(--sun);color:#14171F;font-family:var(--font);font-size:14px;font-weight:700;letter-spacing:-.01em;cursor:pointer;box-shadow:none;transition:transform .16s var(--spring),filter .16s}
+.screen.yearlog .yl-cta:hover,.screen.yearlog .ci-open:hover{filter:brightness(1.06);background:var(--sun)}
+.screen.yearlog .yl-cta:active,.screen.yearlog .ci-open:active{transform:scale(.98)}
+.screen.yearlog .yl-cta:focus-visible,.screen.yearlog .ci-open:focus-visible,.screen.yearlog .mem-entry:focus-visible{outline:2px solid rgb(var(--acrgb));outline-offset:2px}
+.screen.yearlog .mem-entry{width:100%;margin:30px 0 0;padding:14px 0;min-height:52px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.screen.yearlog .mem-entry:hover{background:var(--w-1)}
+.screen.yearlog .mem-entry-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.screen.yearlog .mem-entry-v{font-size:13.5px;font-weight:600;color:var(--t-title)}

@@ -3249,46 +3249,15 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
   }
 
-  function moodLineSvg(strip, s) {
-    var W = 322, H = 132, top = 8, bot = 116;
-    var n = strip.length || 1;
-    var x = function (i) { return ((i + 0.5) / n * W).toFixed(1); };
-    var y = function (v) { return (bot - (v / 10) * (bot - top)).toFixed(1); };
-    var parts = [];
-    var lower = 0;
-    M.BANDS.forEach(function (b) {
-      var hi = Math.min(b.max, 10);
-      var y1 = +y(hi), y2 = +y(lower);
-      if (y2 - y1 > 0.5) parts.push('<rect x="0" y="' + y1 + '" width="' + W + '" height="' + (y2 - y1).toFixed(1) + '" fill="rgba(' + b.rgb + ',.06)"/>');
-      lower = hi;
-    });
-    var ya = y(s.avg);
-    parts.push('<line class="ml-avg" x1="0" y1="' + ya + '" x2="' + W + '" y2="' + ya + '"/>');
-    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + (+ya - 4).toFixed(1) + '" text-anchor="end">avg ' + s.avg.toFixed(1) + '</text>');
-    parts.push('<polyline class="ml-line" points="' + strip.map(function (d, i) { return x(i) + ',' + y(d.mood); }).join(' ') + '"/>');
-    strip.forEach(function (d, i) {
-      var b = M.bandFor(d.mood);
-      parts.push('<circle cx="' + x(i) + '" cy="' + y(d.mood) + '" r="' + (d.today ? 3.1 : 1.9) + '" fill="rgb(' + b.rgb + ')"' + (d.today ? ' class="ml-today"' : '') + '/>');
-    });
-    // the mood glyphs, as tiny markers on the brightest and the flattest day
-    var hiI = 0, loI = 0;
-    strip.forEach(function (d, i) { if (d.mood > strip[hiI].mood) hiI = i; if (d.mood < strip[loI].mood) loI = i; });
-    var hiB = M.bandFor(strip[hiI].mood), loB = M.bandFor(strip[loI].mood);
-    parts.push('<use href="#' + hiB.icon + '" x="' + (+x(hiI) - 6.5).toFixed(1) + '" y="' + (+y(strip[hiI].mood) - 17).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + hiB.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-    parts.push('<use href="#' + loB.icon + '" x="' + (+x(loI) - 6.5).toFixed(1) + '" y="' + (+y(strip[loI].mood) + 5).toFixed(1) + '" width="13" height="13" fill="none" stroke="rgb(' + loB.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-    parts.push('<text class="ml-axis" x="0" y="' + (top + 6) + '">10</text>');
-    parts.push('<text class="ml-axis" x="0" y="' + (bot - 2) + '">0</text>');
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-hidden="true">' + parts.join('') + '</svg>';
-  }
-
   function renderCheckinCard() {
     var e = state.checkins[TODAY];
     var body = $('#moodCheckBody'), meta = $('#moodCheckMeta');
+    if (!body) return;
     if (e && e.done) {
-      meta.textContent = 'Saved today';
+      meta.textContent = 'Done today';
       var pred = '';
       if (e.prediction) {
-        pred = '<div class="ci-pred"><span class="ci-pred-k">Predicted · ' + e.probability + '%</span>' +
+        pred = '<div class="ci-pred"><span class="ci-pred-k">Predicted \u00b7 ' + e.probability + '%</span>' +
           '<span class="ci-pred-v">' + esc(e.prediction) + '</span>' +
           '<span class="ci-pred-d">Check back ' + (e.checkDate ? fmtDateShort(e.checkDate) : '') + '</span></div>';
       }
@@ -3297,134 +3266,70 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         '<div class="ci-row"><span class="ci-k">Assuming</span><span class="ci-v">' + esc(e.assuming) + (e.alternative ? ' <em>or: ' + esc(e.alternative) + '</em>' : '') + '</span></div>' +
         '<div class="ci-row"><span class="ci-k">Next</span><span class="ci-v">' + esc(e.next) + '</span></div>' +
         '</div>' + pred +
-        '<button class="text-btn ci-edit" id="moodCheckOpen">Edit check-in</button>';
+        '<button class="text-btn ci-edit" id="moodCheckOpen" type="button">Edit check-in</button>';
     } else if (e && (e.happened || e.assuming || e.next)) {
-      meta.textContent = 'Unfinished';
-      body.innerHTML = '<p class="ci-blurb">You started a check-in today. It picks up at the question you left.</p>' +
-        '<button class="ci-open" id="moodCheckOpen"><svg class="ic"><use href="#i-route"/></svg><span>Continue check-in</span></button>';
+      meta.textContent = 'Draft';
+      body.innerHTML = '<p class="ci-blurb">You started a check-in today. It picks up where you left it.</p>' +
+        '<button class="ci-open" id="moodCheckOpen" type="button">Continue check-in</button>';
     } else {
-      meta.textContent = '30 seconds';
-      body.innerHTML = '<p class="ci-blurb">Three questions, one at a time: what happened, what you&rsquo;re assuming, what&rsquo;s next. An optional prediction at the end.</p>' +
-        '<button class="ci-open" id="moodCheckOpen"><svg class="ic"><use href="#i-route"/></svg><span>Check in on today</span></button>';
+      meta.textContent = '';
+      body.innerHTML = '<p class="ci-blurb">What happened, what you assumed, what you will do next.</p>' +
+        '<button class="ci-open" id="moodCheckOpen" type="button">Check in on today</button>';
     }
     var btn = $('#moodCheckOpen');
     if (btn) btn.addEventListener('click', openCi);
   }
 
   function renderYearlog() {
+    var logged = HISTORY.filter(function (d) { return d.mood > 0; });
+    var hasMood = logged.length > 0;
+    var emptyEl = $('#ylEmpty'), bodyEl = $('#ylBody');
+    if (emptyEl) emptyEl.hidden = hasMood;
+    if (bodyEl) bodyEl.hidden = !hasMood;
+
     var strip = M.strip(HISTORY, 30);
     var s = M.summary(HISTORY, 30);
-    if (!strip.length) return;
-    renderWeekSpark();
-    var todayBand = M.bandFor(TODAY_DATA.mood);
-    $('#ylRange').innerHTML = fmtDateShort(strip[0].date) + '<br>' + fmtDateShort(strip[strip.length - 1].date);
-    $('#ylAvg').textContent = s.avg.toFixed(1);
-    var delta = s.avg - s.yearAvg;
-    $('#ylSub').innerHTML = 'Year <b>' + s.yearAvg.toFixed(1) + '</b> (' + (delta >= 0 ? '+' : '−') + Math.abs(delta).toFixed(1) + ') · today <b>' + TODAY_DATA.mood.toFixed(1) + '</b> ' + todayBand.label;
-
-    var stripEl = $('#moodStrip');
-    stripEl.innerHTML = '';
-    strip.forEach(function (d) {
-      var b = M.bandFor(d.mood);
-      var cell = document.createElement('span');
-      cell.className = 'ms-cell' + (d.today ? ' today' : '');
-      cell.style.setProperty('--mrgb', b.rgb);
-      stripEl.appendChild(cell);
-    });
-    stripEl.setAttribute('aria-label', 'Mood for the last 30 days: ' +
-      s.counts.wired + ' Wired, ' + s.counts.bright + ' Bright, ' + s.counts.steady + ' Steady, ' +
-      s.counts.flat + ' Flat, ' + s.counts.foggy + ' Foggy. Average ' + s.avg.toFixed(1) + '. Today ' + todayBand.label + '.');
-
-    $('#moodLine').innerHTML = moodLineSvg(strip, s);
-
-    $('#moodKey').innerHTML = M.BANDS.slice().reverse().map(function (b) {
-      return '<span class="mk-item" style="--mrgb:' + b.rgb + '"><svg class="ic"><use href="#' + b.icon + '"/></svg>' +
-        '<span class="mk-name">' + b.label + '</span><span class="mk-n">' + s.counts[b.key] + '</span></span>';
-    }).join('');
-
     var mini = $('#yearStrip');
-    mini.innerHTML = strip.map(function (d) {
-      return '<i style="background:rgb(' + M.bandFor(d.mood).rgb + ')"></i>';
+    if (mini) mini.innerHTML = strip.map(function (d) {
+      return '<i style="background:' + (d.mood > 0 ? 'rgb(' + M.bandFor(d.mood).rgb + ')' : 'var(--w)') + '"></i>';
     }).join('');
     var cyFoot = currentLang() === 'cy';
-    $('#yearFoot').textContent = (cyFoot ? I18n.t('mood.foot', 'cy') : 'Mood · 30-day average ') + s.avg.toFixed(1) + ' · ' + s.counts.wired + (cyFoot ? I18n.t('mood.wiredDays', 'cy') : ' Wired days');
+    $('#yearFoot').textContent = hasMood
+      ? (cyFoot ? I18n.t('mood.foot', 'cy') : 'Mood · 30-day average ') + s.avg.toFixed(1) + ' · ' + s.counts.wired + (cyFoot ? I18n.t('mood.wiredDays', 'cy') : ' Wired days')
+      : (cyFoot ? I18n.t('mood.foot', 'cy') : 'Mood · 30-day average');
 
-    renderMood90();
+    if (!hasMood) {
+      renderCheckinCard();
+      return;
+    }
+
+    var todayBand = M.bandFor(TODAY_DATA.mood);
+    $('#ylAvg').textContent = s.avg.toFixed(1);
+    $('#ylSub').textContent = 'Today ' + TODAY_DATA.mood.toFixed(1) + ' · ' + todayBand.label;
+
+    var year = M.yearCells(HISTORY);
+    var yearAvg = M.average(HISTORY, HISTORY.length);
+    $('#ylYearMeta').textContent = year.logged + ' days · avg ' + yearAvg.toFixed(1);
+    var grid = $('#ylYearGrid');
+    grid.innerHTML = year.cells.map(function (c) {
+      if (c.blank) return '<i class="yl-yc blank"></i>';
+      return '<i class="yl-yc' + (c.today ? ' today' : '') + '" style="--mrgb:' + c.rgb + '"></i>';
+    }).join('');
+    grid.setAttribute('aria-label', 'Mood over ' + year.logged + ' days, average ' + yearAvg.toFixed(1) + ', today ' + todayBand.label + '.');
+    $('#ylKey').innerHTML = M.BANDS.map(function (b) {
+      return '<span class="yl-key-i" style="--mrgb:' + b.rgb + '"><i class="yl-key-sw"></i>' + b.label + '</span>';
+    }).join('');
+
     renderMovers();
     renderCheckinCard();
   }
 
-  function moodLine90Svg(strip, avg, mv) {
-    var tag = function (i, yPos, txt) {
-      var tx = +(((i + 0.5) / (strip.length || 1)) * 322).toFixed(1), over = tx + 44 > 322;
-      return '<text class="m90-tag" x="' + (over ? tx - 9 : tx + 9).toFixed(1) + '" y="' + yPos + '"' + (over ? ' text-anchor="end"' : '') + '>' + txt + '</text>';
-    };
-    var W = 322, H = 122, top = 8, bot = 110;
-    var n = strip.length || 1;
-    var x = function (i) { return ((i + 0.5) / n * W).toFixed(1); };
-    var y = function (v) { return (bot - (v / 10) * (bot - top)).toFixed(1); };
-    var parts = [];
-    var lower = 0;
-    M.BANDS.forEach(function (b) {
-      var hi = Math.min(b.max, 10);
-      var y1 = +y(hi), y2 = +y(lower);
-      if (y2 - y1 > 0.5) parts.push('<rect x="0" y="' + y1 + '" width="' + W + '" height="' + (y2 - y1).toFixed(1) + '" fill="rgba(' + b.rgb + ',.06)"/>');
-      lower = hi;
-    });
-    var ya = y(avg);
-    parts.push('<line class="ml-avg" x1="0" y1="' + ya + '" x2="' + W + '" y2="' + ya + '"/>');
-    var avgY = Math.max(top + 9, +ya - 6);
-    parts.push('<text class="ml-avg-t" x="' + (W - 1) + '" y="' + avgY.toFixed(1) + '" text-anchor="end">avg ' + avg.toFixed(1) + '</text>');
-    parts.push('<polyline class="ml-line m90-line" points="' + strip.map(function (d, i) { return x(i) + ',' + y(d.mood); }).join(' ') + '"/>');
-    var last = strip[strip.length - 1];
-    parts.push('<circle cx="' + x(strip.length - 1) + '" cy="' + y(last.mood) + '" r="3.1" fill="rgb(' + M.bandFor(last.mood).rgb + ')" class="ml-today"/>');
-    if (mv && mv.up) {
-      var bu = M.bandFor(mv.up.to);
-      var upTop = +y(mv.up.to) - 17 < top;
-      parts.push('<use href="#' + bu.icon + '" x="' + (+x(mv.up.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.up.to) + (upTop ? 6 : -17)) + '" width="13" height="13" fill="none" stroke="rgb(' + bu.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-      parts.push(tag(mv.up.index, (+y(mv.up.to) + (upTop ? 19 : -6)).toFixed(1), '+' + mv.up.delta.toFixed(1)));
-    }
-    if (mv && mv.down) {
-      var bd = M.bandFor(mv.down.to);
-      var dnBot = +y(mv.down.to) + 22 > bot;
-      parts.push('<use href="#' + bd.icon + '" x="' + (+x(mv.down.index) - 6.5).toFixed(1) + '" y="' + (+y(mv.down.to) + (dnBot ? -17 : 5)) + '" width="13" height="13" fill="none" stroke="rgb(' + bd.rgb + ')" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
-      parts.push(tag(mv.down.index, (+y(mv.down.to) + (dnBot ? -6 : 19)).toFixed(1), '\u2212' + Math.abs(mv.down.delta).toFixed(1)));
-    }
-    parts.push('<text class="ml-axis" x="0" y="' + (top + 6) + '">10</text>');
-    parts.push('<text class="ml-axis" x="0" y="' + (bot - 2) + '">0</text>');
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-hidden="true">' + parts.join('') + '</svg>';
-  }
-
-  function renderMood90() {
-    var strip = M.strip(HISTORY, 90);
-    var avg = M.average(HISTORY, 90);
-    var mv = M.moves(HISTORY, 90);
-    if (!strip.length) return;
-    var first = fmtDateShort(strip[0].date).split(' ').slice(1).join(' ');
-    var last = fmtDateShort(strip[strip.length - 1].date).split(' ').slice(1).join(' ');
-    $('#m90Meta').textContent = first + ' – ' + last;
-    $('#moodLine90').innerHTML = moodLine90Svg(strip, avg, mv);
-    var notes = '';
-    if (mv.up) {
-      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.up.to).rgb + ')"><use href="#' + M.bandFor(mv.up.to).icon + '"/></svg>Biggest up</span>' +
-        '<span class="m90-date">' + fmtDateShort(mv.up.date) + '</span>' +
-        '<span class="m90-val">' + mv.up.from.toFixed(1) + ' → ' + mv.up.to.toFixed(1) + ' (+' + mv.up.delta.toFixed(1) + ')</span></div>';
-    }
-    if (mv.down) {
-      notes += '<div class="m90-note"><span class="m90-top"><svg class="ic" style="color:rgb(' + M.bandFor(mv.down.to).rgb + ')"><use href="#' + M.bandFor(mv.down.to).icon + '"/></svg>Biggest down</span>' +
-        '<span class="m90-date">' + fmtDateShort(mv.down.date) + '</span>' +
-        '<span class="m90-val">' + mv.down.from.toFixed(1) + ' → ' + mv.down.to.toFixed(1) + ' (−' + Math.abs(mv.down.delta).toFixed(1) + ')</span></div>';
-    }
-    $('#m90Notes').innerHTML = notes;
-  }
-
   function renderMovers() {
-    var rows = M.checkinMoves(state.checkins, HISTORY, 90);
-    $('#moversMeta').textContent = rows.length > 5 ? 'Top 5 of ' + rows.length + ' check-ins' : (rows.length ? rows.length + ' check-in' + (rows.length === 1 ? '' : 's') + ' · 90 days' : 'None yet · 90 days');
-    if (!rows.length) {
-      $('#moversList').innerHTML = '<p class="ci-blurb">Check in on a day and your words show up here beside the move in your mood.</p>';
-      return;
-    }
+    var rows = M.checkinMoves(state.checkins, HISTORY, 365);
+    var sec = $('#ylMovers');
+    if (sec) sec.hidden = !rows.length;
+    if (!rows.length) return;
+    $('#moversMeta').textContent = rows.length + (rows.length === 1 ? ' check-in' : ' check-ins');
     $('#moversList').innerHTML = rows.slice(0, 5).map(function (m) {
       var b = M.bandFor(m.mood);
       var sign = m.delta >= 0 ? '+' : '−';
@@ -6353,6 +6258,12 @@ document.addEventListener('keydown', function (ev) {
   });
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
+  var ylGoToday = $('#ylGoToday');
+  if (ylGoToday) ylGoToday.addEventListener('click', function () {
+    setTab('today');
+    var mood = document.querySelector('.mood-btn.sel') || document.querySelector('.mood-btn');
+    if (mood) { try { mood.scrollIntoView({ block: 'center' }); } catch (e) {} try { mood.focus({ preventScroll: true }); } catch (e2) {} }
+  });
   $('#openLineage').addEventListener('click', openLineage);
   $('#closeLineage').addEventListener('click', openWeek);
   $('#ciCta').addEventListener('click', function () {
@@ -10318,26 +10229,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el.style.setProperty('--mrgb', b.rgb);
     var ic = $('#eveningIc');
     if (ic) ic.innerHTML = '<svg class="ic"><use href="#' + b.icon + '"/></svg>';
-  }
-
-  function weekSparkSvg(vals) {
-    var W = 88, H = 30, lo = Math.min.apply(null, vals) - 0.5, hi = Math.max.apply(null, vals) + 0.5;
-    var x = function (i) { return (4 + i * (W - 8) / (vals.length - 1)).toFixed(1); };
-    var y = function (v) { return (H - 5 - (v - lo) / (hi - lo) * (H - 12)).toFixed(1); };
-    var parts = ['<polyline class="ywk-line" points="' + vals.map(function (v, i) { return x(i) + ',' + y(v); }).join(' ') + '"/>'];
-    vals.forEach(function (v, i) {
-      var b = M.bandFor(v);
-      parts.push('<circle cx="' + x(i) + '" cy="' + y(v) + '" r="' + (i === vals.length - 1 ? 2.7 : 1.8) + '" fill="rgb(' + b.rgb + ')"' + (i === vals.length - 1 ? ' class="ywk-today"' : '') + '/>');
-    });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + parts.join('') + '</svg>';
-  }
-
-  function renderWeekSpark() {
-    var wk = HISTORY.slice(-7).map(function (d) { return d.mood; });
-    var avg = M.average(HISTORY, 7);
-    $('#ywkVal').textContent = avg.toFixed(1);
-    $('#weekSpark').innerHTML = weekSparkSvg(wk);
-    $('#ywk').setAttribute('aria-label', 'Mood this week: average ' + avg.toFixed(1) + ', from ' + Math.min.apply(null, wk).toFixed(1) + ' to ' + Math.max.apply(null, wk).toFixed(1));
   }
 
   function cleanSpend(raw) {

@@ -5856,7 +5856,7 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
 
 test('i18n: Today static labels are wired with data-i18n and every food aisle has a Welsh name', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  ['health.title', 'health.meta', 'health.open', 'health.imported', 'brief.title', 'brief.coffee', 'mood.week', 'mood.footLegend', 'mood.cellDay', 'food.plan', 'food.fridge', 'food.scan', 'food.cook', 'food.pantry', 'tasks.title', 'today.dayNote'].forEach((k) => {
+  ['health.title', 'health.meta', 'health.open', 'health.imported', 'brief.title', 'brief.coffee', 'mood.footLegend', 'mood.cellDay', 'food.plan', 'food.fridge', 'food.scan', 'food.cook', 'food.pantry', 'tasks.title', 'today.dayNote'].forEach((k) => {
     assert.ok(html.includes('data-i18n="' + k + '"'), k + ' is wired in index.html');
     assert.notEqual(I18N.t(k, 'cy'), I18N.t(k, 'en'), k + ' has a Welsh string');
   });
@@ -6414,4 +6414,21 @@ test('route: elevation stub and day buckets', () => {
   const s = RT.summary(pts, { durationSec: 1200 });
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
+});
+
+test('moodlog: yearCells lays the year out in whole weeks (Monday first) with blanks for unlogged days', () => {
+  const y = M.yearCells(DEMO.history);
+  assert.equal(y.logged, 363);
+  assert.equal(y.cells.length % 7, 0);
+  assert.equal(y.lead, 3); // 1 Jan 2026 is a Thursday
+  assert.equal(y.cells[0].blank, true);
+  assert.equal(y.cells[3].date, '2026-01-01');
+  assert.equal(y.cells[3].band, M.bandFor(DEMO.history[0].mood).key);
+  const last = y.cells.filter(c => !c.blank).slice(-1)[0];
+  assert.equal(last.date, '2026-12-29');
+  assert.equal(last.today, true);
+  const zero = DEMO.history.map(d => Object.assign({}, d, { mood: 0, logged: false }));
+  const none = M.yearCells(zero);
+  assert.equal(none.logged, 0);
+  assert.equal(none.cells.length, 0);
 });
