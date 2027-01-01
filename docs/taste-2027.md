@@ -212,6 +212,12 @@ The first PR (`taste-2027` wave) touches **only the token blocks**:
 --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
 --sh-float:inset 0 1px 0 rgba(255,255,255,.06),0 16px 30px -24px rgba(0,0,0,.9);
 
+/* monochrome + opacity (§6) */
+--t-1:rgba(255,255,255,.92);--t-2:rgba(255,255,255,.62);--t-3:rgba(255,255,255,.40);
+--rule:rgba(255,255,255,.08);--rule-dash:1px dashed rgba(255,255,255,.16);
+--cta-bg:#F4F6FA;--cta-fg:#0B0E14;
+--chip-bg:rgba(255,255,255,.06);--chip-fg:rgba(255,255,255,.62);--chip-on-bg:#F4F6FA;--chip-on-fg:#0B0E14;
+
 /* styles.css motion token block (D14) */
 --dur-swap:.3s;--dur-beat:.6s;--dur-object:1s;--dur-rotate:1.7s;
 --ease-inout:cubic-bezier(.45,0,.55,1);
