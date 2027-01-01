@@ -1202,7 +1202,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#fqList').innerHTML = html;
     var chips = '';
     F.ingredientGroups().forEach(function (g) {
-      chips += '<div class="fq-grp"><span class="fq-gname">' + esc(g.aisle) + '</span><div class="fq-chips">';
+      var aisleKey = { Produce: 'aisle.produce', Protein: 'aisle.protein', Dairy: 'aisle.dairy', Bakery: 'aisle.bakery', Pantry: 'aisle.pantry', Other: 'aisle.other' }[g.aisle];
+      chips += '<div class="fq-grp"><span class="fq-gname">' + esc(currentLang() === 'cy' && aisleKey ? I18n.t(aisleKey, 'cy') : g.aisle) + '</span><div class="fq-chips">';
       g.items.forEach(function (name) {
         var on = F.inPantry(state.foodPantry, name);
         chips += '<button type="button" class="fq-chip' + (on ? ' on' : '') + '" data-fchip="' + esc(name) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(name) + '</button>';
@@ -3269,7 +3270,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     mini.innerHTML = strip.map(function (d) {
       return '<i style="background:rgb(' + M.bandFor(d.mood).rgb + ')"></i>';
     }).join('');
-    $('#yearFoot').textContent = 'Mood · 30-day average ' + s.avg.toFixed(1) + ' · ' + s.counts.wired + ' Wired days';
+    var cyFoot = currentLang() === 'cy';
+    $('#yearFoot').textContent = (cyFoot ? I18n.t('mood.foot', 'cy') : 'Mood · 30-day average ') + s.avg.toFixed(1) + ' · ' + s.counts.wired + (cyFoot ? I18n.t('mood.wiredDays', 'cy') : ' Wired days');
 
     renderMood90();
     renderMovers();

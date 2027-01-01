@@ -5651,3 +5651,18 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+test('i18n: Today static labels are wired with data-i18n and every food aisle has a Welsh name', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  ['health.title', 'health.meta', 'health.open', 'health.imported', 'brief.title', 'brief.coffee', 'mood.week', 'mood.footLegend', 'mood.cellDay', 'food.plan', 'food.fridge', 'food.scan', 'food.cook', 'food.pantry', 'tasks.title', 'today.dayNote'].forEach((k) => {
+    assert.ok(html.includes('data-i18n="' + k + '"'), k + ' is wired in index.html');
+    assert.notEqual(I18N.t(k, 'cy'), I18N.t(k, 'en'), k + ' has a Welsh string');
+  });
+  ['Produce', 'Protein', 'Dairy', 'Bakery', 'Pantry', 'Other'].forEach((a) => {
+    const k = 'aisle.' + a.toLowerCase();
+    assert.notEqual(I18N.t(k, 'cy'), I18N.t(k, 'en'), a + ' aisle has a Welsh name');
+  });
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("aisleKey") && app.includes("I18n.t(aisleKey, 'cy')"), 'the pantry chips translate their aisle name');
+  assert.ok(app.includes("mood.foot"), 'the 30-day mood foot line is translated');
+});
