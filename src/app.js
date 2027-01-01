@@ -5066,7 +5066,7 @@ function studyExtra() {
     else if (name === 'study') renderStudy();
     else if (name === 'courses') renderCourses();
     else if (name === 'learn') renderLearn();
-    else if (name === 'money') { renderMoney(); renderMoneyLedger(); }
+    else if (name === 'money') { renderMoney(); renderMoneyLedger(); renderMoneyBudgetVA(); }
     else if (name === 'money') renderMoney();
     else if (name === 'breath') renderBreath();
     else if (name === 'food') renderFoodScreen();
@@ -10076,6 +10076,69 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!spendAck) { el.innerHTML = ''; return; }
     el.innerHTML = '<span>' + spendAck.msg + '</span>' +
       (spendAck.undoIndex != null ? '<button class="ack-undo" id="spendUndo" type="button">Undo</button>' : '');
+  }
+
+  var BVA_MONTH = null;
+  function renderMoneyBudgetVA() {
+    var host = $('#bvaBars');
+    if (!host) return;
+    var LG = window.DaywardLedger;
+    var months = [], d = new Date(TODAY + 'T00:00:00Z');
+    d.setUTCDate(1);
+    for (var i = 0; i < 6; i++) { months.unshift(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() - 1); }
+    if (!BVA_MONTH || months.indexOf(BVA_MONTH) < 0) BVA_MONTH = TODAY.slice(0, 7);
+    var wrap = $('#bvaMonths');
+    if (wrap) {
+      wrap.innerHTML = months.map(function (m) {
+        return '<button class="bva-month' + (m === BVA_MONTH ? ' sel' : '') + '" type="button" data-bva-month="' + m + '" aria-pressed="' + (m === BVA_MONTH) + '">' + m.slice(5) + '/' + m.slice(2, 4) + '</button>';
+      }).join('');
+      if (!wrap._bvaBound) {
+        wrap._bvaBound = true;
+        wrap.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-bva-month]');
+          if (!b) return;
+          BVA_MONTH = b.getAttribute('data-bva-month');
+          renderMoneyBudgetVA();
+        });
+      }
+    }
+    var entries = (state.spend || []).filter(function (e) { return e && e.amount > 0 && e.date; });
+    var limits = (BGT && BGT.DEFAULT_LIMITS) || {};
+    var empty = $('#bvaEmpty'), meta = $('#bvaMeta');
+    if (!LG || !entries.length) {
+      host.innerHTML = '';
+      if (empty) empty.hidden = false;
+      if (meta) meta.textContent = 'no data';
+      return;
+    }
+    var L = LG.create();
+    LG.addAccount(L, { id: 'wallet', name: 'Wallet', type: 'asset', opening: 0 });
+    LG.addAccount(L, { id: 'shop', name: 'Shop', type: 'expense' });
+    entries.forEach(function (e, i) {
+      var c = e.cat || e.category || 'Other';
+      LG.addTransaction(L, { id: 'b' + i, date: String(e.date).slice(0, 10), amount: Number(e.amount) || 0, from: 'wallet', to: 'shop', category: c, budget: c });
+    });
+    Object.keys(limits).forEach(function (c) { LG.setBudget(L, { category: c, month: BVA_MONTH, limit: Number(limits[c]) || 0 }); });
+    entries.forEach(function (e) {
+      var c = e.cat || e.category || 'Other';
+      if (String(e.date).slice(0, 7) === BVA_MONTH && !(c in limits)) LG.setBudget(L, { category: c, month: BVA_MONTH, limit: 0 });
+    });
+    var rows = LG.budgetStatus(L, BVA_MONTH).filter(function (r) { return r.limit > 0 || r.spent > 0; })
+      .sort(function (a, b) { return b.spent - a.spent; });
+    if (!rows.length) {
+      host.innerHTML = '';
+      if (empty) empty.hidden = false;
+      if (meta) meta.textContent = 'none this month';
+      return;
+    }
+    if (empty) empty.hidden = true;
+    if (meta) meta.textContent = rows.length + (rows.length === 1 ? ' category' : ' categories');
+    host.innerHTML = rows.map(function (r) {
+      var pct = r.limit > 0 ? Math.round(100 * r.spent / r.limit) : 100;
+      var w = Math.max(2, Math.min(100, pct));
+      return '<div class="bva-row"><div class="bva-top"><span class="bva-name">' + r.category + '</span><span class="bva-val' + (r.over ? ' over' : '') + '">' + FM.fmtGBP(r.spent) + ' of ' + FM.fmtGBP(r.limit) + '</span></div>' +
+        '<div class="bva-track"><span class="bva-fill' + (r.over ? ' over' : '') + '" style="width:' + w + '%"></span></div></div>';
+    }).join('');
   }
 
   function renderMoneyLedger() {
