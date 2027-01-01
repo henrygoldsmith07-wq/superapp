@@ -61,3 +61,26 @@ test('loop: the Habits screen wires DaywardLoop score, best streak and 30-day he
   assert.match(app, /class="hb-heat"/);
   assert.match(css, /\.hb-heat i\.on/);
 });
+
+test('loop: per-habit detail strip (12 weeks), completion rate and note wiring', () => {
+  const daily = L.frequency('daily');
+  const marks = ['2026-12-20', '2026-12-21', '2026-12-24', '2026-12-31'];
+  const st = L.strip(marks, '2026-12-31', 84);
+  assert.equal(st.length, 84);
+  assert.equal(st[83].date, '2026-12-31');
+  assert.equal(st[83].value, 1);
+  assert.equal(st[0].date, L.addDays('2026-12-31', -83));
+  assert.ok(Math.abs(L.completionRate(marks, st.map(c => c.date)) - 4 / 84) < 1e-12);
+  assert.equal(L.bestStreak(daily, marks), 2);
+  const fs = require('node:fs');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /id="habitDetail"/);
+  assert.match(html, /id="hdStrip"/);
+  assert.match(html, /id="hdNote"[^>]*maxlength="120"/);
+  assert.match(app, /LOOP\.strip\(marks, TODAY, 84\)/);
+  assert.match(app, /openHabitDetail\(/);
+  assert.match(app, /h\.note = hdNote\.value/);
+  assert.match(css, /z-index:var\(--z-modal\)/);
+});

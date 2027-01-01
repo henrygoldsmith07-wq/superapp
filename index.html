@@ -2014,6 +2014,23 @@
         <p class="habit-foot">Small, weekly targets &middot; tick when done</p>
       </section>
 
+      <div class="hd-sheet" id="habitDetail" role="dialog" aria-modal="true" aria-labelledby="hdName" aria-hidden="true">
+        <div class="hd-panel">
+          <div class="hd-head">
+            <span class="hd-kicker" id="hdFreq">Habit</span>
+            <button class="icon-btn" id="hdClose" type="button" aria-label="Close habit details"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="hd-name" id="hdName">Habit</div>
+          <div class="hd-stats">
+            <span class="hd-stat"><b id="hdBest">0</b><i>best streak</i></span>
+            <span class="hd-stat"><b id="hdRate">0%</b><i>12-week rate</i></span>
+          </div>
+          <div class="hd-strip" id="hdStrip" aria-hidden="true"></div>
+          <label class="hd-note-lbl" for="hdNote">One-line note</label>
+          <input class="hd-note" id="hdNote" maxlength="120" autocomplete="off" placeholder="Why this habit matters">
+        </div>
+      </div>
+
       <!-- ================= BILL CHECK ================= -->
       <section class="screen bill-screen" data-screen="bill" aria-label="Bill check" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">

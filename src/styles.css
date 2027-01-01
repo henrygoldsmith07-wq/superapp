@@ -7674,3 +7674,21 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+
+/* ============ per-habit detail sheet (12-week strip, rate, best streak, note) ============ */
+.hd-sheet{position:fixed;inset:0;z-index:var(--z-modal);display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
+.hd-sheet.open{display:flex}
+.hd-panel{width:100%;max-width:420px;padding:18px 18px 26px;border-radius:22px 22px 0 0;background:var(--card-top);box-shadow:0 -18px 40px rgba(0,0,0,.45),inset 0 1px 0 var(--w-2)}
+.hd-head{display:flex;justify-content:space-between;align-items:center}
+.hd-kicker{font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.hd-name{margin:8px 0 0;font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--t-strong)}
+.hd-stats{display:flex;gap:22px;margin-top:12px}
+.hd-stat{display:flex;flex-direction:column;gap:2px}
+.hd-stat b{font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.hd-stat i{font-family:var(--mono);font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;font-style:normal;color:var(--dim)}
+.hd-strip{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:16px}
+.hd-strip i{aspect-ratio:1;border-radius:3px;background:var(--w-2)}
+.hd-strip i.on{background:rgb(var(--ac,255,209,102))}
+.hd-note-lbl{display:block;margin-top:16px;font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.hd-note{width:100%;margin-top:6px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-family:var(--font);font-size:14px}
+.hd-note:focus-visible{outline:2px solid rgb(var(--ac,255,209,102));outline-offset:2px}
