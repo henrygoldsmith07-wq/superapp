@@ -558,6 +558,111 @@
     return normaliseEvents(base);
   }
 
+  /* ---------- editing, deleting and restoring a user event ---------- */
+
+  function cloneEvent(ev) {
+    return {
+      id: ev.id, title: ev.title, date: ev.date,
+      start: ev.start || null, end: ev.end || null,
+      rrule: ev.rrule || null,
+      exdates: Array.isArray(ev.exdates) ? ev.exdates.slice() : []
+    };
+  }
+
+  function findEvent(list, id) {
+    var arr = Array.isArray(list) ? list : [];
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return arr[i];
+    return null;
+  }
+
+  /* which repeat option an event sits on: none / daily / weekly / weekdays / monthly, else custom */
+  function repeatKind(rrule, dateISO) {
+    if (!rrule) return 'none';
+    var rule = typeof rrule === 'string' ? parseRRule(rrule) : rrule;
+    var s = rule ? rruleString(rule) : '';
+    if (!s) return 'none';
+    if (s === 'FREQ=DAILY') return 'daily';
+    if (s === 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR') return 'weekdays';
+    if (isDate(dateISO)) {
+      if (s === 'FREQ=WEEKLY;BYDAY=' + DAYS[dowOf(dateISO)]) return 'weekly';
+      if (s === 'FREQ=MONTHLY;BYMONTHDAY=' + Number(dateISO.slice(8, 10))) return 'monthly';
+    }
+    return 'custom';
+  }
+
+  /* edit one event in place: title, date, time/all-day, repeat. Returns the new list or null.
+     A repeat is rebuilt from the (possibly new) date, so "every week" follows the new weekday. */
+  function updateEvent(list, id, patch) {
+    var base = Array.isArray(list) ? list : [];
+    var cur = findEvent(base, id);
+    if (!cur) return null;
+    var p = patch && typeof patch === 'object' ? patch : {};
+    var next = cloneEvent(cur);
+    if (p.title !== undefined) {
+      var title = cleanTitle(p.title);
+      if (!title) return null;
+      next.title = title;
+    }
+    if (p.date !== undefined) {
+      if (!isDate(p.date)) return null;
+      next.date = p.date;
+    }
+    if (p.allDay === true) { next.start = null; next.end = null; }
+    if (p.start !== undefined) next.start = isTime(p.start) ? p.start : null;
+    if (p.end !== undefined) next.end = isTime(p.end) ? p.end : null;
+    if (!next.start) next.end = null;
+    else if (next.end && next.end <= next.start) next.end = null;
+    if (p.rrule !== undefined) {
+      if (p.rrule === null || p.rrule === '') next.rrule = null;
+      else {
+        var rr = parseRRule(String(p.rrule));
+        if (!rr) return null;
+        next.rrule = rruleString(rr);
+      }
+    } else if (p.repeat !== undefined) {
+      var kind = String(p.repeat).toLowerCase();
+      if (kind === 'none' || kind === '') next.rrule = null;
+      else {
+        var rawRule = repeatRule(kind, next.date);
+        if (!rawRule) return null;
+        next.rrule = rruleString(parseRRule(rawRule));
+      }
+    }
+    if (next.rrule) {
+      var first = occurrences([next], next.date, addDays(next.date, 400));
+      if (first.length) next.date = first[0].date;
+    }
+    return normaliseEvents(base.map(function (e) { return e && e.id === id ? next : e; }));
+  }
+
+  /* delete one event: the list plus an undo snapshot holding the exact event and its slot */
+  function deleteEvent(list, id) {
+    var base = Array.isArray(list) ? list.slice() : [];
+    var idx = -1;
+    for (var i = 0; i < base.length; i++) if (base[i] && base[i].id === id) { idx = i; break; }
+    if (idx < 0) return null;
+    var removed = cloneEvent(base[idx]);
+    base.splice(idx, 1);
+    return { list: normaliseEvents(base), undo: { event: removed, index: idx } };
+  }
+
+  /* put a deleted event back in its old slot, repeat rule and exdates included */
+  function restoreEvent(list, snapshot) {
+    if (!snapshot || !snapshot.event) return null;
+    var ev = cloneEvent(snapshot.event);
+    if (!ev.id || !cleanTitle(ev.title) || !isDate(ev.date)) return null;
+    var base = Array.isArray(list) ? list.slice() : [];
+    var at = Math.max(0, Math.min(base.length, Number(snapshot.index) || 0));
+    base.splice(at, 0, ev);
+    return normaliseEvents(base);
+  }
+
+  /* re-expand one event over a window after an edit or an undo */
+  function expandById(events, id, rangeStart, rangeEnd) {
+    var ev = findEvent(events, id);
+    return ev ? expandEvent(ev, rangeStart, rangeEnd) : [];
+  }
+
   return {
     DAYS: DAYS, DOW: DOW, MONTHS: MONTHS, MONTHS_S: MONTHS_S,
     pad2: pad2, isDate: isDate, isTime: isTime,
@@ -568,6 +673,8 @@
     parseRRule: parseRRule, rruleString: rruleString, repeatRule: repeatRule, repeatLabel: repeatLabel,
     expandEvent: expandEvent, occurrences: occurrences,
     groupByDay: groupByDay, agenda: agenda, dayAgenda: dayAgenda, weekAgenda: weekAgenda, monthDots: monthDots,
-    parseQuickAdd: parseQuickAdd, makeEvent: makeEvent, normaliseEvents: normaliseEvents, addEvent: addEvent
+    parseQuickAdd: parseQuickAdd, makeEvent: makeEvent, normaliseEvents: normaliseEvents, addEvent: addEvent,
+    findEvent: findEvent, repeatKind: repeatKind, updateEvent: updateEvent, deleteEvent: deleteEvent,
+    restoreEvent: restoreEvent, expandById: expandById
   };
 });
