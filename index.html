@@ -1755,10 +1755,64 @@
           <span class="area-kicker" data-i18n="settings.kicker">On this device</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title"><h2 data-i18n="settings.title">Settings</h2><span class="area-source" id="backupMeta">dayward.v1 · schema 2</span></div>
+        <div class="set-hero">
+          <h2 class="set-h2" data-i18n="settings.title">Settings</h2>
+          <span class="set-hero-meta" id="backupMeta">dayward.v1 · schema 2</span>
+        </div>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.language">Language</span></h3>
+          <div class="lang-seg" id="langSeg" role="group" aria-label="Language / Iaith">
+            <button type="button" class="lang-btn on" data-lang="en" aria-pressed="true" lang="en">English</button>
+            <button type="button" class="lang-btn" data-lang="cy" aria-pressed="false" lang="cy">Cymraeg</button>
+          </div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.backupTitle">In your backup</span><span class="set-gh-meta" id="backupCount">13 fields · today</span></h3>
+          <div class="bk-rows" id="backupRows"></div>
+          <div class="bk-extra" id="backupExtra"></div>
+          <div class="set-row-actions">
+            <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
+            <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
+          </div>
+          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.restoreTitle">Restore a backup</span></h3>
+          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" data-i18n-aria="settings.backupAria" placeholder="Paste dayward.v1 JSON" data-i18n-placeholder="settings.importPlaceholder"></textarea>
+          <div class="bk-actions">
+            <button class="bk-btn ghost" id="pickFile" data-i18n="settings.chooseFile">Choose file</button>
+            <button class="bk-btn" id="importBtn" data-i18n="settings.restore">Restore</button>
+          </div>
+          <input type="file" id="backupFile" accept=".json,application/json" hidden>
+          <div class="set-status" id="importStatus" role="status"></div>
+          <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.aiTitle">Bring your own AI key</span></h3>
+          <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
+          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
+          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
+          <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
+        </section>
+
+
+        <section class="set-group">
+          <h3 class="set-gh"><span>Connections</span><span class="set-gh-meta" id="sourcesMeta">0 connected</span></h3>
+          <p class="src-note" id="sourcesNote">Dayward only reads health and screen data with your permission. A browser can&rsquo;t &mdash; import an export instead.</p>
+          <div class="src-list" id="sourcesList"></div>
+          <p class="src-empty" id="sourcesEmpty">No imported data yet — pick a source, import an export, and steps, sleep and workouts fill in here.</p>
+          <div class="src-preview" id="sourcePreview" hidden></div>
+          <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
+          <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span>Account</span><span class="set-gh-meta" id="acctStatus">Local only</span></h3>
           <div class="acct" id="acctCard">
-            <div class="acct-head"><h3 class="acct-title">Account</h3><span class="acct-status" id="acctStatus">Local only</span></div>
             <p class="acct-note" id="acctNote">Dayward works on this device alone. Sign in to sync your day.</p>
             <label class="acct-label" for="acctEmail">Email</label>
             <input class="acct-input" id="acctEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />
@@ -1778,64 +1832,16 @@
             <button class="acct-link" id="acctMagic" type="button">Email me a sign-in link</button>
             <p class="acct-msg" id="acctMsg" role="status" aria-live="polite"></p>
           </div>
-        </div>
+        </section>
 
-        <div class="card bk-card lang-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.language">Language</span><span class="card-meta">English · Cymraeg</span></div>
-          <div class="lang-seg" id="langSeg" role="group" aria-label="Language / Iaith">
-            <button type="button" class="lang-btn on" data-lang="en" aria-pressed="true" lang="en">English</button>
-            <button type="button" class="lang-btn" data-lang="cy" aria-pressed="false" lang="cy">Cymraeg</button>
-          </div>
-        </div>
-
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.backupTitle">In your backup</span><span class="card-meta" id="backupCount">13 fields · today</span></div>
-          <div class="bk-rows" id="backupRows"></div>
-          <div class="bk-extra" id="backupExtra"></div>
-          <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
-          <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
-          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
-        </div>
-
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.restoreTitle">Restore a backup</span><span class="card-meta">JSON</span></div>
-          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" data-i18n-aria="settings.backupAria" placeholder="Paste dayward.v1 JSON" data-i18n-placeholder="settings.importPlaceholder"></textarea>
-          <div class="bk-actions">
-            <button class="bk-btn ghost" id="pickFile" data-i18n="settings.chooseFile">Choose file</button>
-            <button class="bk-btn" id="importBtn" data-i18n="settings.restore">Restore</button>
-          </div>
-          <input type="file" id="backupFile" accept=".json,application/json" hidden>
-          <div class="set-status" id="importStatus" role="status"></div>
-          <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
-        </div>
-
-
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.aiTitle">Bring your own AI key</span><span class="card-meta">Optional</span></div>
-          <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
-          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
-          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
-          <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
-        </div>
-
-        <div class="card bk-card src-card" aria-label="Connections">
-          <div class="card-head"><span class="card-title">Connections</span><span class="card-meta" id="sourcesMeta">0 connected</span></div>
-          <p class="src-note" id="sourcesNote">Dayward only reads health and screen data with your permission. A browser can&rsquo;t &mdash; import an export instead.</p>
-          <div class="src-list" id="sourcesList"></div>
-          <p class="src-empty" id="sourcesEmpty">No imported data yet — pick a source, import an export, and steps, sleep and workouts fill in here.</p>
-          <div class="src-preview" id="sourcePreview" hidden></div>
-          <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
-          <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
-        </div>
-
-        <div class="card bk-card dev-card">
-          <div class="card-head"><span class="card-title">Device status</span><span class="card-meta" id="devMeta">No device yet</span></div>
+        <section class="set-group">
+          <h3 class="set-gh"><span>Device</span><span class="set-gh-meta" id="devMeta">No device yet</span></h3>
           <p class="dev-lead" id="devLead">A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.</p>
           <div class="dev-grid" id="devGrid" role="list"></div>
-        </div>
+        </section>
 
-        <div class="card partner-card" aria-label="Accountability partner">
-          <div class="card-head"><span class="card-title" data-i18n="card.partner">Accountability partner</span><span class="card-meta" id="partnerStreak">Shared streak &middot; 0 days</span></div>
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="card.partner">Accountability partner</span><span class="set-gh-meta" id="partnerStreak">Shared streak &middot; 0 days</span></h3>
           <div class="pr-code-row">
             <span class="pr-label">Your code</span>
             <span class="pr-code" id="partnerCode">DAY-••••</span>
@@ -1850,10 +1856,16 @@
             <button class="text-btn" id="partnerUnlink" type="button">Unlink</button>
           </div>
           <p class="pr-feedback" id="partnerFeedback" aria-live="polite"></p>
-        </div>
-        <button class="bk-btn" id="loadSample">Load sample data</button>
-        <button class="bk-btn ghost" id="resetEmpty">Start empty</button>
-        <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
+        </section>
+
+        <section class="set-group set-danger">
+          <h3 class="set-gh"><span>This device</span></h3>
+          <div class="set-row-actions">
+            <button class="bk-btn" id="loadSample">Load sample data</button>
+            <button class="bk-btn ghost" id="resetEmpty">Start empty</button>
+          </div>
+          <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
+        </section>
       </section>
 
       <section class="screen rem" data-screen="reminders" aria-label="Reminders" style="--ac:255,209,102;--acrgb:255,209,102">
