@@ -9677,6 +9677,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (strip) strip.innerHTML = list.slice(-7).map(function (d) {
       return '<span class="src-mday"><span class="src-mday-d">' + d.slice(5).replace('-', '/') + '</span><span class="src-mday-n">' + (days[d].workouts || 1) + '</span></span>';
     }).join('');
+    var listEl = $('#moveImportedList');
+    if (listEl && SRCP && SRCP.sessionsOf) {
+      var sess = SRCP.sessionsOf(days);
+      listEl.innerHTML = sess.slice(-5).reverse().map(function (s) {
+        return '<div class="src-mrow"><span class="src-mrow-date">' + escHtml(s.date.slice(5).replace('-', '/')) + '</span><span class="src-mrow-txt">' + escHtml(SRCP.sessionLine(s)) + '</span></div>';
+      }).join('');
+    }
   }
   function sourceHealth() {
     if (!SRCP || !SRCP.hasData || !SRCP.hasData(state.sourceDays)) return null;

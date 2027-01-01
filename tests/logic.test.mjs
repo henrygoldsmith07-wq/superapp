@@ -5651,3 +5651,57 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
+
+/* ================= wave 4: workout details + strength import ================= */
+test('sources-parse: workouts carry type, duration and distance where the export has them', () => {
+  const xml = [
+    '<HealthData locale="en_GB">',
+    '  <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="30.5" durationUnit="min" totalDistance="5.2" totalDistanceUnit="km" startDate="2026-12-29 07:00:00 +0000" endDate="2026-12-29 07:30:00 +0000"></Workout>',
+    '  <Workout workoutActivityType="HKWorkoutActivityTypeFunctionalStrengthTraining" duration="45" durationUnit="min" startDate="2026-12-28 18:00:00 +0000" endDate="2026-12-28 18:45:00 +0000"><WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" sum="3.1" unit="km"/></Workout>',
+    '  <Workout workoutActivityType="HKWorkoutActivityTypeCycling" duration="1" durationUnit="hr" startDate="2026-12-27 09:00:00 +0000" endDate="2026-12-27 10:00:00 +0000"/>',
+    '</HealthData>'
+  ].join('\n');
+  const r = SP.parseExportXml(xml);
+  assert.equal(r.ok, true);
+  assert.equal(r.days['2026-12-29'].workouts, 1);
+  assert.deepEqual(r.days['2026-12-29'].sessions[0], { type: 'Running', durationMin: 31, distanceKm: 5.2 });
+  assert.equal(r.days['2026-12-28'].sessions[0].type, 'Strength');
+  assert.equal(r.days['2026-12-28'].sessions[0].durationMin, 45);
+  assert.equal(r.days['2026-12-27'].sessions[0].type, 'Cycling');
+  assert.equal(r.days['2026-12-27'].sessions[0].durationMin, 60);
+  assert.equal(SP.activityName('HKWorkoutActivityTypeTraditionalStrengthTraining'), 'Strength');
+  assert.equal(SP.activityName('HKWorkoutActivityTypeOpenWaterSwimming'), 'Open Water Swimming');
+  assert.equal(SP.sessionLine({ type: 'Running', durationMin: 30, distanceKm: 5.2 }), 'Running · 30 min · 5.2 km');
+  const all = SP.sessionsOf(r.days);
+  assert.equal(all.length, 3);
+  assert.equal(all[0].date, '2026-12-27');
+});
+
+test('sources-parse: a strength-session CSV becomes one session per day with exercises', () => {
+  const csv = 'date,exercise,sets,reps,kg\n2026-12-28,Bench press,4,8,70\n2026-12-28,Row,3,10,45\n2026-12-29,Squat,5,5,100\n';
+  const r = SP.parseStrengthCsv(csv);
+  assert.equal(r.ok, true);
+  assert.equal(r.source, 'strength');
+  assert.equal(r.days['2026-12-28'].workouts, 1);
+  assert.equal(r.days['2026-12-28'].sessions.length, 1);
+  assert.equal(r.days['2026-12-28'].sessions[0].type, 'Strength');
+  assert.equal(r.days['2026-12-28'].sessions[0].exercises.length, 2);
+  assert.deepEqual(r.days['2026-12-28'].sessions[0].exercises[0], { name: 'Bench press', sets: 4, reps: 8, kg: 70 });
+  assert.equal(r.days['2026-12-29'].sessions[0].exercises[0].kg, 100);
+  assert.equal(SP.parseFile('strength.csv', csv).source, 'strength');
+  assert.equal(SP.parseStrengthCsv('date,exercise\nnot-a-date,Row').error, 'no-rows');
+  // a plain steps csv still goes down the steps path
+  assert.equal(SP.parseFile('steps.csv', 'Date,Steps\n2026-12-28,8450\n', 'fitbit').source, 'fitbit');
+  assert.equal(SP.parseFile('steps.csv', 'Date,Steps\n2026-12-28,8450\n').source, 'csv');
+  // merge dedupes sessions and keeps a strength session from the second file
+  const m = SP.merge({ '2026-12-28': { steps: 0, sleepMin: 0, workouts: 0, sessions: [] } }, r.days);
+  assert.equal(m['2026-12-28'].sessions.length, 1);
+  const again = SP.merge(m, r.days);
+  assert.equal(again['2026-12-28'].sessions.length, 1, 'the same session is not counted twice');
+});
+
+test('sources-parse: normalise keeps sessions when valid and drops junk', () => {
+  const n = SP.normalise({ '2026-12-29': { steps: 1, sleepMin: 0, workouts: 1, sessions: [{ type: 'Running', durationMin: 30, distanceKm: 5, exercises: [] }, 'junk'] } });
+  assert.equal(n['2026-12-29'].sessions.length, 1);
+  assert.equal(n['2026-12-29'].sessions[0].type, 'Running');
+});

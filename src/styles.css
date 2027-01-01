@@ -7674,3 +7674,9 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+
+/* ---------- Move: imported session details ---------- */
+.src-mlist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.src-mrow{display:flex;gap:8px;align-items:baseline}
+.src-mrow-date{font-family:var(--mono);font-size:10px;color:var(--muted);flex:none}
+.src-mrow-txt{font-size:12.5px;color:var(--t-body);line-height:1.35}
