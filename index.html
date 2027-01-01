@@ -734,7 +734,14 @@
         </div>
 
         <div class="card miles-card">
-          <div class="card-head"><span class="card-title" data-i18n="card.miles">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
+          <div class="card" id="rhythmCard">
+          <div class="card-head"><span class="card-title">Stations</span><span class="card-meta" id="rhythmMeta">No sessions yet</span></div>
+          <div class="rh-strip" id="rhythmStrip"></div>
+          <p class="rh-note" id="rhythmNote"></p>
+          <div class="rh-pairs" id="rhythmPairs"></div>
+        </div>
+
+        <div class="card-head"><span class="card-title" data-i18n="card.miles">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
           <div class="miles-bal"><span class="miles-num" id="milesWeek">0</span><span class="miles-unit">miles this week</span></div>
           <div class="miles-prices">Move 30 · Screen 20 · Sleep 20 · Supps 10</div>
           <div class="miles-reward">
@@ -2595,6 +2602,7 @@
 <script defer src="./src/lib/sources.js"></script>
 <script defer src="./src/lib/runs.js"></script>
 <script defer src="./src/lib/longevity.js"></script>
+<script defer src="./src/lib/rhythm.js"></script>
 <script defer src="./src/lib/dayplan.js"></script>
 <script defer src="./src/lib/healthage.js"></script>
 <script defer src="./src/lib/sources-parse.js"></script>

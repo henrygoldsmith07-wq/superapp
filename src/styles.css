@@ -8311,6 +8311,24 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen.yearlog .mem-entry:hover{background:var(--w-1)}
 .screen.yearlog .mem-entry-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
 .screen.yearlog .mem-entry-v{font-size:13.5px;font-weight:600;color:var(--t-title)}
+/* rhythm-open-261 */
+.rh-strip{margin:2px 0 0}
+.rh-row{display:grid;grid-template-columns:88px repeat(7,1fr);align-items:center;gap:4px;padding:3px 0}
+.rh-lbl{font-size:11.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh-day{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:var(--muted);text-align:center;text-transform:uppercase}
+.rh-cell{width:100%;height:20px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,.05);font-family:var(--mono);font-size:9px;color:var(--text)}
+.rh-cell.on{background:rgba(var(--acrgb),.32)}
+.rh-cell.is-today{outline:1px solid rgba(var(--acrgb),.6);outline-offset:-1px}
+.rh-day.is-today{color:var(--text)}
+html[data-theme="paper"] .rh-cell{background:rgba(0,0,0,.05)}
+.rh-note{margin:10px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.rh-pairs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rh-pairs:empty{display:none}
+.rh-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(var(--acrgb),.08)}
+.rh-pair-k{grid-column:1/-1;font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--acrgb));margin-bottom:2px}
+.rh-pair-a,.rh-pair-b{font-size:12.5px;line-height:1.35;color:var(--text)}
+.rh-pair-o{grid-column:1/-1;font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+
 /* clean-open-274 */
 .screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .screen.week .wk-entries .wx-entry{margin-top:0}
@@ -8332,3 +8350,4 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .chg .chg-btn:hover{background:var(--w-1);color:var(--text)}
 .chg .chg-btn.armed{color:var(--warn)}
 .chg .chg-btn:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px}
+
