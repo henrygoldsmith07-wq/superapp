@@ -1121,7 +1121,8 @@
             <span class="wd-say"><span class="wd-ipa" id="wordIpa">/ˈhæl.si.ən/</span><span class="wd-pos" id="wordPos">adjective</span></span>
           </div>
           <div class="wd-body" id="wordBody" aria-live="polite"></div>
-        
+        </section>
+
         <div class="card" id="retentionCard">
           <div class="card-head"><span class="card-title">Retention</span><span class="card-meta" id="retentionMeta">FSRS · 14-day forecast</span></div>
           <div class="ret-top"><div class="anchor-label">Recall today</div><div class="anchor-num"><span class="big" id="retentionPct">—</span><span class="unit">%</span></div></div>
@@ -1214,11 +1215,13 @@
       <section class="screen learn" data-screen="learn" aria-label="Learn" style="--ac:255,143,168;--acrgb:255,143,168">
         <header class="area-top">
           <button class="back-btn" id="closeLearnScreen" type="button"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg><span>Study</span></button>
-          <span class="area-kicker">Learn · one lesson a day</span>
         </header>
 
+        <div class="area-head">
+          <div class="area-title"><h2>Learn</h2><span class="area-source" id="learnStreakS">First lesson</span></div>
+        </div>
+
         <button class="learn-card" id="learnCardS" type="button">
-          <span class="lc-top"><span class="lc-kicker" id="learnKickerS">Learn</span><span class="lc-streak" id="learnStreakS">First lesson</span></span>
           <span class="lc-title" id="learnTitleS">—</span>
           <span class="lc-sub" id="learnSubS">—</span>
           <span class="lc-open"><span id="learnOpenTextS">Open lesson</span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></span>
@@ -1580,7 +1583,7 @@
       </section>
 
       <!-- ================= READING ================= -->
-      <section class="screen read" data-screen="read" aria-label="Reading shelves and yearly goal" style="--ac:255,143,168;--acrgb:255,143,168">
+            <section class="screen read" data-screen="read" aria-label="Reading shelves and yearly goal" style="--ac:255,143,168;--acrgb:255,143,168">
         <header class="area-top">
           <button class="back-btn" id="closeRead"><svg class="ic"><use href="#i-left"/></svg>Study</button>
           <span class="area-kicker">Reading</span>
@@ -1593,32 +1596,30 @@
             <div class="anchor-sub" id="readGoalSub"></div>
           </div>
         </div>
-        <div class="card rd-session" id="rdSession">
-          <div class="card-head"><span class="card-title">Reading session</span><span class="card-meta" id="rdSessionMeta">Not started</span></div>
-          <div class="rd-timer-row">
-            <span class="rd-timer" id="rdTimer" aria-live="off">0:00</span>
-            <button class="rd-act" id="rdStart" type="button">Start</button>
-            <button class="rd-act" id="rdStop" type="button" hidden>Stop</button>
+
+        <div class="rd-session" id="rdSession">
+          <span class="rd-timer" id="rdTimer" aria-live="off">0:00</span>
+          <button class="rd-act" id="rdStart" type="button">Start</button>
+          <button class="rd-act" id="rdStop" type="button" hidden>Stop</button>
+          <span class="rd-note" id="rdSessionNote" role="status"></span>
+          <div class="rd-save" id="rdSaveRow" hidden>
+            <input class="rd-in rd-pages" id="rdSessionPages" type="number" inputmode="numeric" min="1" max="2000" placeholder="Pages read" aria-label="Pages read">
+            <button class="rd-btn" id="rdSaveSession" type="button">Save</button>
           </div>
-          <div class="rd-timer-row" id="rdSaveRow" hidden>
-            <input class="rd-in rd-pages" id="rdSessionPages" type="number" inputmode="numeric" min="1" max="2000" placeholder="Pages read" aria-label="Pages read this session">
-            <button class="rd-btn" id="rdSaveSession" type="button">Save to reading stats</button>
-          </div>
-          <p class="rd-note" id="rdSessionNote" role="status"></p>
         </div>
+
         <div class="read-shelves" role="group" aria-label="Filter by shelf">
           <button class="read-tab is-on" data-shelf="reading" aria-pressed="true">Reading <i id="readCountReading">0</i></button>
           <button class="read-tab" data-shelf="want" aria-pressed="false">Want to read <i id="readCountWant">0</i></button>
           <button class="read-tab" data-shelf="read" aria-pressed="false">Read <i id="readCountRead">0</i></button>
-        </div>
-        <div class="rd-goal-row">
-          <label class="rd-goal-lbl" for="readGoalInput">Yearly goal</label>
-          <div class="rd-goal-ctrl">
+          <span class="rd-goal">
+            <label class="rd-goal-lbl" for="readGoalInput">Goal</label>
             <button class="rd-goal-btn" id="readGoalMinus" type="button" aria-label="Lower yearly goal by one book">−</button>
             <input class="rd-goal-input" id="readGoalInput" type="number" inputmode="numeric" min="1" max="365" value="24" aria-label="Books to read this year">
             <button class="rd-goal-btn" id="readGoalPlus" type="button" aria-label="Raise yearly goal by one book">+</button>
-          </div>
+          </span>
         </div>
+
         <ul class="rd-list" id="readList"></ul>
         <div class="rd-add">
           <input class="rd-in" id="readTitle" placeholder="Title" aria-label="Book title">
@@ -1641,25 +1642,15 @@
       <section class="screen lineage" data-screen="lineage" aria-label="Data lineage" style="--ac:255,209,102;--acrgb:255,209,102">
         <header class="area-top">
           <button class="back-btn" id="closeLineage"><svg class="ic"><use href="#i-left"/></svg>Week</button>
-          <span class="area-kicker">Data lineage</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title"><h2>Where numbers come from</h2><span class="area-source" id="linMeta"></span></div>
-        </div>
+        <h2 class="lin-h">Where numbers come from</h2>
 
-        <div class="anchor lin-anchor">
-          <div class="anchor-label" id="linZeroLabel">Sent off this phone</div>
-          <div class="anchor-num"><span class="big" id="linZero">0</span><span class="unit" id="linZeroUnit">bytes</span></div>
-          <div class="anchor-sub" id="linSub"></div>
-        </div>
+        <p class="lin-zero-cap" id="linZeroLabel">Sent off this phone</p>
+        <p class="lin-zero"><span class="big" id="linZero">0</span><span class="unit" id="linZeroUnit">bytes</span></p>
+        <p class="lin-sub" id="linSub"></p>
 
-        <ol class="lin-rail" id="linRail"></ol>
-
-        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
-          <span class="insight-dot"></span>
-          <span class="insight-text">No account, no network. Every install starts on the same 363-day sample year; your taps and logs sit on top of it.</span>
-        </div>
+        <ul class="lin-list" id="linRail"></ul>
       </section>
 
       <!-- ================= SETTINGS / BACKUP ================= -->
@@ -1669,10 +1660,64 @@
           <span class="area-kicker" data-i18n="settings.kicker">On this device</span>
         </header>
 
-        <div class="area-head">
-          <div class="area-title"><h2 data-i18n="settings.title">Settings</h2><span class="area-source" id="backupMeta">dayward.v1 · schema 2</span></div>
+        <div class="set-hero">
+          <h2 class="set-h2" data-i18n="settings.title">Settings</h2>
+          <span class="set-hero-meta" id="backupMeta">dayward.v1 · schema 2</span>
+        </div>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.language">Language</span></h3>
+          <div class="lang-seg" id="langSeg" role="group" aria-label="Language / Iaith">
+            <button type="button" class="lang-btn on" data-lang="en" aria-pressed="true" lang="en">English</button>
+            <button type="button" class="lang-btn" data-lang="cy" aria-pressed="false" lang="cy">Cymraeg</button>
+          </div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.backupTitle">In your backup</span><span class="set-gh-meta" id="backupCount">13 fields · today</span></h3>
+          <div class="bk-rows" id="backupRows"></div>
+          <div class="bk-extra" id="backupExtra"></div>
+          <div class="set-row-actions">
+            <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
+            <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
+          </div>
+          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.restoreTitle">Restore a backup</span></h3>
+          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" data-i18n-aria="settings.backupAria" placeholder="Paste dayward.v1 JSON" data-i18n-placeholder="settings.importPlaceholder"></textarea>
+          <div class="bk-actions">
+            <button class="bk-btn ghost" id="pickFile" data-i18n="settings.chooseFile">Choose file</button>
+            <button class="bk-btn" id="importBtn" data-i18n="settings.restore">Restore</button>
+          </div>
+          <input type="file" id="backupFile" accept=".json,application/json" hidden>
+          <div class="set-status" id="importStatus" role="status"></div>
+          <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="settings.aiTitle">Bring your own AI key</span></h3>
+          <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
+          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
+          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
+          <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
+        </section>
+
+
+        <section class="set-group">
+          <h3 class="set-gh"><span>Connections</span><span class="set-gh-meta" id="sourcesMeta">0 connected</span></h3>
+          <p class="src-note" id="sourcesNote">Dayward only reads health and screen data with your permission. A browser can&rsquo;t &mdash; import an export instead.</p>
+          <div class="src-list" id="sourcesList"></div>
+          <p class="src-empty" id="sourcesEmpty">No imported data yet — pick a source, import an export, and steps, sleep and workouts fill in here.</p>
+          <div class="src-preview" id="sourcePreview" hidden></div>
+          <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
+          <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="set-group">
+          <h3 class="set-gh"><span>Account</span><span class="set-gh-meta" id="acctStatus">Local only</span></h3>
           <div class="acct" id="acctCard">
-            <div class="acct-head"><h3 class="acct-title">Account</h3><span class="acct-status" id="acctStatus">Local only</span></div>
             <p class="acct-note" id="acctNote">Dayward works on this device alone. Sign in to sync your day.</p>
             <label class="acct-label" for="acctEmail">Email</label>
             <input class="acct-input" id="acctEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />
@@ -1692,64 +1737,16 @@
             <button class="acct-link" id="acctMagic" type="button">Email me a sign-in link</button>
             <p class="acct-msg" id="acctMsg" role="status" aria-live="polite"></p>
           </div>
-        </div>
+        </section>
 
-        <div class="card bk-card lang-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.language">Language</span><span class="card-meta">English · Cymraeg</span></div>
-          <div class="lang-seg" id="langSeg" role="group" aria-label="Language / Iaith">
-            <button type="button" class="lang-btn on" data-lang="en" aria-pressed="true" lang="en">English</button>
-            <button type="button" class="lang-btn" data-lang="cy" aria-pressed="false" lang="cy">Cymraeg</button>
-          </div>
-        </div>
-
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.backupTitle">In your backup</span><span class="card-meta" id="backupCount">13 fields · today</span></div>
-          <div class="bk-rows" id="backupRows"></div>
-          <div class="bk-extra" id="backupExtra"></div>
-          <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
-          <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
-          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
-        </div>
-
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.restoreTitle">Restore a backup</span><span class="card-meta">JSON</span></div>
-          <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" data-i18n-aria="settings.backupAria" placeholder="Paste dayward.v1 JSON" data-i18n-placeholder="settings.importPlaceholder"></textarea>
-          <div class="bk-actions">
-            <button class="bk-btn ghost" id="pickFile" data-i18n="settings.chooseFile">Choose file</button>
-            <button class="bk-btn" id="importBtn" data-i18n="settings.restore">Restore</button>
-          </div>
-          <input type="file" id="backupFile" accept=".json,application/json" hidden>
-          <div class="set-status" id="importStatus" role="status"></div>
-          <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
-        </div>
-
-
-        <div class="card bk-card">
-          <div class="card-head"><span class="card-title" data-i18n="settings.aiTitle">Bring your own AI key</span><span class="card-meta">Optional</span></div>
-          <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
-          <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
-          <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
-          <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
-        </div>
-
-        <div class="card bk-card src-card" aria-label="Connections">
-          <div class="card-head"><span class="card-title">Connections</span><span class="card-meta" id="sourcesMeta">0 connected</span></div>
-          <p class="src-note" id="sourcesNote">Dayward only reads health and screen data with your permission. A browser can&rsquo;t &mdash; import an export instead.</p>
-          <div class="src-list" id="sourcesList"></div>
-          <p class="src-empty" id="sourcesEmpty">No imported data yet — pick a source, import an export, and steps, sleep and workouts fill in here.</p>
-          <div class="src-preview" id="sourcePreview" hidden></div>
-          <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
-          <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
-        </div>
-
-        <div class="card bk-card dev-card">
-          <div class="card-head"><span class="card-title">Device status</span><span class="card-meta" id="devMeta">No device yet</span></div>
+        <section class="set-group">
+          <h3 class="set-gh"><span>Device</span><span class="set-gh-meta" id="devMeta">No device yet</span></h3>
           <p class="dev-lead" id="devLead">A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.</p>
           <div class="dev-grid" id="devGrid" role="list"></div>
-        </div>
+        </section>
 
-        <div class="card partner-card" aria-label="Accountability partner">
-          <div class="card-head"><span class="card-title" data-i18n="card.partner">Accountability partner</span><span class="card-meta" id="partnerStreak">Shared streak &middot; 0 days</span></div>
+        <section class="set-group">
+          <h3 class="set-gh"><span data-i18n="card.partner">Accountability partner</span><span class="set-gh-meta" id="partnerStreak">Shared streak &middot; 0 days</span></h3>
           <div class="pr-code-row">
             <span class="pr-label">Your code</span>
             <span class="pr-code" id="partnerCode">DAY-••••</span>
@@ -1764,10 +1761,16 @@
             <button class="text-btn" id="partnerUnlink" type="button">Unlink</button>
           </div>
           <p class="pr-feedback" id="partnerFeedback" aria-live="polite"></p>
-        </div>
-        <button class="bk-btn" id="loadSample">Load sample data</button>
-        <button class="bk-btn ghost" id="resetEmpty">Start empty</button>
-        <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
+        </section>
+
+        <section class="set-group set-danger">
+          <h3 class="set-gh"><span>This device</span></h3>
+          <div class="set-row-actions">
+            <button class="bk-btn" id="loadSample">Load sample data</button>
+            <button class="bk-btn ghost" id="resetEmpty">Start empty</button>
+          </div>
+          <button class="bk-clear" id="clearBtn" data-i18n="settings.clearDevice">Clear this device</button>
+        </section>
       </section>
 
       <section class="screen rem" data-screen="reminders" aria-label="Reminders" style="--ac:255,209,102;--acrgb:255,209,102">
@@ -1802,26 +1805,22 @@
         <ol class="rem-list" id="remList" aria-label="Today's reminders"></ol>
       </section>
 
-            <section class="screen breath" data-screen="breath" aria-label="Breath" style="--ac:154,151,255;--acrgb:154,151,255">
+      <section class="screen breath" data-screen="breath" aria-label="Breath" style="--ac:154,151,255;--acrgb:154,151,255">
         <header class="area-top">
-          <button class="back-btn" id="breathBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
-          <span class="area-kicker">Breathe</span>
+          <button class="back-btn" id="breathBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Today</button>
+          <span class="area-kicker">Breath</span>
         </header>
-        <div class="area-head">
-          <div class="area-title"><h2>Breath</h2><span class="area-source">guided timers</span></div>
+        <div class="breath-ring">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="br-track" cx="100" cy="100" r="86"/>
+            <circle class="br-prog" id="brProg" cx="100" cy="100" r="86"/>
+          </svg>
+          <div class="br-center"><span class="br-phase" id="brPhase">Box</span><span class="br-count" id="brCount" aria-live="off">4</span></div>
         </div>
-        <div class="breath-card">
-          <div class="breath-ring">
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-              <circle class="br-track" cx="100" cy="100" r="86"/>
-              <circle class="br-prog" id="brProg" cx="100" cy="100" r="86"/>
-            </svg>
-            <div class="br-center"><span class="br-phase" id="brPhase">Box</span><span class="br-count" id="brCount" aria-live="off">4</span></div>
-          </div>
-          <div class="breath-patterns" id="brPatterns" role="group" aria-label="Breathing pattern"></div>
-          <div class="breath-lengths" id="brLengths" role="group" aria-label="Session length"></div>
-          <button class="br-start" id="brStart" type="button">Start 1 min</button>
-        </div>
+        <p class="br-note" id="brNote">4 in · 4 hold · 4 out · 4 hold</p>
+        <div class="breath-patterns" id="brPatterns" role="group" aria-label="Breathing pattern"></div>
+        <div class="breath-lengths" id="brLengths" role="group" aria-label="Session length"></div>
+        <button class="br-start" id="brStart" type="button">Start 1 min</button>
         <p class="br-sum" id="brSum" aria-live="polite">No minutes yet · your first session starts the streak.</p>
       </section>
 
@@ -1948,25 +1947,22 @@
         </div>
         <div class="wx-line"><span class="wx-line-dot"></span><span class="wx-line-t" id="wxLineText">Rain at 18:00 &mdash; walk before it.</span></div>
         <div class="wx-lines">
-          <p class="wx-wear" id="wxWearRow"><svg class="ic" aria-hidden="true"><use id="wxWearUse" href="#i-w-rain"/></svg><span id="wxWearText">&mdash;</span><span class="wx-lines-k">sample</span></p>
-          <p class="wx-sunline" id="wxSunRow"><svg class="ic" aria-hidden="true"><use href="#i-w-sun"/></svg><span id="wxSunText">&mdash;</span><span class="wx-lines-k">sample</span></p>
+          <p class="wx-wear" id="wxWearRow"><svg class="ic" aria-hidden="true"><use id="wxWearUse" href="#i-w-rain"/></svg><span id="wxWearText">&mdash;</span></p>
+          <p class="wx-sunline" id="wxSunRow"><svg class="ic" aria-hidden="true"><use href="#i-w-sun"/></svg><span id="wxSunText">&mdash;</span></p>
         </div>
         <ul class="wx-nudges" id="wxNudges" aria-label="Weather nudges" hidden></ul>
         <div class="card wx-card">
-          <div class="card-head"><span class="card-title">Forecast graph</span><span class="card-meta" id="wxGraphMeta">Temperature &middot; rain chance</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span></div>
+          <div id="wxHourly"></div>
           <div id="wxGraph" class="wxg-wrap"></div>
           <p class="wxg-sum" id="wxGraphSum"></p>
         </div>
         <div class="card wx-card">
-          <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span><span class="card-meta">Temp line &middot; rain bars &middot; sample</span></div>
-          <div id="wxHourly"></div>
-        </div>
-        <div class="card wx-card">
-          <div class="card-head"><span class="card-title" data-i18n="card.outlook7">7-day outlook</span><span class="card-meta">Wed 30 Dec &ndash; Tue 5 Jan</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.outlook7">7-day outlook</span></div>
           <div class="wx-days" id="wxDays"></div>
           <p class="wx-weekline" id="wxWeekLine"></p>
         </div>
-        <p class="wx-note" id="wxNote">Sample weather &middot; deterministic prototype dataset</p>
+        <p class="wx-note" id="wxNote">Sample data</p>
         <div class="wx-picker" id="wxPicker" hidden>
           <label class="wx-pick-lbl" for="wxCity">City</label>
           <input class="wx-pick-input" id="wxCity" type="text" inputmode="text" autocomplete="off" placeholder="e.g. Cardiff">
@@ -2117,27 +2113,27 @@
         </div>
         <p class="fp-fallback" id="flowFallback" hidden>Voice needs Chrome or Safari. Type in the test field, or use the day note.</p>
       </div>
-          <section class="screen" data-screen="plan" aria-label="My plan" style="--ac:154,151,255;--acrgb:154,151,255">
+                    <section class="screen plan" data-screen="plan" aria-label="My plan" style="--ac:154,151,255;--acrgb:154,151,255">
         <header class="area-top">
           <button class="back-btn" id="planBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
           <span class="area-kicker">Coach plan</span>
         </header>
-        <div class="area-head">
-          <div class="area-title"><h2>Today</h2><span class="area-source">coach<br>plan</span></div>
+
+        <div class="plan-hero">
+          <span class="plan-kicker">Today</span>
+          <h2 class="plan-focus" id="planFocus">Walk</h2>
+          <p class="plan-mins" id="planMins"></p>
+          <p class="plan-detail" id="planDetail"></p>
+          <p class="plan-why" id="planWhy"></p>
+          <p class="plan-protein" id="planProtein"></p>
         </div>
-        <div class="card">
-          <div class="card-head"><span class="card-title" id="planFocus">Walk</span><span class="card-meta" id="planMins"></span></div>
-          <p class="rec-note" id="planDetail"></p>
-          <p class="rec-note" id="planWhy"></p>
-          <p class="rec-note" id="planProtein"></p>
-        </div>
-        <div class="card">
-          <div class="card-head"><span class="card-title">This week</span><span class="card-meta">computed from your inputs</span></div>
-          <div class="plan-list" id="planWeek"></div>
-          <p class="plan-empty" id="planEmpty" hidden>Not enough data yet — log sleep, steps or HRV for 3 days and the week fills in.</p>
-        </div>
-              <div class="card" id="reviewCard">
-          <div class="card-head"><span class="card-title">Week in review</span><span class="card-meta">computed from your inputs</span></div>
+
+        <h3 class="plan-h">This week</h3>
+        <div class="plan-list" id="planWeek"></div>
+        <p class="plan-empty" id="planEmpty" hidden>Not enough data yet — log sleep, steps or HRV for 3 days and the week fills in.</p>
+
+        <div id="reviewCard">
+          <h3 class="plan-h">Week in review</h3>
           <div class="rev-stats" id="revStats"></div>
           <p class="rev-note" id="revTrend"></p>
           <p class="rev-empty" id="revEmpty" hidden>Not enough data yet — log sleep, steps, HRV or meals for 3 days to see your week.</p>

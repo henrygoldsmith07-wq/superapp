@@ -47,26 +47,31 @@
 
   function bookHtml(b) {
     var pct = RD.progressPct(b);
-    var prog = b.pages > 0 && b.shelf !== 'want'
-      ? '<div class="rd-prog"><span class="rd-bar"><i style="width:' + pct + '%"></i></span><span class="rd-pct">' + (b.page || 0) + ' / ' + b.pages + ' p · ' + pct + '%</span></div>'
-      : '';
-    var actions = '';
-    if (b.shelf === 'want') actions = '<button class="rd-act" data-rd-shelf="' + b.id + '" data-to="reading">Start</button>';
-    else if (b.shelf === 'reading') actions = '<button class="rd-act" data-rd-step="' + b.id + '" data-delta="10">+10 pages</button><button class="rd-act" data-rd-shelf="' + b.id + '" data-to="read">Finish</button>';
-    else actions = '<button class="rd-act" data-rd-shelf="' + b.id + '" data-to="want">Read again</button>';
+    var prog = b.pages > 0 && b.shelf !== "want"
+      ? "<div class=\"rd-prog\"><span class=\"rd-bar\"><i style=\"width:" + pct + "%\"></i></span><span class=\"rd-pct\">" + (b.page || 0) + " / " + b.pages + " p</span></div>"
+      : "";
+    var actions = "";
+    if (b.shelf === "want") actions = "<button class=\"rd-act\" data-rd-shelf=\"" + b.id + "\" data-to=\"reading\">Start</button>";
+    else if (b.shelf === "reading") actions = "<button class=\"rd-act\" data-rd-step=\"" + b.id + "\" data-delta=\"10\">+10 pages</button><button class=\"rd-act\" data-rd-shelf=\"" + b.id + "\" data-to=\"read\">Finish</button>";
+    else actions = "<button class=\"rd-act\" data-rd-shelf=\"" + b.id + "\" data-to=\"want\">Read again</button>";
     var quotes = (b.quotes || []).map(function (q, i) {
-      return '<li class="rd-quote"><span class="rd-quote-t">“' + esc(q) + '”</span><button class="rd-quote-del" type="button" data-rd-quote-del="' + b.id + '" data-index="' + i + '" aria-label="Remove quote ' + (i + 1) + '">×</button></li>';
-    }).join('');
-    return '<li class="card rd-book">' +
-      '<div class="rd-head"><span class="rd-title">' + esc(b.title) + '</span><span class="rd-author">' + esc(b.author || '—') + '</span></div>' +
+      return "<li class=\"rd-quote\"><span class=\"rd-quote-t\">\u201c" + esc(q) + "\u201d</span><button class=\"rd-quote-del\" type=\"button\" data-rd-quote-del=\"" + b.id + "\" data-index=\"" + i + "\" aria-label=\"Remove quote\">\u00d7</button></li>";
+    }).join("");
+    var extra = "<details class=\"rd-more\"><summary>Note &amp; quotes</summary>" +
+      "<input class=\"rd-in rd-note-in\" type=\"text\" maxlength=\"400\" data-rd-note-input=\"" + b.id + "\" value=\"" + esc(b.note || "") + "\" placeholder=\"A note about this book\" aria-label=\"Note\">" +
+      "<button class=\"rd-act\" type=\"button\" data-rd-note-save=\"" + b.id + "\">Save note</button>" +
+      "<input class=\"rd-in rd-note-in\" type=\"text\" maxlength=\"280\" data-rd-quote-input=\"" + b.id + "\" placeholder=\"Quote from the book\" aria-label=\"Quote\">" +
+      "<button class=\"rd-act\" type=\"button\" data-rd-quote-add=\"" + b.id + "\">Add quote</button>" +
+      (quotes ? "<ul class=\"rd-quotes\" aria-label=\"Saved quotes\">" + quotes + "</ul>" : "") +
+      "</details>";
+    return "<li class=\"card rd-book\">" +
+      "<div class=\"rd-head\"><span class=\"rd-title\">" + esc(b.title) + "</span><span class=\"rd-author\">" + esc(b.author || "\u2014") + "</span></div>" +
       prog +
-      (b.shelf === 'read' || b.shelf === 'reading' ? stars(b) : '') +
-      '<div class="rd-actions">' + actions + '</div>' +
-      (b.note ? '<p class="rd-note">' + esc(b.note) + '</p>' : '') +
-      '<div class="rd-note-form"><input class="rd-in rd-note-in" type="text" maxlength="400" data-rd-note-input="' + b.id + '" value="' + esc(b.note || '') + '" placeholder="Note on this book" aria-label="Note for ' + esc(b.title) + '"><button class="rd-act" type="button" data-rd-note-save="' + b.id + '">Save note</button></div>' +
-      '<div class="rd-note-form"><input class="rd-in rd-note-in" type="text" maxlength="280" data-rd-quote-input="' + b.id + '" placeholder="Quote from this book" aria-label="Quote from ' + esc(b.title) + '"><button class="rd-act" type="button" data-rd-quote-add="' + b.id + '">Add quote</button></div>' +
-      (quotes ? '<ul class="rd-quotes" aria-label="Saved quotes">' + quotes + '</ul>' : '') +
-      '</li>';
+      (b.shelf === "read" || b.shelf === "reading" ? stars(b) : "") +
+      "<div class=\"rd-actions\">" + actions + "</div>" +
+      (b.note ? "<p class=\"rd-note\">" + esc(b.note) + "</p>" : "") +
+      extra +
+      "</li>";
   }
 
   function render() {
@@ -74,12 +79,12 @@
     var y = year();
     var g = RD.goal(data.books, y, data.goal);
     var s = RD.stats(data.books, y);
-    var num = $('#readGoalNum'), unit = $('#readGoalUnit'), sub = $('#readGoalSub'), meta = $('#rdMeta');
+    var num = $('#readGoalNum'), unit = $('#readGoalUnit'), sub = $('#readGoalSub'), meta = $('#readMeta');
     if (num) num.textContent = String(g.read);
     if (unit) unit.textContent = 'of ' + g.target + ' books';
     var goalInp = $('#readGoalInput');
     if (goalInp && document.activeElement !== goalInp) goalInp.value = g.target;
-    if (sub) sub.textContent = g.message + (s.avgRating === null ? '' : ' · avg rating ' + s.avgRating.toFixed(1));
+    if (sub) sub.textContent = RD.goalShort(g) + (s.avgRating === null ? '' : ' · avg ' + s.avgRating.toFixed(1) + '\u2605');
     if (meta) meta.textContent = 'This year · ' + s.pages.toLocaleString('en-GB') + ' pages';
 
     ['reading', 'want', 'read'].forEach(function (k) {

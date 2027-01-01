@@ -3432,23 +3432,41 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#linZeroUnit').textContent = out.anchor.unit;
     $('#linZeroLabel').textContent = out.anchor.label;
     $('#linSub').textContent = out.anchor.sub;
-    var live = out.rows.filter(function (r) { return r.updated.indexOf('Today') === 0; }).length;
-    $('#linMeta').innerHTML = out.rows.length + ' metrics<br>' + live + ' live · ' + (out.rows.length - live) + ' sample';
     rail.innerHTML = out.rows.map(function (r) {
-      return '<li class="lin-row" data-lin="' + r.id + '">' +
-        '<span class="lin-node" aria-hidden="true"><svg class="ic"><use href="#' + r.icon + '"/></svg></span>' +
-        '<div class="lin-body">' +
-          '<div class="lin-top"><span class="lin-name">' + escapeHtml(r.name) + '</span>' +
-          '<span class="lin-val">' + escapeHtml(r.value) + (r.unit ? ' <i>' + escapeHtml(r.unit) + '</i>' : '') + '</span></div>' +
-          '<dl class="lin-meta">' +
-            '<div class="lin-m"><dt>Source</dt><dd>' + escapeHtml(r.source) + '</dd></div>' +
-            '<div class="lin-m"><dt>How</dt><dd>' + escapeHtml(r.how) + '</dd></div>' +
-            '<div class="lin-m"><dt>Updated</dt><dd>' + escapeHtml(r.updated) + '</dd></div>' +
-            '<div class="lin-m"><dt>Informs</dt><dd>' + escapeHtml(r.informs) + '</dd></div>' +
-          '</dl>' +
-        '</div>' +
+      var open = linOpen === r.id;
+      return '<li class="lin-item">' +
+        '<button type="button" class="lin-row" data-lin="' + r.id + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="linD-' + r.id + '">' +
+          '<span class="lin-main">' +
+            '<span class="lin-name">' + escapeHtml(r.name) + '</span>' +
+            '<span class="lin-src">' + escapeHtml(r.source) + '</span>' +
+          '</span>' +
+          '<span class="lin-val">' + escapeHtml(r.value) + (r.unit ? ' <i>' + escapeHtml(r.unit) + '</i>' : '') + '</span>' +
+          '<span class="lin-cue" aria-hidden="true"></span>' +
+        '</button>' +
+        '<dl class="lin-detail" id="linD-' + r.id + '"' + (open ? '' : ' hidden') + '>' +
+          '<div><dt>How</dt><dd>' + escapeHtml(r.how) + '</dd></div>' +
+          '<div><dt>Updated</dt><dd>' + escapeHtml(r.updated) + '</dd></div>' +
+          '<div><dt>Informs</dt><dd>' + escapeHtml(r.informs) + '</dd></div>' +
+        '</dl>' +
       '</li>';
     }).join('');
+  }
+
+  /* Lineage rows open one at a time; the open one is remembered across reloads. */
+  var LIN_OPEN_KEY = 'dayward.linOpen.v1';
+  var linOpen = '';
+  try { linOpen = window.localStorage.getItem(LIN_OPEN_KEY) || ''; } catch (e) { linOpen = ''; }
+
+  function toggleLinRow(btn) {
+    if (!btn) return;
+    var id = btn.getAttribute('data-lin') || '';
+    var open = btn.getAttribute('aria-expanded') === 'true';
+    var item = btn.parentNode;
+    var detail = item ? item.querySelector('.lin-detail') : null;
+    btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    if (detail) detail.hidden = open;
+    linOpen = open ? '' : id;
+    try { window.localStorage.setItem(LIN_OPEN_KEY, linOpen); } catch (e) { /* ignore */ }
   }
 
   /* check-in: emotion-tracker quick reflection shape — one question at a time, then an optional prediction */
@@ -5052,8 +5070,10 @@ function studyExtra() {
     if (!BRV.bound) { BRV.bound = true; bindBreath(); }
     var patEl = host.querySelector('#brPatterns');
     if (patEl) patEl.innerHTML = B.PATTERNS.map(function (p) {
-      return '<button type="button" class="br-pat' + (BRV.pattern === p.id ? ' on' : '') + '" data-br-pat="' + p.id + '" aria-pressed="' + (BRV.pattern === p.id ? 'true' : 'false') + '"><span class="br-pat-name">' + p.name + '</span><span class="br-pat-note">' + p.note + '</span></button>';
+      return '<button type="button" class="br-pat' + (BRV.pattern === p.id ? ' on' : '') + '" data-br-pat="' + p.id + '" aria-pressed="' + (BRV.pattern === p.id ? 'true' : 'false') + '">' + p.name + '</button>';
     }).join('');
+    var noteEl = host.querySelector('#brNote');
+    if (noteEl) noteEl.textContent = (B.pattern(BRV.pattern) || B.PATTERNS[0]).note;
     var lenEl = host.querySelector('#brLengths');
     if (lenEl) lenEl.innerHTML = B.LENGTHS.map(function (s) {
       return '<button type="button" class="br-len' + (BRV.length === s ? ' on' : '') + '" data-br-len="' + s + '" aria-pressed="' + (BRV.length === s ? 'true' : 'false') + '">' + Math.round(s / 60) + ' min</button>';
@@ -6262,6 +6282,11 @@ document.addEventListener('keydown', function (ev) {
   $('#closeYearlog').addEventListener('click', openWeek);
   $('#openLineage').addEventListener('click', openLineage);
   $('#closeLineage').addEventListener('click', openWeek);
+  var linRailEl = $('#linRail');
+  if (linRailEl) linRailEl.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.lin-row') : null;
+    if (btn) toggleLinRow(btn);
+  });
   $('#ciCta').addEventListener('click', function () {
     if (CI.step < 3) { uiTick(); CI.step += 1; renderCi(); return; }
     ciFinish(false);
@@ -10465,7 +10490,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!el) return;
     var r = RC.learnRecap(state, DEMO, TODAY);
     if (!r.hasData) {
-      el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">Nothing yet</span></div>' +
+      el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span></div>' +
         '<p class="rc-empty">Read today\'s lesson or review a card and your recap starts here.</p>' +
         '<button type="button" class="learn-entry rc-start" data-recap-action="lesson">' +
         '<span class="le-kicker">Learn</span><span class="le-title">Start today\'s lesson</span>' +
@@ -10483,8 +10508,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         (r.cards.recallPct != null ? ' \u00b7 ' + r.cards.recallPct + '% recall' : '') });
     }
     if (r.weakSpot) rows.push({ k: 'Weak spot', v: r.weakSpot.topic + ' \u00b7 ' + r.weakSpot.misses + (r.weakSpot.misses === 1 ? ' miss' : ' misses') + ' in ' + r.weakSpot.reviews, deck: r.weakSpot.deckId });
-    el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">' +
-      'All time' + '</span></div>' +
+    el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span></div>' +
       '<div class="rc-anchor"><span class="rc-num">' + anchorNum + '</span><span class="rc-unit">' + anchorUnit + '</span></div>' +
       '<div class="rc-rows">' + rows.map(function (rw) {
         if (rw.deck) {
@@ -10515,18 +10539,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (cardS) {
       cardS.hidden = false;
       cardS.classList.toggle('done', done);
-      var kS = $('#learnKickerS');
-      if (kS) kS.textContent = 'Learn · ' + L.SECTOR_LABEL[l.sector];
       var tS = $('#learnTitleS');
       if (tS) tS.textContent = l.title;
       var stS = $('#learnStreakS');
       if (stS) stS.textContent = st ? (st + '-day streak') : 'First lesson';
       var sbS = $('#learnSubS');
-      if (sbS) sbS.textContent = done ? 'Read today · the next lesson arrives tomorrow' : 'A short lesson a day · tap to read';
+      if (sbS) sbS.textContent = (done ? 'Done today · ' : '') + lessonReadMin(l) + ' min read';
       var otS = $('#learnOpenTextS');
       if (otS) otS.textContent = done ? 'Read again' : 'Open lesson';
     }
     renderLearnRecap();
+  }
+
+  function lessonReadMin(l) {
+    var words = String((l && l.body) || '').trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(words / 200));
   }
 
   function openWeakDeck(deckId) {
@@ -11270,6 +11297,33 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     setText('#wxEntrySub', nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°');
     setText('#wxPlaceLabel', wxLive ? W.place : 'London · sample');
     setText('#wxNote', wxLive ? 'Live forecast · ' + W.attribution : 'Sample weather · deterministic prototype dataset');
+    var nudgeLib = window.DaywardWeatherNudges;
+    var nudgeHost = $('#wxNudges');
+    if (nudgeHost && nudgeLib) {
+      var runEl = $('.station[data-key="move"] [data-f="time"]');
+      var runAt = null;
+      if (runEl) {
+        var rm = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(runEl.textContent || '');
+        if (rm) runAt = (+rm[1]) * 60 + (+rm[2]);
+      }
+      var ns = nudgeLib.nudges(WXD, { runAt: runAt });
+      nudgeHost.innerHTML = ns.map(function (n) {
+        return '<li class="wx-nudge" data-k="' + n.key + '"><svg class="ic" aria-hidden="true"><use href="#' + n.icon + '"/></svg><span>' + n.text + '</span></li>';
+      }).join('');
+      nudgeHost.hidden = ns.length === 0;
+    }
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
+    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
+    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
+    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
+    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
+    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
+    el = $('#wxEntryLine'); if (el) el.textContent = line;
+    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
+    el = $('#wxPlaceLabel'); if (el) el.textContent = wxLive ? W.place : 'London · sample';
+    el = $('#wxNote'); if (el) el.textContent = wxLive ? 'Live forecast · ' + W.attribution : 'Sample data';
   }
 
   function wxSetLive(live) {

@@ -6468,3 +6468,110 @@ test('move: the screen keeps one scroll, folds the secondary cards and drops the
   assert.match(css, /\/\* clean-open-261 \*\//);
   assert.match(css, /\.screen\[data-screen="move"\] \.mv-fold-sum\{/);
 });
+
+test('plan clean-up: one anchor hero and flat lists, no cards inside cards', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="plan"');
+  const chunk = html.slice(start, html.indexOf('</section>', start));
+  for (const id of ['planFocus', 'planMins', 'planDetail', 'planWhy', 'planProtein', 'planWeek', 'planEmpty', 'reviewCard', 'revStats', 'revTrend', 'revEmpty', 'revNext']) assert.ok(chunk.includes('id="' + id + '"'), id);
+  assert.ok(!/class="card/.test(chunk), 'no card inside the plan screen');
+  assert.ok(!/computed from your inputs/.test(chunk), 'no filler meta copy');
+});
+
+test('study clean: the word card closes before the retention card and study keeps one anchor', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const w = html.indexOf('id="wordCard"');
+  const r = html.indexOf('id="retentionCard"');
+  assert.ok(w > 0 && r > w, 'word card comes before the retention card');
+  assert.ok(html.slice(w, r).includes('</section>'), 'word card is closed before the retention card');
+  const s = html.indexOf('data-screen="study"');
+  const e = html.indexOf('<!-- ', s);
+  const study = html.slice(s, e > 0 ? e : s + 6000);
+  assert.equal((study.match(/class="anchor"/g) || []).length, 1, 'study has exactly one anchor');
+});
+
+test('learn screen: one title, one lesson card, real read time, no filler meta', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="learn"');
+  const end = html.indexOf('</section>', start);
+  const sec = html.slice(start, end);
+  assert.match(sec, /<h2>Learn<\/h2>/);
+  assert.ok(!/lc-kicker|lc-streak|area-kicker/.test(sec), 'no tracked-capital chips or duplicate kicker in the learn screen');
+  assert.match(sec, /id="learnStreakS"/);
+  assert.match(sec, /id="learnTitleS"/);
+  assert.match(sec, /id="learnSubS"/);
+  assert.match(app, /function lessonReadMin/);
+  assert.match(app, /lessonReadMin\(l\) \+ ' min read'/);
+  assert.ok(!/card-meta">All time/.test(app), 'no filler meta in the recap head');
+  assert.match(css, /\/\* clean-open-266 \*\//);
+});
+
+test('breath screen: one pattern note under the ring, no per-button notes', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="brNote"/);
+  assert.match(app, /brNote/);
+  assert.ok(!app.includes('br-pat-note'), 'pattern buttons carry no inline note');
+  assert.ok(!html.includes('class="breath-card"'), 'the nested card wrapper is gone');
+});
+
+test('settings screen: plain groups instead of nested cards, every control still mounted', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="settings"');
+  const sec = html.slice(start, html.indexOf('</section>', html.indexOf('id="clearBtn"')));
+  assert.ok(sec.length > 2000, 'settings section found');
+  assert.ok(!/class="card /.test(sec), 'no card inside the settings screen');
+  assert.ok(!/card-head/.test(sec), 'no card-head rows inside the settings screen');
+  assert.match(sec, /class="set-group"/);
+  assert.match(sec, /class="set-gh"/);
+  for (const id of ['exportBtn', 'importBtn', 'langSeg', 'aiKeyInput', 'sourcesList', 'devGrid', 'partnerLinkBtn', 'clearBtn', 'loadSample', 'resetEmpty']) {
+    assert.ok(sec.includes('id="' + id + '"'), 'missing ' + id);
+  }
+  assert.ok(css.includes('clean-open-269'), 'settings css block present');
+  assert.ok(css.includes('.screen.settings .set-group{background:transparent;border:0;border-top:1px solid var(--line)'), 'flat group rule present');
+});
+
+test('weather screen: trimmed to two cards, no sample chips, picker intact', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const s = html.slice(html.indexOf('data-screen="weather"'), html.indexOf('data-screen="habits"'));
+  assert.equal((s.match(/class="card wx-card"/g) || []).length, 2, 'two weather cards');
+  assert.ok(!/wx-lines-k/.test(s), 'no sample chips in the wear and sun lines');
+  assert.ok(!/Temp line/.test(s), 'no redundant graph meta');
+  assert.ok(!/Forecast graph/.test(s), 'the graph is folded into the 24 hours card');
+  assert.ok(!/deterministic prototype dataset/.test(s), 'no prototype filler copy');
+  assert.match(s, /id="wxNote">Sample data</);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /el\.textContent = wxLive \? 'Live forecast · ' \+ W\.attribution : 'Sample data'/);
+  for (const id of ['wxTemp', 'wxCond', 'wxHiLo', 'wxHourly', 'wxGraph', 'wxGraphSum', 'wxDays', 'wxWeekLine', 'wxWearText', 'wxSunText', 'wxPick', 'wxPicker', 'wxCity', 'wxSearch', 'wxGeo', 'wxSample']) {
+    assert.ok(s.includes('id="' + id + '"'), 'weather keeps #' + id);
+  }
+});
+
+test('reading: the anchor sub-line is one short phrase (goal met / N to go)', () => {
+  const RD = require('../src/lib/openreads.js');
+  assert.equal(RD.goalShort({ target: 24, read: 3, left: 21 }), '21 to go');
+  assert.equal(RD.goalShort({ target: 24, read: 24, left: 0 }), 'Goal met');
+  assert.equal(RD.goalShort({ target: 0 }), 'No goal yet');
+});
+
+test('lineage screen: one anchor, plain rows, each row opens in place and is remembered', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const at = html.indexOf('data-screen="lineage"');
+  const sec = html.slice(at, html.indexOf('</section>', at));
+  assert.equal((sec.match(/id="linRail"/g) || []).length, 1);
+  assert.ok(!/lin-node|lin-meta|lin-m\"/.test(app), 'the four labelled micro-rows are gone');
+  assert.match(app, /class="lin-row" data-lin=/);
+  assert.match(app, /aria-expanded=/);
+  assert.match(app, /aria-controls="linD-/);
+  assert.match(app, /dayward\.linOpen\.v1/);
+  assert.match(app, /closest\('\.lin-row'\)/);
+  const i = css.indexOf('/* clean-open-280 */');
+  assert.ok(i > 0, 'lineage css block exists');
+  assert.ok(/\.lineage \.lin-row\{[^}]*min-height:56px/.test(css.slice(i)), 'rows are a 44px+ tap target');
+  assert.ok(!/gradient/.test(css.slice(i)), 'no gradients in the lineage block');
+});
