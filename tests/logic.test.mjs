@@ -6415,3 +6415,27 @@ test('route: elevation stub and day buckets', () => {
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
 });
+
+
+/* ---------- Move screen cleanup (clean-open-261) ---------- */
+test('move: the session state is not marked done on an empty exercise list', () => {
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /var moveDone = state\.exercises\.length > 0 && state\.exercises\.every\(Boolean\)/);
+  assert.doesNotMatch(app, /var moveDone = state\.exercises\.every\(Boolean\);/);
+  assert.match(app, /Session logged · ' \+ doneMin \+ ' min/);
+  assert.doesNotMatch(app, /Session logged · 35 min/);
+});
+
+test('move: the screen keeps one scroll, folds the secondary cards and drops the sample plates', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /id="setPlates"/);
+  for (const id of ['mvFoldBody', 'mvFoldStrain', 'mvFoldLibrary', 'mvFoldTest']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' fold missing');
+  }
+  assert.ok(html.includes('class="mv-fold-sum"'), 'fold summary missing');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /volCard\.hidden = !\(d\.weekVolume > 0\)/);
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\/\* clean-open-261 \*\//);
+  assert.match(css, /\.screen\[data-screen="move"\] \.mv-fold-sum\{/);
+});

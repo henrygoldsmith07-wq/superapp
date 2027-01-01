@@ -604,7 +604,6 @@
             <span class="area-badge"><svg class="ic"><use href="#i-move"/></svg></span>
             <span class="area-kicker" data-i18n="nav.move">Move</span>
           </div>
-          <span class="area-kicker">Arise · PPL block 3</span>
         </header>
 
         <div class="area-head">
@@ -622,6 +621,8 @@
         </div>
 
         <button class="cta done" id="moveCta"><svg class="ic"><use href="#i-check"/></svg><span id="moveCtaText">Session logged · 35 min</span></button>
+        <details class="mv-fold" id="mvFoldBody">
+          <summary class="mv-fold-sum">Body and scale</summary>
         <div class="card body-card" id="bodyCard" aria-label="Body metrics">
           <div class="card-head"><span class="card-title">Body</span><span class="card-meta" id="bodyMeta">Sample scale</span></div>
           <div class="body-anchor"><span class="body-w"><span class="big" id="bodyWeight">–</span><span class="unit">kg</span></span><span class="body-meta" id="bodyDelta"></span></div>
@@ -639,6 +640,7 @@
             <button class="body-import" id="bodyImport" type="button">Import rows</button>
           </details>
         </div>
+        </details>
         <button class="medal-strip" id="medalStrip" hidden></button>
         <div class="card src-move" id="moveImported" aria-label="Workouts from your imports" hidden>
           <div class="card-head"><span class="card-title">From your imports</span><span class="card-meta" id="moveImportedMeta"></span></div>
@@ -649,20 +651,18 @@
         </div>
 
 
+        <details class="mv-fold" id="mvFoldStrain">
+          <summary class="mv-fold-sum">Strain</summary>
         <div class="card" id="strainCard">
           <div class="card-head"><span class="card-title">Strain</span><span class="card-meta">0–21 · computed from your inputs</span></div>
           <div class="rec-top"><b class="rec-big" id="strainBig">—</b><span class="rec-unit">/ 21</span><span class="rec-band" id="strainBand"></span></div>
           <p class="rec-note" id="strainBasis"></p>
         </div>
+        </details>
 
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.volume">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
           <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
-        </div>
-
-        <div class="card obj obj-plates">
-          <div class="card-head"><span class="card-title" data-i18n="card.weeklySets">Weekly sets</span><span class="card-meta">Each plate = 1 set · sample</span></div>
-          <div class="plate-stack" id="setPlates" role="img" aria-label="Weekly sets by muscle: chest 14 of 16, shoulders 12 of 12, triceps 10 of 10, back 8 of 16"></div>
         </div>
 
         <div class="card">
@@ -734,6 +734,8 @@
           </div>
         </div>
 
+        <details class="mv-fold" id="mvFoldLibrary">
+          <summary class="mv-fold-sum">Exercise library</summary>
         <div class="card" id="libCard">
           <div class="card-head"><span class="card-title" data-i18n="card.library">Exercise library</span><span class="card-meta" id="libMeta">Loading…</span></div>
           <div class="lib-search-row">
@@ -747,6 +749,7 @@
           <p class="lib-week" id="libWeek" aria-live="polite"></p>
           <p class="lib-credit">Exercise data © MoveKit (movekit.com) · CC BY 4.0</p>
         </div>
+        </details>
 
         <div class="rest" id="moveRest" aria-label="Rest and recall">
           <div class="rest-head">
@@ -766,6 +769,8 @@
           <button class="rest-cta" id="restCta" type="button">Start rest · 90s</button>
         </div>
 
+        <details class="mv-fold" id="mvFoldTest">
+          <summary class="mv-fold-sum">Test day</summary>
         <div class="card test-card" id="testCard">
           <div class="card-head">
             <span class="card-title" data-i18n="card.testDay">Test day</span>
@@ -810,6 +815,7 @@
             <span class="medal-dots" id="testMedalDots" aria-hidden="true"></span>
           </div>
         </div>
+        </details>
 
         <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot" style="background:var(--move);box-shadow:0 0 8px rgba(var(--move-rgb),.6)"></span>
