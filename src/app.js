@@ -8041,307 +8041,238 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     setStatus($('#exportStatus'), 'Cleared · sample defaults on this device', '');
   });
 
-  /* ================= onboarding (appkittie-onboarding: one question per screen) ================= */
+  /* ================= first-run: the five judges question you, then vote ================= */
+  var JG = window.DaywardJudges;
+  var JURY = window.DaywardJury;
   var OB = {
     step: 0,
-    focus: state.focus.slice(),
-    movePick: state.movePick || 'Push day',
-    mood: state.mood || 'steady',
-    sleep: { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin },
-    steps: ['welcome', 'value', 'wish', 'focus', 'sleep', 'move', 'mood', 'ready'],
-    habits: [],
-    wish: '',
-    ai: null,
-    aiStatus: 'idle',
-    aiSel: {},
-    aiApplied: false,
-    aiReason: ''
+    steps: ['intro', 'goal', 'blockers', 'strict', 'vote'],
+    goal: state.goal || '',
+    days: [2, 3, 4, 5].indexOf(Number(state.daysTarget)) >= 0 ? Number(state.daysTarget) : 3,
+    blockers: Array.isArray(state.blockers) ? state.blockers.slice(0, 2) : [],
+    strictness: [0, 1, 2].indexOf(Number(state.judgeStrictness)) >= 0 ? Number(state.judgeStrictness) : 1,
+    result: null
   };
-  var FOCUS_ITEMS = [
-    { key: 'move', name: 'Move', sub: 'Workouts, volume, weekly sets', rgb: '255,149,96', icon: 'i-move' },
-    { key: 'screen', name: 'Screen', sub: 'Cap, curfew, pickups', rgb: '108,203,255', icon: 'i-screen' },
-    { key: 'sleep', name: 'Sleep', sub: 'Stages, score, wind-down', rgb: '154,151,255', icon: 'i-sleep' },
-    { key: 'supps', name: 'Supps', sub: 'Stack, streak, blood test', rgb: '185,232,122', icon: 'i-supps' }
+  var OB_GOALS = [
+    { id: 'g-sleep', label: 'Sleep earlier', sub: 'Bedtime, wind-down, wake', icon: 'i-sleep', rgb: '154,151,255' },
+    { id: 'g-screen', label: 'Cut screen time', sub: 'Cap, curfew, pickups', icon: 'i-screen', rgb: '108,203,255' },
+    { id: 'g-move', label: 'Move more', sub: 'Workouts, steps, sets', icon: 'i-move', rgb: '255,149,96' },
+    { id: 'g-supps', label: 'Keep my stack', sub: 'Supps, streak, blood test', icon: 'i-supps', rgb: '185,232,122' },
+    { id: 'g-all', label: 'All of it', sub: 'The whole day', icon: 'i-route', rgb: '255,209,102' }
   ];
-  var MOVE_PICKS = [
-    { name: 'Push day', sub: 'Chest, shoulders, triceps · 35 min' },
-    { name: 'Pull day', sub: 'Back, biceps · 35 min' },
-    { name: 'Leg day', sub: 'Quads, hamstrings, glutes · 40 min' },
-    { name: 'Full body', sub: 'Three compounds + accessories · 45 min' },
-    { name: 'Walk only', sub: 'Zone 2, 30 min · counts' }
+  var OB_BLOCKERS = [
+    { id: 'phone', label: 'Phone at night', icon: 'i-screen', rgb: '108,203,255' },
+    { id: 'tired', label: 'Too tired', icon: 'i-sleep', rgb: '154,151,255' },
+    { id: 'time', label: 'No time', icon: 'i-timer', rgb: '255,149,96' },
+    { id: 'forget', label: 'I forget', icon: 'i-ask', rgb: '185,232,122' },
+    { id: 'allornothing', label: 'All or nothing', icon: 'i-flat', rgb: '255,143,168' },
+    { id: 'late', label: 'Late nights', icon: 'i-sun', rgb: '255,209,102' }
   ];
-
-  function fmtH(min) {
-    var h = Math.floor(min / 60), r = min % 60;
-    return h + 'h ' + (r < 10 ? '0' : '') + r + 'm';
-  }
-
-  function obSleepHours() {
-    var h = ((OB.sleep.wakeMin - OB.sleep.bedtimeMin) % 1440 + 1440) % 1440;
-    return h === 0 ? 1440 : h;
-  }
-
-  function obSleepSvg() {
-    var frac = clamp((obSleepHours() - 240) / 300, 0.08, 1);
-    return '<svg class="moon-svg" viewBox="0 0 140 140" aria-hidden="true">' +
-      '<defs><radialGradient id="obMoonG" cx="38%" cy="34%" r="75%"><stop offset="0%" stop-color="#EDECFF"/><stop offset="55%" stop-color="#B9B6FF"/><stop offset="100%" stop-color="#7C79F2"/></radialGradient>' +
-      '<radialGradient id="obMoonGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8E8CFF" stop-opacity=".55"/><stop offset="100%" stop-color="#8E8CFF" stop-opacity="0"/></radialGradient>' +
-      '<clipPath id="obMoonClip"><circle cx="70" cy="70" r="42"/></clipPath></defs>' +
-      '<circle cx="70" cy="70" r="66" fill="url(#obMoonGlow)"/>' +
-      '<g clip-path="url(#obMoonClip)"><circle cx="70" cy="70" r="42" fill="url(#obMoonG)"/>' +
-      '<circle id="obMoonDark" cx="' + (70 + 84 * frac).toFixed(1) + '" cy="70" r="42" fill="#0D1119"/></g>' +
-      '<circle cx="70" cy="70" r="42" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/></svg>';
-  }
-
-  function obWeave() {
-    var d = derive();
-    var days = LAST7.map(function (day, i) {
-      var dow = new Date(day.date + 'T12:00:00Z').getUTCDay();
-      return { ticks: dayTicks(day, i === LAST7.length - 1, d), label: DOW[dow], today: i === LAST7.length - 1 };
-    });
-    var names = { move: 'Move', screen: 'Screen', sleep: 'Sleep', supps: 'Supps' };
-    var html = '<div class="ob-weave" role="img" aria-label="Last seven days for Move, Screen, Sleep and Supps. Today is the right-hand column.">';
-    AREAS.forEach(function (a, k) {
-      html += '<div class="ow-row"><span class="ow-name">' + names[a] + '</span>';
-      days.forEach(function (day) {
-        html += '<span class="ow-cell' + (day.ticks[k] ? ' on' : '') + (day.today ? ' today' : '') + '" data-a="' + a + '"></span>';
-      });
-      html += '</div>';
-    });
-    html += '<div class="ow-row ow-days"><span></span>';
-    days.forEach(function (day) { html += '<span class="ow-day' + (day.today ? ' today' : '') + '">' + day.label + '</span>'; });
-    html += '</div></div>';
-    return html;
-  }
+  var OB_STRICT = ['Kind', 'Fair', 'Brutal'];
+  var OB_STRICT_LINE = [
+    'A nudge, not a lecture.',
+    'A reminder and a straight answer.',
+    'No excuses. The judge will call it.'
+  ];
+  var OB_GOAL_FOCUS = { 'g-move': 0, 'g-screen': 1, 'g-sleep': 2, 'g-supps': 3 };
 
   function obEsc(s) {
-    return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
-  }
-
-  function obL(en, key) { return (key && currentLang() === 'cy') ? I18n.t(key, 'cy') : en; }
-  var OB_FOCUS_KEY = { move: 'ob.area.move', screen: 'ob.area.screen', sleep: 'ob.area.sleep', supps: 'ob.area.supps' };
-  var OB_FOCUS_SUB_KEY = { move: 'ob.areaSub.move', screen: 'ob.areaSub.screen', sleep: 'ob.areaSub.sleep', supps: 'ob.areaSub.supps' };
-  var OB_MOVE_KEY = { 'Push day': 'ob.pick.push', 'Pull day': 'ob.pick.pull', 'Leg day': 'ob.pick.leg', 'Full body': 'ob.pick.full', 'Walk only': 'ob.pick.walk', '20-min walk': 'ob.pick.walk20', '10-min walk outside': 'ob.pick.walk10', '15-min mobility': 'ob.pick.mob15' };
-  var OB_MOVE_SUB_KEY = { 'Chest, shoulders, triceps · 35 min': 'ob.pickSub.push', 'Back, biceps · 35 min': 'ob.pickSub.pull', 'Quads, hamstrings, glutes · 40 min': 'ob.pickSub.leg', 'Three compounds + accessories · 45 min': 'ob.pickSub.full', 'Zone 2, 30 min · counts': 'ob.pickSub.walk' };
-
-  function aiChip(key, label, on) {
-    return '<button type="button" class="ai-chip' + (on ? ' sel' : '') + '" data-ob-ai="' + key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + obEsc(label) + '</button>';
-  }
-
-  function runAiSuggest() {
-    var ta = $('#obWish');
-    if (ta) OB.wish = ta.value;
-    if (OB.aiStatus === 'loading') return;
-    OB.aiStatus = 'loading'; OB.aiApplied = false;
-    renderOb();
-    AIP.requestPlan(OB.wish).then(function (res) {
-      OB.ai = res.plan;
-      OB.aiStatus = res.source === 'ai' ? 'done' : 'error';
-      OB.aiReason = res.reason || '';
-      OB.aiSel = {};
-      res.plan.focus.forEach(function (k) { OB.aiSel['f:' + k] = true; });
-      if (res.plan.movePick) OB.aiSel.m = true;
-      if (typeof res.plan.bedtimeMin === 'number') OB.aiSel.s = true;
-      if (res.plan.screenCapH) OB.aiSel.c = true;
-      res.plan.habits.forEach(function (h, i) { OB.aiSel['h:' + i] = true; });
-      if (OB.steps[OB.step] === 'wish') renderOb();
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
     });
   }
 
-  function applyAi() {
-    var p = OB.ai; if (!p) return;
-    var sel = OB.aiSel || {};
-    var focusKeys = p.focus.filter(function (k) { return !!sel['f:' + k]; });
-    if (focusKeys.length) OB.focus = AIP.applyFocus(focusKeys, FOCUS_ITEMS.map(function (f) { return f.key; }));
-    if (sel.m && p.movePick) OB.movePick = p.movePick;
-    if (sel.s && typeof p.bedtimeMin === 'number') OB.sleep = { bedtimeMin: p.bedtimeMin, wakeMin: p.wakeMin };
-    if (sel.c && p.screenCapH) OB.mood = p.screenCapH === 2 ? 'flat' : 'steady';
-    p.habits.forEach(function (h, i) {
-      if (sel['h:' + i] && OB.habits.indexOf(h) < 0) OB.habits.push(h);
-    });
-    OB.aiApplied = true;
+  function obJudge(id) {
+    if (!JG) return { id: id, label: id, hue: '--sun' };
+    for (var i = 0; i < JG.JUDGES.length; i++) {
+      if (JG.JUDGES[i].id === id) return JG.JUDGES[i];
+    }
+    return JG.JUDGES[0];
   }
 
-  var OB_KEY_BY_TEXT = {
-  "Your day, in one place.": "ob.welcome.title",
-  "Your week at a glance.": "ob.value.title",
-  "What do you want to fix?": "ob.wish.title",
-  "What should we track?": "ob.focus.title",
-  "When do you sleep?": "ob.sleep.title",
-  "What do you train?": "ob.move.title",
-  "What do you feel like?": "ob.mood.title",
-  "Nothing leaves your phone.": "ob.welcome.sub",
-  "Every check-in adds a tick.": "ob.value.sub",
-  "Say it your way. Edit every chip.": "ob.wish.sub",
-  "Pick one or more.": "ob.focus.sub",
-  "Rough is fine. Edit it anytime.": "ob.sleep.sub",
-  "Sets your first station.": "ob.move.sub",
-  "Edit any station in Today.": "ob.ready.sub",
-  "What you get": "ob.kicker.value",
-  "Plan with AI": "ob.kicker.ai",
-  "Areas": "ob.kicker.areas",
-  "Sleep": "ob.kicker.sleep",
-  "Move": "ob.kicker.move",
-  "Right now": "ob.kicker.now",
-  "Your route": "ob.kicker.route",
-  "Set up my route": "ob.cta.start",
-  "Continue": "ob.cta.continue",
-  "Build my route": "ob.cta.build",
-  "Open my day": "ob.cta.open",
-  "Skip": "ob.skip",
-  "Your goal": "ob.ai.goal",
-  "Suggest with AI": "ob.ai.go",
-  "Thinking...": "ob.ai.thinking",
-  "Use the selected suggestions": "ob.ai.apply",
-  "Added to your setup. You can still change it in the next steps.": "ob.ai.added",
-  "The AI could not make a plan - here is a plain keyword guess you can edit.": "ob.ai.failed",
-  "The free AI is busy right now - here is a quick keyword guess you can edit.": "ob.ai.busy"
-};
-  function translateOb() {
-    if (currentLang() !== 'cy') return;
-    var stage = $('#obStage');
-    if (stage) {
-      Array.prototype.slice.call(stage.querySelectorAll('.ob-kicker, .ob-title, .ob-sub, .ai-lab, .ai-go, .ai-apply, .ai-note, .ai-msg')).forEach(function (el) {
-        var k = OB_KEY_BY_TEXT[el.textContent.trim()];
-        if (k) el.textContent = I18n.t(k, 'cy');
+  function obJudgeFig(id) {
+    var fig = JG && typeof JG.figure === 'function' ? JG.figure(id) : '';
+    return '<svg class="fr-fig" viewBox="-34 12 68 84" aria-hidden="true">' + fig + '</svg>';
+  }
+
+  function obJudgeRow(active) {
+    var out = '<div class="fr-judge-row" role="img" aria-label="The five judges: Move, Screen, Sleep, Supps and Mood">';
+    if (JG) {
+      JG.JUDGES.forEach(function (j) {
+        out += '<span class="fr-judge' + (j.id === active ? ' on' : '') + '">' + obJudgeFig(j.id) + '</span>';
       });
     }
-    ['#obCta', '#obSkip'].forEach(function (sel) {
-      var el = $(sel); if (!el) return;
-      var k = OB_KEY_BY_TEXT[el.textContent.trim()];
-      if (k) el.textContent = I18n.t(k, 'cy');
-    });
+    return out + '</div>';
+  }
+
+  function obOrbitJudge(j, i) {
+    return '<span class="fr-orbit-j fr-o' + (i + 1) + '">' + obJudgeFig(j.id) + '<em>' + j.label + '</em></span>';
+  }
+
+  function obFocusFor(goal) {
+    if (goal === 'g-all') return [true, true, true, true];
+    var out = [false, false, false, false];
+    if (Object.prototype.hasOwnProperty.call(OB_GOAL_FOCUS, goal)) out[OB_GOAL_FOCUS[goal]] = true;
+    return out;
+  }
+
+  function obResult() {
+    if (!JURY) return { votes: [], free: 0, cash: 0, majority: 'free', dissent: [] };
+    return JURY.result({ goal: OB.goal, days: OB.days, blockers: OB.blockers, strictness: OB.strictness });
+  }
+
+  function obDissentSentence(res) {
+    var names = res.dissent.map(function (id) { return obJudge(id).label || id; });
+    if (!names.length) return '';
+    var wanted = res.majority === 'free' ? 'cash' : 'free';
+    var who = names.length === 1 ? names[0] : (names.length === 2 ? names[0] + ' and ' + names[1] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]);
+    return who + ' wanted ' + wanted + '.';
+  }
+
+  function obStrictUI() {
+    var line = $('#frStrictLine');
+    if (line) line.textContent = OB_STRICT_LINE[OB.strictness];
+    var labels = $('#frStrictLabels');
+    if (labels) {
+      Array.prototype.forEach.call(labels.children, function (el, i) {
+        el.className = i === OB.strictness ? 'on' : '';
+      });
+    }
+    var range = $('#frStrict');
+    if (range) range.setAttribute('aria-valuetext', OB_STRICT[OB.strictness]);
+    var cta = $('#obCta');
+    if (cta && OB.steps[OB.step] === 'strict') cta.textContent = 'Set to ' + OB_STRICT[OB.strictness];
   }
 
   function renderOb() {
     var id = OB.steps[OB.step];
+    var isQuestion = id === 'goal' || id === 'blockers' || id === 'strict';
     var prog = '';
-    OB.steps.forEach(function (s, i) { prog += '<i class="' + (i <= OB.step ? 'on' : '') + '"></i>'; });
-    $('#obProgress').innerHTML = prog;
-    $('#obBack').style.visibility = OB.step === 0 ? 'hidden' : 'visible';
-    var cta = $('#obCta'), skip = $('#obSkip');
-    skip.textContent = 'Skip';
-    skip.style.visibility = (OB.step === 0 || OB.step === OB.steps.length - 1) ? 'hidden' : 'visible';
+    if (isQuestion) {
+      for (var q = 0; q < 3; q++) prog += '<i class="' + (q < OB.step ? 'on' : '') + '"></i>';
+    }
+    var progEl = $('#obProgress'), countEl = $('#obCount');
+    if (progEl) {
+      progEl.innerHTML = prog;
+      progEl.style.visibility = isQuestion ? 'visible' : 'hidden';
+    }
+    if (countEl) {
+      countEl.textContent = isQuestion ? OB.step + ' of 3' : '';
+      countEl.style.visibility = isQuestion ? 'visible' : 'hidden';
+    }
+    var back = $('#obBack');
+    if (back) back.style.visibility = OB.step === 0 ? 'hidden' : 'visible';
+    var cta = $('#obCta'), skip = $('#obSkip'), fine = $('#obFine');
+    if (skip) skip.style.visibility = id === 'vote' ? 'hidden' : 'visible';
+    if (fine) {
+      fine.hidden = true;
+      fine.textContent = '';
+    }
     var html = '';
 
-    if (id === 'welcome') {
-      html += '<div class="ob-kicker">Dayward</div>';
-      html += '<h2 class="ob-title">Your day, in one place.</h2>';
-      html += '<p class="ob-sub">Nothing leaves your phone.</p>';
-      html += '<div class="ob-body"><svg class="ob-art" width="250" height="236" viewBox="0 0 250 236" aria-hidden="true">' +
-        '<defs><linearGradient id="obLine" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="214"><stop stop-color="#FF9560"/><stop offset=".36" stop-color="#6CCBFF"/><stop offset=".66" stop-color="#B9E87A"/><stop offset="1" stop-color="#9A97FF"/></linearGradient></defs>' +
-        '<path d="M70 22v192" stroke="url(#obLine)" stroke-width="3" stroke-linecap="round"/>' +
-        '<text x="52" y="26" text-anchor="end" class="ob-t">07:10</text><text x="52" y="82" text-anchor="end" class="ob-t">08:00</text><text x="52" y="138" text-anchor="end" class="ob-t">15:10</text><text x="52" y="194" text-anchor="end" class="ob-t">23:00</text>' +
-        '<circle cx="70" cy="22" r="10" fill="#FF9560"/><circle cx="70" cy="78" r="10" fill="#B9E87A"/><circle cx="70" cy="134" r="10" fill="#6CCBFF"/><circle cx="70" cy="190" r="10" fill="#9A97FF"/>' +
-        '<text x="92" y="14" class="ob-n">Move</text><text x="92" y="27" class="ob-s">Push day · 35 min</text>' +
-        '<text x="92" y="70" class="ob-n">Supps</text><text x="92" y="83" class="ob-s">3 of 4 taken</text>' +
-        '<text x="92" y="126" class="ob-n">Screen</text><text x="92" y="139" class="ob-s">2h 18m · cap 3h</text>' +
-        '<text x="92" y="182" class="ob-n">Sleep</text><text x="92" y="195" class="ob-s">23:00 lights out</text>' +
-        '</svg></div>';
-      cta.textContent = 'Set up my route'; cta.disabled = false;
-    } else if (id === 'value') {
-      html += '<div class="ob-kicker">What you get</div>';
-      html += '<h2 class="ob-title">Your week at a glance.</h2>';
-      html += '<p class="ob-sub">Every check-in adds a tick.</p>';
-      html += '<div class="ob-body">' + obWeave() + '</div>';
-      cta.textContent = 'Continue'; cta.disabled = false;
-    } else if (id === 'wish') {
-      html += '<div class="ob-kicker">Plan with AI</div>';
-      html += '<h2 class="ob-title">What do you want to fix?</h2>';
-      html += '<p class="ob-sub">Say it your way. Edit every chip.</p>';
-      html += '<div class="ob-body"><div class="ai-wish">';
-      html += '<label class="ai-lab" for="obWish">Your goal</label>';
-      html += '<textarea class="ai-input" id="obWish" rows="2" maxlength="' + AIP.MAX_CHARS + '" placeholder="sleep earlier, train 3x a week, stop scrolling at night">' + obEsc(OB.wish) + '</textarea>';
-      html += '<button class="ai-go" id="obWishGo" data-ob-wish-go="1" type="button"' + (OB.aiStatus === 'loading' ? ' disabled aria-busy="true"' : '') + '>' + (OB.aiStatus === 'loading' ? 'Thinking...' : 'Suggest with AI') + '</button>';
-      html += '<p class="ai-note">' + obEsc(obL(AIP.AI_NOTE + ' Nothing is saved until you confirm.', 'ob.ai.note')) + '</p>';
-      if (OB.aiStatus === 'error' && !OB.aiApplied) html += '<p class="ai-msg" role="status">' + (OB.aiReason === 'busy' ? 'The free AI is busy right now - here is a quick keyword guess you can edit.' : 'The AI could not make a plan - here is a plain keyword guess you can edit.') + '</p>';
-      if (OB.ai) {
-        html += '<div class="ai-plan" role="group" aria-label="Suggested setup">';
-        html += '<div class="ai-chips">';
-        OB.ai.focus.forEach(function (k) {
-          var fi = FOCUS_ITEMS.filter(function (f) { return f.key === k; })[0];
-          if (fi) html += aiChip('f:' + k, obL(fi.name, OB_FOCUS_KEY[k]), !!OB.aiSel['f:' + k]);
-        });
-        if (OB.ai.movePick) html += aiChip('m', obL('Move: ', 'ob.ai.label.move') + obL(OB.ai.movePick, OB_MOVE_KEY[OB.ai.movePick]), !!OB.aiSel.m);
-        if (typeof OB.ai.bedtimeMin === 'number') html += aiChip('s', obL('Sleep ', 'ob.ai.label.sleep') + fmtClock(OB.ai.bedtimeMin) + obL(' to ', 'ob.ai.label.join') + fmtClock(OB.ai.wakeMin), !!OB.aiSel.s);
-        if (OB.ai.screenCapH) html += aiChip('c', obL('Screen cap ', 'ob.ai.label.screen') + OB.ai.screenCapH + 'h', !!OB.aiSel.c);
-        OB.ai.habits.forEach(function (h, i) { html += aiChip('h:' + i, h, !!OB.aiSel['h:' + i]); });
-        html += '</div>';
-        html += '<button class="ai-apply" id="obAiApply" data-ob-ai-apply="1" type="button">Use the selected suggestions</button>';
-        if (OB.aiApplied) html += '<p class="ai-msg" role="status">Added to your setup. You can still change it in the next steps.</p>';
-        html += '</div>';
-      }
-      html += '</div></div>';
-      cta.textContent = 'Continue'; cta.disabled = false;
-    } else if (id === 'focus') {
-      html += '<div class="ob-kicker">Areas</div>';
-      html += '<h2 class="ob-title">What should we track?</h2>';
-      html += '<p class="ob-sub">Pick one or more.</p>';
-      html += '<div class="ob-body"><div class="ob-choices">';
-      FOCUS_ITEMS.forEach(function (f, i) {
-        html += '<button class="ob-choice' + (OB.focus[i] ? ' sel' : '') + '" data-ob-focus="' + i + '" style="--crgb:' + f.rgb + '" aria-pressed="' + (OB.focus[i] ? 'true' : 'false') + '">' +
-          '<span class="oc-tile"><svg class="ic"><use href="#' + f.icon + '"/></svg></span>' +
-          '<span class="oc-body"><span class="oc-title">' + obL(f.name, OB_FOCUS_KEY[f.key]) + '</span><span class="oc-sub">' + obL(f.sub, OB_FOCUS_SUB_KEY[f.key]) + '</span></span>' +
-          '<span class="oc-tick"><svg class="ic"><use href="#i-check"/></svg></span></button>';
+    if (id === 'intro') {
+      html += '<div class="fr-intro">';
+      html += '<h2 class="ob-title">Stop skipping your day.</h2>';
+      html += '<p class="ob-sub">Five judges check your excuse.</p>';
+      html += '<div class="fr-orbit" role="img" aria-label="Five judges: Move, Screen, Sleep, Supps and Mood surround your excuse">';
+      html += '<div class="fr-say"><span>You say</span><strong>I&#39;ll start tomorrow.</strong></div>';
+      if (JG) JG.JUDGES.forEach(function (j, i) { html += obOrbitJudge(j, i); });
+      html += '</div><p class="fr-hint">Three questions. Then they vote.</p></div>';
+      cta.textContent = 'Meet the judges'; cta.disabled = false;
+    } else if (id === 'goal') {
+      html += '<div class="fr-step">';
+      html += obJudgeRow('mover');
+      html += '<h2 class="ob-title">Your goal this week?</h2>';
+      html += '<p class="ob-sub">Pick one. The judges check it.</p>';
+      html += '<div class="ob-body"><div class="fr-goals" role="group" aria-label="Your goal">';
+      OB_GOALS.forEach(function (g) {
+        var on = OB.goal === g.id;
+        html += '<button type="button" class="fr-goal' + (on ? ' sel' : '') + '" data-ob-goal="' + g.id + '" style="--grgb:' + g.rgb + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<span class="fr-goal-tile"><svg class="ic"><use href="#' + g.icon + '"/></svg></span>' +
+          '<span class="fr-goal-copy"><span class="fr-goal-name">' + g.label + '</span><span class="fr-goal-sub">' + g.sub + '</span></span>' +
+          '<span class="fr-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>' +
+        '</button>';
       });
-      html += '</div></div>';
-      cta.textContent = 'Continue'; cta.disabled = !OB.focus.some(Boolean);
-    } else if (id === 'sleep') {
-      html += '<div class="ob-kicker">Sleep</div>';
-      html += '<h2 class="ob-title">When do you sleep?</h2>';
-      html += '<p class="ob-sub">Rough is fine. Edit it anytime.</p>';
-      html += '<div class="ob-body"><div class="ob-sleep">' + obSleepSvg() +
-        '<div class="ob-sleep-hours"><b id="obSleepHours">' + fmtH(obSleepHours()) + '</b><span>' + fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + '</span></div>' +
-        '<div class="plan-rows" style="width:100%;margin-top:10px">' +
-        '<div class="plan-row"><span class="plan-label">' + obL('Bedtime', 'ob.sleep.bed') + '</span><div class="stepper"><button class="step-btn" data-ob-sleep="bed:-15" aria-label="Bedtime earlier">−</button><span class="plan-time" id="obBed">' + fmtClock(OB.sleep.bedtimeMin) + '</span><button class="step-btn" data-ob-sleep="bed:15" aria-label="Bedtime later">+</button></div></div>' +
-        '<div class="plan-row"><span class="plan-label">' + obL('Wake', 'ob.sleep.wake') + '</span><div class="stepper"><button class="step-btn" data-ob-sleep="wake:-15" aria-label="Wake earlier">−</button><span class="plan-time" id="obWake">' + fmtClock(OB.sleep.wakeMin) + '</span><button class="step-btn" data-ob-sleep="wake:15" aria-label="Wake later">+</button></div></div>' +
-        '</div></div></div>';
-      cta.textContent = 'Continue'; cta.disabled = false;
-    } else if (id === 'move') {
-      html += '<div class="ob-kicker">Move</div>';
-      html += '<h2 class="ob-title">What do you train?</h2>';
-      html += '<p class="ob-sub">Sets your first station.</p>';
-      html += '<div class="ob-body"><div class="ob-choices">';
-      MOVE_PICKS.forEach(function (p) {
-        html += '<button class="ob-choice' + (OB.movePick === p.name ? ' sel' : '') + '" data-ob-move="' + p.name + '" style="--crgb:255,149,96" aria-pressed="' + (OB.movePick === p.name ? 'true' : 'false') + '">' +
-          '<span class="oc-tile"><svg class="ic"><use href="#i-move"/></svg></span>' +
-          '<span class="oc-body"><span class="oc-title">' + obL(p.name, OB_MOVE_KEY[p.name]) + '</span><span class="oc-sub">' + obL(p.sub, OB_MOVE_SUB_KEY[p.sub]) + '</span></span>' +
-          '<span class="oc-tick"><svg class="ic"><use href="#i-check"/></svg></span></button>';
+      html += '</div><div class="fr-days"><span class="fr-lab">Days a week</span><div class="fr-seg" role="group" aria-label="Days a week">';
+      [2, 3, 4, 5].forEach(function (n) {
+        var on = OB.days === n;
+        html += '<button type="button" class="fr-seg-btn' + (on ? ' sel' : '') + '" data-ob-days="' + n + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + n + '</button>';
       });
-      html += '</div></div>';
-      cta.textContent = 'Continue'; cta.disabled = !OB.movePick;
-    } else if (id === 'mood') {
-      html += '<div class="ob-kicker">Right now</div>';
-      html += '<h2 class="ob-title">What do you feel like?</h2>';
-      html += '<div class="ob-body"><div class="ob-mood" role="group" aria-label="How do you feel?">';
-      [['wired', 'i-bolt', 'Wired'], ['bright', 'i-sun', 'Bright'], ['steady', 'i-steady', 'Steady'], ['flat', 'i-flat', 'Flat'], ['foggy', 'i-fog', 'Foggy']].forEach(function (m) {
-        html += '<button class="mood-btn' + (OB.mood === m[0] ? ' sel' : '') + '" data-ob-mood="' + m[0] + '" aria-pressed="' + (OB.mood === m[0] ? 'true' : 'false') + '"><span class="disc"><svg class="ic"><use href="#' + m[1] + '"/></svg></span><span class="m-label">' + obL(m[2], 'mood.' + m[0]) + '</span></button>';
+      html += '</div></div></div></div>';
+      cta.textContent = 'Next'; cta.disabled = !OB.goal;
+    } else if (id === 'blockers') {
+      html += '<div class="fr-step">';
+      html += obJudgeRow('watcher');
+      html += '<h2 class="ob-title">What stops you?</h2>';
+      html += '<p class="ob-sub">Pick up to two.</p>';
+      html += '<div class="ob-body"><div class="fr-blockers" role="group" aria-label="What usually stops you">';
+      var full = OB.blockers.length >= 2;
+      OB_BLOCKERS.forEach(function (b) {
+        var on = OB.blockers.indexOf(b.id) >= 0;
+        html += '<button type="button" class="fr-blocker' + (on ? ' sel' : '') + '" data-ob-blocker="' + b.id + '" style="--grgb:' + b.rgb + '" aria-pressed="' + (on ? 'true' : 'false') + '"' + (!on && full ? ' disabled' : '') + '>' +
+          '<span class="fr-block-ic"><svg class="ic"><use href="#' + b.icon + '"/></svg></span>' +
+          '<span class="fr-blocker-name">' + b.label + '</span>' +
+          '<span class="fr-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>' +
+        '</button>';
       });
-      html += '</div><div class="readout" style="margin-top:16px;cursor:default"><span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span><span class="rt-body"><span class="rt-label">' + obL(MOODS[OB.mood].label, 'mood.' + OB.mood) + '</span><span class="rt-text">' + obL(MOODS[OB.mood].readout, 'mood.' + OB.mood + '.readout') + '</span></span></div></div>';
-      cta.textContent = 'Build my route'; cta.disabled = false;
+      html += '</div></div></div>';
+      cta.textContent = OB.blockers.length === 2 ? 'Next, 2 picked' : (OB.blockers.length === 1 ? 'Next, 1 picked' : 'Next');
+      cta.disabled = !OB.blockers.length;
+    } else if (id === 'strict') {
+      html += '<div class="fr-step">';
+      html += obJudgeRow('sleeper');
+      html += '<h2 class="ob-title">How strict are they?</h2>';
+      html += '<p class="ob-sub">Kind or brutal? Set the tone.</p>';
+      html += '<div class="ob-body"><div class="fr-strict">';
+      html += '<input class="fr-range" id="frStrict" data-ob-strict type="range" min="0" max="2" step="1" value="' + OB.strictness + '" aria-label="Judge strictness" aria-valuetext="' + OB_STRICT[OB.strictness] + '">';
+      html += '<div class="fr-range-labels" id="frStrictLabels">';
+      OB_STRICT.forEach(function (s, i) { html += '<span class="' + (i === OB.strictness ? 'on' : '') + '">' + s + '</span>'; });
+      html += '</div>';
+      html += '<p class="fr-strict-line" id="frStrictLine">' + OB_STRICT_LINE[OB.strictness] + '</p>';
+      html += '</div></div></div>';
+      cta.textContent = ['Set to Kind', 'Set to Fair', 'Set to Brutal'][OB.strictness];
+      cta.disabled = false;
     } else {
-      var m = MOODS[OB.mood];
-      var title = OB.movePick || m.moveTitle;
-      var stations = [];
-      var readyName = obL(title, OB_MOVE_KEY[title]);
-      if (OB.focus[0]) stations.push({ area: 'move', rgb: '255,149,96', icon: 'i-move', time: '07:10', name: readyName, sub: obL('35 min · sets your week', 'ob.st.moveSub') });
-      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: '08:00', name: 'Creatine + D3', sub: obL('2 of 4 stack', 'ob.st.creatineSub') });
-      if (OB.focus[1]) stations.push({ area: 'screen', rgb: '108,203,255', icon: 'i-screen', time: '15:10', name: obL('Cap ', 'ob.st.capPrefix') + m.capLabel + obL(' a day', 'ob.st.capSuffix'), sub: obL('Curfew ', 'ob.st.curfewPrefix') + m.curfew });
-      if (OB.focus[3]) stations.push({ area: 'supps', rgb: '185,232,122', icon: 'i-supps', time: m.magnesium, name: obL('Magnesium 300mg', 'ob.st.magnesium'), sub: obL('before bed', 'ob.st.beforeBed') });
-      if (OB.focus[2]) stations.push({ area: 'sleep', rgb: '154,151,255', icon: 'i-sleep', time: m.lights, name: obL('Lights out', 'ob.st.lights'), sub: fmtClock(OB.sleep.bedtimeMin) + ' → ' + fmtClock(OB.sleep.wakeMin) + ' · ' + fmtH(obSleepHours()) });
-      html += '<div class="ob-kicker">Your route</div>';
-      html += '<h2 class="ob-title">' + obL(m.label, 'mood.' + OB.mood) + ', ' + readyName.charAt(0).toLowerCase() + readyName.slice(1) + '.</h2>';
-      html += '<p class="ob-sub">Edit any station in Today.</p>';
-      html += '<div class="ob-body"><div class="ob-ready">';
-      stations.forEach(function (s) {
-        html += '<div class="ob-line" style="--crgb:' + s.rgb + '"><span class="ol-time">' + s.time + '</span><span class="ol-rail"><span class="ol-node"></span></span>' +
-          '<span class="ol-card"><span class="ol-tile"><svg class="ic"><use href="#' + s.icon + '"/></svg></span><span><span class="ol-name">' + s.name + '</span><span class="ol-sub">' + s.sub + '</span></span></span></div>';
+      var res = obResult();
+      OB.result = res;
+      var freeWin = res.majority === 'free';
+      var voteMap = {};
+      res.votes.forEach(function (v) { voteMap[v.id] = v.verdict; });
+      var line = 'The jury voted ' + Math.max(res.free, res.cash) + '-' + Math.min(res.free, res.cash) + ' for ' + (freeWin ? 'the free week.' : 'cash.');
+      var dissent = obDissentSentence(res);
+      var goalMeta = null;
+      OB_GOALS.forEach(function (g) { if (g.id === OB.goal) goalMeta = g; });
+      var goalName = goalMeta ? goalMeta.label.toLowerCase() : 'your route';
+      html += '<div class="fr-vote-wrap">';
+      if (freeWin) html += '<h2 class="ob-title">First week, free.</h2>';
+      else html += '<h2 class="ob-title">The jury wants cash.</h2>';
+      html += '<div class="fr-votes" role="list" aria-label="The five judge votes">';
+      if (JG) JG.JUDGES.forEach(function (j, i) {
+        var verdict = voteMap[j.id] || 'cash';
+        var word = verdict === 'free' ? 'free week' : 'cash';
+        html += '<div class="fr-vote ' + verdict + '" role="listitem" style="--i:' + i + '" aria-label="' + j.label + ' voted ' + word + '">' +
+          '<span class="fr-vote-pill">' + (verdict === 'free' ? 'Free' : 'Cash') + '</span>' +
+          '<span class="fr-vote-fig">' + obJudgeFig(j.id) + '</span>' +
+          '<span class="fr-vote-name">' + j.label + '</span>' +
+        '</div>';
       });
-      html += '</div></div>';
-      cta.textContent = 'Open my day'; cta.disabled = false;
+      html += '</div>';
+      html += '<p class="fr-vote-line" aria-live="polite"><b>' + line + '</b> ' + dissent + '</p>';
+      html += '<div class="fr-plan">';
+      html += '<div class="fr-plan-head"><span class="fr-plan-k">' + (freeWin ? 'The first week' : 'The jury says cash') + '</span><span class="fr-plan-tag">' + (freeWin ? 'Free' : 'No charge') + '</span></div>';
+      html += '<div class="fr-plan-row"><b>Today</b><span>' + (OB.goal ? 'The goal: ' + obEsc(goalName) + '.' : 'Your route is ready.') + '</span></div>';
+      html += '<div class="fr-plan-row"><b>Day 5</b><span>The judges check in.</span></div>';
+      html += '<div class="fr-plan-row"><b>Day 7</b><span>' + (freeWin ? 'First week ends. No card.' : 'Dayward takes no card details here.') + '</span></div>';
+      html += '</div>';
+      html += '</div>';
+      cta.textContent = freeWin ? 'Start free week' : 'Start first week';
+      cta.disabled = false;
+      if (fine) {
+        fine.hidden = false;
+        fine.textContent = freeWin ? 'No card, no charge. The jury picked free week.' : 'The jury picked cash; this build takes no payment.';
+      }
     }
     $('#obStage').innerHTML = html;
-    translateOb();
   }
 
   function obStep(delta) {
@@ -8350,27 +8281,26 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (next >= OB.steps.length) { finishOb(); return; }
     OB.step = next;
     renderOb();
-    $('#obStage').scrollTop = 0;
+    var stage = $('#obStage');
+    if (stage) stage.scrollTop = 0;
   }
 
   function finishOb() {
     state.onboarded = true;
-    state.focus = OB.focus.slice();
-    state.movePick = OB.movePick;
-    state.mood = OB.mood;
-    state.sleepPlan = { bedtimeMin: OB.sleep.bedtimeMin, wakeMin: OB.wakeMin };
-    if (OB.habits && OB.habits.length && HB && HB.newHabit) {
-      OB.habits.forEach(function (name) {
-        var have = (state.habits || []).some(function (h) { return h.name === name; });
-        if (have) return;
-        var nh = HB.newHabit({ name: name, days: 3, icon: HB.ICONS[0].icon }, TODAY, (state.habits || []).length);
-        if (nh) state.habits = (state.habits || []).concat([nh]);
-      });
-    }
+    if (OB.goal) state.focus = obFocusFor(OB.goal);
+    state.goal = OB.goal || state.goal || '';
+    state.daysTarget = OB.days;
+    state.blockers = OB.blockers.slice();
+    state.judgeStrictness = OB.strictness;
+    var res = OB.result || obResult();
+    state.juryVerdict = res.majority;
+    state.juryTally = { free: res.free, cash: res.cash };
     save('onboarding');
     var ob = $('#onboard');
-    ob.className = 'onboard closing';
-    ob.setAttribute('aria-hidden', 'true');
+    if (ob) {
+      ob.className = 'onboard closing';
+      ob.setAttribute('aria-hidden', 'true');
+    }
     setBackgroundInert(false, true);
     renderAll();
     setTab('today');
@@ -8380,12 +8310,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function openOb() {
     OB.step = 0;
-    OB.focus = state.focus.slice();
-    OB.movePick = state.movePick || 'Push day';
-    OB.mood = state.mood || 'steady';
-    OB.sleep = { bedtimeMin: state.sleepPlan.bedtimeMin, wakeMin: state.sleepPlan.wakeMin };
-    OB.habits = []; OB.wish = ''; OB.ai = null; OB.aiStatus = 'idle'; OB.aiSel = {}; OB.aiApplied = false; OB.aiReason = '';
+    OB.goal = state.goal || '';
+    OB.days = [2, 3, 4, 5].indexOf(Number(state.daysTarget)) >= 0 ? Number(state.daysTarget) : 3;
+    OB.blockers = Array.isArray(state.blockers) ? state.blockers.slice(0, 2) : [];
+    OB.strictness = [0, 1, 2].indexOf(Number(state.judgeStrictness)) >= 0 ? Number(state.judgeStrictness) : 1;
+    OB.result = null;
     var ob = $('#onboard');
+    if (!ob) return;
     ob.className = 'onboard open';
     ob.setAttribute('aria-hidden', 'false');
     setBackgroundInert(true, true);
@@ -8398,49 +8329,45 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     obStep(1);
   });
   $('#obBack').addEventListener('click', function () { obStep(-1); });
-  $('#obSkip').addEventListener('click', function () { if (OB.step > 0) finishOb(); });
-  function focusObChoice(attr, value) {
-    var el = $('#obStage [' + attr + '="' + value + '"]');
-    if (el) el.focus();
-  }
+  $('#obSkip').addEventListener('click', function () { finishOb(); });
+
   $('#obStage').addEventListener('click', function (ev) {
-    if (ev.target.closest('[data-ob-wish-go]')) { runAiSuggest(); return; }
-    var aic = ev.target.closest('[data-ob-ai]');
-    if (aic) {
-      var akey = aic.getAttribute('data-ob-ai');
-      OB.aiSel[akey] = !OB.aiSel[akey];
-      OB.aiApplied = false;
+    var g = ev.target.closest('[data-ob-goal]');
+    if (g) {
+      OB.goal = g.getAttribute('data-ob-goal');
       renderOb();
-      var again = $('#obStage [data-ob-ai="' + akey + '"]');
+      var again = $('#obStage [data-ob-goal="' + OB.goal + '"]');
       if (again) again.focus();
       return;
     }
-    if (ev.target.closest('[data-ob-ai-apply]')) { applyAi(); renderOb(); return; }
-    var f = ev.target.closest('[data-ob-focus]');
-    if (f) { var i = +f.getAttribute('data-ob-focus'); OB.focus[i] = !OB.focus[i]; renderOb(); focusObChoice('data-ob-focus', String(i)); return; }
-    var mv = ev.target.closest('[data-ob-move]');
-    if (mv) { OB.movePick = mv.getAttribute('data-ob-move'); renderOb(); focusObChoice('data-ob-move', OB.movePick); return; }
-    var md = ev.target.closest('[data-ob-mood]');
-    if (md) { OB.mood = md.getAttribute('data-ob-mood'); renderOb(); focusObChoice('data-ob-mood', OB.mood); return; }
-    var sl = ev.target.closest('[data-ob-sleep]');
-    if (sl) {
-      var parts = sl.getAttribute('data-ob-sleep').split(':');
-      var delta = +parts[1];
-      var nb = OB.sleep.bedtimeMin, nw = OB.sleep.wakeMin;
-      if (parts[0] === 'bed') nb = ((nb + delta) % 1440 + 1440) % 1440;
-      if (parts[0] === 'wake') nw = ((nw + delta) % 1440 + 1440) % 1440;
-      var hh = ((nw - nb) % 1440 + 1440) % 1440;
-      if (hh < 240 || hh > 600) return;
-      OB.sleep = { bedtimeMin: nb, wakeMin: nw };
+    var d = ev.target.closest('[data-ob-days]');
+    if (d) {
+      OB.days = Number(d.getAttribute('data-ob-days'));
       renderOb();
-      focusObChoice('data-ob-sleep', sl.getAttribute('data-ob-sleep'));
+      var againDays = $('#obStage [data-ob-days="' + OB.days + '"]');
+      if (againDays) againDays.focus();
+      return;
+    }
+    var bk = ev.target.closest('[data-ob-blocker]');
+    if (bk) {
+      if (bk.disabled) return;
+      var bid = bk.getAttribute('data-ob-blocker');
+      var at = OB.blockers.indexOf(bid);
+      if (at >= 0) OB.blockers.splice(at, 1);
+      else if (OB.blockers.length < 2) OB.blockers.push(bid);
+      renderOb();
+      var againBlocker = $('#obStage [data-ob-blocker="' + bid + '"]');
+      if (againBlocker) againBlocker.focus();
     }
   });
 
   $('#obStage').addEventListener('input', function (ev) {
-    if (ev.target && ev.target.id === 'obWish') OB.wish = ev.target.value;
+    if (!ev.target || ev.target.id !== 'frStrict') return;
+    var val = Number(ev.target.value);
+    if (!isFinite(val)) val = 1;
+    OB.strictness = Math.max(0, Math.min(2, Math.round(val)));
+    obStrictUI();
   });
-
 
   /* ---------- settings: AI context ---------- */
   function fmtKB(bytes) { return (bytes / 1024).toFixed(1) + ' KB'; }

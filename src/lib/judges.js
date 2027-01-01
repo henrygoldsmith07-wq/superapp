@@ -153,5 +153,5 @@
     return out + '</svg>';
   }
 
-  return { JUDGES: JUDGES, verdicts: verdicts, describe: describe, caption: caption, svg: svg };
+  return { JUDGES: JUDGES, verdicts: verdicts, describe: describe, caption: caption, svg: svg, figure: figure };
 });
