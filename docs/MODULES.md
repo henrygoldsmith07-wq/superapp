@@ -193,3 +193,5 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 D25 libs: lineage.js, series.js, dailyword.js, teacher.js.
 
 Full paths: src/lib/lineage.js, src/lib/series.js, src/lib/dailyword.js, src/lib/teacher.js.
+
+- src/lib/whatsnew.js — What is New + Review cooldown logic (version compare, 60-day ask window).

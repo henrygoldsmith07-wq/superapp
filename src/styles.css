@@ -7826,3 +7826,17 @@ button[data-food-variant],.sel{min-width:44px;min-height:44px}
 .wxg-tick{font-family:var(--mono);font-size:8.5px;fill:var(--muted);letter-spacing:.04em}
 .wxg-peak{font-family:var(--mono);font-size:9.5px;font-weight:600;fill:var(--sun)}
 .wxg-sum{margin:6px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--muted)}
+
+/* What is New + Review sheets — flat surface, one accent, 44px targets, safe-area bottom */
+.wn-sheet{position:fixed;inset:0;z-index:var(--z-modal);display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
+.wn-sheet.open{display:flex}
+.wn-card{width:100%;max-width:430px;background:var(--surface,#141a24);color:var(--text,#f2f5f8);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));border-top:1px solid var(--line,rgba(255,255,255,.1))}
+.wn-kicker{margin:0 0 4px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#9aa4b2)}
+.wn-title{margin:0 0 6px;font-size:20px;line-height:1.2}
+.wn-list{margin:12px 0 16px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.35}
+.wn-btn{appearance:none;border:0;border-radius:14px;min-height:48px;width:100%;padding:0 16px;font-size:15px;font-weight:600;background:rgb(var(--ac));color:#0b0e14;cursor:pointer}
+.wn-link{appearance:none;background:none;border:0;color:var(--muted,#9aa4b2);font-size:13px;min-height:44px;width:100%;cursor:pointer;text-decoration:underline}
+.wn-stars{display:flex;gap:6px;justify-content:center;margin:8px 0 4px}
+.wn-star{appearance:none;background:none;border:1px solid var(--line,rgba(255,255,255,.16));border-radius:12px;width:44px;height:44px;font-size:16px;color:var(--muted,#9aa4b2);cursor:pointer}
+.wn-star.on{color:rgb(var(--ac));border-color:rgb(var(--ac))}
+.wn-note{margin:8px 0 12px;font-size:12px;line-height:1.4;text-align:center;color:var(--muted,#9aa4b2)}
