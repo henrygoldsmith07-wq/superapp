@@ -12813,7 +12813,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el = $('#wxEntryLine'); if (el) el.textContent = line;
     el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
     el = $('#wxPlaceLabel'); if (el) el.textContent = wxLive ? W.place : 'London · sample';
-    el = $('#wxNote'); if (el) el.textContent = wxLive ? 'Live forecast · ' + W.attribution : 'Sample weather · deterministic prototype dataset';
+    el = $('#wxNote'); if (el) el.textContent = wxLive ? 'Live forecast · ' + W.attribution : 'Sample data';
   }
 
   function wxSetLive(live) {

@@ -7969,3 +7969,14 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-275 */
+.screen[data-screen="weather"] .wx-card{padding:14px 16px;margin-top:10px}
+.screen[data-screen="weather"] .wx-card .card-head{margin-bottom:6px}
+.screen[data-screen="weather"] .wx-card .card-meta:empty{display:none}
+.screen[data-screen="weather"] .wxg-wrap{margin-top:8px}
+.screen[data-screen="weather"] .wx-note{margin:12px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.screen[data-screen="weather"] .wx-wear,.screen[data-screen="weather"] .wx-sunline{font-size:12.5px;line-height:1.4;color:var(--muted);margin:0}
+.screen[data-screen="weather"] .wx-lines{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.screen[data-screen="weather"] .wx-line{margin-top:10px}
+/* end clean-open-275 */
