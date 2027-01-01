@@ -6102,3 +6102,24 @@ test('wx graph guard: the graph card is mounted in Weather and filled from the l
   assert.ok(at > 0, 'graph css block exists');
   assert.ok(!/gradient/.test(css.slice(at)), 'no gradients in the graph block');
 });
+
+test('series: progress is per day, cleaned and persisted in state shape', () => {
+  let e = SER.clean(null, DEMO.TODAY);
+  assert.deepEqual(e, { date: DEMO.TODAY, done: [] });
+  e = SER.markDone(e, 0, DEMO.TODAY);
+  e = SER.markDone(e, 2, DEMO.TODAY);
+  e = SER.markDone(e, 2, DEMO.TODAY);
+  assert.deepEqual(e.done, [0, 2]);
+  const p = SER.progress(e, DEMO.TODAY);
+  assert.equal(p.done, 2); assert.equal(p.total, 5); assert.equal(p.pct, 40); assert.equal(p.complete, false);
+  assert.equal(SER.nextIndex(e, DEMO.TODAY), 1);
+  assert.deepEqual(SER.clean(e, '2026-12-30'), { date: '2026-12-30', done: [] });
+  assert.deepEqual(SER.clean({ date: DEMO.TODAY, done: [-1, 9, '1', 3, 3] }, DEMO.TODAY).done, [3]);
+});
+
+test('move library: weekly sets line shows each muscle against its weekly target', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /var WEEK_SETS_MUSCLE = \{ Chest: 'Chest', Shoulders: 'Shoulders', Triceps: 'Arms', Back: 'Back' \};/);
+  assert.match(app, /WEEK_SETS\.map\(function \(g\) \{/);
+  assert.match(app, /return key \+ ' ' \+ \(byM\[key\] \|\| 0\) \+ ' of ' \+ g\.target;/);
+});

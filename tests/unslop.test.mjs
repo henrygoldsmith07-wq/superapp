@@ -70,3 +70,12 @@ test('the 44px tap-target override covers the Move, Sleep, Week, Settings and Mo
   for (const sel of sels) assert.ok(block.includes(sel), 'tap-target override lost for ' + sel);
   assert.ok(block.includes('min-height:44px'), 'the override block lost its 44px rule');
 });
+
+test('the card system is flat: no 180deg card gradients', () => {
+  for (const bad of ['linear-gradient(180deg,#131A28,#0F1521)', 'linear-gradient(180deg,#1A1E30,#131727)', 'linear-gradient(180deg,#151D2C,#111824)', 'linear-gradient(180deg,var(--card-top),var(--card-bot))', 'linear-gradient(180deg,var(--card-hi-top),var(--card-hi-bot))', 'linear-gradient(180deg,#FFE08F,#FFD166)', 'linear-gradient(90deg,rgba(var(--sun-rgb),.75),var(--sun))']) {
+    assert.ok(!css.includes(bad), 'card gradient is back: ' + bad);
+  }
+  assert.ok(ruleBody('.bk-btn{').includes('background:#FFD166'), '.bk-btn must be a flat sun fill');
+  assert.ok(ruleBody('.coach{').includes('background:#151D2C'), '.coach must be a flat surface');
+  assert.ok(ruleBody('.wx-entry{').includes('background:#131A28'), '.wx-entry must be a flat surface');
+});

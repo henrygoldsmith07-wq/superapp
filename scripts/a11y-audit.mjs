@@ -41,14 +41,22 @@ for (const theme of THEMES) {
     try { const s = JSON.parse(localStorage.getItem('dayward.v1') || '{}'); s.theme = t; localStorage.setItem('dayward.v1', JSON.stringify(s)); } catch (e) {}
   }, theme);
   await page.goto(url, { waitUntil: 'load' });
+  const report = async (label) => {
+    await page.evaluate(axeSource);
+    const res = await page.evaluate(async () => await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
+    const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    for (const v of bad) { failures++; console.log(theme + ' / ' + label + ': ' + v.id + ' (' + v.impact + ') — ' + v.nodes.length + ' node(s): ' + v.help); }
+  };
+  const obOpen = await page.evaluate(() => { const el = document.getElementById('onboard'); return !!(el && el.classList.contains('open')); });
+  if (obOpen) {
+    await report('onboarding');
+    await page.evaluate(() => { const el = document.getElementById('onboard'); if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); } });
+  }
   const tabs = await page.$$eval('#nav [data-tab]', (els) => els.map((e) => e.getAttribute('data-tab')));
   for (const tab of tabs.concat(['week'])) {
     if (tab === 'week') await page.click('#openWeek'); else await page.click('#nav [data-tab="' + tab + '"]');
     await page.waitForTimeout(250);
-    await page.evaluate(axeSource);
-    const res = await page.evaluate(async () => await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
-    const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    for (const v of bad) { failures++; console.log(theme + ' / ' + tab + ': ' + v.id + ' (' + v.impact + ') — ' + v.nodes.length + ' node(s): ' + v.help); }
+    await report(tab);
     if (tab === 'week') await page.keyboard.press('Escape');
   }
 }

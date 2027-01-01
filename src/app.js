@@ -1012,6 +1012,7 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   /* ---------- renderers ---------- */
   function demoOnly(list) { return state.sample ? list : []; }
+  var WEEK_SETS_MUSCLE = { Chest: 'Chest', Shoulders: 'Shoulders', Triceps: 'Arms', Back: 'Back' };
   var WEEK_SETS = [
     { name: 'Chest', done: 14, target: 16 },
     { name: 'Shoulders', done: 12, target: 12 },
@@ -9028,10 +9029,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var ACO = CO;
       var wrows = ACO && ACO.weeklyMuscleVolume ? ACO.weeklyMuscleVolume(state.sessions || [], { todayISO: TODAY, weeks: 1 }) : [];
       var cur = wrows.length ? wrows[wrows.length - 1] : null;
-      var byM = cur && cur.byMuscle ? Object.keys(cur.byMuscle).map(function (k) { return { muscle: k, sets: cur.byMuscle[k] }; }) : [];
-      byM.sort(function (a, b) { return b.sets - a.sets; });
-      weekEl.textContent = byM.length
-        ? 'Hard sets this week · ' + byM.slice(0, 4).map(function (r) { return r.muscle + ' ' + r.sets; }).join(' · ') + (byM.length > 4 ? ' · +' + (byM.length - 4) + ' more' : '')
+      var byM = cur && cur.byMuscle ? cur.byMuscle : {};
+      weekEl.textContent = wrows.length
+        ? 'Hard sets this week · ' + WEEK_SETS.map(function (g) {
+          var key = WEEK_SETS_MUSCLE[g.name] || g.name;
+          return key + ' ' + (byM[key] || 0) + ' of ' + g.target;
+        }).join(' · ')
         : 'No hard sets logged this week yet';
     }
     var meta = $('#libMeta');
