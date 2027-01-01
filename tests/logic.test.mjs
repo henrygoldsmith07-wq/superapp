@@ -6533,3 +6533,19 @@ test('settings screen: plain groups instead of nested cards, every control still
   assert.ok(css.includes('clean-open-269'), 'settings css block present');
   assert.ok(css.includes('.screen.settings .set-group{background:transparent;border:0;border-top:1px solid var(--line)'), 'flat group rule present');
 });
+
+test('weather screen: trimmed to two cards, no sample chips, picker intact', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const s = html.slice(html.indexOf('data-screen="weather"'), html.indexOf('data-screen="habits"'));
+  assert.equal((s.match(/class="card wx-card"/g) || []).length, 2, 'two weather cards');
+  assert.ok(!/wx-lines-k/.test(s), 'no sample chips in the wear and sun lines');
+  assert.ok(!/Temp line/.test(s), 'no redundant graph meta');
+  assert.ok(!/Forecast graph/.test(s), 'the graph is folded into the 24 hours card');
+  assert.ok(!/deterministic prototype dataset/.test(s), 'no prototype filler copy');
+  assert.match(s, /id="wxNote">Sample data</);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /el\.textContent = wxLive \? 'Live forecast · ' \+ W\.attribution : 'Sample data'/);
+  for (const id of ['wxTemp', 'wxCond', 'wxHiLo', 'wxHourly', 'wxGraph', 'wxGraphSum', 'wxDays', 'wxWeekLine', 'wxWearText', 'wxSunText', 'wxPick', 'wxPicker', 'wxCity', 'wxSearch', 'wxGeo', 'wxSample']) {
+    assert.ok(s.includes('id="' + id + '"'), 'weather keeps #' + id);
+  }
+});

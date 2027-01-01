@@ -1959,25 +1959,22 @@
         </div>
         <div class="wx-line"><span class="wx-line-dot"></span><span class="wx-line-t" id="wxLineText">Rain at 18:00 &mdash; walk before it.</span></div>
         <div class="wx-lines">
-          <p class="wx-wear" id="wxWearRow"><svg class="ic" aria-hidden="true"><use id="wxWearUse" href="#i-w-rain"/></svg><span id="wxWearText">&mdash;</span><span class="wx-lines-k">sample</span></p>
-          <p class="wx-sunline" id="wxSunRow"><svg class="ic" aria-hidden="true"><use href="#i-w-sun"/></svg><span id="wxSunText">&mdash;</span><span class="wx-lines-k">sample</span></p>
+          <p class="wx-wear" id="wxWearRow"><svg class="ic" aria-hidden="true"><use id="wxWearUse" href="#i-w-rain"/></svg><span id="wxWearText">&mdash;</span></p>
+          <p class="wx-sunline" id="wxSunRow"><svg class="ic" aria-hidden="true"><use href="#i-w-sun"/></svg><span id="wxSunText">&mdash;</span></p>
         </div>
         <ul class="wx-nudges" id="wxNudges" aria-label="Weather nudges" hidden></ul>
         <div class="card wx-card">
-          <div class="card-head"><span class="card-title">Forecast graph</span><span class="card-meta" id="wxGraphMeta">Temperature &middot; rain chance</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span></div>
+          <div id="wxHourly"></div>
           <div id="wxGraph" class="wxg-wrap"></div>
           <p class="wxg-sum" id="wxGraphSum"></p>
         </div>
         <div class="card wx-card">
-          <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span><span class="card-meta">Temp line &middot; rain bars &middot; sample</span></div>
-          <div id="wxHourly"></div>
-        </div>
-        <div class="card wx-card">
-          <div class="card-head"><span class="card-title" data-i18n="card.outlook7">7-day outlook</span><span class="card-meta">Wed 30 Dec &ndash; Tue 5 Jan</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.outlook7">7-day outlook</span></div>
           <div class="wx-days" id="wxDays"></div>
           <p class="wx-weekline" id="wxWeekLine"></p>
         </div>
-        <p class="wx-note" id="wxNote">Sample weather &middot; deterministic prototype dataset</p>
+        <p class="wx-note" id="wxNote">Sample data</p>
         <div class="wx-picker" id="wxPicker" hidden>
           <label class="wx-pick-lbl" for="wxCity">City</label>
           <input class="wx-pick-input" id="wxCity" type="text" inputmode="text" autocomplete="off" placeholder="e.g. Cardiff">
