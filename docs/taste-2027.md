@@ -316,6 +316,8 @@ Dayward is dusk-first, so the scale is written for the dark themes and inverted 
 
 ## 7. Strip list — what the first cleanup PR removes
 
+**Landed in wave 4** (branch `taste-2027-strip`, off head `2b30815`): the six decorative infinite loops stripped (`.flow-pill.listening .ic`, `.ns-mic.listening`, `.q-halo`, `.q-breath`, `.sr-set.now .sr-state::after`, `.skel-bar`, plus their six now-unused `@keyframes`), the duplicate `@keyframes` collapsed (82 declarations → 44 unique blocks, keeping the effective last definition), and the 17 remaining copies of the floating shadow replaced with `var(--sh-float)`. Only `nowPulse`, `travel` and `moonBreath` still loop. Counts below are the state before that wave, kept as the record for the next strip (gradients, remaining shadows, raw hex, duplicate blocks).
+
 Counted on `src/styles.css` at head b4f3c5e (1 Jan 2027), line numbers are the current file.
 
 | Category | Count | Where |
@@ -337,3 +339,28 @@ Order for the strip PR: gradients → coloured glows → skeletons → decorativ
 ## 8. Handover to OPEN-225
 
 This spec is the next wave after the clean-open wave (superapp-v1). Order: land the clean-open wave first, then the token block PR, then the seven conversion waves in §5. No screen edit should be opened against `superapp-v1` before the clean-open head moves — the token PR is safe because it adds declarations only.
+
+---
+
+## 9. What the decks still ask for that the tokens miss
+
+Second pass over both decks on the 1 Jan head: six devices with a number behind them that no token currently expresses. All six are additive and land with the §7 strip in wave 4.
+
+| Device | Value | Source | Token |
+|---|---|---|---|
+| **Press feedback** | scale to `.96` on `:active`, 120 ms (`--dur-tap`) | every control in both decks; Dayward currently mixes `.95` and `.92` across rules | `--press-scale:.96` |
+| **Sheet scrim** | black at 55%, no blur | Opal, Lungy, Pool sheets sit on a dark scrim, not a frosted one | `--scrim:rgba(0,0,0,.55)` |
+| **Status badge** | 22 px tall pill, 11 px/600 label, 10 px side padding | Bunpo "Platinum", Opal "Fits", corner "open now", Her 75 "+13,678 joined" | `--badge-h:22px` |
+| **Thin progress bar** | 4 px track, 3 px radius | Bunpo's quiz bar; Dayward's bars are 14 px columns, this is the horizontal case | `--bar-h:4px` |
+| **Ruler tick** | one tick every 6 px, 12 px tall, 1 px wide | Her 75's "75 days" picker, Pool's volume slider | `--tick:6px` |
+| **Numeral unit + tabular figures** | unit suffix at `.25` of `--fs-num`, `font-variant-numeric: tabular-nums` on every countdown and live figure | Bump "43 MPH", Cat on Chair "24:52", Lungy "New exercises in 16:40:07", Frenzy "7h 36m 5s" | `--num-unit:.25`, `--num-feat:tabular-nums` |
+
+Two more that are behaviours, not tokens:
+
+- **Hold to cancel / hold to confirm** — Cat on Chair ("Hold to cancel / Cancel within 13s for no penalty") and Pool's drag gate both make the destructive or entry action a **held** gesture with a visible window. Dayward's answer is `--hold-ms:600`: a destructive action arms on press and commits after 600 ms, with the label switching to a 12 px `--fs-label` countdown. Use it on delete/reset only.
+- **Focus pull** — setlog's only transition is the whole screen defocusing and returning over 300 ms. Where Dayward swaps a whole panel's content (Week → review, Study reveal), `filter: blur(var(--blur-swap))` fading 0 → 8 px → 0 over `--dur-swap` is the honest alternative to a slide; `--blur-swap:8px`. Never on a tap.
+
+```css
+--press-scale:.96;--scrim:rgba(0,0,0,.55);--badge-h:22px;--bar-h:4px;--tick:6px;
+--num-unit:.25;--num-feat:tabular-nums;--blur-swap:8px;--hold-ms:600;
+```
