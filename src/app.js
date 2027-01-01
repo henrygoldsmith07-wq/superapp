@@ -1211,7 +1211,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     $('#fqList').innerHTML = html;
     var chips = '';
     F.ingredientGroups().forEach(function (g) {
-      chips += '<div class="fq-grp"><span class="fq-gname">' + esc(g.aisle) + '</span><div class="fq-chips">';
+      var aisleKey = { Produce: 'aisle.produce', Protein: 'aisle.protein', Dairy: 'aisle.dairy', Bakery: 'aisle.bakery', Pantry: 'aisle.pantry', Other: 'aisle.other' }[g.aisle];
+      chips += '<div class="fq-grp"><span class="fq-gname">' + esc(currentLang() === 'cy' && aisleKey ? I18n.t(aisleKey, 'cy') : g.aisle) + '</span><div class="fq-chips">';
       g.items.forEach(function (name) {
         var on = F.inPantry(state.foodPantry, name);
         chips += '<button type="button" class="fq-chip' + (on ? ' on' : '') + '" data-fchip="' + esc(name) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(name) + '</button>';
@@ -3278,7 +3279,8 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     mini.innerHTML = strip.map(function (d) {
       return '<i style="background:rgb(' + M.bandFor(d.mood).rgb + ')"></i>';
     }).join('');
-    $('#yearFoot').textContent = 'Mood · 30-day average ' + s.avg.toFixed(1) + ' · ' + s.counts.wired + ' Wired days';
+    var cyFoot = currentLang() === 'cy';
+    $('#yearFoot').textContent = (cyFoot ? I18n.t('mood.foot', 'cy') : 'Mood · 30-day average ') + s.avg.toFixed(1) + ' · ' + s.counts.wired + (cyFoot ? I18n.t('mood.wiredDays', 'cy') : ' Wired days');
 
     renderMood90();
     renderMovers();
@@ -9699,6 +9701,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (strip) strip.innerHTML = list.slice(-7).map(function (d) {
       return '<span class="src-mday"><span class="src-mday-d">' + d.slice(5).replace('-', '/') + '</span><span class="src-mday-n">' + (days[d].workouts || 1) + '</span></span>';
     }).join('');
+    var listEl = $('#moveImportedList');
+    if (listEl && SRCP && SRCP.sessionsOf) {
+      var sess = SRCP.sessionsOf(days);
+      listEl.innerHTML = sess.slice(-5).reverse().map(function (s) {
+        return '<div class="src-mrow"><span class="src-mrow-date">' + escHtml(s.date.slice(5).replace('-', '/')) + '</span><span class="src-mrow-txt">' + escHtml(SRCP.sessionLine(s)) + '</span></div>';
+      }).join('');
+    }
   }
   function sourceHealth() {
     if (!SRCP || !SRCP.hasData || !SRCP.hasData(state.sourceDays)) return null;
@@ -10609,6 +10618,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
       $('#devLine').textContent = RC.deviceLine(null).text;
       if ($('#recLoad')) $('#recLoad').textContent = '';
+      renderRecoveryTrend();
       return;
     }
     big.textContent = String(rec.score);
@@ -10620,6 +10630,36 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
     var stL = RC.strain(REC_SAMPLE.sessions.map(function (x) { return { minutes: x.minutes, avgHr: x.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 }; }));
     if ($('#recLoad')) $('#recLoad').textContent = 'Strain today ' + stL.strain.toFixed(1) + ' / 21 \u00b7 ' + stL.band;
+    renderRecoveryTrend();
+  }
+
+  function renderRecoveryTrend() {
+    var RC = window.DaywardRecovery;
+    var el = $('#recSeries'), why = $('#recTrend');
+    if (!RC || !el || !why) return;
+    var log = state.recLog || {};
+    var dates = Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
+    var hrvVals = dates.map(function (d) { return log[d].hrvMs; }).filter(Number.isFinite);
+    var rhrVals = dates.map(function (d) { return log[d].restingHr; }).filter(Number.isFinite);
+    var hrvBase = RC.baseline(hrvVals, 7), rhrBase = RC.baseline(rhrVals, 7);
+    var points = [];
+    for (var i = 6; i >= 0; i--) {
+      var iso = CAL.addDays(TODAY, -i);
+      var e = log[iso];
+      if (!e) continue;
+      var rec = RC.recovery({ hrvMs: e.hrvMs, hrvBase: hrvBase, restingHr: e.restingHr, restingHrBase: rhrBase });
+      if (rec) points.push({ date: iso, score: rec.score });
+    }
+    if (points.length < 3) {
+      el.innerHTML = '';
+      why.textContent = 'Recovery trend needs 3 days of HRV or resting HR \u00b7 ' + points.length + ' so far';
+      return;
+    }
+    el.innerHTML = points.map(function (p) {
+      return '<i style="height:' + Math.max(6, Math.round(p.score)) + '%"' + (p.date === TODAY ? ' class="today"' : '') + '></i>';
+    }).join('');
+    var tr = RC.trend(points);
+    why.textContent = tr ? (tr.text + ' \u00b7 ' + points[points.length - 1].score + '% today') : '';
   }
 
   function renderStrain() {

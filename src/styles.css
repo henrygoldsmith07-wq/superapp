@@ -7690,3 +7690,44 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .nt-name{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--t-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nt-meta{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}
 .nt-sect{margin-top:14px}
+/* 44px tap targets: pass 2 (Today, Move, Screen, Sleep, Week, Calendar, Settings, Money, Bill, Habits) */
+.icon-btn{min-width:44px;min-height:44px}
+.dg-next,.note-btn,.why-hit,.theme-mode,.note-copy,.text-btn,.acct-link,.bk-link{display:inline-flex;align-items:center;min-height:44px}
+.note-clear{min-width:44px;min-height:44px}
+.st-main{display:flex;align-items:center;min-height:44px}
+#runKm,#runTime,.run-save{min-height:44px}
+.test-date{height:44px}
+.test-log-btn{min-height:44px}
+.step-btn{min-width:44px;min-height:44px}
+.list-row{min-height:44px}
+.wi-range{height:44px}
+#noteSearch{min-height:44px}
+.ec-date,.ec-repeat{min-height:44px}
+.acct-input,.acct-btn,.acct-prov,.byok-input,.amt-input,.add-btn{min-height:44px}
+.heat-pick{min-width:44px}
+.switch,.st-check{position:relative}
+.switch::after,.st-check::after{content:"";position:absolute;inset:-8px;border-radius:999px}
+
+/* 44px tap targets: pass 3 (Today water ticks, coach, fridge switch, theme toggle, backup clear, ledger input) */
+.wt-btn{min-width:44px;min-height:44px}
+.fc-fridge{min-height:44px}
+.coach-send{position:relative}
+.coach-send::after{content:"";position:absolute;inset:-7px;border-radius:50%}
+.coach-tally{display:inline-flex;align-items:center;min-height:44px}
+.bk-clear{min-height:44px}
+.merchant-input{min-height:44px}
+.theme-mode,.st-time{min-width:44px}
+
+/* 44px tap targets: pass 4 (quick-add rows, meal variant chips) */
+.fc-order,.fc-scan,.fq-toggle{min-height:44px}
+.fq-add{min-height:44px;min-width:44px;color:var(--t-strong)}
+button[data-food-variant],.sel{min-width:44px;min-height:44px}
+/* ---------- Move: imported session details ---------- */
+.src-mlist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.src-mrow{display:flex;gap:8px;align-items:baseline}
+.src-mrow-date{font-family:var(--mono);font-size:10px;color:var(--muted);flex:none}
+.src-mrow-txt{font-size:12.5px;color:var(--t-body);line-height:1.35}
+/* ===== recovery 7-day series ===== */
+.rec-series{display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px}
+.rec-series i{flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:rgba(var(--acrgb),.5);display:block}
+.rec-series i.today{background:rgb(var(--acrgb))}

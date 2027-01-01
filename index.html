@@ -225,11 +225,11 @@
       <!-- ================= TODAY ================= -->
       <section class="screen active" data-screen="today" aria-label="Today">
         <div class="card hw-card" id="hwWidget">
-          <div class="card-head"><span class="card-title">Health</span><span class="card-meta" id="hwMeta">today · computed from your inputs</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="health.title">Health</span><span class="card-meta" id="hwMeta" data-i18n="health.meta">today · computed from your inputs</span></div>
           <div class="hw-top"><b class="hw-big" id="hwScore">—</b><span class="hw-unit">/ 100</span><span class="hw-band" id="hwBand"></span></div>
           <p class="hw-why" id="hwWhy">No health data yet · import a CSV or log HRV to fill this in</p>
           <div class="hw-vitals" id="hwVitals"></div>
-          <button class="hw-open" id="hwOpen" type="button" data-goto="plan">Open my plan</button>
+          <button class="hw-open" id="hwOpen" type="button" data-goto="plan" data-i18n="health.open">Open my plan</button>
         </div>
         <div class="print-head" aria-hidden="true"><span class="ph-brand">Dayward</span><span class="ph-title">Today</span><span class="ph-date" id="printTodayDate">Tue 29 Dec</span></div>
         <header class="topbar">
@@ -251,7 +251,7 @@
                 <circle cx="10" cy="10" r="2.3"/>
                 <circle cx="10" cy="15" r="2.3"/>
               </svg>
-              <span class="install-label" id="installLabel">Install</span>
+              <span class="install-label" id="installLabel" data-i18n="shell.install">Install</span>
             </button>
             <button class="quiet-btn" id="quietBtn" type="button" aria-label="Open quiet hour"><svg class="ic"><use href="#i-sleep"/></svg><span>Quiet</span></button>
             <span class="date" id="topStatus" aria-live="polite">Tue 29 Dec</span>
@@ -262,11 +262,11 @@
           </div>
         </header>
 
-        <p class="digest" id="todayDigest" aria-live="polite"><span class="dg-k">Today</span><span id="digestText"></span></p>
+        <p class="digest" id="todayDigest" aria-live="polite"><span class="dg-k" data-i18n="nav.today">Today</span><span id="digestText"></span></p>
 
         <div class="brief" id="morningBrief" hidden>
           <span class="brief-ic" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
-          <span class="brief-body"><span class="brief-kicker">Morning brief</span><span class="brief-text" id="briefText"></span></span>
+          <span class="brief-body"><span class="brief-kicker" data-i18n="brief.title">Morning brief</span><span class="brief-text" id="briefText"></span></span>
         </div>
 
         <div class="mood">
@@ -285,7 +285,7 @@
             </span>
             <span class="rt-go"><span id="rtGo">Screen</span><svg class="ic"><use href="#i-right"/></svg></span>
           </button>
-          <p class="brief-line" id="briefLine"><span class="bl-k">Morning brief</span><span>Last coffee <b id="briefCoffee">13:30</b> · <span id="briefCoffeeNote">30% left at 23:00</span></span></p>
+          <p class="brief-line" id="briefLine"><span class="bl-k" data-i18n="brief.title">Morning brief</span><span><span data-i18n="brief.coffee">Last coffee</span> <b id="briefCoffee">13:30</b> · <span id="briefCoffeeNote">30% left at 23:00</span></span></p>
         </div>
 
         <div class="energy" id="energyBank" aria-label="Energy bank">
@@ -300,7 +300,7 @@
 
         <div class="hstrip" id="todayHealth" hidden>
           <div class="hstrip-top">
-            <span class="hs-k">Imported health</span>
+            <span class="hs-k" data-i18n="health.imported">Imported health</span>
             <span class="hs-meta" id="todayHealthMeta"></span>
           </div>
           <div class="hstrip-bars" id="todayHealthBars"></div>
@@ -499,8 +499,8 @@
         </section>
         <section class="food-card" aria-label="Food today">
           <div class="fc-top">
-            <span class="sec-label">Food</span>
-            <span class="fc-plan-wrap"><span class="fc-plan-lbl">Plan</span>
+            <span class="sec-label" data-i18n="nav.food">Food</span>
+            <span class="fc-plan-wrap"><span class="fc-plan-lbl" data-i18n="food.plan">Plan</span>
             <div class="fc-plan" id="foodPlan" role="group" aria-label="Today's meal plan">
               <button type="button" data-food-variant="0" aria-pressed="true" class="sel" aria-label="Meal plan 1">1</button>
               <button type="button" data-food-variant="1" aria-pressed="false" aria-label="Meal plan 2">2</button>
@@ -515,7 +515,7 @@
           <div class="fc-meals" id="foodMeals"></div>
           <div class="fc-eaten" id="foodEaten"></div>
           <button type="button" class="fc-fridge" id="foodFridge" role="switch" aria-checked="false">
-            <span class="fc-fridge-lbl">Use what's in the fridge</span>
+            <span class="fc-fridge-lbl" data-i18n="food.fridge">Use what's in the fridge</span>
             <span class="fc-switch" aria-hidden="true"><i></i></span>
           </button>
           <button type="button" class="fc-order" id="foodOrder" aria-expanded="false" aria-controls="foodOrderList">
@@ -525,7 +525,7 @@
           </button>
           <ul class="fc-list" id="foodOrderList" hidden></ul>
           <button type="button" class="fc-scan" id="foodScan" aria-haspopup="dialog" aria-controls="bcSheet">
-            <span class="fc-scan-lbl">Scan or type a barcode</span>
+            <span class="fc-scan-lbl" data-i18n="food.scan">Scan or type a barcode</span>
             <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
           </button>
           <button type="button" class="fc-scan" id="openNutrition" aria-haspopup="dialog" aria-controls="nutritionSheet">
@@ -534,12 +534,12 @@
           </button>
           <div class="fq" id="foodQuick" aria-label="Cook from what you have">
             <div class="fq-head">
-              <span class="sec-label">Cook what you have</span>
+              <span class="sec-label" data-i18n="food.cook">Cook what you have</span>
               <span class="fq-count" id="fqCount"></span>
             </div>
             <div class="fq-list" id="fqList"></div>
             <button type="button" class="fq-toggle" id="fqToggle" aria-expanded="false" aria-controls="fqChips">
-              <span class="fq-toggle-lbl">Ingredients on hand</span>
+              <span class="fq-toggle-lbl" data-i18n="food.pantry">Ingredients on hand</span>
               <span class="fq-toggle-n" id="fqHand"></span>
               <svg class="ic fq-chev" aria-hidden="true"><use href="#i-right"/></svg>
             </button>
@@ -561,7 +561,7 @@
         </button>
 
         <div class="sec-head flow-head">
-          <span class="sec-label">Day note</span>
+          <span class="sec-label" data-i18n="today.dayNote">Day note</span>
           <span class="sec-meta"><button class="text-btn" id="openFlow">Flow setup</button></span>
         </div>
         <textarea class="day-note" id="dayNote" rows="2" placeholder="Type here, or hold the mic and talk." aria-label="Day note"></textarea>
@@ -569,7 +569,7 @@
 
         <section class="tk" id="tasksBlock" aria-label="Tasks">
           <div class="tk-head">
-            <span class="tk-label">Tasks</span>
+            <span class="tk-label" data-i18n="tasks.title">Tasks</span>
             <span class="tk-meta" id="taskMeta">Level 1 · 0 XP</span>
           </div>
           <div class="tk-anchor">
@@ -645,6 +645,7 @@
           <div class="src-move-num"><span class="big" id="moveImportedNum">0</span><span class="unit">workouts</span></div>
           <p class="src-move-sub" id="moveImportedSub"></p>
           <div class="src-move-days" id="moveImportedDays"></div>
+          <div class="src-mlist" id="moveImportedList"></div>
         </div>
 
 
@@ -881,6 +882,8 @@
           <p class="rec-note" id="recBasis"></p>
           <p class="rec-note rec-dev" id="devLine"></p>
           <p class="rec-note" id="recLoad"></p>
+          <div class="rec-series" id="recSeries" aria-hidden="true"></div>
+          <p class="rec-note" id="recTrend"></p>
         </div>
 
         <div class="card light-card">
@@ -1008,7 +1011,7 @@
         <header class="area-top">
           <div class="area-id">
             <span class="area-badge"><svg class="ic"><use href="#i-food"/></svg></span>
-            <span class="area-kicker">Food</span>
+            <span class="area-kicker" data-i18n="nav.food">Food</span>
           </div>
           <span class="area-kicker" id="foodWeekMeta">2,050 kcal avg</span>
           <span class="area-kicker" id="foodGroceryMeta">£40.00 a week</span>
@@ -1392,7 +1395,7 @@
         <button class="year-card" id="openYearlog" aria-label="Open the year log">
           <span class="yc-top"><span class="sec-label">Year log · 2026</span><span class="yc-go">Open <svg class="ic"><use href="#i-right"/></svg></span></span>
           <span class="yc-strip" id="yearStrip" aria-hidden="true"></span>
-          <span class="yc-foot" id="yearFoot">Mood · 30 days · 1 cell = 1 day</span>
+          <span class="yc-foot" id="yearFoot" data-i18n="mood.footLegend">Mood · 30 days · 1 cell = 1 day</span>
         </button>
 
         <button class="year-card aw-open" id="openMedals" aria-label="Open the medals wall">
@@ -1459,7 +1462,7 @@
             <div class="anchor-sub" id="ylSub">Year 6.3 · today 7.4, Wired</div>
           </div>
           <div class="ywk" id="ywk" role="img" aria-label="Mood this week">
-            <span class="ywk-label">Mood this week</span>
+            <span class="ywk-label" data-i18n="mood.week">Mood this week</span>
             <div class="ywk-spark" id="weekSpark"></div>
             <span class="ywk-val" id="ywkVal">0.0</span>
           </div>
@@ -1467,7 +1470,7 @@
         </div>
 
         <div class="card moodlog">
-          <div class="card-head"><span class="card-title" data-i18n="card.last30">Last 30 days</span><span class="card-meta">1 cell = 1 day</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.last30">Last 30 days</span><span class="card-meta" data-i18n="mood.cellDay">1 cell = 1 day</span></div>
           <div class="mstrip" id="moodStrip" role="img" aria-label="Mood heat-strip for the last 30 days"></div>
           <div class="mline" id="moodLine" aria-hidden="true"></div>
           <div class="mkey" id="moodKey"></div>

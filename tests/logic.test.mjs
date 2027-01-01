@@ -5840,3 +5840,111 @@ test('entities: map, domain filter and summary', () => {
   assert.equal(ENT.unavailable(list).length, 1);
   assert.deepEqual(ENT.summary(list), { total: 3, available: 2, unavailable: 1 });
 });
+
+test('calviews: expandById re-expands an edited series and an undone delete', () => {
+  const ev = CVE.makeEvent({ id: 'ev-b', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const edited = CVE.updateEvent([ev], 'ev-b', { title: 'Gym (legs)' });
+  const occ = CVE.expandById(edited, 'ev-b', '2027-01-04', '2027-01-10');
+  assert.deepEqual(occ.map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  assert.equal(occ[0].title, 'Gym (legs)');
+  const del = CVE.deleteEvent(edited, 'ev-b');
+  assert.deepEqual(CVE.expandById(del.list, 'ev-b', '2027-01-04', '2027-01-10'), []);
+  const back = CVE.restoreEvent(del.list, del.undo);
+  assert.deepEqual(CVE.expandById(back, 'ev-b', '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
+  assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
+});
+
+test('i18n: Today static labels are wired with data-i18n and every food aisle has a Welsh name', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  ['health.title', 'health.meta', 'health.open', 'health.imported', 'brief.title', 'brief.coffee', 'mood.week', 'mood.footLegend', 'mood.cellDay', 'food.plan', 'food.fridge', 'food.scan', 'food.cook', 'food.pantry', 'tasks.title', 'today.dayNote'].forEach((k) => {
+    assert.ok(html.includes('data-i18n="' + k + '"'), k + ' is wired in index.html');
+    assert.notEqual(I18N.t(k, 'cy'), I18N.t(k, 'en'), k + ' has a Welsh string');
+  });
+  ['Produce', 'Protein', 'Dairy', 'Bakery', 'Pantry', 'Other'].forEach((a) => {
+    const k = 'aisle.' + a.toLowerCase();
+    assert.notEqual(I18N.t(k, 'cy'), I18N.t(k, 'en'), a + ' aisle has a Welsh name');
+  });
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("aisleKey") && app.includes("I18n.t(aisleKey, 'cy')"), 'the pantry chips translate their aisle name');
+  assert.ok(app.includes("mood.foot"), 'the 30-day mood foot line is translated');
+});
+
+test('calviews: expandById re-expands an edited series and an undone delete', () => {
+  const ev = CVE.makeEvent({ id: 'ev-b', title: 'Gym', date: '2027-01-04', start: '18:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,WE' });
+  const edited = CVE.updateEvent([ev], 'ev-b', { title: 'Gym (legs)' });
+  const occ = CVE.expandById(edited, 'ev-b', '2027-01-04', '2027-01-10');
+  assert.deepEqual(occ.map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  assert.equal(occ[0].title, 'Gym (legs)');
+  const del = CVE.deleteEvent(edited, 'ev-b');
+  assert.deepEqual(CVE.expandById(del.list, 'ev-b', '2027-01-04', '2027-01-10'), []);
+  const back = CVE.restoreEvent(del.list, del.undo);
+  assert.deepEqual(CVE.expandById(back, 'ev-b', '2027-01-04', '2027-01-10').map((o) => o.date), ['2027-01-04', '2027-01-06']);
+  const grown = CVE.updateEvent(back, 'ev-b', { repeat: 'daily', date: '2027-01-04' });
+  assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
+});
+
+/* ================= wave 4: workout details + strength import ================= */
+test('sources-parse: workouts carry type, duration and distance where the export has them', () => {
+  const xml = [
+    '<HealthData locale="en_GB">',
+    '  <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="30.5" durationUnit="min" totalDistance="5.2" totalDistanceUnit="km" startDate="2026-12-29 07:00:00 +0000" endDate="2026-12-29 07:30:00 +0000"></Workout>',
+    '  <Workout workoutActivityType="HKWorkoutActivityTypeFunctionalStrengthTraining" duration="45" durationUnit="min" startDate="2026-12-28 18:00:00 +0000" endDate="2026-12-28 18:45:00 +0000"><WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" sum="3.1" unit="km"/></Workout>',
+    '  <Workout workoutActivityType="HKWorkoutActivityTypeCycling" duration="1" durationUnit="hr" startDate="2026-12-27 09:00:00 +0000" endDate="2026-12-27 10:00:00 +0000"/>',
+    '</HealthData>'
+  ].join('\n');
+  const r = SP.parseExportXml(xml);
+  assert.equal(r.ok, true);
+  assert.equal(r.days['2026-12-29'].workouts, 1);
+  assert.deepEqual(r.days['2026-12-29'].sessions[0], { type: 'Running', durationMin: 31, distanceKm: 5.2 });
+  assert.equal(r.days['2026-12-28'].sessions[0].type, 'Strength');
+  assert.equal(r.days['2026-12-28'].sessions[0].durationMin, 45);
+  assert.equal(r.days['2026-12-27'].sessions[0].type, 'Cycling');
+  assert.equal(r.days['2026-12-27'].sessions[0].durationMin, 60);
+  assert.equal(SP.activityName('HKWorkoutActivityTypeTraditionalStrengthTraining'), 'Strength');
+  assert.equal(SP.activityName('HKWorkoutActivityTypeOpenWaterSwimming'), 'Open Water Swimming');
+  assert.equal(SP.sessionLine({ type: 'Running', durationMin: 30, distanceKm: 5.2 }), 'Running · 30 min · 5.2 km');
+  const all = SP.sessionsOf(r.days);
+  assert.equal(all.length, 3);
+  assert.equal(all[0].date, '2026-12-27');
+});
+
+test('sources-parse: a strength-session CSV becomes one session per day with exercises', () => {
+  const csv = 'date,exercise,sets,reps,kg\n2026-12-28,Bench press,4,8,70\n2026-12-28,Row,3,10,45\n2026-12-29,Squat,5,5,100\n';
+  const r = SP.parseStrengthCsv(csv);
+  assert.equal(r.ok, true);
+  assert.equal(r.source, 'strength');
+  assert.equal(r.days['2026-12-28'].workouts, 1);
+  assert.equal(r.days['2026-12-28'].sessions.length, 1);
+  assert.equal(r.days['2026-12-28'].sessions[0].type, 'Strength');
+  assert.equal(r.days['2026-12-28'].sessions[0].exercises.length, 2);
+  assert.deepEqual(r.days['2026-12-28'].sessions[0].exercises[0], { name: 'Bench press', sets: 4, reps: 8, kg: 70 });
+  assert.equal(r.days['2026-12-29'].sessions[0].exercises[0].kg, 100);
+  assert.equal(SP.parseFile('strength.csv', csv).source, 'strength');
+  assert.equal(SP.parseStrengthCsv('date,exercise\nnot-a-date,Row').error, 'no-rows');
+  // a plain steps csv still goes down the steps path
+  assert.equal(SP.parseFile('steps.csv', 'Date,Steps\n2026-12-28,8450\n', 'fitbit').source, 'fitbit');
+  assert.equal(SP.parseFile('steps.csv', 'Date,Steps\n2026-12-28,8450\n').source, 'csv');
+  // merge dedupes sessions and keeps a strength session from the second file
+  const m = SP.merge({ '2026-12-28': { steps: 0, sleepMin: 0, workouts: 0, sessions: [] } }, r.days);
+  assert.equal(m['2026-12-28'].sessions.length, 1);
+  const again = SP.merge(m, r.days);
+  assert.equal(again['2026-12-28'].sessions.length, 1, 'the same session is not counted twice');
+});
+
+test('sources-parse: normalise keeps sessions when valid and drops junk', () => {
+  const n = SP.normalise({ '2026-12-29': { steps: 1, sleepMin: 0, workouts: 1, sessions: [{ type: 'Running', durationMin: 30, distanceKm: 5, exercises: [] }, 'junk'] } });
+  assert.equal(n['2026-12-29'].sessions.length, 1);
+  assert.equal(n['2026-12-29'].sessions[0].type, 'Running');
+});
+
+test('recovery trend: needs 3 days, and reads up/down against the average', () => {
+  const R = require('../src/lib/recovery.js');
+  assert.equal(R.trend([{ score: 70 }, { score: 72 }]), null);
+  const up = R.trend([{ score: 70 }, { score: 76 }, { score: 82 }]);
+  assert.equal(up.diff, 6);
+  assert.equal(up.text, 'Up 6 from your 3-day average');
+  const down = R.trend([{ score: 80 }, { score: 78 }, { score: 70 }]);
+  assert.equal(down.text, 'Down 6 from your 3-day average');
+  assert.equal(R.trend([{ score: 70 }, { score: 70 }, { score: 70 }]).text, 'Level with your 3-day average');
+});
