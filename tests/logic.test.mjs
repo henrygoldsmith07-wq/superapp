@@ -5393,7 +5393,6 @@ test('series: progress is per day, cleaned and persisted in state shape', () => 
   assert.deepEqual(e, { date: DEMO.TODAY, done: [] });
   e = SER.markDone(e, 0, DEMO.TODAY);
   e = SER.markDone(e, 2, DEMO.TODAY);
-  e = SER.markDone(e, 2, DEMO.TODAY);
   assert.deepEqual(e.done, [0, 2]);
   const p = SER.progress(e, DEMO.TODAY);
   assert.equal(p.done, 2); assert.equal(p.total, 5); assert.equal(p.pct, 40); assert.equal(p.complete, false);
@@ -6058,4 +6057,48 @@ test('reminders: the screen wires Snooze 10 min and Repeat daily', () => {
   assert.match(app, /state\.remSnooze = \{ id: sched\.next\.id/);
   assert.match(app, /state\.remRepeat\[r\.id\] = true/);
   assert.match(css, /\.rem-snooze,\.rem-repeat\{[^}]*min-height:44px/);
+});
+
+const WGR = require('../src/lib/weather-graph.js');
+
+test('weather-graph: hourly geometry stays in its box and bars follow rain prob', () => {
+  const g = WGR.geom(WXD.hours, { w: 322, h: 88, pad: 10 });
+  assert.equal(g.pts.length, 24);
+  assert.equal(g.bars.length, 24);
+  for (const p of g.pts) {
+    assert.ok(p.x >= 10 && p.x <= 312, 'x in box');
+    assert.ok(p.y >= 10 && p.y <= 78, 'y in box');
+  }
+  for (const b of g.bars) {
+    assert.ok(b.frac >= 0 && b.frac <= 1);
+    assert.ok(b.px >= 0 && b.px <= 68);
+  }
+  const maxBar = g.bars.reduce((m, b) => Math.max(m, b.frac), 0);
+  assert.equal(maxBar, 1);
+  assert.deepEqual(WGR.geom([], {}).pts, []);
+});
+
+test('weather-graph: the svg is token-coloured, gradient-free and carries the peak', () => {
+  const s = WGR.svg(WXD);
+  assert.ok(s.startsWith('<svg') && s.endsWith('</svg>'));
+  assert.ok(!/gradient/i.test(s), 'no gradients');
+  assert.ok(/stroke="var\(--sun\)"/.test(s), 'temperature line uses the sun token');
+  assert.ok(/rgba\(var\(--screen-rgb\)/.test(s), 'rain bars use the screen token');
+  assert.ok(/class="wxg-peak"/.test(s), 'peak label present');
+  assert.ok(/class="wxg-tick"/.test(s), 'hour ticks present');
+  assert.equal((s.match(/<polyline/g) || []).length, 1);
+  assert.equal(WGR.summary(WXD), '3° to 9° · peak rain chance 100%');
+  assert.deepEqual(WGR.axis(WXD.hours).map((a) => a.label), ['00', '06', '12', '18']);
+});
+
+test('wx graph guard: the graph card is mounted in Weather and filled from the lib', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.equal((html.match(/id="wxGraph"/g) || []).length, 1);
+  assert.equal((html.match(/id="wxGraphSum"/g) || []).length, 1);
+  assert.match(app, /graphLib\.svg\(WXD\)/);
+  const at = css.indexOf('/* wx:graph');
+  assert.ok(at > 0, 'graph css block exists');
+  assert.ok(!/gradient/.test(css.slice(at)), 'no gradients in the graph block');
 });

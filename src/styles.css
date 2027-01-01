@@ -7820,3 +7820,9 @@ button[data-food-variant],.sel{min-width:44px;min-height:44px}
 .sl-act{appearance:none;min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--w-1);color:var(--muted);font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;cursor:pointer}
 .sl-act.on{color:var(--sun);border-color:rgba(var(--sun-rgb),.55)}
 .sl-empty{margin:16px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
+/* wx:graph — hourly temperature + rain probability graph on the Weather screen */
+.wxg-wrap{margin-top:4px}
+.wxg{display:block;width:100%;height:auto;overflow:visible}
+.wxg-tick{font-family:var(--mono);font-size:8.5px;fill:var(--muted);letter-spacing:.04em}
+.wxg-peak{font-family:var(--mono);font-size:9.5px;font-weight:600;fill:var(--sun)}
+.wxg-sum{margin:6px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--muted)}

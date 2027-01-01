@@ -2,9 +2,7 @@
 
 Docs last verified against 7fa0c6f on 2026-12-30.
 
-Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **92** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (245 total) unless a test file is named.
-Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **92** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (245 total) unless a test file is named.
-Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **92** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (245 total) unless a test file is named.
+Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global (`window.Dayward…`) in the browser, loaded as a classic `<script>` in `index.html` before `src/app.js`. There are **105** modules. State lives in `localStorage['dayward.v1']` under the fields named below; "—" means the module is stateless (it computes from `DEMO` and the live state passed in). Test numbers are the tests in `tests/logic.test.mjs` (245 total) unless a test file is named.
 
 ## Library modules
 
@@ -97,6 +95,7 @@ Every `src/lib/*.js` is a pure UMD module: `module.exports` in Node, one global 
 | Weather wear | `src/lib/weather-wear.js` | One plain what-to-wear line from the sample weather (rain > UV >= 6 > wind >= 20 > dry, cover bands, 40-char cap) | `wear`, `coverFor`, `CAP` | — | `tests/logic.test.mjs` |
 | Weather sun | `src/lib/weather-sun.js` | Sunrise/sunset maths: parse HH:MM, daylight span with across-midnight guard, sunset countdown, day fraction, copy | `parseHM`, `spanMin`, `dur`, `minutesUntilSunset`, `countdown`, `dayFrac`, `copy` | — | `tests/logic.test.mjs` |
 | Weather nudges | `src/lib/weather-nudges.js` | Up to three short nudges from the forecast: rain around a planned run, UV >= 6, sunset within the hour | `nudges`, `hhmm`, `CAP` | — | `tests/logic.test.mjs` |
+| Weather graph | `src/lib/weather-graph.js` | Hourly temperature line + rain-probability bars as token-coloured SVG geometry; peak label and hour ticks | `geom`, `axis`, `svg`, `summary` | — | `tests/logic.test.mjs` |
 | Weather (live) | `src/lib/weather-live.js` | Open-Meteo keyless forecast: URL builder, WMO code text/condition map, JSON → Dayward weather shape (attribution: Weather data by Open-Meteo.com) | `FORECAST_URL`, `ATTRIBUTION`, `buildUrl`, `wmoText`, `wmoCond`, `fromOpenMeteo`, `isLive` | — | `tests/logic.test.mjs` |
 | What-if | `src/lib/whatif.js` | Observational effect estimates from the 363-day history: sleep, screen, morning levers | `simulate`, `sleepEffect`, `screenEffect`, `morningEffect`, `sleepMoodSlope`, `groupGap`, `slope`, `mean` | — | #100–#102 |
 

@@ -12391,6 +12391,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     el = $('#wxCond'); if (el) el.textContent = (W.cond === 'rain' && rainH >= 0 ? 'Rain from ' + WL.fmtHour(rainH) : W.cond.charAt(0).toUpperCase() + W.cond.slice(1));
     el = $('#wxHiLo'); if (el) el.textContent = 'H ' + W.hi + '° · L ' + W.lo + '°';
     el = $('#wxLineText'); if (el) el.textContent = line;
+    /* wx:graph — hourly temperature + rain probability graph */
+    var graphLib = window.DaywardWeatherGraph;
+    var gEl = $('#wxGraph');
+    if (gEl && graphLib) {
+      gEl.innerHTML = graphLib.svg(WXD);
+      el = $('#wxGraphSum'); if (el) el.textContent = graphLib.summary(WXD);
+    }
     /* wx:screen — what to wear and sunrise/sunset on the Weather screen */
     var wearLib = window.DaywardWeatherWear, sunLib = window.DaywardWeatherSun;
     if (wearLib) {

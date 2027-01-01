@@ -1975,6 +1975,11 @@
         </div>
         <ul class="wx-nudges" id="wxNudges" aria-label="Weather nudges" hidden></ul>
         <div class="card wx-card">
+          <div class="card-head"><span class="card-title">Forecast graph</span><span class="card-meta" id="wxGraphMeta">Temperature &middot; rain chance</span></div>
+          <div id="wxGraph" class="wxg-wrap"></div>
+          <p class="wxg-sum" id="wxGraphSum"></p>
+        </div>
+        <div class="card wx-card">
           <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span><span class="card-meta">Temp line &middot; rain bars &middot; sample</span></div>
           <div id="wxHourly"></div>
         </div>
@@ -2638,6 +2643,7 @@
 <script defer src="./src/lib/weather-wear.js"></script>
 <script defer src="./src/lib/weather-sun.js"></script>
 <script defer src="./src/lib/weather-nudges.js"></script>
+<script defer src="./src/lib/weather-graph.js"></script>
 <script defer src="./src/lib/weather-live.js"></script>
 <script defer src="./src/lib/moodweather.js"></script>
 <script defer src="./src/lib/body.js"></script>
