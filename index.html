@@ -528,6 +528,10 @@
             <span class="fc-scan-lbl">Scan or type a barcode</span>
             <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
           </button>
+          <button type="button" class="fc-scan" id="openNutrition" aria-haspopup="dialog" aria-controls="nutritionSheet">
+            <span class="fc-scan-lbl">Quick log food</span>
+            <svg class="ic fc-chev" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
           <div class="fq" id="foodQuick" aria-label="Cook from what you have">
             <div class="fq-head">
               <span class="sec-label">Cook what you have</span>
@@ -2140,6 +2144,19 @@
       </section>
     </div>
 
+    <div class="bc nt" id="nutritionSheet" aria-hidden="true">
+      <button type="button" class="cook-backdrop" id="nutritionBackdrop" aria-label="Close nutrition" tabindex="-1"></button>
+      <section class="cook-sheet bc-sheet" role="dialog" aria-modal="true" aria-labelledby="nutritionTitle">
+        <span class="cook-grip" aria-hidden="true"></span>
+        <div class="cook-head">
+          <span class="cook-kicker">Food · nutrition</span>
+          <button type="button" class="cook-close" id="nutritionClose" aria-label="Close nutrition"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <h3 class="cook-name" id="nutritionTitle">Quick log</h3>
+        <div id="nutritionBody"></div>
+      </section>
+    </div>
+
     <!-- cook sheet: opens from a meal row -->
     <div class="cook" id="cook" aria-hidden="true">
       <button type="button" class="cook-backdrop" id="cookBackdrop" aria-label="Close cook timer" tabindex="-1"></button>
@@ -2505,6 +2522,11 @@
 <script defer src="./src/lib/moodlog.js"></script>
 <script defer src="./src/lib/review.js"></script>
 <script defer src="./src/lib/food.js"></script>
+<script defer src="./src/lib/kitchen.js"></script>
+<script defer src="./src/lib/nutrition.js"></script>
+<script defer src="./src/lib/dbstore.js"></script>
+<script defer src="./src/lib/mealplan.js"></script>
+<script defer src="./src/lib/entities.js"></script>
 <script defer src="./src/lib/barcode.js"></script>
 <script defer src="./src/lib/off.js"></script>
 <script defer src="./src/lib/foodloop.js"></script>

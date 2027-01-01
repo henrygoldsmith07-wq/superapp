@@ -260,6 +260,8 @@
         "Close barcode lookup",
         "Close barcode lookup",
         "Barcode digits",
+        "Close nutrition",
+        "Close nutrition",
         "Close cook timer",
         "Close cook timer",
         "Portions",
@@ -448,6 +450,11 @@
       "tag": "h3",
       "id": "bcTitle",
       "text": "Scan or type a barcode"
+    },
+    {
+      "tag": "h3",
+      "id": "nutritionTitle",
+      "text": "Quick log"
     },
     {
       "tag": "h3",

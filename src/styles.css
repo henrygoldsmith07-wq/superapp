@@ -7674,3 +7674,19 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+
+/* nutrition quick log sheet */
+.nt-nums{display:flex;gap:16px;margin:6px 0 8px}
+.nt-num{display:flex;flex-direction:column;gap:2px}
+.nt-num b{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.nt-num em{font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.nt-bar{height:4px;border-radius:2px;background:var(--w-2);overflow:hidden;margin-bottom:10px}
+.nt-bar i{display:block;height:100%;background:rgba(var(--fc),.8)}
+.nt-form{display:flex;gap:6px;align-items:center}
+.nt-amt{width:72px}
+.nt-unit{width:86px}
+.nt-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.nt-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--w-1)}
+.nt-name{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--t-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-meta{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}
+.nt-sect{margin-top:14px}

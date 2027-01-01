@@ -14,6 +14,7 @@
   var X = window.DaywardExcuse;
   var M = window.DaywardMoodlog;
   var F = window.DaywardFood;
+  var NU = window.DaywardNutrition;
   var S = window.DaywardStudy;
   var SRS = window.DaywardSeries;
   var DW = window.DaywardWord;
@@ -182,6 +183,10 @@
       routineTemplate: null,
       autoTime: false,
       foodFridge: false,
+      targets: { budget: 40, kcal: 2000, protein: 120 },
+      ntLog: [],
+      suppLog: [],
+      weights: [],
       barcodeRecent: [],
       sessionDraft: null,
       medals: [],
@@ -400,6 +405,10 @@
       if (typeof saved.autoTime === 'boolean') next.autoTime = saved.autoTime;
       if (saved.lang === 'en' || saved.lang === 'cy') next.lang = saved.lang;
       if (typeof saved.foodFridge === 'boolean') next.foodFridge = saved.foodFridge;
+      if (Array.isArray(saved.ntLog)) next.ntLog = saved.ntLog.filter(function (e) { return e && typeof e === 'object' && e.date; }).slice(-300);
+      if (Array.isArray(saved.suppLog)) next.suppLog = saved.suppLog.filter(function (e) { return e && typeof e === 'object' && e.name; }).slice(-400);
+      if (Array.isArray(saved.weights)) next.weights = saved.weights.filter(function (e) { return e && typeof e === 'object' && e.date && isFinite(e.kg); }).slice(-400);
+      if (saved.targets && typeof saved.targets === 'object') next.targets = { budget: Number(saved.targets.budget) || 40, kcal: Number(saved.targets.kcal) || 2000, protein: Number(saved.targets.protein) || 120 };
       if (saved.foodGrocery && typeof saved.foodGrocery === 'object') {
         var gb = Math.round(Number(saved.foodGrocery.budget));
         next.foodGrocery = {
@@ -6030,6 +6039,19 @@ document.addEventListener('keydown', function (ev) {
   $('#cookClose').addEventListener('click', closeCook);
   $('#cookBackdrop').addEventListener('click', closeCook);
   $('#foodScan').addEventListener('click', openBarcode);
+  if ($('#openNutrition')) $('#openNutrition').addEventListener('click', openNutrition);
+  if ($('#nutritionClose')) $('#nutritionClose').addEventListener('click', closeNutrition);
+  if ($('#nutritionBackdrop')) $('#nutritionBackdrop').addEventListener('click', closeNutrition);
+  if ($('#nutritionBody')) {
+    $('#nutritionBody').addEventListener('submit', nutritionSubmit);
+    $('#nutritionBody').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-supp]');
+      if (!b) return;
+      state.suppLog = NU.addSupplement(state.suppLog || [], { name: b.getAttribute('data-supp'), dose: b.getAttribute('data-dose'), time: '' }, TODAY);
+      save();
+      renderNutrition();
+    });
+  }
   $('#bcClose').addEventListener('click', closeBarcode);
   $('#bcBackdrop').addEventListener('click', closeBarcode);
   $('#bcForm').addEventListener('submit', barcodeSubmit);
@@ -10759,6 +10781,81 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   var FL = window.DaywardFoodLoop;
+
+  /* ---------- nutrition: quick log, supplements, weight ---------- */
+  function openNutrition() {
+    if (!NU) return;
+    renderNutrition();
+    var sh = $('#nutritionSheet');
+    if (sh) { sh.classList.add('open'); sh.setAttribute('aria-hidden', 'false'); }
+    var c = $('#nutritionClose');
+    if (c) c.focus();
+  }
+
+  function closeNutrition() {
+    var sh = $('#nutritionSheet');
+    if (!sh || !sh.classList.contains('open')) return;
+    sh.classList.remove('open');
+    sh.setAttribute('aria-hidden', 'true');
+  }
+
+  function nEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function renderNutrition() {
+    var el = $('#nutritionBody');
+    if (!el || !NU) return;
+    var tg = state.targets || {};
+    var t = NU.totals(state.ntLog || [], TODAY);
+    var vs = NU.vsTargets(t, tg);
+    var html = '<div class="nt-nums"><span class="nt-num"><b>' + t.kcal + '</b><em>kcal · ' + vs.kcalPct + '%</em></span>' +
+      '<span class="nt-num"><b>' + t.p + '</b><em>g protein · ' + vs.pPct + '%</em></span>' +
+      '<span class="nt-num"><b>' + t.count + '</b><em>' + (t.count === 1 ? 'entry' : 'entries') + '</em></span></div>' +
+      '<div class="nt-bar" role="img" aria-label="Calories ' + vs.kcalPct + ' percent of target"><i style="width:' + Math.min(100, vs.kcalPct) + '%"></i></div>';
+
+    html += '<form class="bc-form nt-form" id="ntLogForm" autocomplete="off">' +
+      '<input class="bc-input" id="ntFood" type="text" list="ntFoods" placeholder="Oats" aria-label="Food" maxlength="40">' +
+      '<datalist id="ntFoods">' + NU.FOODS.map(function (f) { return '<option value="' + nEsc(f.name) + '"></option>'; }).join('') + '</datalist>' +
+      '<input class="bc-input nt-amt" id="ntAmount" type="number" min="0" max="5000" step="1" value="100" aria-label="Amount">' +
+      '<select class="bc-input nt-unit" id="ntUnit" aria-label="Unit"><option value="g">g</option><option value="oz">oz</option><option value="serving">serving</option></select>' +
+      '<button class="bc-go" type="submit">Log</button></form>' +
+      '<p class="bc-hint" id="ntHint">46 foods in the local table · grams, ounces or a serving. <span id="ntLogList"></span></p>';
+
+    var today = (state.ntLog || []).filter(function (e) { return e && e.date === TODAY; });
+    html += today.length ? '<ul class="nt-list">' + today.slice(-6).reverse().map(function (e) {
+      return '<li class="nt-row"><span class="nt-name">' + nEsc(e.name) + '</span><span class="nt-meta">' + e.grams + ' g · ' + e.kcal + ' kcal</span></li>';
+    }).join('') + '</ul>' : '<p class="bc-hint">Nothing logged today yet.</p>';
+
+    html += '<div class="nt-sect"><span class="cook-kicker">Supplements</span></div><ul class="nt-list">' + NU.SUPPLEMENTS.map(function (s) {
+      var st = NU.suppStreak(state.suppLog || [], s.name, TODAY);
+      return '<li class="nt-row"><span class="nt-name">' + nEsc(s.name) + '</span><span class="nt-meta">' + nEsc(s.dose) + ' · ' + st + 'd streak</span>' +
+        '<button type="button" class="fg-add" data-supp="' + nEsc(s.name) + '" data-dose="' + nEsc(s.dose) + '">Take</button></li>';
+    }).join('') + '</ul>';
+
+    var tr = NU.weightTrend(state.weights || []);
+    html += '<div class="nt-sect"><span class="cook-kicker">Weight</span></div>' +
+      '<form class="bc-form" id="ntWeightForm" autocomplete="off"><input class="bc-input nt-amt" id="ntWeight" type="number" min="20" max="400" step="0.1" value="' + (tr.latest !== null ? tr.latest : '') + '" aria-label="Weight in kg">' +
+      '<button class="bc-go" type="submit">Log kg</button></form>' +
+      (tr.latest !== null ? '<p class="bc-hint">' + tr.latest + ' kg · 7-day average ' + tr.avg7 + ' kg' + (tr.change30 !== null ? ' · ' + (tr.change30 > 0 ? '+' : '') + tr.change30 + ' kg vs last month' : '') + '</p>' : '<p class="bc-hint">No weigh-ins yet — one number a week shows a trend.</p>');
+
+    el.innerHTML = html;
+  }
+
+  function nutritionSubmit(ev) {
+    if (ev.target.id === 'ntLogForm') {
+      ev.preventDefault();
+      var q = (($('#ntFood') || {}).value || '').trim();
+      var f = NU.search(q)[0];
+      if (!f) { var hint = $('#ntHint'); if (hint) hint.textContent = 'No match in the local table — try oats, chicken, milk…'; return; }
+      state.ntLog = NU.addLog(state.ntLog || [], f.id, ($('#ntAmount') || {}).value, ($('#ntUnit') || {}).value, TODAY);
+      save();
+      renderNutrition();
+    } else if (ev.target.id === 'ntWeightForm') {
+      ev.preventDefault();
+      state.weights = NU.addWeight(state.weights || [], ($('#ntWeight') || {}).value, TODAY);
+      save();
+      renderNutrition();
+    }
+  }
 
   function kitchenState() {
     if (!state.foodLoop || typeof state.foodLoop !== 'object') state.foodLoop = { targets: FL.cleanTargets(), pantry: [], receipts: [], cookLog: [], waste: [] };
