@@ -7969,3 +7969,12 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+/* clean-open-270 */
+.cal-top{display:flex;align-items:center;gap:10px;padding:2px 0 10px}
+.cal-top-mid{flex:1;min-width:0;display:grid;gap:2px;text-align:center}
+.cal-month{margin:0;font-size:26px;line-height:1.02;font-weight:700;letter-spacing:-.03em;color:var(--t-strong)}
+.cal-sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--muted)}
+.cal .ev-views{margin:0 auto 8px;width:max-content}
+.cal .ec-add-label{display:none}
+.cal .ec-hint{font-size:10.5px;opacity:.72}
