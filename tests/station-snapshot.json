@@ -274,6 +274,8 @@
         "Close tomorrow plan",
         "One priority for tomorrow",
         "Close lesson",
+        "Saved for later",
+        "Filter saved items",
         "Main",
         "Close note",
         "Prompt category",
@@ -463,6 +465,11 @@
       "tag": "h3",
       "id": "lsTitle",
       "text": ""
+    },
+    {
+      "tag": "h2",
+      "id": null,
+      "text": "Saved for later"
     },
     {
       "tag": "h3",

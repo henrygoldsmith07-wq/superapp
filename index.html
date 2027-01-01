@@ -1328,6 +1328,11 @@
           <span class="wx-entry-body"><span class="wx-entry-k">Habits</span><span class="wx-entry-t">Weekly habits</span><span class="wx-entry-s">Tick, add templates, keep a run</span></span>
           <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
         </button>
+        <button class="wx-entry" id="saveEntry" type="button">
+          <span class="wx-entry-art"><svg class="ic"><use href="#i-week"/></svg></span>
+          <span class="wx-entry-body"><span class="wx-entry-k">Saved for later</span><span class="wx-entry-t" id="saveEntryLine">Reading list</span><span class="wx-entry-s" id="saveEntrySub">Save a link, tag it, read it later</span></span>
+          <svg class="ic wx-entry-arrow"><use href="#i-right"/></svg>
+        </button>
 
         <div id="weekFindings"></div>
 
@@ -2094,6 +2099,32 @@
         </div>
       </section>
 
+    <section class="screen sl" data-screen="savelater" aria-label="Saved for later" style="--ac:255,209,102;--acrgb:255,209,102">
+      <header class="area-top">
+        <button class="back-btn" id="slBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Week</button>
+        <span class="area-kicker">Saved for later</span>
+      </header>
+      <div class="area-head">
+        <div class="area-title"><h2>Saved for later</h2><span class="area-source" id="slCount">0 links</span></div>
+      </div>
+      <form class="sl-add" id="slForm" autocomplete="off">
+        <label class="sl-label" for="slUrl">Add a link</label>
+        <input class="sl-input" id="slUrl" type="url" inputmode="url" maxlength="400" placeholder="https://example.com/article" spellcheck="false">
+        <input class="sl-input" id="slTitle" type="text" maxlength="120" placeholder="Title (optional)">
+        <input class="sl-input" id="slTags" type="text" maxlength="80" placeholder="Tags, comma separated">
+        <button class="sl-addbtn" id="slAdd" type="submit">Save link</button>
+        <p class="sl-msg" id="slMsg" role="status" aria-live="polite"></p>
+      </form>
+      <div class="sl-filters" role="group" aria-label="Filter saved items">
+        <button class="sl-chip on" type="button" data-sl-filter="inbox" aria-pressed="true">Inbox</button>
+        <button class="sl-chip" type="button" data-sl-filter="unread" aria-pressed="false">Unread</button>
+        <button class="sl-chip" type="button" data-sl-filter="starred" aria-pressed="false">Starred</button>
+        <button class="sl-chip" type="button" data-sl-filter="archived" aria-pressed="false">Archived</button>
+      </div>
+      <div class="sl-list" id="slList"></div>
+      <p class="sl-empty" id="slEmpty" hidden></p>
+    </section>
+
 </main><!-- /screens -->
 
     <!-- coach tip sheet: today's rotating tip for one station, opened from its time on the Dayline -->
@@ -2608,6 +2639,7 @@
 <script defer src="./src/lib/chart.js"></script>
 <script defer src="./src/lib/breath.js"></script>
 <script defer src="./src/lib/notify.js"></script>
+<script defer src="./src/lib/savelater.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/lib/openreads.js"></script>

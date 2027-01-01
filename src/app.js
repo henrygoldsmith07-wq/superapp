@@ -59,6 +59,7 @@
   var W = window.DaywardWater;
   var WXD = window.DaywardWeather;
   var SND = window.DaywardSound;
+  var SLE = window.DaywardSaveLater;
   var DG = window.DaywardDigest;
   var AC = window.DaywardAchievements;
   var BODY = window.DaywardBody;
@@ -203,6 +204,7 @@
       streakRepairs: [],
       streakDeclines: [],
       habits: [],
+      savelater: [],
       health: null,
       word: { date: '', pick: null },
       learned: {},
@@ -429,6 +431,7 @@
       }
       if (saved.sessionDraft && Array.isArray(saved.sessionDraft.logged) && saved.sessionDraft.logged.length === DEMO.exercises.length) next.sessionDraft = saved.sessionDraft;
       if (Array.isArray(saved.medals)) next.medals = saved.medals.filter(function (m) { return m && typeof m === 'object' && m.kind && Array.isArray(m.route) && Number.isFinite(m.value); }).slice(-40);
+      if (Array.isArray(saved.savelater)) next.savelater = SLE ? SLE.normalise(saved.savelater) : [];
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
@@ -4952,7 +4955,7 @@ function studyExtra() {
     reader.readAsText(f);
   });
 
-  var DIRTY = {today: true, breath: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, learn: true };
+  var DIRTY = {today: true, breath: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, courses: true, yearlog: true, calendar: true, settings: true, medals: true, challenge: true, money: true, weather: true, learn: true , savelater: true };
   /* ---------- Breath screen (DaywardBreath: box, 4-7-8, calm) ---------- */
   var BRV = { pattern: 'box', length: 60, running: false, start: 0, plan: null, timer: 0, bound: false };
 
@@ -5052,11 +5055,12 @@ function studyExtra() {
     }
   }
 
-  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true };
   function renderScreen(name) {
     if (name === 'today') { renderToday(); renderExcuse(); renderFood(); renderRoutines(); renderCoach(); renderEnergy(); renderMiles(); renderTasks(); }
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
+    else if (name === 'savelater') renderSavelater();
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); }
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderRuns(); }
     else if (name === 'screen') renderScreenTime();
@@ -13185,5 +13189,104 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     renderFlow();
     renderPartner();
   })();
+
+  /* ---------- Saved for later: wallabag-ported reading list ---------- */
+  var slFilter = 'inbox';
+
+  function slTagList(raw) {
+    return String(raw || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+  }
+
+  function renderSavelater() {
+    if (!SLE) return;
+    var items = state.savelater || [];
+    var list = SLE.list(items, { filter: slFilter });
+    var c = SLE.counts(items);
+    var count = $('#slCount');
+    if (count) count.textContent = c.total ? (c.unread + ' unread · ' + c.total + ' saved') : 'Nothing saved yet';
+    var host = $('#slList');
+    if (host) host.innerHTML = list.map(function (it) {
+      return '<article class="sl-item' + (it.read ? ' is-read' : '') + '">' +
+        '<div class="sl-item-top"><span class="sl-host">' + escapeHtml(it.host) + '</span><span class="sl-time">' + escapeHtml(it.readingLabel) + '</span></div>' +
+        '<h3 class="sl-title">' + escapeHtml(it.title) + '</h3>' +
+        (it.tags.length ? '<div class="sl-tags">' + it.tags.map(function (t) { return '<span class="sl-tag">#' + escapeHtml(t) + '</span>'; }).join('') + '</div>' : '') +
+        '<div class="sl-actions">' +
+          '<button class="sl-act" type="button" data-sl-act="' + (it.read ? 'unread' : 'read') + '" data-sl-id="' + escapeHtml(it.uuid) + '">' + (it.read ? 'Mark unread' : 'Mark read') + '</button>' +
+          '<button class="sl-act' + (it.starred ? ' on' : '') + '" type="button" data-sl-act="star" data-sl-id="' + escapeHtml(it.uuid) + '" aria-pressed="' + (it.starred ? 'true' : 'false') + '">' + (it.starred ? 'Starred' : 'Star') + '</button>' +
+          '<button class="sl-act" type="button" data-sl-act="' + (it.archived ? 'unarchive' : 'archive') + '" data-sl-id="' + escapeHtml(it.uuid) + '">' + (it.archived ? 'Unarchive' : 'Archive') + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    var empty = $('#slEmpty');
+    if (empty) {
+      var msgs = {
+        inbox: 'Nothing saved yet. Paste a link above and it lands here.',
+        unread: 'Nothing unread. Every saved link has been read.',
+        starred: 'No starred links yet. Tap Star on one you want back.',
+        archived: 'No archived links yet. Archive one when you are done with it.'
+      };
+      empty.textContent = list.length ? '' : (msgs[slFilter] || msgs.inbox);
+      empty.hidden = list.length > 0;
+    }
+    var sub = $('#saveEntrySub');
+    if (sub) sub.textContent = c.unread ? c.unread + ' unread · ' + c.minutes + ' min queued' : (c.total ? 'All read · ' + c.archived + ' archived' : 'Save a link, tag it, read it later');
+    $$('.sl-chip').forEach(function (b) {
+      var on = b.getAttribute('data-sl-filter') === slFilter;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function openSavelater() {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === 'savelater'); });
+    $('#nav').classList.add('hidden');
+    renderSavelater();
+    var scr = $('.screen[data-screen="savelater"]');
+    if (scr) scr.scrollTop = 0;
+  }
+
+  (function initSavelater() {
+    var f = $('#slForm');
+    if (f) f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var res = SLE.add(state.savelater || [], { url: $('#slUrl').value, title: $('#slTitle').value, tags: slTagList($('#slTags').value) });
+      var msg = $('#slMsg');
+      if (!res.added) {
+        if (msg) msg.textContent = res.reason === 'duplicate' ? 'That link is already saved.' : 'Enter a full http(s) link.';
+        return;
+      }
+      state.savelater = res.items;
+      save('saved link');
+      $('#slUrl').value = ''; $('#slTitle').value = ''; $('#slTags').value = '';
+      if (msg) msg.textContent = 'Saved · ' + res.item.title;
+      renderSavelater();
+    });
+    var list = $('#slList');
+    if (list) list.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-sl-act]');
+      if (!b) return;
+      var id = b.getAttribute('data-sl-id'), act = b.getAttribute('data-sl-act');
+      if (act === 'star') state.savelater = SLE.toggleStar(state.savelater, id);
+      else if (act === 'read') state.savelater = SLE.update(state.savelater, id, { read: true });
+      else if (act === 'unread') state.savelater = SLE.update(state.savelater, id, { read: false });
+      else if (act === 'archive') state.savelater = SLE.archive(state.savelater, id);
+      else if (act === 'unarchive') state.savelater = SLE.unarchive(state.savelater, id);
+      save('saved ' + act);
+      renderSavelater();
+    });
+    var chips = document.querySelector('.sl-filters');
+    if (chips) chips.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-sl-filter]');
+      if (!b) return;
+      slFilter = b.getAttribute('data-sl-filter');
+      renderSavelater();
+    });
+    var entry = $('#saveEntry');
+    if (entry) entry.addEventListener('click', openSavelater);
+    var back = $('#slBack');
+    if (back) back.addEventListener('click', function () { setTab('week'); });
+  })();
+
+  renderSavelater();
 
 })();
