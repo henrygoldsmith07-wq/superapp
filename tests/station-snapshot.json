@@ -153,7 +153,6 @@
         "Open Food Facts lookup",
         "Search Open Food Facts products",
         "Supplements",
-        "Why this number? Supplements taken",
         "Supplement adherence over the last 7 days",
         "Streak repair",
         "Study",
@@ -342,11 +341,6 @@
       "tag": "h2",
       "id": null,
       "text": "3"
-    },
-    {
-      "tag": "h2",
-      "id": null,
-      "text": "Today's stack"
     },
     {
       "tag": "h2",

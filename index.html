@@ -1033,51 +1033,33 @@
             <span class="area-badge"><svg class="ic"><use href="#i-supps"/></svg></span>
             <span class="area-kicker" data-i18n="area.supps">Supps</span>
           </div>
-          <span class="area-kicker" id="suppMeta">Habit · 6/7 days · 4-week run</span>
+          <span class="area-kicker" id="suppMeta"></span>
         </header>
 
         <div class="area-head">
-          <div class="area-title">
-            <h2 data-i18n="supps.stack">Today's stack</h2>
-            <span class="area-source">Tue 29 Dec<br>4 supplements</span>
+          <div class="anchor">
+            <div class="anchor-label">Taken today</div>
+            <div class="anchor-num"><button class="big why-hit" id="suppCount" data-why-open="supps">0 / 4</button></div>
           </div>
-          <div class="anchor anchor-row">
-            <div>
-              <div class="anchor-label">Taken today</div>
-              <div class="anchor-num"><button class="big why-hit" id="suppCount" data-why-open="supps">3 / 4</button><button type="button" class="why-btn" data-why-open="supps" aria-label="Why this number? Supplements taken" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></div>
-            </div>
-            <div class="caps" id="caps" aria-hidden="true"></div>
-          </div>
-          <div class="why-line" id="why-supps" hidden></div>
         </div>
 
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.stack">Stack</span><span class="card-meta">Tap a row to log</span></div>
-          <div class="list" id="suppList"></div>
-        </div>
+        <div class="list" id="suppList"></div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.whyEach">The number behind each pick</span><span class="card-meta">Pulse · 363 days</span></div>
-          <div class="evidence" id="suppEvidence"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.bloodTest">Blood test</span><span class="card-meta">14 Nov · self-entered sample</span></div>
-          <div class="blood" id="bloodList"></div>
-          <div class="blood-note" id="bloodNote">Vitamin D is below range, so D3 stays in today's stack.</div>
-        </div>
-
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.last7days">Last 7 days</span><span class="card-meta">4 of 4 days count</span></div>
+          <div class="card-head"><span class="card-title">Last 7 days</span></div>
           <div class="grid7" id="suppGrid" aria-label="Supplement adherence over the last 7 days"></div>
         </div>
 
-        <div class="card srep-card" id="streakRepair" role="region" aria-label="Streak repair" aria-live="polite" hidden></div>
-
-        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
-          <span class="insight-dot" style="background:var(--supps);box-shadow:0 0 8px rgba(var(--supps-rgb),.6)"></span>
-          <span class="insight-text" id="suppInsight">Stack on all 4: mood <b>+0.6</b> · 363 days</span>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Blood test</span><span class="card-meta">14 Nov</span></div>
+          <div class="blood" id="bloodList"></div>
+          <p class="blood-note" id="bloodNote">Vitamin D is below range, so D3 stays in today's stack.</p>
         </div>
+
+        <div class="card srep-card" id="streakRepair" role="region" aria-label="Streak repair" aria-live="polite" hidden></div>
+        <div id="suppEvidence" hidden></div>
+        <p id="suppInsight" hidden></p>
+        <div id="caps" hidden></div>
       </section>
 
       <!-- ================= STUDY ================= -->
