@@ -2114,6 +2114,35 @@ test('courses: nextUnread points at the first unread course and goes null when t
   assert.equal(COU.nextUnread(null, {}), null);
 });
 
+test('courses: unmarkRead clears a read course so "Mark as unread" can undo it', () => {
+  const read = COU.markRead({}, 'c1', '2026-12-29');
+  assert.equal(COU.isRead(read, 'c1'), true);
+  const back = COU.unmarkRead(read, 'c1');
+  assert.equal(COU.isRead(back, 'c1'), false);
+  assert.equal(COU.isRead(read, 'c1'), true, 'unmarkRead must not mutate the input');
+  assert.deepEqual(COU.unmarkRead(undefined, 'x'), {});
+});
+
+test('courses screen: back walks one level at a time, not straight out to Study', () => {
+  const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const at = src.indexOf("$('#coursesBack')");
+  assert.ok(at > 0, 'coursesBack handler missing');
+  const handler = src.slice(at, at + 420);
+  assert.ok(/coursesView\.courseId/.test(handler) && /coursesView\.strandId/.test(handler), 'back must pop course -> strand -> list');
+  assert.ok(/setTab\('study'\)/.test(handler), 'back leaves to Study only from the strand list');
+});
+
+test('courses screen: one flat surface, no kicker and no nested card', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="courses"');
+  const end = html.indexOf('data-screen="learn"', start);
+  const section = html.slice(start, end);
+  assert.ok(section.length > 100, 'courses section missing');
+  assert.ok(!/area-kicker/.test(section), 'the decorative "Learning canon" kicker is back');
+  assert.ok(!/class="card"/.test(section), 'the courses body is wrapped in a card again');
+  assert.ok(/id="coursesSteps"/.test(section), 'the segmented progress bar is missing');
+});
+
 test('courses: normalise folds seed strands and flat canon courses into one strand list', () => {
   const canon = [
     { id: 'money', name: 'Money and markets', blurb: 'seed strand', courses: [{ id: 'mo-a', title: 'A', body: 'body a', quiz: { q: 'q', options: ['1', '2', '3'], answer: 1 } }] },
@@ -6414,4 +6443,28 @@ test('route: elevation stub and day buckets', () => {
   const s = RT.summary(pts, { durationSec: 1200 });
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
+});
+
+
+/* ---------- Move screen cleanup (clean-open-261) ---------- */
+test('move: the session state is not marked done on an empty exercise list', () => {
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /var moveDone = state\.exercises\.length > 0 && state\.exercises\.every\(Boolean\)/);
+  assert.doesNotMatch(app, /var moveDone = state\.exercises\.every\(Boolean\);/);
+  assert.match(app, /Session logged · ' \+ doneMin \+ ' min/);
+  assert.doesNotMatch(app, /Session logged · 35 min/);
+});
+
+test('move: the screen keeps one scroll, folds the secondary cards and drops the sample plates', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /id="setPlates"/);
+  for (const id of ['mvFoldBody', 'mvFoldStrain', 'mvFoldLibrary', 'mvFoldTest']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' fold missing');
+  }
+  assert.ok(html.includes('class="mv-fold-sum"'), 'fold summary missing');
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /volCard\.hidden = !\(d\.weekVolume > 0\)/);
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\/\* clean-open-261 \*\//);
+  assert.match(css, /\.screen\[data-screen="move"\] \.mv-fold-sum\{/);
 });

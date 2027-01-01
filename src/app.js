@@ -688,7 +688,7 @@
 
   function derive() {
     var m = MOODS[state.mood];
-    var moveDone = state.exercises.every(Boolean);
+    var moveDone = state.exercises.length > 0 && state.exercises.every(Boolean);
     var suppsAM = state.supps[0] && state.supps[1];
     var suppsPM = state.supps[3];
     var sleepDone = state.wind.every(Boolean);
@@ -740,17 +740,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
 
   function renderSleepTip(sc) {
     var T = window.DaywardSleepTips;
-    var el = $('#sleepTip'), list = $('#sleepTipList');
+    var el = $('#sleepTip');
     if (!T || !el) return;
     var tip = T.pickFor(sc.raw);
     if (tip) el.innerHTML = '<b>' + esc(tip.partLabel) + ' ' + Math.round(sc.raw[tip.part]) + ' / 100</b> · ' + esc(tip.tip);
-    if (list && !list.getAttribute('data-done')) {
-      list.innerHTML = T.TIPS.map(function (t) {
-        return '<li class="stip-item"><span class="stip-part">' + esc(T.label(t.part)) + '</span><span class="stip-text">' + esc(t.tip) + '</span></li>';
-      }).join('');
-      list.setAttribute('data-done', '1');
-    }
-  }
+  };
 
   function wrappedStats() {
     var d = derive();
@@ -2460,23 +2454,17 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var d = derive(), m = d.m;
     var count = state.exercises.filter(Boolean).length;
     $('#moveTitle').textContent = d.moveTitle;
-    $('#moveSource').textContent = D.exercises.length ? (D.exercises.length + ' exercises' + (state.sample ? ' · sample' : '')) : 'Nothing logged yet';
+    $('#moveSource').textContent = D.exercises.length ? (D.exercises.length + (D.exercises.length === 1 ? ' exercise' : ' exercises')) : 'Nothing logged yet';
     $('#moveVol').textContent = fmtKg(d.weekVolume);
     $('#volMeta').textContent = 'Today ' + (d.volumeToday / 1000).toFixed(1) + 'k · kg';
-    $('#moveSub').innerHTML = D.exercises.length ? ('<b>' + d.sessions + ' sessions</b> · chest leads with 14 of 16 weekly sets') : ('<b>' + d.sessions + ' sessions</b> · nothing logged yet');
+    $('#moveSub').innerHTML = d.sessions ? ('<b>' + d.sessions + ' sessions</b> · ' + d.moveTitle.toLowerCase()) : '<b>0 sessions</b> · nothing logged yet';
     renderTestDay();
 
-    var plates = $('#setPlates');
-    if (plates) {
-      plates.innerHTML = demoOnly(WEEK_SETS).map(function (g) {
-        var stack = '';
-        var slots = Math.max(g.done, g.target);
-        for (var i = 1; i <= slots; i++) stack += '<i class="' + (i <= g.done ? 'on' : 'off') + '"></i>';
-        return '<div class="plate-col"><div class="plate-stack-in">' + stack + '</div>' +
-          '<span class="plate-val">' + g.done + '/' + g.target + '</span>' +
-          '<span class="plate-name">' + g.name + '</span></div>';
-      }).join('');
-    }
+    var volEl = $('#volBars');
+    var volCard = volEl && volEl.closest ? volEl.closest('.card') : null;
+    if (volCard) volCard.hidden = !(d.weekVolume > 0);
+    var barWrap = document.querySelector('.mv-bar-wrap');
+    if (barWrap) barWrap.hidden = !(d.weekVolume > 0);
 
     var mvBar = $('#moveBar');
     if (mvBar) {
@@ -2502,18 +2490,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       mvBar.setAttribute('aria-label', 'Daily lifted volume on a bar: ' + barTxt);
     }
 
-    var plates = $('#setPlates');
-    if (plates) {
-      plates.innerHTML = demoOnly(WEEK_SETS).map(function (g) {
-        var stack = '';
-        var slots = Math.max(g.done, g.target);
-        for (var i = 1; i <= slots; i++) stack += '<i class="' + (i <= g.done ? 'on' : 'off') + '"></i>';
-        return '<div class="plate-col"><div class="plate-stack-in">' + stack + '</div>' +
-          '<span class="plate-val">' + g.done + '/' + g.target + '</span>' +
-          '<span class="plate-name">' + g.name + '</span></div>';
-      }).join('');
-    }
-
     var list = $('#exerciseList');
     list.innerHTML = '';
     D.exercises.forEach(function (ex, i) {
@@ -2534,7 +2510,16 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var draftSets = state.sessionDraft && Array.isArray(state.sessionDraft.logged)
       ? state.sessionDraft.logged.reduce(function (n, a) { return n + (a ? a.length : 0); }, 0) : 0;
     if (draftSets > 0) { cta.classList.remove('done'); txt.textContent = 'Resume session · ' + draftSets + (draftSets === 1 ? ' set' : ' sets'); }
-    else if (d.moveDone) { cta.classList.add('done'); txt.textContent = 'Session logged · 35 min'; }
+    else if (d.moveDone) {
+      var doneMin = (state.sessions || []).filter(function (s) { return s && s.date === TODAY; }).reduce(function (n, s) {
+        var sec = Number(s.seconds);
+        if (Number.isFinite(sec) && sec > 0) return n + Math.max(1, Math.round(sec / 60));
+        if (s.startedAt && s.finishedAt && s.finishedAt > s.startedAt) return n + Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000));
+        return n;
+      }, 0);
+      cta.classList.add('done');
+      txt.textContent = doneMin ? ('Session logged · ' + doneMin + ' min') : 'Session logged';
+    }
     else { cta.classList.remove('done'); txt.textContent = 'Start session'; }
 
     var bench = D.exercises[0];
@@ -2570,7 +2555,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function renderScreenTime() {
     var d = derive(), m = d.m;
     $('#screenBig').textContent = fmtMin(state.screenTodayMin);
-    $('#screenMeta').textContent = 'Cap ' + m.capLabel + ' today';
     setWhy('screen', '<b>Why ' + fmtMin(state.screenTodayMin) + ':</b> ' + state.screenTodayMin + ' min logged today (Tue 29 Dec) · cap ' + m.capMin + ' min (' + m.capLabel + ') · sample screen log, 41 pickups');
     var sub = $('#screenSub');
     if (d.remaining >= 0) sub.innerHTML = '<b>' + d.remaining + 'm left</b> of your ' + m.capLabel + ' cap';
@@ -2578,7 +2562,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var pct = Math.min(100, Math.round(state.screenTodayMin / m.capMin * 100));
     $('#capFill').style.width = pct + '%';
     $('#capbar').classList.toggle('over', d.remaining < 0);
-    $('#capNow').textContent = d.remaining < 0 ? 'Now · over cap' : ('Now · ' + pct + '% of cap');
     $('#curfewSub').textContent = m.curfew + ' · grayscale after';
     $('#curfewSwitch').setAttribute('aria-checked', state.curfew ? 'true' : 'false');
 
@@ -2619,30 +2602,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         return '<div class="insight-line insight-more"><span class="insight-dot" style="background:var(--screen);box-shadow:0 0 8px rgba(var(--screen-rgb),.6)"></span><span class="insight-text">' + window.DaywardScreenInsights.line(f) + '</span></div>';
       }).join('');
     }
-  }
-
-  function renderDial() {
-    var svg = $('#dialSvg');
-    var cx = 160, cy = 62, r1 = 46, r2 = 56;
-    var bedHour = Math.round(state.sleepPlan.bedtimeMin / 60) % 24;
-    var wakeHour = Math.round(state.sleepPlan.wakeMin / 60) % 24;
-    var parts = [];
-    for (var i = 0; i < 24; i++) {
-      var ang = Math.PI + (i / 23) * Math.PI; // left (0h) → right (24h)
-      var x1 = cx + Math.cos(ang) * r1, y1 = cy + Math.sin(ang) * r1;
-      var x2 = cx + Math.cos(ang) * r2, y2 = cy + Math.sin(ang) * r2;
-      var cls = 'tick';
-      if (i % 6 === 0) cls += ' hour';
-      if (i === bedHour) cls += ' bed';
-      if (i === wakeHour) cls += ' wake';
-      parts.push('<line class="' + cls + '" x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"/>');
-    }
-    [0, 6, 12, 18, 24].forEach(function (h) {
-      var ang = Math.PI + (h / 23) * Math.PI;
-      var x = cx + Math.cos(ang) * (r1 - 12), y = cy + Math.sin(ang) * (r1 - 12) + 3;
-      parts.push('<text class="dl" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle">' + (h === 24 ? '24' : String(h).padStart(2, '0')) + '</text>');
-    });
-    svg.innerHTML = parts.join('');
   }
 
   function renderCoffee() {
@@ -2739,15 +2698,11 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     if (!isFinite(bed) || !isFinite(wake)) { bed = 22 * 60 + 30; wake = 6 * 60 + 30; }
     var hours = ((wake - bed) % 1440 + 1440) % 1440;
     if (hours === 0) hours = 1440;
-    var frac = clamp((hours - 240) / 300, 0.08, 1);
-    $('#moonDark').setAttribute('cx', String(70 + 84 * frac));
-    $('#moonGlowC').setAttribute('opacity', String(0.35 + 0.65 * frac));
     $('#planHours').textContent = fmtMin(hours);
-    $('#planSub').textContent = fmtClock(bed) + ' → ' + fmtClock(wake) + ' · drag the moon';
+    $('#planSub').textContent = fmtClock(bed) + ' → ' + fmtClock(wake);
     $('#planBed').textContent = fmtClock(bed);
     $('#planWake').textContent = fmtClock(wake);
     renderCoffee();
-    renderDial();
 
     var windNames = ['Screens off', D.supps[3] ? D.supps[3].name : 'Evening routine', 'Lights out'];
     $$('#windList .list-row').forEach(function (row, i) {
@@ -2759,12 +2714,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     });
     $('#windCount').textContent = state.wind.filter(Boolean).length + ' of 3 done';
 
-    renderBars($('#sleepBars'), LAST7.map(function (day) { return day.sleepMin; }), {
-      labels: LAST7.map(function (day) { return DOW[new Date(day.date + 'T12:00:00Z').getUTCDay()]; }),
-      max: 540,
-      capPct: 450 / 540 * 100
-    });
-
     if (fMag) {
       $('#sleepInsight').innerHTML = 'Magnesium days: <b>' + P.formatMinutes(fMag.effect.aMean) + '</b> vs <b>' + P.formatMinutes(fMag.effect.bMean) + '</b> · ' + fMag.sampleSize + ' days';
     }
@@ -2772,29 +2721,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       $('#sleepMoodInsight').innerHTML = fSleepMood.aLabel + ': mood <b>' + fSleepMood.effect.aMean + '</b> vs <b>' + fSleepMood.effect.bMean + '</b> · ' + fSleepMood.sampleSize + ' days';
     }
 
-    // morning light
-    var lightMin = TODAY_DATA.lightMin;
-    $('#lightBig').textContent = lightMin + 'm';
-    var lt = clamp(lightMin / D.LIGHT_SCALE_MAX, 0, 1);
-    var la = Math.PI * lt;
-    $('#lightSun').setAttribute('cx', (76 - 68 * Math.cos(la)).toFixed(1));
-    $('#lightSun').setAttribute('cy', (80 - 68 * Math.sin(la)).toFixed(1));
-    $('#lightArc').setAttribute('stroke-dasharray', (lt * 100).toFixed(1) + ' 100');
-    var lightRow = $('#lightRemind');
-    lightRow.classList.toggle('done', !!state.light);
-    lightRow.setAttribute('aria-pressed', state.light ? 'true' : 'false');
-    $('#lightRemindSub').textContent = state.light ? 'Done — outside before 10:00 today' : 'Sunlight before 10:00 sets your body clock';
-    renderBars($('#lightBars'), LAST7.map(function (day) { return day.lightMin; }), {
-      labels: LAST7.map(function (day) { return DOW[new Date(day.date + 'T12:00:00Z').getUTCDay()]; }),
-      max: D.LIGHT_SCALE_MAX,
-      capPct: D.LIGHT_BEFORE10_MIN / D.LIGHT_SCALE_MAX * 100,
-      off: function (v) { return v < D.LIGHT_BEFORE10_MIN; }
-    });
-    if (fLight) {
-      $('#lightEffect').textContent = Math.round(fLight.effect.bMean - fLight.effect.aMean) + 'm earlier';
-      $('#lightMeans').textContent = fmtClock(fLight.effect.aMean) + ' vs ' + fmtClock(fLight.effect.bMean) + ' bedtime';
-      $('#lightMeta2').textContent = fLight.sampleSize + ' days · tends to, not a rule';
-    }
   }
 
   function renderSupps() {
@@ -5148,6 +5074,8 @@ function studyExtra() {
 
   var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true, health: true };
   var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true, health: true };
+  var DIRTY = { today: true, food: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true , savelater: true };
+  var DIRTY = { today: true, food: true, habits: true, move: true, screen: true, sleep: true, supps: true, week: true, study: true, yearlog: true, calendar: true, settings: true, medals: true, lineage: true, savelater: true, courses: true, challenge: true, money: true, weather: true, reminders: true, breath: true, learn: true };
   function studyScheduler() { return state.studyScheduler === 'fsrs' ? 'fsrs' : 'sm2'; }
 
   function fsrsCards() {
@@ -5182,7 +5110,7 @@ function studyExtra() {
   function renderStudySched() {
     if (!$('#studySched')) return;
     var cur = studyScheduler();
-    $('#studySched .sched-btn').forEach(function (b) {
+    document.querySelectorAll('#studySched .sched-btn').forEach(function (b) {
       var on = b.getAttribute('data-scheduler') === cur;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -5210,7 +5138,7 @@ function studyExtra() {
     else if (name === 'savelater') renderSavelater();
     else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); renderRuns(); renderLongevity(); }
     else if (name === 'screen') renderScreenTime();
-    else if (name === 'sleep') { renderSleep(); renderRecovery(); }
+    else if (name === 'sleep') renderSleep();
     else if (name === 'supps') renderSupps();
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); renderWhatIf(); }
     else if (name === 'study') { renderStudy(); renderStudySched(); }
@@ -5945,7 +5873,14 @@ $('#studyReview').addEventListener('click', function (ev) {
   var coursesLinkEl = $('#coursesLink');
   if (coursesLinkEl) coursesLinkEl.addEventListener('click', openCourses);
   var coursesBackEl = $('#coursesBack');
-  if (coursesBackEl) coursesBackEl.addEventListener('click', function () { setTab('study'); });
+  if (coursesBackEl) coursesBackEl.addEventListener('click', function () {
+    if (!coursesView.strandId && !coursesView.courseId) { setTab('study'); return; }
+    if (coursesView.courseId) { coursesView.courseId = null; coursesView.pick = null; coursesView.lesson = 0; }
+    else if (coursesView.strandId) coursesView.strandId = null;
+    renderCourses();
+    var scr = $('.screen[data-screen="courses"]');
+    if (scr) scr.scrollTop = 0;
+  });
   var coursesBodyEl = $('#coursesBody');
   if (coursesBodyEl) coursesBodyEl.addEventListener('click', function (ev) {
     var cs = $('.screen[data-screen="courses"]');
@@ -5974,7 +5909,9 @@ $('#studyReview').addEventListener('click', function (ev) {
     }
     if (ev.target.closest('#courseDone')) {
       if (!coursesView.courseId) return;
-      state.courses = CRS.markRead(state.courses, coursesView.courseId, TODAY);
+      state.courses = CRS.isRead(state.courses, coursesView.courseId)
+        ? CRS.unmarkRead(state.courses, coursesView.courseId)
+        : CRS.markRead(state.courses, coursesView.courseId, TODAY);
       save();
       renderCourses();
     }
@@ -6278,30 +6215,6 @@ document.addEventListener('keydown', function (ev) {
       renderFoodShop();
     }
   });
-  $('#habitsAdd').addEventListener('click', function () {
-    if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm();
-  });
-  $('#habitDaysMinus').addEventListener('click', function () { hfDays = Math.max(1, hfDays - 1); syncHabitForm(); });
-  $('#habitDaysPlus').addEventListener('click', function () { hfDays = Math.min(7, hfDays + 1); syncHabitForm(); });
-  $('#habitIcons').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.hf-ic');
-    if (!b) return;
-    hfIcon = b.getAttribute('data-icon');
-    syncHabitForm();
-  });
-  $('#habitCancel').addEventListener('click', closeHabitForm);
-  $('#habitForm').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var input = $('#habitName');
-    var name = input.value.trim();
-    if (!name) { input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
-    state.habits = state.habits || [];
-    var h = HB.newHabit({ name: name, days: hfDays, icon: hfIcon }, TODAY, state.habits.length);
-    if (h) state.habits.push(h);
-    save('habit');
-    closeHabitForm();
-    renderHabits();
-  });
   $$('.wt-btn').forEach(function (b) {
     b.addEventListener('click', function () {
       var ml = +b.getAttribute('data-ml');
@@ -6345,12 +6258,6 @@ document.addEventListener('keydown', function (ev) {
     }
   });
 
-  $('#moveCta').addEventListener('click', function () {
-    var done = derive().moveDone;
-    state.exercises = state.exercises.map(function () { return !done; });
-    save('move session');
-    renderAll();
-  });
   $('#openYearlog').addEventListener('click', openYearlog);
   $('#closeYearlog').addEventListener('click', openWeek);
   $('#openLineage').addEventListener('click', openLineage);
@@ -6396,22 +6303,6 @@ document.addEventListener('keydown', function (ev) {
     var i = parseInt(row.getAttribute('data-wind'), 10);
     state.wind[i] = !state.wind[i];
     save('wind-down ' + (i + 1)); renderAll();
-  });
-  $('#lightRemind').addEventListener('click', function () {
-    state.light = !state.light;
-    save(); renderAll();
-  });
-  $('#lightNudge').addEventListener('click', function () {
-    state.light = true;
-    save(); renderAll();
-  });
-  $('#lightRemind').addEventListener('click', function () {
-    state.light = !state.light;
-    save(); renderAll();
-  });
-  $('#lightNudge').addEventListener('click', function () {
-    state.light = true;
-    save(); renderAll();
   });
   $('#suppList').addEventListener('click', function (ev) {
     var row = ev.target.closest('.list-row');
@@ -6528,7 +6419,7 @@ document.addEventListener('keydown', function (ev) {
     var sum = AC.summary(results);
     $('#achEarned').textContent = sum.earned;
     $('#achTotal').textContent = sum.total;
-    $('#medalsSource').textContent = sum.total + ' milestones · ' + sum.pct + '% earned';
+    $('#medalsSource').textContent = sum.total + ' milestones';
     $('#achTierline').innerHTML =
       '<span class="aw-t aw-t-gold"><i></i>' + sum.gold + ' gold</span>' +
       '<span class="aw-t aw-t-silver"><i></i>' + sum.silver + ' silver</span>' +
@@ -6543,7 +6434,6 @@ document.addEventListener('keydown', function (ev) {
             '<span class="aw-line">' + r.line + '</span>' +
             '<span class="aw-pips" aria-hidden="true"><i class="' + (r.tier >= 1 ? 'on' : '') + '"></i><i class="' + (r.tier >= 2 ? 'on' : '') + '"></i><i class="' + (r.tier >= 3 ? 'on' : '') + '"></i></span>' +
           '</span>' +
-          '<span class="aw-bar" aria-hidden="true"><i style="width:' + Math.round(r.pct * 100) + '%"></i></span>' +
         '</article>';
       }).join('');
       return '<section class="aw-group" aria-label="' + g.label + ' achievements">' +
@@ -8947,14 +8837,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   if (initialHashTab && $('.screen[data-screen="' + initialHashTab + '"]')) setTab(initialHashTab);
   var eveningBtn = $('#eveningPrompt');
   if (eveningBtn) eveningBtn.addEventListener('click', openCi);
-  var sleepTipToggle = $('#sleepTipToggle');
-  if (sleepTipToggle) sleepTipToggle.addEventListener('click', function () {
-    var list = $('#sleepTipList');
-    var open = sleepTipToggle.getAttribute('aria-expanded') === 'true';
-    sleepTipToggle.setAttribute('aria-expanded', String(!open));
-    if (list) list.hidden = open;
-    sleepTipToggle.textContent = open ? 'All 10 tips' : 'Hide tips';
-  });
   var nsChips = $('#nsChips');
   if (nsChips) nsChips.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('[data-nscat]') : null;
@@ -9746,68 +9628,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     sessions: [{ minutes: 45, avgHr: 135 }]
   };
 
-  function renderRecovery() {
-    var RC = window.DaywardRecovery;
-    var big = $('#recBig');
-    if (!RC || !big) return;
-    var rec = state.sample ? RC.recovery({
-      hrvMs: REC_SAMPLE.hrvMs,
-      hrvBase: RC.baseline(REC_SAMPLE.hrv, 7),
-      restingHr: REC_SAMPLE.restingHr,
-      restingHrBase: RC.baseline(REC_SAMPLE.rhr, 7),
-      sleepScore: sleepScore().score
-    }) : null;
-    if (!rec) {
-      big.textContent = '\u2014';
-      $('#recBand').textContent = '';
-      $('#recParts').innerHTML = '';
-      $('#recBasis').textContent = 'No HRV, resting HR or sleep yet \u00b7 connect a device to score recovery';
-      $('#devLine').textContent = RC.deviceLine(null).text;
-      if ($('#recLoad')) $('#recLoad').textContent = '';
-      renderRecoveryTrend();
-      return;
-    }
-    big.textContent = String(rec.score);
-    $('#recBand').textContent = rec.band;
-    $('#recParts').innerHTML = rec.parts.map(function (p) {
-      return '<div class="score-line"><span>' + p.label + '</span><span class="track"><span class="fill" style="width:' + p.value + '%;display:block"></span></span><b>' + p.value + '</b></div>';
-    }).join('');
-    $('#recBasis').textContent = rec.basis + ' \u00b7 ' + REC_SAMPLE.sessions.length + ' session logged';
-    $('#devLine').textContent = RC.deviceLine(REC_SAMPLE.device).text;
-    var stL = RC.strain(REC_SAMPLE.sessions.map(function (x) { return { minutes: x.minutes, avgHr: x.avgHr, restHr: REC_SAMPLE.restingHr, maxHr: 190 }; }));
-    if ($('#recLoad')) $('#recLoad').textContent = 'Strain today ' + stL.strain.toFixed(1) + ' / 21 \u00b7 ' + stL.band;
-    renderRecoveryTrend();
-  }
-
-  function renderRecoveryTrend() {
-    var RC = window.DaywardRecovery;
-    var el = $('#recSeries'), why = $('#recTrend');
-    if (!RC || !el || !why) return;
-    var log = state.recLog || {};
-    var dates = Object.keys(log).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && log[k]; }).sort();
-    var hrvVals = dates.map(function (d) { return log[d].hrvMs; }).filter(Number.isFinite);
-    var rhrVals = dates.map(function (d) { return log[d].restingHr; }).filter(Number.isFinite);
-    var hrvBase = RC.baseline(hrvVals, 7), rhrBase = RC.baseline(rhrVals, 7);
-    var points = [];
-    for (var i = 6; i >= 0; i--) {
-      var iso = CAL.addDays(TODAY, -i);
-      var e = log[iso];
-      if (!e) continue;
-      var rec = RC.recovery({ hrvMs: e.hrvMs, hrvBase: hrvBase, restingHr: e.restingHr, restingHrBase: rhrBase });
-      if (rec) points.push({ date: iso, score: rec.score });
-    }
-    if (points.length < 3) {
-      el.innerHTML = '';
-      why.textContent = 'Recovery trend needs 3 days of HRV or resting HR \u00b7 ' + points.length + ' so far';
-      return;
-    }
-    el.innerHTML = points.map(function (p) {
-      return '<i style="height:' + Math.max(6, Math.round(p.score)) + '%"' + (p.date === TODAY ? ' class="today"' : '') + '></i>';
-    }).join('');
-    var tr = RC.trend(points);
-    why.textContent = tr ? (tr.text + ' \u00b7 ' + points[points.length - 1].score + '% today') : '';
-  }
-
   function renderStrain() {
     var RC = window.DaywardRecovery;
     var big = $('#strainBig');
@@ -9921,29 +9741,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var b = F.groceryBudget(g.spends, g.budget, ws);
     var M = window.DaywardMoney;
     var fmt = M && M.fmtGBP ? M.fmtGBP : function (p) { return '£' + (Math.round(p) / 100).toFixed(2); };
-    var planned = Math.round(t.cost * 100);
     var big = $('#foodBig');
     if (big) big.textContent = fmt(Math.abs(b.left));
     var unit = $('#foodBigUnit');
     if (unit) unit.textContent = b.over ? 'over budget' : 'left this week';
     var sub = $('#foodGrocerySub');
-    if (sub) sub.innerHTML = '<b>' + fmt(b.spent) + '</b> spent of ' + fmt(b.budget) + ' · plan ' + fmt(planned);
-    var meta = $('#foodGroceryMeta');
-    if (meta) meta.textContent = fmt(b.budget) + ' a week';
+    if (sub) sub.innerHTML = '<b>' + fmt(b.spent) + '</b> spent of ' + fmt(b.budget);
     var pct = b.budget ? Math.min(100, Math.round((b.spent / b.budget) * 100)) : 0;
-    var diff = b.budget - planned;
-    var planLine = diff >= 0
-      ? 'The plan costs ' + fmt(planned) + ', leaving ' + fmt(diff) + ' of the budget.'
-      : 'The plan costs ' + fmt(planned) + ', ' + fmt(-diff) + ' over the budget.';
     var weekEnd = F.isoShift(ws, 6);
     var list = (g.spends || []).filter(function (s) { return s && s.date >= ws && s.date <= weekEnd; })
       .sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : 0; });
-    var html = '<div class="card fg-card">' +
-      '<div class="card-head"><span class="card-title">Grocery budget</span>' +
-      '<label class="fg-budget"><span>£</span><input id="foodGroceryBudget" type="number" inputmode="decimal" min="1" max="1000" step="1" aria-label="Weekly grocery budget in pounds" value="' + (b.budget / 100) + '"><span>a week</span></label></div>' +
-      '<div class="fg-bar' + (b.over ? ' over' : '') + '" role="img" aria-label="' + fmt(b.spent) + ' spent of ' + fmt(b.budget) + '"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="cap-scale"><span>£0</span><span>' + (b.over ? 'over by ' + fmt(-b.left) : fmt(b.left) + ' left') + '</span><span>' + fmt(b.budget) + '</span></div>' +
-      '<p class="fg-plan">' + planLine + '</p>' +
+    var html = '<div class="fg-card">' +
+      '<div class="fg-row">' +
+        '<div class="fg-bar' + (b.over ? ' over' : '') + '" role="img" aria-label="' + fmt(b.spent) + ' spent of ' + fmt(b.budget) + '"><i style="width:' + pct + '%"></i></div>' +
+        '<label class="fg-budget"><span>£</span><input id="foodGroceryBudget" type="number" inputmode="decimal" min="1" max="1000" step="1" aria-label="Weekly grocery budget in pounds" value="' + (b.budget / 100) + '"><span>a week</span></label>' +
+      '</div>' +
       '<form class="fg-form" id="foodGroceryForm" novalidate>' +
         '<input class="fg-in" id="foodGroceryAmount" type="text" inputmode="decimal" placeholder="£0.00" aria-label="Amount in pounds" autocomplete="off">' +
         '<input class="fg-in" id="foodGroceryNote" type="text" maxlength="40" placeholder="Shop or note" aria-label="Shop or note" autocomplete="off">' +
@@ -10115,12 +9927,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#foodWeekMeta').textContent = t.avgKcal + ' kcal avg';
     var headNum = $('#foodHeadNum'); if (headNum) headNum.textContent = String(days[0].meals.length);
     var headBudget = $('#foodHeadBudget'); if (headBudget) headBudget.textContent = '£' + t.avgCost.toFixed(2);
-    var html = foodGroceryCard(t) + '<div class="fstat">' +
-      '<div class="fstat-cell"><b>' + t.avgKcal + '</b><span>kcal a day</span></div>' +
-      '<div class="fstat-cell"><b>' + t.avgProtein + 'g</b><span>protein a day</span></div>' +
-      '<div class="fstat-cell"><b>£' + t.avgCost.toFixed(2) + '</b><span>a day · £' + F.DAILY.budget + ' budget</span></div>' +
-      '</div>' +
-      '<div class="fbar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round((t.avgCost / F.DAILY.budget) * 100)) + '%"></i></div>';
+    var html = foodGroceryCard(t);
     days.forEach(function (d, i) {
       var dt = new Date(d.date + 'T12:00:00Z');
       var label = i === 0 ? 'Today' : DAY_NAMES[dt.getUTCDay()] + ' ' + dt.getUTCDate();
@@ -10187,7 +9994,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (state.foodBought[it.name]) bought++;
     });
     var html = '<div class="fshop-top"><span class="fshop-count">' + (items.length - bought) + ' to buy</span>' +
-      '<span class="fshop-sub">' + items.length + ' lines · 21 meals · pantry subtracted</span></div>';
+      '<span class="fshop-sub">' + items.length + ' lines</span></div>';
     ['Produce', 'Protein', 'Dairy', 'Bakery', 'Pantry', 'Other'].forEach(function (a) {
       if (!groups[a]) return;
       html += '<div class="fgroup"><span class="fgroup-name">' + a + '</span>';
@@ -10200,7 +10007,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       });
       html += '</div>';
     });
-    html += '<p class="fshop-note">Week food cost £' + t.cost.toFixed(2) + ' · daily average ' + t.avgKcal + ' kcal, ' + t.avgProtein + ' g protein.</p>';
+    html += '<p class="fshop-note">Week food cost £' + t.cost.toFixed(2) + '</p>';
     html += '<div class="fpantry"><div class="fpantry-head"><span class="sec-label">In your pantry</span><span class="fpantry-sub">' + state.foodPantry.length + ' items</span></div><div class="fpantry-chips">';
     F.FRIDGE.forEach(function (name) {
       var on = state.foodPantry.indexOf(name) !== -1;
@@ -10264,23 +10071,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   function renderHabits() {
     var list = state.habits || [];
-    $('#habitCount').textContent = list.length;
     var doneTodayN = 0, html = '';
     list.forEach(function (h, idx) {
       var onToday = !!(h.done && h.done[TODAY]);
       if (onToday) doneTodayN++;
       var info = habitWeekInfo(h);
       var marks = h.done ? Object.keys(h.done).filter(function (k) { return h.done[k]; }).sort() : [];
-      var lfreq = LOOP ? LOOP.frequency('weekly', Math.max(1, Math.min(7, h.days || 7))) : null;
-      var lscore = lfreq ? Math.round(LOOP.score(lfreq, marks, TODAY) * 100) : 0;
-      var lbest = lfreq ? LOOP.bestStreak(lfreq, marks) : 0;
-      var lheat = '';
-      if (LOOP) {
-        for (var hi = 29; hi >= 0; hi--) {
-          var hIso = H.addDays(TODAY, -hi);
-          lheat += '<i class="' + ((h.done && h.done[hIso]) ? 'on' : '') + '"></i>';
-        }
-      }
       var cells = '';
       for (var i = 0; i < 7; i++) {
         var iso = H.addDays(info.weekStart, i);
@@ -10288,19 +10084,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         cells += '<i class="hb-dot' + (on ? ' on' : '') + (iso === TODAY ? ' today' : '') + (iso > TODAY ? ' future' : '') + '"></i>';
       }
       html += '<div class="habit" role="listitem" data-id="' + esc(h.id) + '" data-a="' + esc(h.a || 'sun') + '">' +
-        '<span class="hb-drag" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13.5" r="1.4"/><circle cx="7.5" cy="13.5" r="1.4"/></svg></span>' +
         '<span class="hb-ring">' + habitRing(info.weekDone, info.target) + '<span class="hr-num">' + info.weekDone + '/' + info.target + '</span></span>' +
         '<div class="hb-body">' +
-          '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span><span class="hb-sched">' + h.days + ' of 7</span></div>' +
+          '<div class="hb-top"><span class="hb-name">' + esc(h.name) + '</span></div>' +
           '<div class="hb-dots" aria-hidden="true">' + cells + '</div>' +
-          '<div class="hb-meta">score <b>' + lscore + '</b> · best <b>' + lbest + '</b> d · now <b>' + info.ws.current + '</b> wk</div>' +
-          '<div class="hb-heat" aria-hidden="true">' + lheat + '</div>' +
         '</div>' +
-        '<span class="hb-move" role="group" aria-label="Reorder ' + esc(h.name) + '">' +
-          '<button type="button" class="hb-move-btn hb-up" aria-label="Move ' + esc(h.name) + ' up"' + (idx === 0 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
-          '<button type="button" class="hb-move-btn hb-down" aria-label="Move ' + esc(h.name) + ' down"' + (idx === list.length - 1 ? ' disabled' : '') + '><svg class="ic"><use href="#i-right"/></svg></button>' +
-        '</span>' +
-        '<button type="button" class="hb-detail" data-detail="' + esc(h.id) + '" aria-label="Details for ' + esc(h.name) + '"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>' +
+        '<button type="button" class="hb-detail" data-detail="' + esc(h.id) + '" aria-label="Open ' + esc(h.name) + '"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>' +
         '<button class="hb-tick" aria-pressed="' + (onToday ? 'true' : 'false') + '" aria-label="' + (onToday ? 'Untick ' : 'Tick ') + esc(h.name) + ' today"><svg class="ic"><use href="#i-check"/></svg></button>' +
       '</div>';
     });
@@ -10339,9 +10128,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     else if (!g.hasData) sub = 'Nothing ticked in the last 20 weeks. Today is still open.';
     else if (st.activeDays === st.openDays) sub = 'Longest ' + st.longest + ' days \u00b7 a tick on all ' + st.openDays + ' days so far.';
     else sub = 'Longest ' + st.longest + ' days \u00b7 ticked on ' + st.activeDays + ' of ' + st.openDays + ' days (' + Math.round(st.rate * 100) + '%).';
-    $('#heatSub').textContent = sub;
-    var weekSub = $('#openHabitsSub');
-    if (weekSub) weekSub.textContent = 'Last 20 weeks \u00b7 ' + list.length + ' habit' + (list.length === 1 ? '' : 's');
 
     var names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     var dows = '';
@@ -10439,7 +10225,13 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#hdName').textContent = h.name;
     $('#hdFreq').textContent = LOOP.freqLabel ? LOOP.freqLabel(freq) : (freq.den === 7 ? (freq.num === 7 ? 'every day' : freq.num + ' a week') : 'every ' + freq.den + ' days');
     $('#hdBest').textContent = LOOP.bestStreak(freq, marks);
+    $('#hdScore').textContent = Math.round(LOOP.score(freq, marks, TODAY) * 100);
     $('#hdRate').textContent = rate + '%';
+    var hdList = state.habits || [];
+    var hdIndex = hdList.map(function (x) { return x.id; }).indexOf(h.id);
+    var hdUpBtn = $('#hdUp'), hdDownBtn = $('#hdDown');
+    if (hdUpBtn) hdUpBtn.disabled = hdIndex <= 0;
+    if (hdDownBtn) hdDownBtn.disabled = hdIndex < 0 || hdIndex === hdList.length - 1;
     $('#hdStrip').innerHTML = strip.map(function (c) { return '<i class="' + (c.value ? 'on' : '') + '"></i>'; }).join('');
     $('#hdNote').value = h.note || '';
   }
@@ -10471,6 +10263,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       h.note = hdNote.value.slice(0, 120);
       save('habit note');
     });
+    var hdUpBtn = $('#hdUp');
+    if (hdUpBtn) hdUpBtn.addEventListener('click', function () { if (hdId) { moveHabit(hdId, -1); renderHabitDetail(); } });
+    var hdDownBtn = $('#hdDown');
+    if (hdDownBtn) hdDownBtn.addEventListener('click', function () { if (hdId) { moveHabit(hdId, 1); renderHabitDetail(); } });
     var hdSheet = $('#habitDetail');
     if (hdSheet) hdSheet.addEventListener('click', function (ev) { if (ev.target === hdSheet) closeHabitDetail(); });
   })();
@@ -10556,8 +10352,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
   }
 
   (function initHabits() {
-    var add = $('#habitsAdd');
-    if (add) add.addEventListener('click', function () { if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm(); });
+    $('#habitsAdd').addEventListener('click', function () { if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm(); });
     var form = $('#habitForm');
     if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); saveHabit(); });
     var cancel = $('#habitCancel');
@@ -11632,11 +11427,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   var coursesView = { strandId: null, courseId: null, pick: null, lesson: 0 };
 
-  function coursesAnchor(label, num, unit, sub) {
-    var el = $('#coursesAnchorLabel'); if (el) el.textContent = label;
+  function coursesAnchor(num, unit, sub) {
     var p = $('#coursesPct'); if (p) p.textContent = String(num);
     var u = $('#coursesUnit'); if (u) u.textContent = unit;
-    var s = $('#coursesSource'); if (s) s.textContent = sub;
+    var s = $('#coursesSource'); if (s) s.textContent = sub || '';
+    var st = $('#coursesSteps'); if (st) st.innerHTML = '';
   }
 
   function renderCourses() {
@@ -11650,8 +11445,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!strands.length) {
       $('#coursesBackText').textContent = 'Study';
       $('#coursesBig').textContent = 'Courses';
-      coursesAnchor('Read', 0, '%', 'No strands yet');
-      body.innerHTML = '<div class="courses-empty"><b>No courses yet</b><span>The learning canon loads with the app data.</span></div>';
+      coursesAnchor(0, 'of 0 read', '');
+      body.innerHTML = '<div class="courses-empty"><b>No courses yet</b><span>Nothing is loaded to read. Go back to Study and try again.</span></div>';
       return;
     }
 
@@ -11662,11 +11457,10 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var les = CRS.courseLessons(co);
       var li = Math.max(0, Math.min(coursesView.lesson || 0, les.length - 1));
       var les1 = les[li];
-      var spr = CRS.strandProgress(found.strand, state.courses);
       var read = CRS.isRead(state.courses, co.id);
       $('#coursesBackText').textContent = found.strand.name;
       $('#coursesBig').textContent = co.title;
-      coursesAnchor('Lesson', li + 1, 'of ' + les.length, spr.read + ' of ' + spr.total + ' read in ' + found.strand.name);
+      coursesAnchor(li + 1, 'of ' + les.length + (les.length === 1 ? ' lesson' : ' lessons'), '');
       var q = les1.quiz || { q: '', options: [], answer: 0 };
       var opts = (q.options || []).map(function (o, i) {
         var cls = 'qz-opt';
@@ -11684,11 +11478,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       }
       var more = li < les.length - 1;
       var foot = more
-        ? '<div class="course-foot"><button class="ls-done next" id="courseNext" type="button"><span>Next lesson</span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div>'
-        : '<div class="course-foot"><button class="ls-done' + (read ? ' done' : '') + '" id="courseDone" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + (read ? 'Read' : 'Mark as read') + '</span></button></div>';
-      body.innerHTML = '<div class="course-meta">' + escapeHtml(les1.title || ('Lesson ' + (li + 1))) + '</div>' +
-        '<div class="course-body">' + escapeHtml(les1.body) + '</div>' +
-        '<div class="quiz"><div class="qz-q">' + escapeHtml(q.q) + '</div><div class="qz-opts">' + opts + '</div>' + fb + '</div>' + foot;
+        ? '<button class="c-cta" id="courseNext" type="button">Next lesson</button>'
+        : '<button class="c-cta' + (read ? ' done' : '') + '" id="courseDone" type="button">' + (read ? 'Mark as unread' : 'Mark as read') + '</button>';
+      body.innerHTML = '<div class="c-lesson-head">' + escapeHtml((les1.title || ('Lesson ' + (li + 1))).replace(/^\s*\d+\s*[·.\-–]\s*/, '')) + '</div>' +
+        '<p class="c-text">' + escapeHtml(les1.body) + '</p>' +
+        '<div class="c-quiz"><div class="c-q">' + escapeHtml(q.q) + '</div><div class="qz-opts">' + opts + '</div>' + fb + '</div>' + foot;
       return;
     }
 
@@ -11699,31 +11493,37 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       $('#coursesBig').textContent = strand.name;
       var sp = CRS.strandProgress(strand, state.courses);
       var next = CRS.nextUnread(strand, state.courses);
-      coursesAnchor('Read', sp.pct, '%', sp.read + ' of ' + sp.total + ' read' + (strand.blurb ? ' · ' + strand.blurb : ''));
-      body.innerHTML = (strand.blurb ? '<div class="strand-meta">' + escapeHtml(strand.blurb) + '</div>' : '') +
-        strand.courses.map(function (c) {
-          var done = CRS.isRead(state.courses, c.id);
-          var isNext = !done && next && next.id === c.id;
-          var n = CRS.courseLessons(c).length;
-          return '<button class="course-row' + (done ? ' done' : '') + (isNext ? ' next' : '') + '" data-course="' + c.id + '" type="button">' +
-            '<span class="cr-check"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>' +
-            '<span class="cr-body"><span class="cr-title">' + escapeHtml(c.title) + '</span>' +
-            '<span class="cr-sub">' + (isNext ? 'Next · ' : '') + n + (n === 1 ? ' lesson' : ' lessons') + '</span></span>' +
-            '<svg class="ic cr-go" aria-hidden="true"><use href="#i-right"/></svg></button>';
-        }).join('');
+      coursesAnchor(sp.read, 'of ' + sp.total + ' read', strand.blurb || '');
+      body.innerHTML = '<div class="c-list">' + strand.courses.map(function (c) {
+        var done = CRS.isRead(state.courses, c.id);
+        var isNext = !done && next && next.id === c.id;
+        var n = CRS.courseLessons(c).length;
+        return '<button class="c-lesson' + (done ? ' done' : '') + (isNext ? ' next' : '') + '" data-course="' + c.id + '" type="button">' +
+          '<span class="c-mark" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>' +
+          '<span class="c-lesson-name">' + escapeHtml(c.title) + '</span>' +
+          '<span class="c-lesson-meta">' + (isNext ? 'Next' : n + (n === 1 ? ' lesson' : ' lessons')) + '</span></button>';
+      }).join('') + '</div>';
       return;
     }
 
     $('#coursesBackText').textContent = 'Study';
     $('#coursesBig').textContent = 'Courses';
-    coursesAnchor('Read', tot.pct, '%', strands.length + ' strands · ' + tot.read + ' of ' + tot.total + ' read');
-    body.innerHTML = strands.map(function (s) {
-      var p = CRS.strandProgress(s, state.courses);
-      return '<button class="strand-row" data-strand="' + s.id + '" type="button">' +
-        '<span class="sr-body"><span class="sr-name">' + escapeHtml(s.name) + '</span>' +
-        '<span class="sr-blurb">' + escapeHtml(s.blurb || '') + '</span></span>' +
-        '<span class="sr-prog"><b>' + p.read + ' of ' + p.total + '</b><i><em style="width:' + p.pct + '%"></em></i></span></button>';
+    coursesAnchor(tot.read, 'of ' + tot.total + ' read', '');
+    var steps = $('#coursesSteps');
+    if (steps) steps.innerHTML = strands.map(function (s) {
+      var sp2 = CRS.strandProgress(s, state.courses);
+      return '<i><b style="width:' + sp2.pct + '%"></b></i>';
     }).join('');
+    body.innerHTML = '<div class="c-list">' + strands.map(function (s) {
+      var p = CRS.strandProgress(s, state.courses);
+      var len = 2 * Math.PI * 13;
+      var full = p.total > 0 && p.read >= p.total;
+      return '<button class="c-mod' + (full ? ' full' : '') + '" data-strand="' + s.id + '" type="button">' +
+        '<svg class="c-ring" viewBox="0 0 32 32" aria-hidden="true"><circle class="c-ring-bg" cx="16" cy="16" r="13"/>' +
+        '<circle class="c-ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + len.toFixed(1) + '" stroke-dashoffset="' + (len * (1 - p.pct / 100)).toFixed(1) + '"/></svg>' +
+        '<span class="c-mod-name">' + escapeHtml(s.name) + '</span>' +
+        '<span class="c-mod-count">' + p.read + '/' + p.total + '</span></button>';
+    }).join('') + '</div>';
   }
 
   function drawDotMatrixCanvas(c, text, cx, top, o) {

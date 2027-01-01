@@ -29,7 +29,7 @@ test('the Food screen ids it renders resolve in index.html', () => {
 });
 
 test('the Habits screen ids it renders resolve in index.html', () => {
-  const ids = ['habitCount', 'habitDoneToday', 'habitOf', 'habitMeta', 'habitList', 'habitsAdd',
+  const ids = ['habitDoneToday', 'habitOf', 'habitMeta', 'habitList', 'habitsAdd',
     'habitForm', 'habitName', 'habitIcons', 'habitDays', 'habitDaysMinus', 'habitDaysPlus'];
   const present = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
   const missing = ids.filter(id => !present.has(id));
