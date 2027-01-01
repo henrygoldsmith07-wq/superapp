@@ -7731,3 +7731,10 @@ button[data-food-variant],.sel{min-width:44px;min-height:44px}
 .rec-series{display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px}
 .rec-series i{flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:rgba(var(--acrgb),.5);display:block}
 .rec-series i.today{background:rgb(var(--acrgb))}
+/* ---------- study scheduler toggle ---------- */
+.sched-row{display:flex;align-items:center;gap:8px;margin-top:16px}
+.sched-lbl{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.sched-btn{appearance:none;background:var(--w-1);border:1px solid var(--line);border-radius:12px;color:var(--muted);padding:10px 12px;min-height:44px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sched-btn.on{border-color:rgba(var(--study-rgb),.55);color:var(--t-title);background:rgba(var(--study-rgb),.12)}
+.sched-btn:focus-visible{outline:2px solid rgb(var(--study-rgb));outline-offset:2px}
+.sched-btn b{font-weight:700;color:var(--study);font-variant-numeric:tabular-nums}

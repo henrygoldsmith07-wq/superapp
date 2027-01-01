@@ -84,3 +84,18 @@ test('fsrs: an SM-2 card migrates onto the review state with a matching stabilit
   const r = F.repeat(reviewed, T0);
   assert.ok(r.good.card.scheduledDays >= 12);
 });
+
+test('fsrs: migrateDecks adds FSRS state to every card without touching SM-2 fields', () => {
+  const decks = [
+    { id: 'd1', cards: [{ id: 'c1', ease: 2.5, interval: 0, due: '2026-12-31' }, { id: 'c2', ease: 2.2, interval: 9, due: '2027-01-09', reps: 3 }] }
+  ];
+  const out = F.migrateDecks(decks, T0);
+  assert.equal(out[0].cards.length, 2);
+  assert.equal(out[0].cards[0].fsrs.state, F.State.New);
+  assert.equal(out[0].cards[1].fsrs.state, F.State.Review);
+  assert.equal(out[0].cards[1].fsrs.stability, 9);
+  assert.equal(out[0].cards[1].interval, 9);
+  assert.equal(out[0].cards[1].ease, 2.2);
+  assert.equal(decks[0].cards[0].fsrs, undefined);
+  assert.equal(F.migrateDecks(out, T0)[0].cards[1].fsrs, out[0].cards[1].fsrs);
+});

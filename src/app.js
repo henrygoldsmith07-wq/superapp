@@ -18,6 +18,7 @@
   var S = window.DaywardStudy;
   var SRS = window.DaywardSeries;
   var DW = window.DaywardWord;
+  var FSR = window.DaywardFSRS;
   var CAL = window.DaywardCalendar;
   var CVE = window.DaywardCalviews;
   var R = window.DaywardRoutine;
@@ -5074,7 +5075,7 @@ function studyExtra() {
     else if (name === 'sleep') { renderSleep(); renderRecovery(); }
     else if (name === 'supps') renderSupps();
     else if (name === 'week') { renderWeek(); renderYearCard(); renderReview(); renderMedalsTeaser(); renderWhatIf(); }
-    else if (name === 'study') renderStudy();
+    else if (name === 'study') { renderStudy(); renderStudySched(); }
     else if (name === 'courses') renderCourses();
     else if (name === 'learn') renderLearn();
     else if (name === 'money') { renderMoney(); renderMoneyLedger(); }
@@ -13322,5 +13323,11 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     renderFlow();
     renderPartner();
   })();
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('#studySched .sched-btn') : null;
+    if (!t) return;
+    setStudyScheduler(t.getAttribute('data-scheduler'));
+  });
 
 })();

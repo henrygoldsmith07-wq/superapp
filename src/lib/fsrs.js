@@ -219,11 +219,22 @@
     return fs;
   }
 
+  /* Return new decks with every card carrying its FSRS state (from SM-2 when new). */
+  function migrateDecks(decks, now) {
+    return (decks || []).map(function (d) {
+      return Object.assign({}, d, {
+        cards: (d.cards || []).map(function (c) {
+          return c.fsrs ? c : Object.assign({}, c, { fsrs: fromSm2(c, now) });
+        })
+      });
+    });
+  }
+
   return {
     State: State, Rating: Rating, DEFAULT_W: DEFAULT_W,
     defaults: defaults, newCard: newCard, repeat: repeat,
     retrievability: retrievability, nextInterval: nextInterval,
-    dueCount: dueCount, fromSm2: fromSm2,
+    dueCount: dueCount, fromSm2: fromSm2, migrateDecks: migrateDecks,
     ATTRIBUTION: 'FSRS algorithm ported from open-spaced-repetition/fsrs.js (MIT)'
   };
 });
