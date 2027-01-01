@@ -7969,3 +7969,26 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .bva-track{height:8px;border-radius:4px;background:var(--w2);overflow:hidden}
 .bva-fill{display:block;height:100%;border-radius:4px;background:rgba(var(--acrgb),.8)}
 .bva-fill.over{background:var(--warn)}
+
+
+/* clean-open-276 */
+.screen.read .rd-session{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding:0}
+.screen.read .rd-session .rd-timer{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--t-strong);font-variant-numeric:tabular-nums;min-width:56px}
+.screen.read .rd-session .rd-save{display:flex;gap:6px;width:100%}
+.screen.read .rd-session .rd-pages{flex:1}
+.screen.read .rd-session .rd-note{margin:0;font-size:11.5px;color:var(--muted)}
+.screen.read .read-shelves{display:flex;gap:6px;align-items:center;margin:14px 0 10px;flex-wrap:wrap}
+.screen.read .read-shelves .rd-goal{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.screen.read .rd-goal-lbl{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.screen.read .rd-goal-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--w-1);color:var(--text);font-size:16px;line-height:1;cursor:pointer}
+.screen.read .rd-goal-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.screen.read .rd-goal-input{width:44px;height:32px;text-align:center;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--t-strong);font-family:var(--mono);font-size:12px;padding:0;-moz-appearance:textfield;appearance:textfield}
+.screen.read .rd-goal-input::-webkit-outer-spin-button,.screen.read .rd-goal-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.screen.read .rd-more{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.screen.read .rd-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);list-style:none}
+.screen.read .rd-more summary::-webkit-details-marker{display:none}
+.screen.read .rd-more summary::after{content:" +";color:var(--dim)}
+.screen.read .rd-more[open] summary::after{content:" \u2212"}
+.screen.read .rd-more .rd-note-in{width:100%;box-sizing:border-box;margin-top:6px}
+.screen.read .rd-more .rd-act{margin-top:6px}
+.screen.read .rd-book .rd-note{font-size:12px;color:var(--muted)}

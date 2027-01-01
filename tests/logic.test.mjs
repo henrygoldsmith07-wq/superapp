@@ -6415,3 +6415,10 @@ test('route: elevation stub and day buckets', () => {
   assert.ok(s.distanceM > 3000);
   assert.equal(s.paceSecPerKm, Math.round(1200 / (s.distanceM / 1000)));
 });
+
+test('reading: the anchor sub-line is one short phrase (goal met / N to go)', () => {
+  const RD = require('../src/lib/openreads.js');
+  assert.equal(RD.goalShort({ target: 24, read: 3, left: 21 }), '21 to go');
+  assert.equal(RD.goalShort({ target: 24, read: 24, left: 0 }), 'Goal met');
+  assert.equal(RD.goalShort({ target: 0 }), 'No goal yet');
+});
