@@ -7673,3 +7673,10 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .tq-fin-actions{display:flex;flex-wrap:wrap;gap:8px}
 .tq-fin-actions .tq-next{flex:1 1 160px}
 .tq-fin-actions .tq-ghost{flex:0 0 auto}
+/* ---------- Money: editable envelope allocations ---------- */
+.env-in-wrap{display:flex;align-items:center;gap:3px;height:32px;padding:0 8px;border-radius:8px;background:var(--w-1);border:1px solid var(--line-strong);font-family:var(--mono);font-size:10px;color:var(--muted)}
+.env-in-wrap:focus-within{border-color:rgba(var(--money-rgb),.6);box-shadow:0 0 0 3px rgba(var(--money-rgb),.12)}
+.env-in{width:52px;height:30px;border:0;background:none;outline:none;color:var(--t-strong);font-family:var(--mono);font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+.env-in.bad{color:var(--warn)}
+.env-foot{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.env-spent{font-family:var(--mono);font-size:8.5px;letter-spacing:.04em;color:var(--dim)}

@@ -5652,3 +5652,18 @@ test('calviews: expandById re-expands an edited series and an undone delete', ()
   assert.deepEqual(CVE.expandById(grown, 'ev-b', '2027-01-04', '2027-01-07').map((o) => o.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
 });
 
+
+test('budget: setPlan edits one envelope without mutating the default plan', () => {
+  const next = BG.setPlan(BG.DEFAULT_PLAN, '2026-12', 'groceries', 25000);
+  assert.equal(next['2026-12'].groceries, 25000);
+  assert.equal(next['2026-12'].eating, BG.DEFAULT_PLAN['2026-12'].eating);
+  assert.equal(BG.DEFAULT_PLAN['2026-12'].groceries, 20000, 'default plan untouched');
+  assert.equal(BG.setPlan(BG.DEFAULT_PLAN, '2026-12', 'groceries', -5)['2026-12'].groceries, 0);
+  assert.equal(BG.setPlan(BG.DEFAULT_PLAN, '2027-01', 'other', 1234.4)['2027-01'].other, 1234);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="envList"/);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function envPlanFor(month)'));
+  assert.ok(app.includes('class="env-in"'));
+  assert.ok(app.includes('BG.setPlan'));
+});

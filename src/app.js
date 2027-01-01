@@ -10004,12 +10004,20 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       "<div class=\"bg-rec-head\">Recurring bills</div><ul class=\"bg-recs\">" + recHtml + "</ul>";
   }
 
+  function envPlanFor(month) {
+    if (state.envPlan && state.envPlan[month]) return state.envPlan[month];
+    return BG.DEFAULT_PLAN[month] || {};
+  }
+
   function renderEnvelopes(month) {
     var list = $('#envList');
     if (!list || !BG) return;
     var opts = { carryover: BG.DEFAULT_CARRYOVER };
-    var env = BG.envelope(state.spend, BG.DEFAULT_PLAN, month, opts);
-    var rep = BG.report(state.spend, BG.DEFAULT_PLAN, month, opts);
+    var plan = {};
+    Object.keys(BG.DEFAULT_PLAN).forEach(function (m) { plan[m] = BG.DEFAULT_PLAN[m]; });
+    plan[month] = envPlanFor(month);
+    var env = BG.envelope(state.spend, plan, month, opts);
+    var rep = BG.report(state.spend, plan, month, opts);
     var keyOf = {};
     FM.CATEGORIES.forEach(function (c) { keyOf[c.key] = c; });
     list.innerHTML = env.rows.map(function (r) {
@@ -10019,9 +10027,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         : '<span class="env-bal over">' + FM.fmtGBP(-r.balance) + ' over</span>';
       return '<div class="env-row' + (r.over ? ' over' : '') + '">' +
         '<div class="env-top"><span class="env-lbl">' + esc(c.label) + '</span>' +
-        '<span class="env-amt">' + FM.fmtGBP(r.spent) + ' of ' + FM.fmtGBP(r.budgeted) + '</span></div>' +
-        '<div class="env-bar"><i style="width:' + r.barPct + '%"></i></div>' + bal + '</div>';
+        '<label class="env-in-wrap"><span>£</span><input class="env-in" data-key="' + r.key + '" inputmode="decimal" autocomplete="off" value="' + Math.round(r.budgeted / 100) + '" aria-label="Monthly budget for ' + esc(c.label) + '"></label></div>' +
+        '<div class="env-bar"><i style="width:' + r.barPct + '%"></i></div>' +
+        '<div class="env-foot"><span class="env-spent">' + FM.fmtGBP(r.spent) + ' of ' + FM.fmtGBP(r.budgeted) + '</span>' + bal + '</div></div>';
     }).join('');
+    Array.prototype.forEach.call(list.querySelectorAll('.env-in'), function (inp) {
+      inp.addEventListener('change', function () {
+        var p = FM.parseAmount(this.value);
+        if (p == null) { this.classList.add('bad'); return; }
+        var m = TODAY.slice(0, 7);
+        if (!state.envPlan) state.envPlan = {};
+        state.envPlan[m] = BG.setPlan({ k: envPlanFor(m) }, 'k', this.getAttribute('data-key'), p).k;
+        save();
+        renderEnvelopes(m);
+      });
+    });
     if ($('#envMeta')) $('#envMeta').textContent = FM.fmtGBP(env.totalBudgeted) + ' across ' + env.rows.length + ' envelopes';
     var repEl = $('#envReport');
     if (repEl) {
