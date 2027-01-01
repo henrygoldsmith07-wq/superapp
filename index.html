@@ -1494,17 +1494,18 @@
         </div>
 
         <div class="cal-events" id="calEvents" role="tabpanel" aria-label="Events calendar">
-          <div class="area-head">
-            <div class="area-title"><h2 id="evTitle">December</h2><span class="area-source" id="evMeta"></span></div>
+          <div class="cal-top">
+            <button class="icon-btn" id="evPrev" type="button" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
+            <div class="cal-top-mid">
+              <h2 class="cal-month" id="evTitle">December</h2>
+              <span class="cal-sub" id="evRange"></span>
+              <span class="cal-sub" id="evMeta"></span>
+            </div>
+            <button class="icon-btn" id="evNext" type="button" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
           </div>
           <div class="fseg ev-views" id="evViews" role="group" aria-label="Month or week">
             <button class="fseg-btn on" type="button" data-ev-view="month" aria-pressed="true">Month</button>
             <button class="fseg-btn" type="button" data-ev-view="week" aria-pressed="false">Week</button>
-          </div>
-          <div class="ec-nav">
-            <button class="icon-btn" id="evPrev" type="button" aria-label="Previous month"><svg class="ic"><use href="#i-left"/></svg></button>
-            <span class="ec-range" id="evRange"></span>
-            <button class="icon-btn" id="evNext" type="button" aria-label="Next month"><svg class="ic"><use href="#i-right"/></svg></button>
           </div>
           <div class="ec-dows" id="evDows" aria-hidden="true"></div>
           <div class="ec-grid" id="evGrid" role="group" aria-label="Days of the month"></div>
@@ -1516,9 +1517,8 @@
           <div class="ec-week" id="evWeek" hidden></div>
 
           <form class="ec-add" id="evForm" autocomplete="off">
-            <label class="ec-add-label" for="evInput">Quick add</label>
             <div class="ec-add-row">
-              <input class="ec-input" id="evInput" maxlength="80" type="text" placeholder="Dentist tomorrow 9:30" aria-describedby="evHint" />
+              <input class="ec-input" id="evInput" aria-label="Quick add" maxlength="80" type="text" placeholder="Dentist tomorrow 9:30" aria-describedby="evHint" />
               <button class="ec-submit" id="evAdd" type="submit">Add</button>
             </div>
             <div class="ec-add-opts">
@@ -1533,7 +1533,7 @@
                 </select>
               </label>
             </div>
-            <p class="ec-hint" id="evHint" role="status" aria-live="polite">Try “Dentist tomorrow 9:30” or “Gym every Mon, Wed 18:00”.</p>
+            <p class="ec-hint" id="evHint" role="status" aria-live="polite">Dentist tomorrow 9:30 · Gym every Mon, Wed 18:00</p>
           </form>
         </div>
 
