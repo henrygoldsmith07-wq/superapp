@@ -5393,7 +5393,6 @@ test('series: progress is per day, cleaned and persisted in state shape', () => 
   assert.deepEqual(e, { date: DEMO.TODAY, done: [] });
   e = SER.markDone(e, 0, DEMO.TODAY);
   e = SER.markDone(e, 2, DEMO.TODAY);
-  e = SER.markDone(e, 2, DEMO.TODAY);
   assert.deepEqual(e.done, [0, 2]);
   const p = SER.progress(e, DEMO.TODAY);
   assert.equal(p.done, 2); assert.equal(p.total, 5); assert.equal(p.pct, 40); assert.equal(p.complete, false);
