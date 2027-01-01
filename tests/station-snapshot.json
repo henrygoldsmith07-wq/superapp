@@ -141,16 +141,11 @@
         "Daily screen time over the last 7 days",
         "Sleep",
         "Why this number? Last night’s sleep",
-        "Why this number? Sleep score",
-        "Why this number? Morning light",
-        "Daylight minutes over the last 7 mornings",
-        "Why this number? Tonight’s sleep plan",
         "Bedtime 15 minutes earlier",
         "Bedtime 15 minutes later",
         "Wake 15 minutes earlier",
         "Wake 15 minutes later",
         "Night arc from 23:12 to 06:32: awake 22 minutes, REM 1 hour 34, light 3 hours 52, deep 1 hour 32",
-        "Sleep hours over the last 7 nights",
         "Sleep hours over the last 14 nights",
         "Food",
         "Food views",
@@ -340,11 +335,6 @@
       "tag": "h2",
       "id": null,
       "text": "2h 18m?"
-    },
-    {
-      "tag": "h2",
-      "id": null,
-      "text": "7h 20m?"
     },
     {
       "tag": "h2",
