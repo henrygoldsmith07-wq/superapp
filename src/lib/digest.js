@@ -162,65 +162,71 @@
     var night = nowMin >= 21 * 60;
     var histLogged = (demo.history || []).some(dayLogged);
 
+    var CY_STOP = { Move: 'Symud', Supps: 'Atch.', Screen: 'Sgrin', Study: 'Astudio', Sleep: 'Cwsg' };
+    var cy = !!(facts && facts.lang === 'cy');
+    function nm(n) { return cy ? (CY_STOP[n] || n) : n; }
+
     if (!histLogged && !todayLogged) {
-      var first = { key: 'move', name: 'Move', time: '07:10', screen: NEXT_SCREEN.move, phrase: 'first up Move at 07:10' };
-      var fBefore = 'New day, nothing ticked yet; ';
-      var fAfter = ' — one stop starts a streak.';
+      var first = { key: 'move', name: 'Move', time: '07:10', screen: NEXT_SCREEN.move, phrase: cy ? 'yn gyntaf Symud am 07:10' : 'first up Move at 07:10' };
+      var fBefore = cy ? "Diwrnod newydd, dim byd wedi'i dicio eto; " : 'New day, nothing ticked yet; ';
+      var fAfter = cy ? ' — mae un arhosfan yn dechrau rhediad.' : ' — one stop starts a streak.';
       return {
         text: fBefore + first.phrase + fAfter,
         before: fBefore,
         next: first,
         after: fAfter,
-        why: 'No streak yet · 0 of ' + total + ' stations done · next Move at 07:10 · one stop starts a streak'
+        why: cy
+          ? ("Dim rhediad eto · 0 o " + total + " gorsaf wedi'i gwneud · nesaf Symud am 07:10 · mae un arhosfan yn dechrau rhediad")
+          : ('No streak yet · 0 of ' + total + ' stations done · next Move at 07:10 · one stop starts a streak')
       };
     }
 
     var out = '';
     if (todayLogged) {
-      out += 'Day ' + streak + ' of your streak';
+      out += cy ? ('Diwrnod ' + streak + ' o dy rhediad') : ('Day ' + streak + ' of your streak');
     } else if (streak > 0) {
-      out += streak + '-day streak on the line today';
+      out += cy ? (streak + ' diwrnod o rhediad ar y lein heddiw') : (streak + '-day streak on the line today');
     } else {
-      out += 'No streak yet';
+      out += cy ? 'Dim rhediad eto' : 'No streak yet';
     }
 
     if (doneCount === total) {
-      out += '; all ' + total + ' done';
+      out += cy ? ('; ' + total + " i gyd wedi'u gwneud") : ('; all ' + total + ' done');
     } else if (doneCount === 0) {
-      out += '; nothing ticked yet';
+      out += cy ? "; dim byd wedi'i dicio eto" : '; nothing ticked yet';
     } else {
-      out += '; ' + doneCount + ' of ' + total + ' done, ' + left + ' left';
+      out += cy ? ('; ' + doneCount + ' o ' + total + " wedi'u gwneud, " + left + ' ar ôl') : ('; ' + doneCount + ' of ' + total + ' done, ' + left + ' left');
     }
 
     var next = nextStop(st, nowMin);
-    var phrase = next ? ('next up ' + next.name + ' at ' + st.time[next.key]) : '';
+    var phrase = next ? ((cy ? 'nesaf ' : 'next up ') + nm(next.name) + (cy ? ' am ' : ' at ') + st.time[next.key]) : '';
 
     var nudge;
     if (doneCount === total) {
       nudge = night
-        ? (nowMin < lightsMin ? (lightsMin - nowMin) + 'm to lights out at ' + st.m.lights : 'lights out was at ' + st.m.lights)
-        : 'lights out at ' + st.m.lights;
+        ? (nowMin < lightsMin ? (lightsMin - nowMin) + (cy ? 'm i ddiffodd golau am ' : 'm to lights out at ') + st.m.lights : (cy ? 'diffodd golau oedd am ' : 'lights out was at ') + st.m.lights)
+        : (cy ? 'diffodd golau am ' : 'lights out at ') + st.m.lights;
     } else if (st.remaining < 0) {
-      nudge = 'screen is ' + Math.abs(st.remaining) + 'm over the ' + st.m.capLabel + ' cap';
+      nudge = cy ? ('mae sgrin ' + Math.abs(st.remaining) + 'm dros y cap ' + st.m.capLabel) : ('screen is ' + Math.abs(st.remaining) + 'm over the ' + st.m.capLabel + ' cap');
     } else if (night) {
       nudge = nowMin < lightsMin
-        ? (lightsMin - nowMin) + 'm to lights out, wind down now'
-        : 'past lights-out at ' + st.m.lights;
+        ? (lightsMin - nowMin) + (cy ? 'm i ddiffodd golau, ymlacia nawr' : 'm to lights out, wind down now')
+        : (cy ? 'wedi mynd heibio i ddiffodd golau am ' : 'past lights-out at ') + st.m.lights;
     } else if (!st.done.study && st.studyLeft > 0) {
-      nudge = st.studyLeft + (st.studyLeft === 1 ? ' card' : ' cards') + ' still due';
+      nudge = st.studyLeft + (cy ? ' cerdyn' : (st.studyLeft === 1 ? ' card' : ' cards')) + (cy ? ' yn dal ar ôl' : ' still due');
     } else if (!st.done.screen && st.remaining > 0) {
-      nudge = st.remaining + 'm of screen cap left';
+      nudge = st.remaining + (cy ? "m o'r cap sgrin ar ôl" : 'm of screen cap left');
     } else if (streak === 0) {
-      nudge = 'one stop starts a streak';
+      nudge = cy ? 'mae un arhosfan yn dechrau rhediad' : 'one stop starts a streak';
     } else {
-      nudge = 'one stop at a time';
+      nudge = cy ? 'un arhosfan ar y tro' : 'one stop at a time';
     }
 
     var before = out + (next ? '; ' : ' — ');
     var after = next ? ' — ' + nudge + '.' : nudge + '.';
     var nextObj = next ? {
       key: next.key,
-      name: next.name,
+      name: cy ? nm(next.name) : next.name,
       time: st.time[next.key],
       screen: NEXT_SCREEN[next.key],
       phrase: phrase
@@ -230,12 +236,15 @@
       before: before,
       next: nextObj,
       after: after,
-      why: (todayLogged ? 'Day ' + streak + ' streak' : (streak > 0 ? streak + '-day streak on the line' : 'No streak yet')) +
-        ' · ' + doneCount + ' of ' + total + ' stations done' + (left ? ', ' + left + ' left' : '') +
-        (nextObj ? ' · next ' + nextObj.name + ' at ' + nextObj.time : '') +
-        ' · ' + nudge
+      why: (cy
+        ? ((todayLogged ? 'Diwrnod ' + streak + ' o rhediad' : (streak > 0 ? streak + ' diwrnod o rhediad ar y lein' : 'Dim rhediad eto')) +
+           ' · ' + doneCount + ' o ' + total + " gorsaf wedi'u gwneud" + (left ? ', ' + left + ' ar ôl' : '') +
+           (nextObj ? ' · nesaf ' + nextObj.name + ' am ' + nextObj.time : '') + ' · ' + nudge)
+        : ((todayLogged ? 'Day ' + streak + ' streak' : (streak > 0 ? streak + '-day streak on the line' : 'No streak yet')) +
+           ' · ' + doneCount + ' of ' + total + ' stations done' + (left ? ', ' + left + ' left' : '') +
+           (nextObj ? ' · next ' + nextObj.name + ' at ' + nextObj.time : '') + ' · ' + nudge))
     };
   }
 
-  return { todayDigest: todayDigest, digestModel: digestModel, streakOf: streakOf, stations: stations, NEXT_SCREEN: NEXT_SCREEN };
+    return { todayDigest: todayDigest, digestModel: digestModel, streakOf: streakOf, stations: stations, NEXT_SCREEN: NEXT_SCREEN };
 });

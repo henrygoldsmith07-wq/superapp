@@ -4737,3 +4737,15 @@ test('reorder: indexById and moveIdBy drive keyboard reordering on habit rows', 
   assert.deepEqual(R.moveIdBy(habits, 'move-3', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium'], 'top row sticky');
   assert.deepEqual(R.moveIdBy(habits, 'unknown', -1).map((h) => h.id), ['move-3', 'lights-out', 'magnesium']);
 });
+
+test('digest: Today line switches to Welsh with lang cy and leaves the English path alone', () => {
+  const base = { mood: 'steady', exercises: DEMO.exercises.map(() => true), supps: [true, true, true, false], screenLogged: false, screenTodayMin: 138, wind: [false, false, false], studyDone: false, decks: DEMO.study.decks, movePick: 'Push day' };
+  const en = DG.todayDigest(base, DEMO);
+  const cyw = DG.todayDigest(base, DEMO, { lang: 'cy' });
+  assert.equal(en, 'Day 4 of your streak; 2 of 6 done, 4 left; next up Sleep at 23:00 — 90m to lights out, wind down now.');
+  assert.equal(cyw, 'Diwrnod 4 o dy rhediad; 2 o 6 wedi' + String.fromCharCode(39) + 'u gwneud, 4 ar ôl; nesaf Cwsg am 23:00 — 90m i ddiffodd golau, ymlacia nawr.');
+  const empty = DG.digestModel({ mood: 'steady', exercises: [false], supps: [false, false, false, false], screenLogged: false, screenTodayMin: 0, wind: [false, false, false], studyDone: false, decks: [] }, { TODAY: '2026-12-29', nowMin: 480, history: [] }, { lang: 'cy' });
+  assert.equal(empty.text, 'Diwrnod newydd, dim byd wedi' + String.fromCharCode(39) + 'i dicio eto; yn gyntaf Symud am 07:10 — mae un arhosfan yn dechrau rhediad.');
+  assert.ok(empty.why.indexOf('0 o 6 gorsaf') >= 0);
+  assert.equal(DG.todayDigest(base, DEMO, {}), en);
+});
