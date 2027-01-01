@@ -30,8 +30,21 @@
   --food:#FF8FA3;
   --food-rgb:255,143,163;
   --ink:#0B0E14;
-  --r-card:18px;
+  --r-card:20px;
   --r-inner:12px;
+  /* taste-2027 (docs/taste-2027.md): one scale every screen snaps to */
+  --r-xs:8px;--r-sm:12px;--r-md:16px;--r-lg:20px;--r-pill:999px;
+  --ctl-h:48px;--ctl-h-lg:54px;--ctl-gap:10px;
+  --fs-micro:10px;--fs-label:12px;--fs-body:14px;--fs-read:16px;--fs-title:20px;--fs-sec:24px;--fs-h1:30px;--fs-num:44px;
+  --lh-tight:1.12;--lh-body:1.45;
+  --tr-display:-.025em;--tr-label:.12em;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
+  --sh-float:inset 0 1px 0 rgba(255,255,255,.06),0 16px 30px -24px rgba(0,0,0,.9);
+  /* monochrome + opacity (docs/taste-2027.md §6): three text tiers, one hairline, one filled CTA */
+  --t-1:rgba(255,255,255,.92);--t-2:rgba(255,255,255,.62);--t-3:rgba(255,255,255,.40);
+  --rule:rgba(255,255,255,.08);--rule-dash:1px dashed rgba(255,255,255,.16);
+  --cta-bg:#F4F6FA;--cta-fg:#0B0E14;
+  --chip-bg:rgba(255,255,255,.06);--chip-fg:rgba(255,255,255,.62);--chip-on-bg:#F4F6FA;--chip-on-fg:#0B0E14;
   --font:'Bricolage Grotesque','Bricolage Fallback',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'DM Mono','DM Mono Fallback',ui-monospace,'SF Mono',Consolas,monospace;
   --t-strong:#F4F6FA;
@@ -6091,9 +6104,14 @@ html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{dis
 /* ---- motion tokens (D14): one spring vocabulary for the whole app ---- */
 :root{
   --ease-out:cubic-bezier(.2,.7,.2,1);
+  --ease-inout:cubic-bezier(.45,0,.55,1);
   --dur-tap:.12s;
   --dur-enter:.22s;
+  --dur-swap:.3s;
   --dur-settle:.34s;
+  --dur-beat:.6s;
+  --dur-object:1s;
+  --dur-rotate:1.7s;
 }
 
 
