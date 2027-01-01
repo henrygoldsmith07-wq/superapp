@@ -11259,29 +11259,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var b = F.groceryBudget(g.spends, g.budget, ws);
     var M = window.DaywardMoney;
     var fmt = M && M.fmtGBP ? M.fmtGBP : function (p) { return '£' + (Math.round(p) / 100).toFixed(2); };
-    var planned = Math.round(t.cost * 100);
     var big = $('#foodBig');
     if (big) big.textContent = fmt(Math.abs(b.left));
     var unit = $('#foodBigUnit');
     if (unit) unit.textContent = b.over ? 'over budget' : 'left this week';
     var sub = $('#foodGrocerySub');
-    if (sub) sub.innerHTML = '<b>' + fmt(b.spent) + '</b> spent of ' + fmt(b.budget) + ' · plan ' + fmt(planned);
-    var meta = $('#foodGroceryMeta');
-    if (meta) meta.textContent = fmt(b.budget) + ' a week';
+    if (sub) sub.innerHTML = '<b>' + fmt(b.spent) + '</b> spent of ' + fmt(b.budget);
     var pct = b.budget ? Math.min(100, Math.round((b.spent / b.budget) * 100)) : 0;
-    var diff = b.budget - planned;
-    var planLine = diff >= 0
-      ? 'The plan costs ' + fmt(planned) + ', leaving ' + fmt(diff) + ' of the budget.'
-      : 'The plan costs ' + fmt(planned) + ', ' + fmt(-diff) + ' over the budget.';
     var weekEnd = F.isoShift(ws, 6);
     var list = (g.spends || []).filter(function (s) { return s && s.date >= ws && s.date <= weekEnd; })
       .sort(function (a, c) { return a.date < c.date ? 1 : a.date > c.date ? -1 : 0; });
-    var html = '<div class="card fg-card">' +
-      '<div class="card-head"><span class="card-title">Grocery budget</span>' +
-      '<label class="fg-budget"><span>£</span><input id="foodGroceryBudget" type="number" inputmode="decimal" min="1" max="1000" step="1" aria-label="Weekly grocery budget in pounds" value="' + (b.budget / 100) + '"><span>a week</span></label></div>' +
-      '<div class="fg-bar' + (b.over ? ' over' : '') + '" role="img" aria-label="' + fmt(b.spent) + ' spent of ' + fmt(b.budget) + '"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="cap-scale"><span>£0</span><span>' + (b.over ? 'over by ' + fmt(-b.left) : fmt(b.left) + ' left') + '</span><span>' + fmt(b.budget) + '</span></div>' +
-      '<p class="fg-plan">' + planLine + '</p>' +
+    var html = '<div class="fg-card">' +
+      '<div class="fg-row">' +
+        '<div class="fg-bar' + (b.over ? ' over' : '') + '" role="img" aria-label="' + fmt(b.spent) + ' spent of ' + fmt(b.budget) + '"><i style="width:' + pct + '%"></i></div>' +
+        '<label class="fg-budget"><span>£</span><input id="foodGroceryBudget" type="number" inputmode="decimal" min="1" max="1000" step="1" aria-label="Weekly grocery budget in pounds" value="' + (b.budget / 100) + '"><span>a week</span></label>' +
+      '</div>' +
       '<form class="fg-form" id="foodGroceryForm" novalidate>' +
         '<input class="fg-in" id="foodGroceryAmount" type="text" inputmode="decimal" placeholder="£0.00" aria-label="Amount in pounds" autocomplete="off">' +
         '<input class="fg-in" id="foodGroceryNote" type="text" maxlength="40" placeholder="Shop or note" aria-label="Shop or note" autocomplete="off">' +
@@ -11453,12 +11445,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#foodWeekMeta').textContent = t.avgKcal + ' kcal avg';
     var headNum = $('#foodHeadNum'); if (headNum) headNum.textContent = String(days[0].meals.length);
     var headBudget = $('#foodHeadBudget'); if (headBudget) headBudget.textContent = '£' + t.avgCost.toFixed(2);
-    var html = foodGroceryCard(t) + '<div class="fstat">' +
-      '<div class="fstat-cell"><b>' + t.avgKcal + '</b><span>kcal a day</span></div>' +
-      '<div class="fstat-cell"><b>' + t.avgProtein + 'g</b><span>protein a day</span></div>' +
-      '<div class="fstat-cell"><b>£' + t.avgCost.toFixed(2) + '</b><span>a day · £' + F.DAILY.budget + ' budget</span></div>' +
-      '</div>' +
-      '<div class="fbar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round((t.avgCost / F.DAILY.budget) * 100)) + '%"></i></div>';
+    var html = foodGroceryCard(t);
     days.forEach(function (d, i) {
       var dt = new Date(d.date + 'T12:00:00Z');
       var label = i === 0 ? 'Today' : DAY_NAMES[dt.getUTCDay()] + ' ' + dt.getUTCDate();
@@ -11525,7 +11512,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (state.foodBought[it.name]) bought++;
     });
     var html = '<div class="fshop-top"><span class="fshop-count">' + (items.length - bought) + ' to buy</span>' +
-      '<span class="fshop-sub">' + items.length + ' lines · 21 meals · pantry subtracted</span></div>';
+      '<span class="fshop-sub">' + items.length + ' lines</span></div>';
     ['Produce', 'Protein', 'Dairy', 'Bakery', 'Pantry', 'Other'].forEach(function (a) {
       if (!groups[a]) return;
       html += '<div class="fgroup"><span class="fgroup-name">' + a + '</span>';
@@ -11538,7 +11525,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       });
       html += '</div>';
     });
-    html += '<p class="fshop-note">Week food cost £' + t.cost.toFixed(2) + ' · daily average ' + t.avgKcal + ' kcal, ' + t.avgProtein + ' g protein.</p>';
+    html += '<p class="fshop-note">Week food cost £' + t.cost.toFixed(2) + '</p>';
     html += '<div class="fpantry"><div class="fpantry-head"><span class="sec-label">In your pantry</span><span class="fpantry-sub">' + state.foodPantry.length + ' items</span></div><div class="fpantry-chips">';
     F.FRIDGE.forEach(function (name) {
       var on = state.foodPantry.indexOf(name) !== -1;
