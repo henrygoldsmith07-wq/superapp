@@ -157,6 +157,13 @@
     };
   }
 
+  function budgetOf(st, fallback) {
+    var b = st && Number(st.moneyBudget);
+    if (Number.isFinite(b) && b >= 100 && b <= 1000000) return Math.round(b);
+    var f = Number(fallback);
+    return Number.isFinite(f) && f > 0 ? Math.round(f) : 60000;
+  }
+
   function addEntry(entries, entry) {
     var next = (entries || []).slice();
     next.push(entry);
@@ -166,7 +173,7 @@
   return {
     CATEGORIES: CATEGORIES, catByKey: catByKey, fmtGBP: fmtGBP, monthName: monthName, dayLabel: dayLabel, parseAmount: parseAmount, amountError: amountError, AMOUNT_MAX: AMOUNT_MAX,
     inMonth: inMonth, total: total, byCategory: byCategory, topMerchants: topMerchants,
-    daysLeft: daysLeft, summary: summary, addEntry: addEntry,
+    daysLeft: daysLeft, summary: summary, budgetOf: budgetOf, addEntry: addEntry,
     prevMonthOf: prevMonthOf, compareMonths: compareMonths
   };
 });
