@@ -69,3 +69,38 @@ inputs, added later as plugins rather than baked into the web app:
 - The bottom nav and bottom sheets clear the home bar with \`env(safe-area-inset-bottom)\`.
 - The manifest is standalone, portrait, with 192, 512 and maskable icons and 4 shortcuts.
 
+
+## Deep links
+
+Every tab has a link in both shapes:
+
+- Native: `dayward://today`, `dayward://move`, `dayward://screen`, `dayward://sleep`, `dayward://supps`, `dayward://study`, `dayward://food`, `dayward://habits`, `dayward://money`, `dayward://breath`
+- Web: `https://<host>/index.html#move`, or `https://<host>/study`
+
+`src/lib/deeplink.js` parses both forms (UMD, tested in `tests/deeplink.test.mjs`);
+`src/deeplink.js` turns a link into `location.hash = '#<tab>'` and listens for Capacitor's
+`App.appUrlOpen`.
+
+Register the scheme natively:
+
+- iOS — `Info.plist` → `CFBundleURLTypes` with `CFBundleURLSchemes: ["dayward"]`. The `@capacitor/app`
+  plugin delivers the URL to `appUrlOpen`.
+- Android — intent-filter on the main activity with `<data android:scheme="dayward" />`, plus the
+  https host filter with `android:autoVerify="true"` and an `assetlinks.json` on the host.
+
+The manifest already carries 8 app-icon shortcuts (Today, Move, Screen, Sleep, Study, Food, Habits,
+Money) that open `./index.html#<tab>`; every one resolves through the same parser.
+
+## Native health plugin bridge
+
+Health data stays optional. The bridge is documented so a later plugin drops in without touching
+app logic:
+
+- iOS (HealthKit) — `@capacitor-community/health`: read-only access to sleep, steps and workouts;
+  add the HealthKit capability and `NSHealthShareUsageDescription` / `NSHealthUpdateUsageDescription`
+  to `Info.plist`. Convert samples to the app's own state keys before they reach `src/lib/*`.
+- Android (Health Connect) — `@capacitor-community/health-connect`: declare `READ_SLEEP`,
+  `READ_STEPS`, `READ_EXERCISE` and the Play privacy disclosure.
+- Web fallback — the bridge reports "not available" and Dayward keeps its own log; no number is
+  hard-coded, so imported data behaves exactly like a check-in.
+
