@@ -2570,7 +2570,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function renderScreenTime() {
     var d = derive(), m = d.m;
     $('#screenBig').textContent = fmtMin(state.screenTodayMin);
-    $('#screenMeta').textContent = 'Cap ' + m.capLabel + ' today';
     setWhy('screen', '<b>Why ' + fmtMin(state.screenTodayMin) + ':</b> ' + state.screenTodayMin + ' min logged today (Tue 29 Dec) · cap ' + m.capMin + ' min (' + m.capLabel + ') · sample screen log, 41 pickups');
     var sub = $('#screenSub');
     if (d.remaining >= 0) sub.innerHTML = '<b>' + d.remaining + 'm left</b> of your ' + m.capLabel + ' cap';
@@ -2578,7 +2577,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var pct = Math.min(100, Math.round(state.screenTodayMin / m.capMin * 100));
     $('#capFill').style.width = pct + '%';
     $('#capbar').classList.toggle('over', d.remaining < 0);
-    $('#capNow').textContent = d.remaining < 0 ? 'Now · over cap' : ('Now · ' + pct + '% of cap');
     $('#curfewSub').textContent = m.curfew + ' · grayscale after';
     $('#curfewSwitch').setAttribute('aria-checked', state.curfew ? 'true' : 'false');
 

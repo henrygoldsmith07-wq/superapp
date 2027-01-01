@@ -7935,3 +7935,9 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen[data-screen="today"] .readout .rt-text{font-size:12.5px;line-height:1.3}
 .screen[data-screen="today"] .station .st-title{font-weight:700}
 .screen[data-screen="today"] .week-card{margin-top:16px}
+/* clean-open-258 — Screen screen cleanup: one anchor, one accent, no duplicate labels */
+.screen[data-screen="screen"] .area-head{margin-top:0}
+.screen[data-screen="screen"] .cap-scale{justify-content:space-between}
+.screen[data-screen="screen"] .cap-scale span{font-variant-numeric:tabular-nums}
+.screen[data-screen="screen"] .log-controls{margin-top:10px}
+.screen[data-screen="screen"] #screenMore .insight-more{display:none}
