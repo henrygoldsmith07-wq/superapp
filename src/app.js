@@ -11893,7 +11893,32 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     renderHabits();
   }
 
+  function installHabitPack(packId) {
+    var HP = window.DaywardHabitPacks;
+    var pack = HP && HP.byId ? HP.byId(packId) : null;
+    if (!pack || !HB) return 0;
+    state.habits = state.habits || [];
+    var have = {};
+    state.habits.forEach(function (x) { have[String(x.name).toLowerCase()] = true; });
+    var added = 0;
+    HP.items(pack).forEach(function (it) {
+      if (have[it.name.toLowerCase()]) return;
+      var nh = HB.newHabit({ name: it.name, days: it.days, icon: it.icon }, TODAY, state.habits.length);
+      if (!nh) return;
+      state.habits.push(nh);
+      have[it.name.toLowerCase()] = true;
+      added++;
+    });
+    var note = $("#habitPackNote");
+    if (added) save("habit pack");
+    renderHabits();
+    if (note) note.textContent = added ? ("Added " + added + " habits from " + pack.name) : (pack.name + " is already on your list");
+    return added;
+  }
   (function initHabits() {
+    var packBtn = $('#habitsPackMaxx');
+    if (packBtn) packBtn.addEventListener('click', function () { installHabitPack('maxx-2027'); });
+
     var add = $('#habitsAdd');
     if (add) add.addEventListener('click', function () { if ($('#habitForm').hidden) openHabitForm(); else closeHabitForm(); });
     var form = $('#habitForm');
