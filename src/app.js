@@ -12008,7 +12008,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (!el) return;
     var r = RC.learnRecap(state, DEMO, TODAY);
     if (!r.hasData) {
-      el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">Nothing yet</span></div>' +
+      el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span></div>' +
         '<p class="rc-empty">Read today\'s lesson or review a card and your recap starts here.</p>' +
         '<button type="button" class="learn-entry rc-start" data-recap-action="lesson">' +
         '<span class="le-kicker">Learn</span><span class="le-title">Start today\'s lesson</span>' +
@@ -12026,8 +12026,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         (r.cards.recallPct != null ? ' \u00b7 ' + r.cards.recallPct + '% recall' : '') });
     }
     if (r.weakSpot) rows.push({ k: 'Weak spot', v: r.weakSpot.topic + ' \u00b7 ' + r.weakSpot.misses + (r.weakSpot.misses === 1 ? ' miss' : ' misses') + ' in ' + r.weakSpot.reviews, deck: r.weakSpot.deckId });
-    el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span><span class="card-meta">' +
-      'All time' + '</span></div>' +
+    el.innerHTML = '<div class="card-head"><span class="card-title">What you\'ve learned</span></div>' +
       '<div class="rc-anchor"><span class="rc-num">' + anchorNum + '</span><span class="rc-unit">' + anchorUnit + '</span></div>' +
       '<div class="rc-rows">' + rows.map(function (rw) {
         if (rw.deck) {
@@ -12058,18 +12057,21 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (cardS) {
       cardS.hidden = false;
       cardS.classList.toggle('done', done);
-      var kS = $('#learnKickerS');
-      if (kS) kS.textContent = 'Learn · ' + L.SECTOR_LABEL[l.sector];
       var tS = $('#learnTitleS');
       if (tS) tS.textContent = l.title;
       var stS = $('#learnStreakS');
       if (stS) stS.textContent = st ? (st + '-day streak') : 'First lesson';
       var sbS = $('#learnSubS');
-      if (sbS) sbS.textContent = done ? 'Read today · the next lesson arrives tomorrow' : 'A short lesson a day · tap to read';
+      if (sbS) sbS.textContent = (done ? 'Done today · ' : '') + lessonReadMin(l) + ' min read';
       var otS = $('#learnOpenTextS');
       if (otS) otS.textContent = done ? 'Read again' : 'Open lesson';
     }
     renderLearnRecap();
+  }
+
+  function lessonReadMin(l) {
+    var words = String((l && l.body) || '').trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(words / 200));
   }
 
   function openWeakDeck(deckId) {
