@@ -3853,6 +3853,8 @@ var due = S.dueQueue(state.decks, TODAY);
 
   function renderTeacher() {
     if (!teacherState) return;
+    var tscr = $('.screen[data-screen="teacher"]');
+    if (tscr) tscr.classList.toggle('is-done', !!teacherState.done);
     var body = $('#teacherBody');
     var items = teacherState.items;
     var total = items.length;
@@ -3904,14 +3906,12 @@ var due = S.dueQueue(state.decks, TODAY);
         '<span class="tq-text">' + escapeHtml(o) + '</span></button>';
     }).join('');
     var html = '<div class="tq-card">' +
-      '<div class="tq-top"><span class="tq-strand">' + escapeHtml(item.strand) + '</span><span class="tq-count">' + (teacherState.i + 1) + ' / ' + total + '</span></div>' +
       '<p class="tq-q" id="tqQ">' + escapeHtml(item.question) + '</p>' +
       '<div class="tq-opts" role="group" aria-labelledby="tqQ">' + opts + '</div></div>';
     if (answered) {
       html += '<div class="tq-why" role="status">' +
         '<span class="tq-verdict ' + (right ? 'right' : 'wrong') + '">' + (right ? '✓ Correct' : 'Not quite — the answer is ' + escapeHtml(item.options[item.answer])) + '</span>' +
         '<span class="tq-why-k">The why</span>' +
-        '<div class="tq-why-title">' + escapeHtml(item.title || item.strand) + '</div>' +
         '<p class="tq-why-body">' + escapeHtml(item.body) + '</p>' +
         '<button class="tq-next" id="teacherNext" type="button">' +
         (teacherState.i === total - 1 ? 'See my score' : 'Next question') + ' <svg class="ic"><use href="#i-right"/></svg></button>' +
@@ -9079,11 +9079,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (!b) return;
       var k = b.getAttribute('data-cat');
       moneyFilter = moneyFilter === k ? null : k;
+      if (moneyFilter) { var lf = document.getElementById('moneyLogFold'); if (lf) lf.open = true; }
       renderMoney();
     });
-    var recent = document.querySelector('.money-recent');
+    var recent = document.getElementById('moneyLogFold');
     if (recent) recent.addEventListener('click', function (ev) {
-      if (ev.target.closest('#moneyFilterClear')) { moneyFilter = null; renderMoney(); return; }
+      if (ev.target.closest('#moneyFilterClear')) { ev.preventDefault(); moneyFilter = null; renderMoney(); return; }
       var del = ev.target.closest('.me-del');
       if (del) removeSpend(Number(del.getAttribute('data-idx')));
     });

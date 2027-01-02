@@ -119,26 +119,26 @@
         "Move",
         "Why this number? Lifted this week",
         "Daily lifted volume on a bar",
+        "Barbell with the plates to load",
+        "Plan line: sets, reps and kg",
+        "Daily lifting volume over the last 7 days",
         "Body metrics",
         "Weight trend, last 30 days",
         "Weight today in kg",
         "Scale export CSV",
-        "Workouts from your imports",
-        "Daily lifting volume over the last 7 days",
-        "Barbell with the plates to load",
-        "Plan line: sets, reps and kg",
         "Run distance in kilometres",
         "Run time, minutes and seconds",
         "This week's training plan",
         "Sessions a week over the last four weeks",
+        "Rest and recall",
         "Search exercises",
         "Clear search",
         "Recently opened",
         "Filter by muscle",
         "Filter by equipment",
-        "Rest and recall",
         "Why this number? Test day",
         "Log fitness test results",
+        "Workouts from your imports",
         "Screen time",
         "Why this number? Screen time today",
         "−15m — log 15 minutes less",
@@ -422,41 +422,6 @@
       "tag": "h3",
       "id": null,
       "text": "Language"
-    },
-    {
-      "tag": "h3",
-      "id": null,
-      "text": "In your backup13 fields · today"
-    },
-    {
-      "tag": "h3",
-      "id": null,
-      "text": "Restore a backup"
-    },
-    {
-      "tag": "h3",
-      "id": null,
-      "text": "Bring your own AI key"
-    },
-    {
-      "tag": "h3",
-      "id": null,
-      "text": "Connections0 connected"
-    },
-    {
-      "tag": "h3",
-      "id": null,
-      "text": "AccountLocal only"
-    },
-    {
-      "tag": "h3",
-      "id": null,
-      "text": "DeviceNo device yet"
-    },
-    {
-      "tag": "h3",
-      "id": null,
-      "text": "Accountability partnerShared streak &middot; 0 days"
     },
     {
       "tag": "h3",
