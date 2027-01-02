@@ -8609,3 +8609,17 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen.breath .breath-patterns,.screen.breath .breath-lengths{width:100%;max-width:340px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}
 .screen.breath .br-len,.screen.breath .br-pat{min-height:44px;padding:0 8px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .screen.breath .br-sum{max-width:100%}
+/* one-thing-271 — medals: the earned count is the only thing at full weight */
+.screen.medals .area-head .area-title h2{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+.screen.medals #medalsSource{display:none}
+.screen.medals .anchor-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--muted)}
+.screen.medals .anchor-num .big{font-size:64px;line-height:.95}
+.screen.medals .anchor-num .unit{font-size:16px;color:var(--muted)}
+.screen.medals .aw-tierline{font-size:10px;color:var(--muted);opacity:.85}
+.screen.medals .aw-head{color:var(--muted);opacity:.9}
+.screen.medals .aw-head-meta{color:var(--muted)}
+.screen.medals .aw-disc{width:36px;height:36px}
+.screen.medals .aw-disc .ic{width:16px;height:16px}
+.screen.medals .aw-name{font-size:14px}
+.screen.medals .aw-pips i{width:5px;height:5px}
+
