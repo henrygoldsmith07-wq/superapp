@@ -6818,3 +6818,16 @@ test('lift plan: the Move screen carries the Next set card with its empty state'
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\/\* atlas-open-261 \*\//);
 });
+
+test('one main thing: plan has a single hero anchor and one quiet details row', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="plan"');
+  const chunk = html.slice(start, html.indexOf('</section>', start));
+  assert.match(chunk, /class="plan-hero"/);
+  assert.match(chunk, /<details class="plan-more" id="planMore">/);
+  const hero = chunk.slice(0, chunk.indexOf('</details>'));
+  for (const id of ['planFocus', 'planMins', 'planDetail']) assert.ok(hero.includes('id="' + id + '"'), id);
+  for (const id of ['planWhy', 'planProtein', 'planWeek', 'reviewCard', 'revStats', 'revTrend', 'revEmpty', 'revNext']) assert.ok(chunk.includes('id="' + id + '"'), id);
+  assert.ok(!/class="card/.test(chunk));
+  assert.equal((chunk.match(/<h2/g) || []).length, 1, 'one heading');
+});
