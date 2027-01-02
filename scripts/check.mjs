@@ -14,9 +14,25 @@
  *   7. Scripts that do not parse (node --check on app.js and src/lib).
  *   8. Unbalanced braces in src/styles.css (one unclosed rule once swallowed
  *      the whole tail of the stylesheet, so later screens lost their styles).
+ *   9. Listener bound twice on the same id + event, or re-bound inside a
+ *      render/setTab function on static markup (the triple Log set, the
+ *      excuse form re-bound on every tab switch).
+ *  10. Duplicate top-level declarations (three runner copies, two DIRTY maps).
+ *  11. One DIRTY map that lists every tab and only real screens.
+ *  12. Duplicate CSS rules growing past the recorded baseline.
+ *  13. A `.screen.<name>` rule that overrides the hidden state (Breath).
+ *  14. Duplicate script/stylesheet tags, unbalanced HTML structure (the
+ *      unclosed learn sheet; a Study `</section>` closing early).
+ *  15. A shipped file that does not exist, a script tag missing from the sw
+ *      SHELL, and a stale station snapshot.
+ *  See docs/GUARDRAILS.md for which past breakage each one catches.
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import {
+  duplicateListenerBindings, listenersInRenderers, duplicateDeclarations, dirtyCoverage,
+  duplicateCssRules, screenDisplayOverrides, duplicateTags, htmlTagBalance, shellFiles,
+} from './guards.mjs';
 
 let failures = 0;
 const report = (ok, label, detail) => { if (!ok) failures++; console.log((ok ? 'PASS  ' : 'FAIL  ') + label + (detail ? ' — ' + detail : '')); };
@@ -72,12 +88,53 @@ try {
   report(false, 'theme contrast audit passes', String(e.stdout || e.stderr || e.message).split('\n').filter(l => /FAIL/.test(l)).slice(0, 8).join(' | '));
 }
 
+/* ---------- guardrails added 2 Jan 2027 (docs/GUARDRAILS.md) ---------- */
+
+const dupBinds = duplicateListenerBindings(app);
+report(dupBinds.length === 0, 'no listener bound twice on the same id + event', dupBinds.map(b => b.key + ' @' + b.lines.join(',')).join(' | '));
+
+const inRenderers = listenersInRenderers(app, htmlIdSet);
+report(inRenderers.length === 0, 'no listener bound inside a re-runnable render/setTab function on static markup', inRenderers.map(b => b.fn + ' -> #' + b.id + ':' + b.line).join(' | '));
+
+const dupDecls = duplicateDeclarations(app);
+report(dupDecls.length === 0, 'no duplicate top-level function/var declarations in app.js', dupDecls.map(d => d.key + ' @' + d.lines.join(',')).join(' | '));
+
+const dirtyProblems = dirtyCoverage(app, html);
+report(dirtyProblems.length === 0, 'one DIRTY map lists every tab and every key has a screen', dirtyProblems.join(' | '));
+
+const CSS_DUP_BASELINE = 775;
+const cssDups = duplicateCssRules(cssText);
+report(cssDups <= CSS_DUP_BASELINE, 'duplicate CSS rules do not grow past the recorded baseline', cssDups + ' vs baseline ' + CSS_DUP_BASELINE);
+
+const shown = screenDisplayOverrides(cssText);
+report(shown.length === 0, 'no .screen.<name> rule overrides the hidden state (needs .active)', shown.join(' | '));
+
+const dupTags = duplicateTags(html);
+report(dupTags.length === 0, 'no duplicate script or stylesheet tags in index.html', dupTags.join(' | '));
+
+const htmlIssues = htmlTagBalance(html);
+report(htmlIssues.length === 0, 'index.html structural tags balance', htmlIssues.slice(0, 8).join(' | '));
+
+const sw = fs.readFileSync('sw.js', 'utf8');
+const missingShell = shellFiles(html, sw).filter(f => !fs.existsSync(f));
+report(missingShell.length === 0, 'every file index.html or sw.js ships exists on disk', missingShell.slice(0, 10).join(' | '));
+
+const scriptSrcs = [...html.matchAll(/<script[^>]*\ssrc="\.\/([^"]+)"/g)].map(m => './' + m[1]);
+const notPrecached = scriptSrcs.filter(s => !sw.includes("'" + s + "'"));
+report(notPrecached.length === 0, 'every script tag is in the sw.js SHELL', notPrecached.slice(0, 10).join(' | '));
+
 if (!process.argv.includes('--no-tests')) {
   try {
     execFileSync(process.execPath, ['--test', 'tests/logic.test.mjs'], { stdio: 'pipe' });
     report(true, 'logic tests pass');
   } catch (e) {
     report(false, 'logic tests pass', String(e.stdout || '').split('\n').filter(l => /^✖/.test(l)).slice(0, 8).join(' | '));
+  }
+  try {
+    execFileSync(process.execPath, ['--test', 'tests/snapshot.test.mjs'], { stdio: 'pipe' });
+    report(true, 'station snapshot is current');
+  } catch (e) {
+    report(false, 'station snapshot is current', 'run UPDATE_SNAPSHOT=1 node --test tests/snapshot.test.mjs');
   }
 }
 

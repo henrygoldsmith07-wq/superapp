@@ -271,14 +271,8 @@
         </div>
 
         <div class="mood">
-          <h1 data-i18n="today.title">What do you feel like?</h1>
-          <div class="mood-row" role="group" aria-label="How do you feel today?">
-            <button class="mood-btn" data-mood="wired" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-bolt"/></svg></span><span class="m-label" data-i18n="mood.wired">Wired</span></button>
-            <button class="mood-btn" data-mood="bright" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-sun"/></svg></span><span class="m-label" data-i18n="mood.bright">Bright</span></button>
-            <button class="mood-btn sel" data-mood="steady" aria-pressed="true"><span class="disc"><svg class="ic"><use href="#i-steady"/></svg></span><span class="m-label" data-i18n="mood.steady">Steady</span></button>
-            <button class="mood-btn" data-mood="flat" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-flat"/></svg></span><span class="m-label" data-i18n="mood.flat">Flat</span></button>
-            <button class="mood-btn" data-mood="foggy" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-fog"/></svg></span><span class="m-label" data-i18n="mood.foggy">Foggy</span></button>
-          </div>
+          
+          
           <button class="readout" id="readout" aria-live="polite">
             <span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span>
             <span class="rt-body">
@@ -286,18 +280,10 @@
             </span>
             <span class="rt-go"><span id="rtGo">Screen</span><svg class="ic"><use href="#i-right"/></svg></span>
           </button>
-          <p class="brief-line" id="briefLine"><span class="bl-k" data-i18n="brief.title">Morning brief</span><span><span data-i18n="brief.coffee">Last coffee</span> <b id="briefCoffee">13:30</b> · <span id="briefCoffeeNote">30% left at 23:00</span></span></p>
+          
         </div>
 
-        <div class="energy" id="energyBank" aria-label="Energy bank">
-          <div class="en-top">
-            <span class="en-label" data-i18n="today.energy">Energy</span>
-            <b class="en-num" id="energyNum">59</b>
-            <span class="en-den">/ 100</span><button type="button" class="why-btn" data-why-open="today" aria-label="Why this number? Energy bank" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
-            <span class="en-batwrap" aria-hidden="true"><span class="en-bat"><i id="energyFill"></i></span><span class="en-nub"></span></span>
-          </div>
-          <div class="en-sub" id="energySub">Sleep 7h 20m · Strain 2.7× · Screen 77% · Supps 3/4</div>
-        </div>
+        
 
         <div class="hstrip" id="todayHealth" hidden>
           <div class="hstrip-top">
@@ -306,27 +292,14 @@
           </div>
           <div class="hstrip-bars" id="todayHealthBars"></div>
         </div>
-        <button class="evening" id="eveningPrompt" aria-label="Open the evening check-in">
-          <span class="ev-ic" id="eveningIc"><svg class="ic"><use href="#i-bolt"/></svg></span>
-          <span class="ev-body">
-            <span class="ev-k" data-i18n="today.evening">Evening check-in</span>
-            <span class="ev-t" data-i18n="today.eveningSub">30 seconds on what happened today</span>
-          </span>
-          <svg class="ic ev-go"><use href="#i-right"/></svg>
-        </button>
+        
 
         <div class="sec-head">
           <span class="sec-label" data-i18n="today.route">Today's route</span>
-          <span class="sec-meta" id="doneCount">2 of 5 done</span>
-          <button class="note-btn rem-open" id="openReminders" type="button" aria-label="Open reminder schedule">
-            <svg class="ic"><use href="#i-bell"/></svg>
-            <span>Schedule</span>
-          </button>
+          <span class="sec-meta" id="doneCount" data-n="2"><b class="dc-n">2</b> of 5 done</span>
+          
 
-          <button class="note-btn" id="noteBtn" aria-label="Add a note for today">
-            <svg class="ic"><use href="#i-note"/></svg>
-            <span id="noteBtnText" data-i18n="today.note">Note</span>
-          </button>
+          
         </div>
 
         <div class="dayline" id="dayline">
@@ -409,6 +382,48 @@
             <div class="substeps" data-substeps="evening" hidden></div>
           </div>
         </div>
+
+        <!-- today-more: mood, energy, evening check-in and the note/schedule buttons fold below the stations -->
+        <details class="today-more" id="todayMore">
+          <summary class="tm-sum">Mood, energy, evening check-in</summary>
+          <div class="tm-body">
+            <h1 data-i18n="today.title">What do you feel like?</h1>
+            <div class="mood-row" role="group" aria-label="How do you feel today?">
+            <button class="mood-btn" data-mood="wired" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-bolt"/></svg></span><span class="m-label" data-i18n="mood.wired">Wired</span></button>
+            <button class="mood-btn" data-mood="bright" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-sun"/></svg></span><span class="m-label" data-i18n="mood.bright">Bright</span></button>
+            <button class="mood-btn sel" data-mood="steady" aria-pressed="true"><span class="disc"><svg class="ic"><use href="#i-steady"/></svg></span><span class="m-label" data-i18n="mood.steady">Steady</span></button>
+            <button class="mood-btn" data-mood="flat" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-flat"/></svg></span><span class="m-label" data-i18n="mood.flat">Flat</span></button>
+            <button class="mood-btn" data-mood="foggy" aria-pressed="false"><span class="disc"><svg class="ic"><use href="#i-fog"/></svg></span><span class="m-label" data-i18n="mood.foggy">Foggy</span></button>
+            </div>
+            <p class="brief-line" id="briefLine"><span class="bl-k" data-i18n="brief.title">Morning brief</span><span><span data-i18n="brief.coffee">Last coffee</span> <b id="briefCoffee">13:30</b> · <span id="briefCoffeeNote">30% left at 23:00</span></span></p>
+            <div class="energy" id="energyBank" aria-label="Energy bank">
+            <div class="en-top">
+            <span class="en-label" data-i18n="today.energy">Energy</span>
+            <b class="en-num" id="energyNum">59</b>
+            <span class="en-den">/ 100</span><button type="button" class="why-btn" data-why-open="today" aria-label="Why this number? Energy bank" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
+            <span class="en-batwrap" aria-hidden="true"><span class="en-bat"><i id="energyFill"></i></span><span class="en-nub"></span></span>
+            </div>
+            <div class="en-sub" id="energySub">Sleep 7h 20m · Strain 2.7× · Screen 77% · Supps 3/4</div>
+            </div>
+            <button class="evening" id="eveningPrompt" aria-label="Open the evening check-in">
+            <span class="ev-ic" id="eveningIc"><svg class="ic"><use href="#i-bolt"/></svg></span>
+            <span class="ev-body">
+            <span class="ev-k" data-i18n="today.evening">Evening check-in</span>
+            <span class="ev-t" data-i18n="today.eveningSub">30 seconds on what happened today</span>
+            </span>
+            <svg class="ic ev-go"><use href="#i-right"/></svg>
+            </button>
+            <div class="tm-actions">
+              <button class="note-btn rem-open" id="openReminders" type="button" aria-label="Open reminder schedule">
+              <svg class="ic"><use href="#i-bell"/></svg>
+              <span>Schedule</span>
+              </button>
+              <button class="note-btn" id="noteBtn" aria-label="Add a note for today">
+              <svg class="ic"><use href="#i-note"/></svg>
+              <span id="noteBtnText" data-i18n="today.note">Note</span>
+              </button>
+            </div>
+
 
         <p class="day-nudge" id="dayNudge" hidden></p>
         <button class="plan-chip" id="planChip" type="button" hidden></button>
@@ -606,7 +621,9 @@
             <button class="tk-toast-undo" id="taskUndo" type="button" hidden>Undo</button>
           </div>
         </section>
-      </section>
+          </div>
+        </details>
+</section>
 
       <!-- ================= MOVE ================= -->
       <section class="screen" data-screen="move" aria-label="Move" style="--ac:255,149,96;--acrgb:255,149,96">
@@ -1150,7 +1167,6 @@
           <div class="ret-bars" id="retentionBars" aria-label="Due cards over the next 14 days"></div>
           <div class="ret-days" id="retentionDays" aria-hidden="true"><span>Today</span><span>+7</span><span>+13</span></div>
         </div>
-      </section>
         <button class="teacher-card" id="openTeacher" type="button"><span class="tc-body"><span class="tc-kicker">Teacher mode</span><span class="tc-title">Quiz first. Then the why.</span><span class="tc-sub" id="teacherSub">4 questions from your courses</span></span><span class="tc-go" aria-hidden="true"><svg class="ic"><use href="#i-right"/></svg></span></button>
 
         <div class="card">
@@ -2699,6 +2715,7 @@
 <script defer src="./src/lib/notify.js"></script>
 <script defer src="./src/lib/savelater.js"></script>
 <script defer src="./src/lib/countroll.js"></script>
+<script defer src="./src/lib/machines.js"></script>
 <script defer src="./src/app.js"></script>
 <script defer src="./src/lib/reading.js"></script>
 <script defer src="./src/lib/openreads.js"></script>

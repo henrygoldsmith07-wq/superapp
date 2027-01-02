@@ -216,7 +216,19 @@ html.ios-install .topbar .date{display:none}
 html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{display:inline}
 .date.offline{color:var(--warn)}
 .date.synced{color:var(--supps)}
-@media (max-width:359px){.topbar:has(.install-chip:not([hidden])) .date{display:none}}
+/* the row only holds five controls at 390: the date and the quiet word give way when the evening
+   plan button or the install promo joins it, and the promo yields when both are in the row */
+.topbar:has(.install-chip:not([hidden])) .date,
+.topbar:has(#openTonight:not([style*="none"])) .date{display:none}
+.topbar:has(.install-chip:not([hidden])) .top-right,
+.topbar:has(#openTonight:not([style*="none"])) .top-right{gap:6px}
+.topbar:has(.install-chip:not([hidden])) .quiet-btn,
+.topbar:has(#openTonight:not([style*="none"])) .quiet-btn{width:44px;justify-content:center}
+.topbar:has(.install-chip:not([hidden])) .quiet-btn span,
+.topbar:has(#openTonight:not([style*="none"])) .quiet-btn span{display:none}
+.topbar:has(.install-chip:not([hidden])) .install-chip{width:36px;padding:0;justify-content:center}
+.topbar:has(.install-chip:not([hidden])) .install-label{display:none}
+.topbar:has(#openTonight:not([style*="none"])):has(.install-chip:not([hidden])) .install-chip{display:none}
 
 .area-top{position:relative;display:flex;align-items:center;justify-content:space-between;height:44px;margin-top:2px}
 .area-id{display:flex;align-items:center;gap:9px}
@@ -4696,7 +4708,7 @@ html[data-theme="paper"] .ob-cta{background:#8F5710;color:#FFF6E3}
 .ev-ic{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:rgba(var(--mrgb,255,209,102),.14);color:rgb(var(--mrgb,255,209,102))}
 .ev-ic .ic{width:16px;height:16px}
 .ev-body{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
-.ev-k{font-size:12.5px;font-weight:600;letter-spacing:-.005em;color:#F0F2F8}
+.ev-k{font-size:12.5px;font-weight:600;letter-spacing:-.005em;color:var(--text)}
 .ev-t{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--muted)}
 .ev-go{width:16px;height:16px;flex:none;color:var(--sun)}
 /* the prompt costs the Today screen ~56px; recover it so the week card still ends above the nav */
@@ -5515,7 +5527,6 @@ html.ios-install .topbar .date{display:none}
 html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{display:inline}
 .date.offline{color:var(--warn)}
 .date.synced{color:var(--supps)}
-@media (max-width:359px){.topbar:has(.install-chip:not([hidden])) .date{display:none}}
 
 /* === r4 arise-port === */
 
@@ -5910,7 +5921,6 @@ html.ios-install .topbar .date{display:none}
 html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{display:inline}
 .date.offline{color:var(--warn)}
 .date.synced{color:var(--supps)}
-@media (max-width:359px){.topbar:has(.install-chip:not([hidden])) .date{display:none}}
 
 
 /* ===== ROUND 4 UNSLOP: Today anchor-lift ===== */
@@ -8103,7 +8113,7 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen.learn .rc .rc-unit{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 /* clean-open-268 */
 /* Breath: one anchor (the ring), one accent, no nested card, no duplicate title. */
-.screen.breath{display:flex;flex-direction:column;align-items:center;width:100%;padding:0 18px 26px}
+.screen.breath.active{display:flex;flex-direction:column;align-items:center;width:100%;padding:0 18px 26px}
 .screen.breath .area-top{align-self:stretch}
 .screen.breath .breath-ring{width:268px;height:268px;margin:6px auto 2px}
 .screen.breath .br-count{font-size:76px}
@@ -8444,16 +8454,7 @@ html[data-theme="paper"] .lift-input{background:rgba(0,0,0,.03)}
 @keyframes dc-in{0%{opacity:0;transform:translateY(6px) scale(.82)}62%{opacity:1;transform:translateY(0) scale(1.06)}100%{opacity:1;transform:scale(1)}}
 @keyframes dc-out{0%{opacity:.8;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-13px) scale(.86)}}
 
-/* clean-open-274 */
-.screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.screen.week .wk-entries .wx-entry{margin-top:0}
-.wk-more{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
-.wk-more > summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;min-height:44px}
-.wk-more > summary::-webkit-details-marker{display:none}
-.wk-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
-.wk-more[open] > summary::after{content:'–'}
-.wk-more[open] > summary{border-bottom:1px solid var(--line)}
-.wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+
 /* clean-open-277 — challenge screen: one anchor, plain goal line, quiet controls */
 .chg .chg-grid{grid-template-columns:repeat(6,1fr);gap:8px;margin:20px 0 0}
 .chg .chg-goal{margin:18px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
@@ -8465,3 +8466,45 @@ html[data-theme="paper"] .lift-input{background:rgba(0,0,0,.03)}
 .chg .chg-btn:hover{background:var(--w-1);color:var(--text)}
 .chg .chg-btn.armed{color:var(--warn)}
 .chg .chg-btn:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px}
+
+/* home-light-contrast-281 — Today reading text and the light nudge follow the theme instead of hard-coded dark-mode whites */
+.en-num{color:var(--t-strong)}
+.ev-k{color:var(--t-title)}
+.ln-title{color:var(--t-strong)}
+.tk-input::placeholder{text-overflow:ellipsis}
+html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgba(var(--sun-rgb),.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 18px 36px -20px rgba(11,18,28,.28),0 0 24px -14px rgba(var(--sun-rgb),.45)}
+@media (prefers-color-scheme:light){
+  html:not([data-theme]) .light-nudge{background:var(--surface);border-color:rgba(var(--sun-rgb),.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 18px 36px -20px rgba(11,18,28,.28),0 0 24px -14px rgba(var(--sun-rgb),.45)}
+}
+/* end home-light-contrast-281 */
+
+/* today-one-282 — Today above the fold: one sentence (#readout), one number (#doneCount), the stations they tap */
+.screen[data-screen="today"]{bottom:76px;padding-bottom:36px}
+.screen[data-screen="today"] .sec-head{margin:22px 0 4px;justify-content:flex-start}
+.screen[data-screen="today"] .sec-head .sec-label{display:none}
+.screen[data-screen="today"] #doneCount{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted)}
+.screen[data-screen="today"] #doneCount .dc-n{font-family:var(--font);font-size:64px;font-weight:700;line-height:.82;letter-spacing:-.045em;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.screen[data-screen="today"] #dayArc,
+.screen[data-screen="today"] .rail-traveller{display:none}
+#lightNudge{display:none}
+.today-more{margin:28px 0 0;border-top:1px solid var(--line)}
+.today-more > summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.today-more > summary::-webkit-details-marker{display:none}
+.today-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
+.today-more[open] > summary::after{content:'–'}
+.today-more:not([open]) .tm-body{display:none}
+.today-more .tm-body{display:flex;flex-direction:column;gap:14px;padding:8px 0 4px}
+.today-more .mood-row{margin-top:0}
+.today-more .tm-actions{display:flex;gap:8px}
+/* end today-one-282 */
+
+/* clean-open-274 */
+.screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.screen.week .wk-entries .wx-entry{margin-top:0}
+.wk-more{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
+.wk-more > summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.wk-more > summary::-webkit-details-marker{display:none}
+.wk-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
+.wk-more[open] > summary::after{content:'–'}
+.wk-more[open] > summary{border-bottom:1px solid var(--line)}
+.wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
