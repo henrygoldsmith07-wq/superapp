@@ -74,11 +74,15 @@ Four themes, set on `html[data-theme]` and saved as `state.theme` in `dayward.v1
 
 ## Icons and install surface
 
-- `favicon.svg` — 32-grid ink tile (radius 7) → `favicon.ico` (16/32/48 PNG entries) + `<link rel="icon">`.
-- `icon-maskable.svg` — 1024 full-bleed ink `#0B0E14` square; the flat mark (slate `#34425C` route spine, three accent dots) sits inside the 40% maskable safe circle (measured max radius 0.276 of the width) → `icons/icon-maskable-512.png` (manifest `maskable`), `apple-touch-icon.png` (180) and `apple-touch-icon-120.png` (120).
-- `icon.svg` — 1024 rounded tile (radius 224) with a 1% top light edge → `icons/icon-192.png`, `icons/icon-512.png` (manifest `any`) and `icons/icon.svg` (vector copy).
+The launcher mark is a sunrise: one vivid `#FF6B1A` sun disc with two ink-dot eyes, half-hidden behind a bone `#F7F4EC` horizon bar (the Dayline), on the ink `#0B0E14` ground. It is the "go against the grid" move: a dark ground plus one saturated warm disc against a home screen of pale flat icons, a two-dot face for instant recall, and one silhouette (disc + bar) that survives the 40 px greyscale squint test. Flat fills only — no gradients, no shadows, no text.
 
-One canonical manifest, `manifest.webmanifest` (`lang` en-GB, `id`/`scope` `./`, `display` standalone + `display_override`, theme/background `#0B0E14`, five 780×1688 `narrow` screenshots from `docs/screenshots/`, four shortcuts deep-linking `#today/#move/#screen/#sleep`). No gradients in the icons — flat ink ground, flat spine, flat Move/Screen/Sleep dots. Icon sheet: `docs/icon-sheet.png`.
+- `favicon.svg` — 32-grid ink tile (radius 7) with the same sunrise glyph → `favicon.ico` (16/32/48 PNG entries) + `<link rel="icon">`.
+- `icon-maskable.svg` — 1024 full-bleed ink `#0B0E14` square; the sunrise mark sits inside the 40% maskable safe circle (measured max radius 0.385 of the width) → `icons/icon-maskable-512.png` (manifest `maskable`), `apple-touch-icon.png` (180) and `apple-touch-icon-120.png` (120).
+- `icon.svg` — 1024 rounded tile (radius 224) with a 1% top light edge → `icons/icon-192.png`, `icons/icon-512.png` (manifest `any`) and `icons/icon.svg` (vector copy).
+- `safari-pinned-tab.svg` — one-colour (`#000`) sunrise silhouette linked as `<link rel="mask-icon" color="#FF6B1A">` for Safari's tinted pinned tab; the web manifest has no monochrome purpose, so this is the tinted variant.
+- `assets/icon-only.png` (1024, opaque), `assets/icon-foreground.png` (1024, transparent, glyph scaled .82 so it stays inside Android's adaptive safe circle, max radius 0.316) and `assets/icon-background.png` (1024 ink) are the Capacitor native asset masters for `npx @capacitor/assets generate`.
+
+One canonical manifest, `manifest.webmanifest` (`lang` en-GB, `id`/`scope` `./`, `display` standalone + `display_override`, theme/background `#0B0E14`, five 780×1688 `narrow` screenshots from `docs/screenshots/`, four shortcuts deep-linking `#today/#move/#screen/#sleep`). No gradients in the icons — flat ink ground, flat vivid sun, flat bone horizon, ink eyes. Icon sheet: `docs/icon-sheet.png`. 24-icon home-screen grid, before vs after: `docs/icon-grid-before-after.png`.
 
 ## Sound hierarchy (AGENTS.md)
 
@@ -95,8 +99,8 @@ Implementation: WebAudio inside `src/app.js` (no asset files) — `soundOn()` ga
 ## Icons and brand mark
 
 - Custom 28-glyph set in the `index.html` SVG sprite: 24px grid, 1.8px stroke, round caps/joins, **one station dot** in every glyph. The 2026-12 additions cover settings, reminders, timer, food, book, note, cook, study and calendar; `fbf3f66` added the 6 missing glyphs (bill, medal, ask, weather set) and `tests/icons.test.mjs` fails on any `<use href="#i-…">` without a symbol.
-- Brand mark: a vertical route line with three station dots in Move/Screen/Sleep colours.
-- Rasters from the three SVG masters via `scripts/make-icons.mjs` (Playwright canvas): `favicon.svg` → `favicon.ico` (16/32/48); `icon-maskable.svg` (1024 full-bleed, mark inside the 40% safe circle) → `icon-1024.png`, `apple-touch-icon.png` (180), `apple-touch-icon-120.png` (120); `icon.svg` (1024 rounded tile) → `icon-192.png`, `icon-512.png`. `manifest.webmanifest` declares the 192, 512, maskable 512 and SVG icons with `theme_color` `#0B0E14`. Sheet: `docs/icon-sheet.png`.
+- Brand mark: the sunrise — a vivid `#FF6B1A` disc with two ink-dot eyes rising behind a bone `#F7F4EC` horizon bar on ink `#0B0E14` (the launcher icon above).
+- Rasters from the SVG masters via `scripts/make-icons.mjs` (local Chrome over the DevTools protocol, zero npm dependencies): `favicon.svg` → `favicon.ico` (16/32/48); `icon-maskable.svg` (1024 full-bleed, mark inside the 40% safe circle) → `icons/icon-maskable-512.png`, `apple-touch-icon.png` (180), `apple-touch-icon-120.png` (120), `assets/icon-only.png` and `assets/icon-background.png`; `icon.svg` (1024 rounded tile) → `icons/icon-192.png`, `icons/icon-512.png`, `assets/icon-foreground.png`. `manifest.webmanifest` declares the 192, 512, maskable 512 and SVG icons with `theme_color` `#0B0E14`. Sheet: `docs/icon-sheet.png`; grid: `docs/icon-grid-before-after.png`.
 
 ## Screens and their anchors
 

@@ -225,11 +225,60 @@ test('PWA maskable icon: opaque ink ground to the edge and the mark inside the 8
   assert.equal(s.w, 512);
   assert.deepEqual(s.bg, [0x0B, 0x0E, 0x14], 'maskable corner must be the ink ground #0B0E14');
   assert.equal(s.opaque, 512 * 512, 'maskable icon must be opaque to the edge');
-  assert.ok(s.content > 2000, 'maskable mark is missing');
+  assert.ok(s.content > 60000, 'maskable mark is missing or thin — got ' + s.content + ' px');
   assert.ok(s.maxR <= 0.40, 'maskable mark reaches ' + s.maxR.toFixed(3) + ' of the width, safe zone is 0.40');
   const touch = iconStats(await readFile(path.join(ROOT, 'apple-touch-icon.png')));
   assert.equal(touch.w, 180);
   assert.equal(touch.opaque, 180 * 180, 'apple-touch-icon must be opaque');
   assert.deepEqual(touch.bg, [0x0B, 0x0E, 0x14]);
   assert.ok(touch.maxR <= 0.40, 'apple-touch-icon mark reaches ' + touch.maxR.toFixed(3));
+});
+
+test('Dayward icon: one vivid sunrise silhouette on ink — the "against the grid" mark', async () => {
+  const manifest = JSON.parse(await read('manifest.webmanifest'));
+  const anyIcon = manifest.icons.find(i => i.sizes === '512x512' && i.purpose === 'any');
+  const { w, h, bpp, px } = decodePng(await readFile(path.join(ROOT, anyIcon.src.replace(/^\.\//, ''))));
+  let orange = 0, bone = 0;
+  for (let i = 0; i < px.length; i += bpp) {
+    if (Math.abs(px[i] - 0xFF) <= 10 && Math.abs(px[i + 1] - 0x6B) <= 12 && Math.abs(px[i + 2] - 0x1A) <= 12) orange++;
+    if (px[i] >= 0xF0 && px[i + 1] >= 0xEC && px[i + 2] >= 0xDF && px[i] - px[i + 1] <= 14) bone++;
+  }
+  assert.ok(orange > 50000, 'sun disc fills the tile in vivid #FF6B1A — got ' + orange + ' px');
+  assert.ok(bone > 10000, 'bone horizon bar #F7F4EC — got ' + bone + ' px');
+  const pxAt = (x, y) => { const i = (y * w + x) * bpp; return [px[i], px[i + 1], px[i + 2], bpp === 4 ? px[i + 3] : 255]; };
+  for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) assert.equal(pxAt(x, y)[3], 0, 'rounded tile corners stay transparent');
+  assert.deepEqual(pxAt(Math.round(420 / 1024 * w), Math.round(462 / 1024 * h)).slice(0, 3), [0x0B, 0x0E, 0x14], 'left eye is an ink dot on the sun');
+  assert.deepEqual(pxAt(Math.round(604 / 1024 * w), Math.round(462 / 1024 * h)).slice(0, 3), [0x0B, 0x0E, 0x14], 'right eye is an ink dot on the sun');
+  const svg = await read('icon.svg');
+  assert.match(svg, /fill="#FF6B1A"/);
+  assert.ok(!/Gradient|filter=|blur/i.test(svg), 'the launcher icon stays flat — no gradients or filters');
+});
+
+test('Safari mask icon: one-colour sunrise silhouette, linked and precached', async () => {
+  const html = await read('index.html');
+  assert.match(html, /<link rel="mask-icon" href="\.\/safari-pinned-tab\.svg" color="#FF6B1A">/);
+  const svg = await read('safari-pinned-tab.svg');
+  const fills = new Set([...svg.matchAll(/fill="([^"]+)"/g)].map(m => m[1]));
+  assert.deepEqual([...fills], ['#000'], 'mask icon is a single-colour silhouette');
+  assert.ok(!/Gradient|stroke=/.test(svg), 'mask icon is flat fill only');
+  const { shell } = await shellList();
+  assert.ok(shell.includes('./safari-pinned-tab.svg'), 'mask icon is in the sw.js SHELL list');
+});
+
+test('Capacitor assets: icon-only, adaptive foreground and background are 1024 squares', async () => {
+  for (const name of ['assets/icon-only.png', 'assets/icon-foreground.png', 'assets/icon-background.png']) {
+    const { w, h } = pngSize(await readFile(path.join(ROOT, name)));
+    assert.equal(w, 1024, name);
+    assert.equal(h, 1024, name);
+  }
+  const only = iconStats(await readFile(path.join(ROOT, 'assets/icon-only.png')));
+  assert.deepEqual(only.bg, [0x0B, 0x0E, 0x14]);
+  assert.equal(only.opaque, 1024 * 1024, 'icon-only.png is opaque to the edge for iOS masking');
+  const fgBuf = await readFile(path.join(ROOT, 'assets/icon-foreground.png'));
+  const fg = iconStats(fgBuf);
+  assert.equal(decodePng(fgBuf).px[3], 0, 'adaptive foreground ground is transparent');
+  assert.ok(fg.maxR <= 0.33, 'adaptive foreground glyph reaches ' + fg.maxR.toFixed(3) + ', Android adaptive safe zone is 0.33');
+  const bg = iconStats(await readFile(path.join(ROOT, 'assets/icon-background.png')));
+  assert.deepEqual(bg.bg, [0x0B, 0x0E, 0x14]);
+  assert.equal(bg.opaque, 1024 * 1024);
 });
