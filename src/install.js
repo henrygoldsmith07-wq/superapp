@@ -7,10 +7,11 @@
   var deferred = null;
   var LABEL_INSTALL = 'Install';
   var LABEL_IOS = 'Add to Home';
-  var LABEL_IOS_TIP = 'Share › Add';
+  var LABEL_IOS_TIP = 'Add to Home Screen: tap Share, then Add';
   var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var tipTimer = null;
+  var tipShowing = false;
 
   function isStandalone() {
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -58,9 +59,7 @@
         return;
       }
       if (isIOS) {
-        label.textContent = LABEL_IOS_TIP;
-        window.clearTimeout(tipTimer);
-        tipTimer = window.setTimeout(function () { label.textContent = LABEL_IOS; }, 4200);
+        showTip();
       }
     });
   }
@@ -85,10 +84,20 @@
     updateChip.removeAttribute('aria-busy');
   }
   function refreshForUpdate() {
+    if (tipShowing) { tipShowing = false; window.clearTimeout(tipTimer); hideUpdate(); return; }
     if (updateReady) return;
     updateReady = true;
     setUpdate('Refreshing…', true);
     window.setTimeout(function () { window.location.reload(); }, 120);
+  }
+
+  /* the topbar chip is icon-only on a phone, so the iOS instructions land in the shell message bar */
+  function showTip() {
+    if (!updateChip) return;
+    tipShowing = true;
+    setUpdate(LABEL_IOS_TIP, false);
+    window.clearTimeout(tipTimer);
+    tipTimer = window.setTimeout(function () { tipShowing = false; hideUpdate(); }, 4200);
   }
 
   if (updateChip) updateChip.addEventListener('click', refreshForUpdate);
