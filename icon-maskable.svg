@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <title>Dayward</title>
   <rect width="1024" height="1024" fill="#0B0E14"/>
-  <path d="M512 244v536" stroke="#34425C" stroke-width="50" stroke-linecap="round"/>
-  <circle cx="512" cy="307" r="78" fill="#FF9560"/>
-  <circle cx="512" cy="512" r="78" fill="#6CCBFF"/>
-  <circle cx="512" cy="717" r="78" fill="#9A97FF"/>
+  <g id="mark">
+    <circle cx="512" cy="508" r="304" fill="#FF6B1A"/>
+    <circle cx="420" cy="462" r="36" fill="#0B0E14"/>
+    <circle cx="604" cy="462" r="36" fill="#0B0E14"/>
+    <rect x="200" y="696" width="624" height="84" rx="42" fill="#F7F4EC"/>
+  </g>
 </svg>

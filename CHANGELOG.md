@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+- **Launcher icon redesign (sunrise mark).** Replaces the three route dots on ink with one bold silhouette that survives the 40 px squint test: a vivid `#FF6B1A` sun disc with two ink-dot eyes rising behind a bone `#F7F4EC` horizon bar on the ink `#0B0E14` ground — the "go against the grid" contrast move (dark ground + one saturated colour) plus a hint of a face. New masters `icon.svg`, `icon-maskable.svg`, `favicon.svg`, `safari-pinned-tab.svg` (mono mask linked as `mask-icon`); regenerated `favicon.ico`, 192/512/maskable-512, apple-touch icons (180/120), and added Capacitor asset masters `assets/icon-only.png`, `icon-foreground.png`, `icon-background.png`. `scripts/make-icons.mjs` is now zero-dependency (local Chrome over CDP). Sheet `docs/icon-sheet.png`, 24-icon before/after grid `docs/icon-grid-before-after.png`; tests strengthened in `tests/pwa-shell.test.mjs`; `sw.js` VERSION bumped to `dayward-shell-v21`.
 - `AGENTS.md`: the crew loop (continuous review, insane goals, swarm) and the sound-hierarchy rule (7fa0c6f).
 
 ## [2.0.0] — 2026-12-30 — v2 merge (PR #1)
