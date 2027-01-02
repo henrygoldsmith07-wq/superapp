@@ -8433,6 +8433,17 @@ html[data-theme="paper"] .lift-input{background:rgba(0,0,0,.03)}
 
 .screen[data-screen="breath"]:not(.active){display:none}
 
+/* taste-2027 interaction: the tick lands, and the count trades places with the one it replaced */
+.station.tick-land .st-check{animation:st-check-in var(--dur-settle) var(--spring) both}
+.station.tick-land .st-check .ic{animation:st-check-mark var(--dur-settle) var(--spring) both}
+@keyframes st-check-in{0%{transform:scale(.84)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes st-check-mark{0%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+.dc-n{position:relative;display:inline-block;font-weight:inherit;color:var(--t-strong);font-variant-numeric:tabular-nums}
+.dc-n.dc-roll{animation:dc-in calc(var(--dur-settle) + .06s) var(--spring) both}
+.dc-ghost{position:absolute;left:0;right:0;bottom:100%;color:var(--t-2);text-decoration:line-through;pointer-events:none;animation:dc-out var(--dur-beat) var(--ease-out) both}
+@keyframes dc-in{0%{opacity:0;transform:translateY(6px) scale(.82)}62%{opacity:1;transform:translateY(0) scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes dc-out{0%{opacity:.8;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-13px) scale(.86)}}
+
 /* clean-open-274 */
 .screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .screen.week .wk-entries .wx-entry{margin-top:0}

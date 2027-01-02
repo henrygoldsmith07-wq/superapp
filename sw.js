@@ -2,6 +2,7 @@
 const VERSION = 'dayward-shell-v21';
 const SHELL = [  './',
   './src/lib/savelater.js',
+  './src/lib/countroll.js',
   './src/lib/breath.js',
   './index.html',
   './manifest.webmanifest',
