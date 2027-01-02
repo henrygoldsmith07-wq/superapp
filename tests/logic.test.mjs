@@ -6657,7 +6657,7 @@ test('challenge screen: one anchor, no legend or nested card, controls still wir
   assert.ok(!/chg-gridcard/.test(block), 'the grid is not wrapped in a second card');
   assert.ok(!/chg-goal-kicker/.test(block), 'the redundant goal kicker line is gone');
   assert.ok(!/insight-line/.test(block), 'the trailing helper line is gone');
-  assert.match(block, /Pick one\. Check in once a day\./, 'empty state gives the first action in one line');
+  assert.match(block, /One check a day for 30 days\./, 'empty state says what the screen is for in one line');
   for (const id of ['chgCheck', 'chgPause', 'chgResume', 'chgRestart', 'chgChange', 'data-chg-check', 'data-chg=']) assert.ok(block.includes(id), id + ' still rendered');
   assert.match(css, /\/\* clean-open-277 /, 'sweep CSS block present');
 });
@@ -6817,4 +6817,17 @@ test('lift plan: the Move screen carries the Next set card with its empty state'
   assert.match(mod, /src\/lib\/liftplan\.js/);
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\/\* atlas-open-261 \*\//);
+});
+
+test('challenge screen: one main thing — today goal and check-in come before the grid, the grid is quiet', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('function chgEmptyHtml(');
+  const end = app.indexOf('function openChallenge(');
+  const block = app.slice(start, end);
+  assert.ok(block.indexOf('<div class="omt-main">') > 0 && block.indexOf('<div class="omt-main">') < block.lastIndexOf('chg-grid omt-quiet'), 'the main thing renders before the grid');
+  assert.match(block, /chgCtaHtml\(p, complete, todayCell\)/, 'the primary action sits inside the main block');
+  assert.ok(!/anchor-num/.test(block.slice(block.indexOf("var html ="), block.indexOf('chg-grid omt-quiet'))), 'no second big number in the active state');
+  assert.match(css, /\/\* omt-open-277 /, 'sweep CSS block present');
+  assert.match(css, /\.chg \.chg-grid\.omt-quiet \.chg-cell\.done\{background:rgba\(var\(--ac\),\.16\)/, 'done cells drop to a tint so only the action carries full accent');
 });

@@ -8508,3 +8508,19 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .wk-more[open] > summary::after{content:'–'}
 .wk-more[open] > summary{border-bottom:1px solid var(--line)}
 .wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+
+/* omt-open-277 — challenge: one main thing (today's check-in), everything else secondary */
+.chg .omt-main{margin-top:2px}
+.chg .omt-main .chg-goal-text{margin:0;font-size:25px;font-weight:700;letter-spacing:-.03em;line-height:1.15;color:var(--t-strong)}
+.chg .omt-main .chg-goal-text.omt-done-line{font-size:18px;font-weight:600;color:var(--t-title)}
+.chg .omt-sub{margin:16px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chg .chg-grid.omt-quiet{margin:10px 0 0;gap:4px}
+.chg .chg-grid.omt-quiet .chg-cell{min-height:34px;border-radius:10px;font-size:10px}
+.chg .chg-grid.omt-quiet .chg-cell .ic{width:12px;height:12px}
+.chg .chg-grid.omt-quiet .chg-cell.done{background:rgba(var(--ac),.16);border-color:transparent;color:rgb(var(--ac))}
+.chg .chg-grid.omt-quiet .chg-cell.today{border-color:rgba(var(--ac),.85);background:transparent;box-shadow:none}
+.chg .chg-controls{margin-top:8px;gap:4px}
+.chg .chg-btn{flex:0 0 auto;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;font-family:var(--font);font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.chg .chg-btn:hover{background:var(--w-1);color:var(--text)}
+.chg .chg-btn.armed{color:var(--warn)}
+.chg .chg-btn:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px}
