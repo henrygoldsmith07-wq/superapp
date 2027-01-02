@@ -209,3 +209,5 @@ Full paths: src/lib/lineage.js, src/lib/series.js, src/lib/dailyword.js, src/lib
 - src/lib/jury.js - the five-judge first-run vote: the five judges each return free or cash from goal, days, blockers and strictness, with one dissenter when the majority decides.
 
 - src/lib/countroll.js - the count roll: a tick changes the route count, the old number trades places with the new one (struck ghost lifts, new number lands on the spring); pure plan(prev, next).
+
+- src/lib/machines.js - the implicit state machines made explicit: overlay, toast, rest ring, breath timer, Move runner, onboarding, check-in and the screen router; each has states, legal transitions and the illegal ones swallowed; see docs/STATE-MACHINES.md.

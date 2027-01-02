@@ -8103,7 +8103,7 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen.learn .rc .rc-unit{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 /* clean-open-268 */
 /* Breath: one anchor (the ring), one accent, no nested card, no duplicate title. */
-.screen.breath{display:flex;flex-direction:column;align-items:center;width:100%;padding:0 18px 26px}
+.screen.breath.active{display:flex;flex-direction:column;align-items:center;width:100%;padding:0 18px 26px}
 .screen.breath .area-top{align-self:stretch}
 .screen.breath .breath-ring{width:268px;height:268px;margin:6px auto 2px}
 .screen.breath .br-count{font-size:76px}
