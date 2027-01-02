@@ -216,7 +216,19 @@ html.ios-install .topbar .date{display:none}
 html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{display:inline}
 .date.offline{color:var(--warn)}
 .date.synced{color:var(--supps)}
-@media (max-width:359px){.topbar:has(.install-chip:not([hidden])) .date{display:none}}
+/* the row only holds five controls at 390: the date and the quiet word give way when the evening
+   plan button or the install promo joins it, and the promo yields when both are in the row */
+.topbar:has(.install-chip:not([hidden])) .date,
+.topbar:has(#openTonight:not([style*="none"])) .date{display:none}
+.topbar:has(.install-chip:not([hidden])) .top-right,
+.topbar:has(#openTonight:not([style*="none"])) .top-right{gap:6px}
+.topbar:has(.install-chip:not([hidden])) .quiet-btn,
+.topbar:has(#openTonight:not([style*="none"])) .quiet-btn{width:44px;justify-content:center}
+.topbar:has(.install-chip:not([hidden])) .quiet-btn span,
+.topbar:has(#openTonight:not([style*="none"])) .quiet-btn span{display:none}
+.topbar:has(.install-chip:not([hidden])) .install-chip{width:36px;padding:0;justify-content:center}
+.topbar:has(.install-chip:not([hidden])) .install-label{display:none}
+.topbar:has(#openTonight:not([style*="none"])):has(.install-chip:not([hidden])) .install-chip{display:none}
 
 .area-top{position:relative;display:flex;align-items:center;justify-content:space-between;height:44px;margin-top:2px}
 .area-id{display:flex;align-items:center;gap:9px}
@@ -4696,7 +4708,7 @@ html[data-theme="paper"] .ob-cta{background:#8F5710;color:#FFF6E3}
 .ev-ic{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:rgba(var(--mrgb,255,209,102),.14);color:rgb(var(--mrgb,255,209,102))}
 .ev-ic .ic{width:16px;height:16px}
 .ev-body{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
-.ev-k{font-size:12.5px;font-weight:600;letter-spacing:-.005em;color:#F0F2F8}
+.ev-k{font-size:12.5px;font-weight:600;letter-spacing:-.005em;color:var(--text)}
 .ev-t{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--muted)}
 .ev-go{width:16px;height:16px;flex:none;color:var(--sun)}
 /* the prompt costs the Today screen ~56px; recover it so the week card still ends above the nav */
@@ -5515,7 +5527,6 @@ html.ios-install .topbar .date{display:none}
 html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{display:inline}
 .date.offline{color:var(--warn)}
 .date.synced{color:var(--supps)}
-@media (max-width:359px){.topbar:has(.install-chip:not([hidden])) .date{display:none}}
 
 /* === r4 arise-port === */
 
@@ -5910,7 +5921,6 @@ html.ios-install .topbar .date{display:none}
 html.ios-install .topbar .date.offline,html.ios-install .topbar .date.synced{display:inline}
 .date.offline{color:var(--warn)}
 .date.synced{color:var(--supps)}
-@media (max-width:359px){.topbar:has(.install-chip:not([hidden])) .date{display:none}}
 
 
 /* ===== ROUND 4 UNSLOP: Today anchor-lift ===== */
