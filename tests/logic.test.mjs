@@ -6818,3 +6818,16 @@ test('lift plan: the Move screen carries the Next set card with its empty state'
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\/\* atlas-open-261 \*\//);
 });
+
+test('sleep: one main thing above the fold, everything else folded but still mounted', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const sec = html.slice(html.indexOf('data-screen="sleep"'), html.indexOf('data-screen="food"'));
+  assert.equal((sec.match(/<details class="sl-fold"/g) || []).length, 1, 'exactly one sleep fold');
+  const foldIdx = sec.indexOf('<details class="sl-fold"');
+  const heroIdx = sec.indexOf('id="sleepBig"');
+  assert.ok(heroIdx > 0 && heroIdx < foldIdx, 'the hero number is the first thing and sits above the fold');
+  ['scoreBig', 'planHours', 'nightArc', 'windList', 'sleepTrend', 'openQuiet', 'sleepInsight'].forEach((id) => {
+    assert.ok(sec.indexOf('id="' + id + '"') > foldIdx, id + ' stays mounted inside the fold');
+  });
+  assert.ok(sec.indexOf('<div class="card">') > foldIdx, 'no card competes with the hero above the fold');
+});
