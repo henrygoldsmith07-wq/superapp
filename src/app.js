@@ -12292,4 +12292,14 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
 
   renderSavelater();
 
+
+  (function hideSystemStatusBar() {
+    try {
+      var cap = window.Capacitor;
+      if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return;
+      var sb = cap.Plugins && cap.Plugins.StatusBar;
+      if (sb && typeof sb.hide === 'function') sb.hide();
+      if (sb && typeof sb.setOverlaysWebView === 'function') sb.setOverlaysWebView({ overlay: false });
+    } catch (e) {}
+  })();
 })();
