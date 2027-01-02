@@ -627,79 +627,40 @@
 
       <!-- ================= MOVE ================= -->
       <section class="screen" data-screen="move" aria-label="Move" style="--ac:255,149,96;--acrgb:255,149,96">
+
         <header class="area-top">
-          <div class="area-id">
-            <span class="area-badge"><svg class="ic"><use href="#i-move"/></svg></span>
-            <span class="area-kicker" data-i18n="nav.move">Move</span>
-          </div>
+        <div class="area-id">
+        <span class="area-badge"><svg class="ic"><use href="#i-move"/></svg></span>
+        <span class="area-kicker" data-i18n="nav.move">Move</span>
+        </div>
         </header>
 
         <div class="area-head">
-          <div class="area-title">
-            <h2 id="moveTitle">Push day</h2>
-            <span class="area-source">Tue 29 Dec<br><span id="moveSource">35 min · 4 exercises</span></span>
-          </div>
-          <div class="anchor">
-            <div class="anchor-label">Lifted this week</div>
-            <div class="anchor-num"><span class="big" id="moveVol">18,520</span><span class="unit">kg</span><button type="button" class="why-btn" data-why-open="move" aria-label="Why this number? Lifted this week" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></div>
-            <div class="mv-bar-wrap"><svg class="mv-bar" id="moveBar" viewBox="0 0 320 58" role="img" aria-label="Daily lifted volume on a bar"></svg></div>
-            <div class="anchor-sub" id="moveSub"><b>3 sessions</b> · chest leads with 14 of 16 weekly sets</div>
-            <div class="why-line" id="why-move" hidden></div>
-          </div>
+        <div class="area-title">
+        <h2 id="moveTitle">Push day</h2>
+        <span class="area-source">Tue 29 Dec<br><span id="moveSource">35 min · 4 exercises</span></span>
+        </div>
+        <div class="anchor">
+        <div class="anchor-label">Lifted this week</div>
+        <div class="anchor-num"><span class="big" id="moveVol">18,520</span><span class="unit">kg</span><button type="button" class="why-btn" data-why-open="move" aria-label="Why this number? Lifted this week" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button></div>
+        <div class="mv-bar-wrap"><svg class="mv-bar" id="moveBar" viewBox="0 0 320 58" role="img" aria-label="Daily lifted volume on a bar"></svg></div>
+        <div class="anchor-sub" id="moveSub"><b>3 sessions</b> · chest leads with 14 of 16 weekly sets</div>
+        <div class="why-line" id="why-move" hidden></div>
+        </div>
         </div>
 
         <button class="cta done" id="moveCta"><svg class="ic"><use href="#i-check"/></svg><span id="moveCtaText">Session logged · 35 min</span></button>
-        <details class="mv-fold" id="mvFoldBody">
-          <summary class="mv-fold-sum">Body and scale</summary>
-        <div class="card body-card" id="bodyCard" aria-label="Body metrics">
-          <div class="card-head"><span class="card-title">Body</span><span class="card-meta" id="bodyMeta">Sample scale</span></div>
-          <div class="body-anchor"><span class="body-w"><span class="big" id="bodyWeight">–</span><span class="unit">kg</span></span><span class="body-meta" id="bodyDelta"></span></div>
-          <svg class="body-trend" id="bodyTrend" viewBox="0 0 300 46" role="img" aria-label="Weight trend, last 30 days"></svg>
-          <div class="body-tiles" id="bodyTiles"></div>
-          <div class="body-goal" id="bodyGoal"></div>
-          <div class="body-form">
-            <label class="body-lbl" for="bodyKg">Weight</label>
-            <input class="body-input" id="bodyKg" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="80.2" aria-label="Weight today in kg">
-            <button class="body-add" id="bodyAdd" type="button">Log weigh-in</button>
-          </div>
-          <details class="body-csv">
-            <summary>Import scale CSV</summary>
-            <textarea class="body-csv-in" id="bodyCsv" rows="3" placeholder="date,kg,fat%,muscle%,water%" aria-label="Scale export CSV"></textarea>
-            <button class="body-import" id="bodyImport" type="button">Import rows</button>
-          </details>
-        </div>
-        </details>
-        <button class="medal-strip" id="medalStrip" hidden></button>
-        <div class="card src-move" id="moveImported" aria-label="Workouts from your imports" hidden>
-          <div class="card-head"><span class="card-title">From your imports</span><span class="card-meta" id="moveImportedMeta"></span></div>
-          <div class="src-move-num"><span class="big" id="moveImportedNum">0</span><span class="unit">workouts</span></div>
-          <p class="src-move-sub" id="moveImportedSub"></p>
-          <div class="src-move-days" id="moveImportedDays"></div>
-          <div class="src-mlist" id="moveImportedList"></div>
-        </div>
 
-
-        <details class="mv-fold" id="mvFoldStrain">
-          <summary class="mv-fold-sum">Strain</summary>
-        <div class="card" id="strainCard">
-          <div class="card-head"><span class="card-title">Strain</span><span class="card-meta">0–21 · computed from your inputs</span></div>
-          <div class="rec-top"><b class="rec-big" id="strainBig">—</b><span class="rec-unit">/ 21</span><span class="rec-band" id="strainBand"></span></div>
-          <p class="rec-note" id="strainBasis"></p>
-        </div>
-        </details>
-
-        <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.volume">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
-          <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
-        </div>
-
-        <div class="card">
+        <details class="ot-fold" id="otSession">
+          <summary class="ot-sum">Today's session</summary>
+          <div class="ot-body">
+          <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.todayExercises">Today's exercises</span><span class="card-meta" id="exCount">4 of 4 done</span></div>
           <div class="list" id="exerciseList"></div>
           <div class="next-load" id="nextLoad"></div>
-        </div>
+          </div>
 
-        <div class="card">
+          <div class="card">
           <div class="card" id="liftCard">
           <div class="card-head"><span class="card-title">Next set</span><span class="card-meta" id="liftMeta">No plan yet</span></div>
           <svg class="lift-bar" id="liftBar" viewBox="0 0 300 72" role="img" aria-label="Barbell with the plates to load"></svg>
@@ -707,88 +668,151 @@
           <p class="lift-plates" id="liftPlates"></p>
           <p class="lift-last" id="liftLast"></p>
           <form class="lift-form" id="liftForm" novalidate>
-            <input class="lift-input" id="liftPlan" type="text" autocomplete="off" placeholder="3 sets of 8 at 60 kg" aria-label="Plan line: sets, reps and kg">
-            <button class="lift-save" id="liftSave" type="submit">Set plan</button>
+          <input class="lift-input" id="liftPlan" type="text" autocomplete="off" placeholder="3 sets of 8 at 60 kg" aria-label="Plan line: sets, reps and kg">
+          <button class="lift-save" id="liftSave" type="submit">Set plan</button>
           </form>
           <p class="lift-error" id="liftError" role="alert"></p>
-        </div>
+          </div>
 
-        <div class="card-head"><span class="card-title" data-i18n="card.recordsWall">Records wall</span><span class="card-meta" id="recordsMeta">No lifts</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.recordsWall">Records wall</span><span class="card-meta" id="recordsMeta">No lifts</span></div>
           <div id="recordsWall" aria-live="polite"></div>
-        </div>
+          </div>
+          </div>
+        </details>
 
-        <div class="card">
+        <details class="ot-fold" id="otWeek">
+          <summary class="ot-sum">This week</summary>
+          <div class="ot-body">
+          <div class="card">
+          <div class="card-head"><span class="card-title" data-i18n="card.volume">Volume</span><span class="card-meta" id="volMeta">Last 7 days · kg</span></div>
+          <div class="bars" id="volBars" aria-label="Daily lifting volume over the last 7 days"></div>
+          </div>
+
+          <details class="mv-fold" id="mvFoldBody">
+          <summary class="mv-fold-sum">Body and scale</summary>
+          <div class="card body-card" id="bodyCard" aria-label="Body metrics">
+          <div class="card-head"><span class="card-title">Body</span><span class="card-meta" id="bodyMeta">Sample scale</span></div>
+          <div class="body-anchor"><span class="body-w"><span class="big" id="bodyWeight">–</span><span class="unit">kg</span></span><span class="body-meta" id="bodyDelta"></span></div>
+          <svg class="body-trend" id="bodyTrend" viewBox="0 0 300 46" role="img" aria-label="Weight trend, last 30 days"></svg>
+          <div class="body-tiles" id="bodyTiles"></div>
+          <div class="body-goal" id="bodyGoal"></div>
+          <div class="body-form">
+          <label class="body-lbl" for="bodyKg">Weight</label>
+          <input class="body-input" id="bodyKg" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="80.2" aria-label="Weight today in kg">
+          <button class="body-add" id="bodyAdd" type="button">Log weigh-in</button>
+          </div>
+          <details class="body-csv">
+          <summary>Import scale CSV</summary>
+          <textarea class="body-csv-in" id="bodyCsv" rows="3" placeholder="date,kg,fat%,muscle%,water%" aria-label="Scale export CSV"></textarea>
+          <button class="body-import" id="bodyImport" type="button">Import rows</button>
+          </details>
+          </div>
+          </details>
+
+          <details class="mv-fold" id="mvFoldStrain">
+          <summary class="mv-fold-sum">Strain</summary>
+          <div class="card" id="strainCard">
+          <div class="card-head"><span class="card-title">Strain</span><span class="card-meta">0–21 · computed from your inputs</span></div>
+          <div class="rec-top"><b class="rec-big" id="strainBig">—</b><span class="rec-unit">/ 21</span><span class="rec-band" id="strainBand"></span></div>
+          <p class="rec-note" id="strainBasis"></p>
+          </div>
+          </details>
+
+          <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.history">History</span><span class="card-meta" id="historyMeta">0 sessions</span></div>
           <div id="moveHistory" aria-live="polite"></div>
-        </div>
+          </div>
+          </div>
+        </details>
 
-        <div class="card" id="runsCard">
+        <details class="ot-fold" id="otMore">
+          <summary class="ot-sum">Equipment, cardio and more</summary>
+          <div class="ot-body">
+          <div class="card" id="runsCard">
           <div class="card-head"><span class="card-title">Runs</span><span class="card-meta" id="runsMeta">No runs yet</span></div>
           <div id="runsList" aria-live="polite"></div>
           <svg class="run-route" id="runRoute" viewBox="0 0 100 56" preserveAspectRatio="none" hidden aria-hidden="true">
-            <line class="run-route-grid" x1="0" y1="14" x2="100" y2="14"></line>
-            <line class="run-route-grid" x1="0" y1="28" x2="100" y2="28"></line>
-            <line class="run-route-grid" x1="0" y1="42" x2="100" y2="42"></line>
-            <path class="run-route-under" id="runRouteUnder" d=""></path>
-            <path class="run-route-line" id="runRoutePath" d=""></path>
+          <line class="run-route-grid" x1="0" y1="14" x2="100" y2="14"></line>
+          <line class="run-route-grid" x1="0" y1="28" x2="100" y2="28"></line>
+          <line class="run-route-grid" x1="0" y1="42" x2="100" y2="42"></line>
+          <path class="run-route-under" id="runRouteUnder" d=""></path>
+          <path class="run-route-line" id="runRoutePath" d=""></path>
           </svg>
           <div class="run-splits" id="runSplits"></div>
           <form class="run-form" id="runForm" novalidate>
-            <label class="run-field"><span>Distance</span><input id="runKm" type="text" inputmode="decimal" autocomplete="off" placeholder="5.0" aria-label="Run distance in kilometres"><em>km</em></label>
-            <label class="run-field"><span>Time</span><input id="runTime" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" aria-label="Run time, minutes and seconds"><em>mm:ss</em></label>
-            <button class="run-save" id="runSave" type="submit">Log run</button>
+          <label class="run-field"><span>Distance</span><input id="runKm" type="text" inputmode="decimal" autocomplete="off" placeholder="5.0" aria-label="Run distance in kilometres"><em>km</em></label>
+          <label class="run-field"><span>Time</span><input id="runTime" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" aria-label="Run time, minutes and seconds"><em>mm:ss</em></label>
+          <button class="run-save" id="runSave" type="submit">Log run</button>
           </form>
           <div class="run-gpx">
-            <button class="run-gpx-btn" id="runGpxExport" type="button">Export GPX</button>
-            <button class="run-gpx-btn" id="runGpxImport" type="button">Import GPX</button>
-            <input type="file" id="runGpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+          <button class="run-gpx-btn" id="runGpxExport" type="button">Export GPX</button>
+          <button class="run-gpx-btn" id="runGpxImport" type="button">Import GPX</button>
+          <input type="file" id="runGpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
           </div>
           <div class="set-status" id="runStatus" role="status" aria-live="polite"></div>
-        </div>
+          </div>
 
-        <div class="card lg-card" id="longevityCard">
+          <div class="card lg-card" id="longevityCard">
           <div class="card-head"><span class="card-title">Longevity</span><span class="card-meta" id="lgMeta">Not started</span></div>
           <div class="lg-ready">
-            <div class="lg-ready-top"><span class="lg-ready-label">Readiness</span><span class="lg-band" id="lgReadyBand"></span></div>
-            <div class="lg-ready-num"><span class="big" id="lgReady">-</span><span class="unit">/ 100</span></div>
-            <p class="lg-ready-basis" id="lgReadyBasis"></p>
+          <div class="lg-ready-top"><span class="lg-ready-label">Readiness</span><span class="lg-band" id="lgReadyBand"></span></div>
+          <div class="lg-ready-num"><span class="big" id="lgReady">-</span><span class="unit">/ 100</span></div>
+          <p class="lg-ready-basis" id="lgReadyBasis"></p>
           </div>
           <div class="lg-today">
-            <div class="lg-today-head"><span class="lg-today-title" id="lgTodayTitle">Today's session</span><span class="lg-today-min" id="lgTodayMin"></span></div>
-            <ol class="lg-steps" id="lgSteps"></ol>
-            <button class="lg-start" id="lgStart" type="button">Start session</button>
+          <div class="lg-today-head"><span class="lg-today-title" id="lgTodayTitle">Today's session</span><span class="lg-today-min" id="lgTodayMin"></span></div>
+          <ol class="lg-steps" id="lgSteps"></ol>
+          <button class="lg-start" id="lgStart" type="button">Start session</button>
           </div>
           <div class="lg-week" id="lgWeek" aria-label="This week's training plan"></div>
           <div class="lg-tracks" id="lgTracks"></div>
           <div class="lg-weeks" id="lgWeeks" aria-label="Sessions a week over the last four weeks"></div>
           <div class="set-status" id="lgStatus" role="status" aria-live="polite"></div>
-        </div>
+          </div>
 
-        <div class="card miles-card">
+          <div class="card miles-card">
           <div class="card" id="rhythmCard">
           <div class="card-head"><span class="card-title">Stations</span><span class="card-meta" id="rhythmMeta">No sessions yet</span></div>
           <div class="rh-strip" id="rhythmStrip"></div>
           <p class="rh-note" id="rhythmNote"></p>
           <div class="rh-pairs" id="rhythmPairs"></div>
-        </div>
+          </div>
 
-        <div class="card-head"><span class="card-title" data-i18n="card.miles">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
+          <div class="card-head"><span class="card-title" data-i18n="card.miles">Miles</span><span class="card-meta" id="milesTotal">0 miles total</span></div>
           <div class="miles-bal"><span class="miles-num" id="milesWeek">0</span><span class="miles-unit">miles this week</span></div>
           <div class="miles-prices">Move 30 · Screen 20 · Sleep 20 · Supps 10</div>
           <div class="miles-reward">
-            <div class="mr-head"><span class="mr-label">Streak freeze <b>120</b> miles</span><span class="mr-state" id="milesRewardState">0%</span></div>
-            <div class="mr-bar"><i id="milesRewardBar"></i></div>
-            <button class="mr-claim" id="milesClaim" type="button" disabled>Earn more miles</button>
+          <div class="mr-head"><span class="mr-label">Streak freeze <b>120</b> miles</span><span class="mr-state" id="milesRewardState">0%</span></div>
+          <div class="mr-bar"><i id="milesRewardBar"></i></div>
+          <button class="mr-claim" id="milesClaim" type="button" disabled>Earn more miles</button>
           </div>
-        </div>
+          </div>
 
-        <details class="mv-fold" id="mvFoldLibrary">
+          <div class="rest" id="moveRest" aria-label="Rest and recall">
+          <div class="rest-head">
+          <span class="card-title" data-i18n="card.rest">Rest &amp; recall</span>
+          <span class="card-meta" id="restMeta">Between sets · 90s</span>
+          </div>
+          <div class="rest-body">
+          <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-track" cx="60" cy="60" r="52"/>
+          <circle class="ring-arc" id="restArc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
+          </svg>
+          <div class="ring-mid"><b id="restTime">90</b><span id="restUnit">rest</span></div>
+          </div>
+          <div class="rest-card" id="restCard" aria-live="polite"></div>
+          </div>
+          <button class="rest-cta" id="restCta" type="button">Start rest · 90s</button>
+          </div>
+
+          <details class="mv-fold" id="mvFoldLibrary">
           <summary class="mv-fold-sum">Exercise library</summary>
-        <div class="card" id="libCard">
+          <div class="card" id="libCard">
           <div class="card-head"><span class="card-title" data-i18n="card.library">Exercise library</span><span class="card-meta" id="libMeta">Loading…</span></div>
           <div class="lib-search-row">
-            <input class="lib-search" id="libSearch" type="search" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off">
-            <button class="lib-clear" id="libClear" type="button" aria-label="Clear search" hidden>Clear</button>
+          <input class="lib-search" id="libSearch" type="search" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off">
+          <button class="lib-clear" id="libClear" type="button" aria-label="Clear search" hidden>Clear</button>
           </div>
           <div class="lib-recent" id="libRecent" role="group" aria-label="Recently opened" hidden></div>
           <div class="lib-chips" id="libChips" role="group" aria-label="Filter by muscle"></div>
@@ -796,79 +820,73 @@
           <div class="list" id="libList" aria-live="polite"></div>
           <p class="lib-week" id="libWeek" aria-live="polite"></p>
           <p class="lib-credit">Exercise data © MoveKit (movekit.com) · CC BY 4.0</p>
-        </div>
-        </details>
-
-        <div class="rest" id="moveRest" aria-label="Rest and recall">
-          <div class="rest-head">
-            <span class="card-title" data-i18n="card.rest">Rest &amp; recall</span>
-            <span class="card-meta" id="restMeta">Between sets · 90s</span>
           </div>
-          <div class="rest-body">
-            <div class="ring-wrap">
-              <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="ring-track" cx="60" cy="60" r="52"/>
-                <circle class="ring-arc" id="restArc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/>
-              </svg>
-              <div class="ring-mid"><b id="restTime">90</b><span id="restUnit">rest</span></div>
-            </div>
-            <div class="rest-card" id="restCard" aria-live="polite"></div>
-          </div>
-          <button class="rest-cta" id="restCta" type="button">Start rest · 90s</button>
-        </div>
+          </details>
 
-        <details class="mv-fold" id="mvFoldTest">
+          <details class="mv-fold" id="mvFoldTest">
           <summary class="mv-fold-sum">Test day</summary>
-        <div class="card test-card" id="testCard">
+          <div class="card test-card" id="testCard">
           <div class="card-head">
-            <span class="card-title" data-i18n="card.testDay">Test day</span>
-            <span class="card-meta" id="testMeta">19 days out</span>
+          <span class="card-title" data-i18n="card.testDay">Test day</span>
+          <span class="card-meta" id="testMeta">19 days out</span>
           </div>
           <div class="test-top">
-            <div class="test-count" aria-live="polite">
-              <span class="test-count-num" id="testCount">19</span>
-              <span class="test-count-unit" id="testCountUnit">days</span><button type="button" class="why-btn" data-why-open="move-test" aria-label="Why this number? Test day" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
-            </div>
-            <div class="test-when">
-              <label class="test-label" for="testDate">Scheduled for</label>
-              <input class="test-date" type="date" id="testDate" min="2026-12-29" max="2027-12-31">
-              <span class="test-date-label" id="testDateLabel">Sun 17 Jan 2027</span>
-            </div>
+          <div class="test-count" aria-live="polite">
+          <span class="test-count-num" id="testCount">19</span>
+          <span class="test-count-unit" id="testCountUnit">days</span><button type="button" class="why-btn" data-why-open="move-test" aria-label="Why this number? Test day" aria-haspopup="dialog" aria-controls="whySheet"><span aria-hidden="true">?</span></button>
+          </div>
+          <div class="test-when">
+          <label class="test-label" for="testDate">Scheduled for</label>
+          <input class="test-date" type="date" id="testDate" min="2026-12-29" max="2027-12-31">
+          <span class="test-date-label" id="testDateLabel">Sun 17 Jan 2027</span>
+          </div>
           </div>
           <div class="test-targets" id="testTargets">
-            <div class="test-targets-head"><span>Number to beat</span><span>Best in history</span></div>
-            <div id="testTargetRows"></div>
+          <div class="test-targets-head"><span>Number to beat</span><span>Best in history</span></div>
+          <div id="testTargetRows"></div>
           </div>
           <div class="test-actions" id="testActions">
-            <button class="test-log-btn" id="openTestLog" type="button"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg><span id="openTestLogText">Log test</span></button>
+          <button class="test-log-btn" id="openTestLog" type="button"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg><span id="openTestLogText">Log test</span></button>
           </div>
           <form class="test-form" id="testForm" aria-label="Log fitness test results" novalidate hidden>
-            <div class="test-form-grid">
-              <label class="test-field"><span>Bench 5RM</span><span class="test-input-wrap"><input id="testBench" type="number" inputmode="decimal" min="1" max="500" step="0.5" autocomplete="off"><em>kg</em></span></label>
-              <label class="test-field"><span>Squat 5RM</span><span class="test-input-wrap"><input id="testSquat" type="number" inputmode="decimal" min="1" max="700" step="0.5" autocomplete="off"><em>kg</em></span></label>
-              <label class="test-field"><span>5k run</span><span class="test-input-wrap"><input id="testRun" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" maxlength="6"><em>mm:ss</em></span></label>
-            </div>
-            <p class="test-error" id="testError" role="alert" hidden></p>
-            <div class="test-form-actions">
-              <button class="test-cancel" id="cancelTestLog" type="button">Cancel</button>
-              <button class="test-save" id="saveTestLog" type="submit">Award medal</button>
-            </div>
+          <div class="test-form-grid">
+          <label class="test-field"><span>Bench 5RM</span><span class="test-input-wrap"><input id="testBench" type="number" inputmode="decimal" min="1" max="500" step="0.5" autocomplete="off"><em>kg</em></span></label>
+          <label class="test-field"><span>Squat 5RM</span><span class="test-input-wrap"><input id="testSquat" type="number" inputmode="decimal" min="1" max="700" step="0.5" autocomplete="off"><em>kg</em></span></label>
+          <label class="test-field"><span>5k run</span><span class="test-input-wrap"><input id="testRun" type="text" inputmode="numeric" autocomplete="off" placeholder="24:10" maxlength="6"><em>mm:ss</em></span></label>
+          </div>
+          <p class="test-error" id="testError" role="alert" hidden></p>
+          <div class="test-form-actions">
+          <button class="test-cancel" id="cancelTestLog" type="button">Cancel</button>
+          <button class="test-save" id="saveTestLog" type="submit">Award medal</button>
+          </div>
           </form>
           <div class="test-medal" id="testMedal" tabindex="-1" aria-live="polite" hidden>
-            <span class="medal" id="testMedalIcon" data-medal="gold"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg></span>
-            <span class="medal-copy">
-              <span class="medal-name" id="testMedalName">Gold medal</span>
-              <span class="medal-sub" id="testMedalSub">3 of 3 targets beaten</span>
-            </span>
-            <span class="medal-dots" id="testMedalDots" aria-hidden="true"></span>
+          <span class="medal" id="testMedalIcon" data-medal="gold"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg></span>
+          <span class="medal-copy">
+          <span class="medal-name" id="testMedalName">Gold medal</span>
+          <span class="medal-sub" id="testMedalSub">3 of 3 targets beaten</span>
+          </span>
+          <span class="medal-dots" id="testMedalDots" aria-hidden="true"></span>
           </div>
-        </div>
-        </details>
+          </div>
+          </details>
 
-        <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
+          <div class="card src-move" id="moveImported" aria-label="Workouts from your imports" hidden>
+          <div class="card-head"><span class="card-title">From your imports</span><span class="card-meta" id="moveImportedMeta"></span></div>
+          <div class="src-move-num"><span class="big" id="moveImportedNum">0</span><span class="unit">workouts</span></div>
+          <p class="src-move-sub" id="moveImportedSub"></p>
+          <div class="src-move-days" id="moveImportedDays"></div>
+          <div class="src-mlist" id="moveImportedList"></div>
+          </div>
+
+          <div class="insight-line" style="border-top:0;padding-top:2px;margin-top:16px">
           <span class="insight-dot" style="background:var(--move);box-shadow:0 0 8px rgba(var(--move-rgb),.6)"></span>
           <span class="insight-text" id="moveInsight">Train before 10:00 → mood <b>+1.5</b> · 363 days</span>
-        </div>
+          </div>
+          </div>
+        </details>
+
+        <button class="medal-strip" id="medalStrip" hidden></button>
       </section>
 
       <!-- ================= SCREEN ================= -->
