@@ -7681,3 +7681,14 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .screen[data-screen="screen"] .cap-scale span{font-variant-numeric:tabular-nums}
 .screen[data-screen="screen"] .log-controls{margin-top:10px}
 .screen[data-screen="screen"] #screenMore .insight-more{display:none}
+
+/* one-thing-258 — Screen: the day's screen time vs cap is the one main thing; the rest is folded behind one quiet row */
+.screen[data-screen="screen"] .more-row{margin-top:18px}
+.screen[data-screen="screen"] .more-row > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);color:var(--t-quiet);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.screen[data-screen="screen"] .more-row > summary::-webkit-details-marker{display:none}
+.screen[data-screen="screen"] .more-row > summary::after{content:"+";font-size:14px;line-height:1}
+.screen[data-screen="screen"] .more-row[open] > summary::after{content:"−"}
+.screen[data-screen="screen"] .more-row > .card,
+.screen[data-screen="screen"] .more-row > .toggle-row,
+.screen[data-screen="screen"] .more-row > .insight-line{margin-top:14px}
+.screen[data-screen="screen"] .log-controls{margin-top:12px}
