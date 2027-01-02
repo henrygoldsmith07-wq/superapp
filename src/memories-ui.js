@@ -39,6 +39,15 @@
     return '<span class="mem-f"><b>' + esc(f.value) + '</b> ' + esc(f.label) + '</span>';
   }
 
+  function leadHtml(row) {
+    var facts = row.facts.length ? '<p class="mem-facts mem-facts-lead">' + row.facts.slice(0, 3).map(factHtml).join('') + '</p>' : '';
+    var note = row.note ? '<p class="mem-note mem-note-lead">' + esc(row.note) + '</p>' : '';
+    return '<div class="mem-lead-item">' +
+      '<div class="mem-row-head"><span class="mem-ynum mem-ynum-lead">' + row.year + '</span>' +
+      '<span class="mem-ago">' + esc(row.agoLabel) + '</span></div>' +
+      facts + note + '</div>';
+  }
+
   function rowHtml(row) {
     var facts = row.facts.length ? '<p class="mem-facts">' + row.facts.slice(0, 3).map(factHtml).join('') + '</p>' : '';
     var note = row.note ? '<p class="mem-note">' + esc(row.note) + '</p>' : '';
@@ -61,8 +70,7 @@
     if (unit) unit.textContent = model.filledYears === 1 ? 'year on record' : 'years on record';
     var sub = $('#memSub');
     if (sub) {
-      if (!model.hasHistory) sub.textContent = 'Nothing logged for ' + model.label + ' yet';
-      else sub.textContent = 'Oldest entry: ' + model.earliest;
+      sub.textContent = model.hasHistory ? ' · oldest ' + model.earliest : ' · nothing logged yet';
     }
 
     var inp = $('#memNoteInput');
@@ -71,7 +79,13 @@
       inp.value = notes[anchor] ? String(notes[anchor]) : '';
     }
 
+    var lead = $('#memLead');
     var stack = $('#memStack');
+    var filled = model.years.filter(function (r) { return r.filled; });
+    if (lead) {
+      if (model.hasHistory && filled.length) lead.innerHTML = leadHtml(filled[0]);
+      else lead.innerHTML = '';
+    }
     if (stack) {
       if (!model.hasHistory) {
         stack.innerHTML = '<li class="mem-empty">' +
@@ -80,7 +94,7 @@
           '<button class="mem-btn" id="memGoToday" type="button">Log today</button>' +
           '</li>';
       } else {
-        stack.innerHTML = model.years.filter(function (r) { return r.filled; }).map(rowHtml).join('');
+        stack.innerHTML = filled.slice(1).map(rowHtml).join('');
       }
     }
 
