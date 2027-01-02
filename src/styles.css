@@ -8518,3 +8518,25 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen.teacher .tq-q{margin:10px 0 18px;font-size:27px;line-height:1.18;letter-spacing:-.03em}
 .screen.teacher .tq-opts{gap:10px}
 .screen.teacher .tq-opt{min-height:56px;font-size:15px}
+/* one-thing-study */
+/* Study's one job: start the review. "N cards due" is the only full-weight element. */
+.screen[data-screen="study"] .area-head{align-items:flex-end;margin-bottom:10px}
+.screen[data-screen="study"] #studyBig{font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:.95}
+.screen[data-screen="study"] #studyMeta{display:none}
+.screen[data-screen="study"] .area-head .anchor{display:none}
+.screen[data-screen="study"] .area-source{font-size:11px;color:var(--muted)}
+.screen[data-screen="study"] .why-btn{opacity:.45}
+.screen[data-screen="study"] .why-btn:focus-visible{opacity:1}
+.screen[data-screen="study"] .review{box-shadow:none}
+.screen[data-screen="study"] #learnCard,
+.screen[data-screen="study"] .series-card,
+.screen[data-screen="study"] #wordCard,
+.screen[data-screen="study"] #retentionCard,
+.screen[data-screen="study"] #openTeacher{opacity:.78;transform:none}
+.screen[data-screen="study"] #learnCard:hover,
+.screen[data-screen="study"] #openTeacher:hover{opacity:1}
+.screen[data-screen="study"] .series-card .series-title,
+.screen[data-screen="study"] #wordCard .wd-word{font-size:19px}
+.screen[data-screen="study"] #retentionCard .ret-top .anchor-num .big{font-size:22px}
+.screen[data-screen="study"] .series-cta{background:none;border:1px solid var(--line);color:var(--muted)}
+.screen[data-screen="study"] .card{border-radius:18px}

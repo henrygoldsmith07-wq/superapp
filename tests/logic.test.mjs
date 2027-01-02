@@ -6818,3 +6818,15 @@ test('lift plan: the Move screen carries the Next set card with its empty state'
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\/\* atlas-open-261 \*\//);
 });
+
+test('study one-thing: the study header carries a single big readout and no duplicate meta kicker', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const s = html.indexOf('data-screen="study"');
+  const e = html.indexOf('id="studyReview"', s);
+  const head = html.slice(s, e);
+  assert.equal((head.match(/class="anchor"/g) || []).length, 1, 'one anchor in the head');
+  assert.ok(head.includes('id="studyBig"'), 'the due count is the headline');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('/* one-thing-study */'), 'the one-thing block is present');
+  assert.match(css, /data-screen="study"] \.area-head \.anchor\{display:none\}/, 'the secondary anchor is demoted');
+});
