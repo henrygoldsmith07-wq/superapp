@@ -8498,6 +8498,33 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .today-more .tm-actions{display:flex;gap:8px}
 /* end today-one-282 */
 
+
+
+/* today-one-thing-283 — Today's one main thing is the route: the count reads first, the stations sit under it, one accent */
+.screen[data-screen="today"] .sec-head{margin:10px 2px 4px}
+.screen[data-screen="today"] #doneCount{font-size:12px;gap:10px}
+.screen[data-screen="today"] #doneCount .dc-n{font-size:88px;line-height:.78;letter-spacing:-.05em;color:var(--t-strong)}
+.screen[data-screen="today"] #readout{margin-top:18px;min-height:0;padding:0;gap:8px;border:0;border-radius:0;background:none;box-shadow:none}
+.screen[data-screen="today"] #readout:hover{background:none;border:0}
+.screen[data-screen="today"] #readout .rt-ic{width:16px;height:16px;border-radius:0;background:none;color:var(--dim)}
+.screen[data-screen="today"] #readout .rt-ic .ic{width:13px;height:13px}
+.screen[data-screen="today"] #readout .rt-text{font-size:12px;line-height:1.35;color:var(--muted)}
+.screen[data-screen="today"] #readout .rt-go{color:var(--dim);font-size:8.5px}
+.screen[data-screen="today"] .st-tile{background:var(--w-2);color:var(--t-quiet);box-shadow:none}
+.screen[data-screen="today"] .station[data-done="true"] .st-tile{background:var(--w-1);color:var(--dim)}
+.screen[data-screen="today"] .rail::before{background:var(--t-quiet);opacity:.16}
+.screen[data-screen="today"] .station[data-done="true"] .rail::before{opacity:.42}
+.screen[data-screen="today"] .node{border-color:var(--line-strong)}
+.screen[data-screen="today"] .station[data-done="true"] .node{background:var(--t-quiet);border-color:var(--t-quiet)}
+.screen[data-screen="today"] .st-check{border-color:var(--line-strong);background:transparent}
+.screen[data-screen="today"] .st-check:hover{background:var(--w-2)}
+.screen[data-screen="today"] .station[data-done="true"] .st-check{background:var(--t-quiet);border-color:var(--t-quiet)}
+.screen[data-screen="today"] .station.now .node{border-color:var(--sun);animation:none}
+.screen[data-screen="today"] .station.now[data-done="true"] .node{background:var(--sun);border-color:var(--sun)}
+.screen[data-screen="today"] .station.now .st-time{color:var(--sun)}
+.screen[data-screen="today"] .station.now .now-tag{color:var(--sun);background:rgba(var(--sun-rgb),.14)}
+/* end today-one-thing-283 */
+
 /* clean-open-274 */
 .screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .screen.week .wk-entries .wx-entry{margin-top:0}

@@ -11,9 +11,9 @@ const today = html.slice(todayStart, moveMark);
 
 test('today-one-282: Today above the fold is a sentence, a number and the stations', () => {
   const head = today.slice(0, today.indexOf('<div class="dayline"'));
-  assert.ok(head.includes('id="readout"'), 'the one sentence of context stays above the stations');
+  assert.ok(today.includes('id="readout"'), 'the one sentence of context stays on the screen');
   assert.ok(head.includes('id="doneCount"'), 'the route number stays above the stations');
-  for (const moved of ['id="energyBank"', 'id="eveningPrompt"', 'class="mood-row"', 'id="briefLine"', 'id="openReminders"', 'id="noteBtn"']) {
+  for (const moved of ['id="readout"', 'id="energyBank"', 'id="eveningPrompt"', 'class="mood-row"', 'id="briefLine"', 'id="openReminders"', 'id="noteBtn"']) {
     assert.ok(!head.includes(moved), moved + ' is no longer above the stations');
   }
 });
