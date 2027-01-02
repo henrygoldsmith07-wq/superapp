@@ -225,10 +225,6 @@
         "Language / Iaith",
         "Backup JSON",
         "Your AI key (optional)",
-        "Continue with a provider",
-        "Continue with Google",
-        "Continue with Apple",
-        "Continue with GitHub",
         "Partner code",
         "Reminders",
         "Today's reminders",
@@ -446,7 +442,7 @@
     {
       "tag": "h3",
       "id": null,
-      "text": "AccountLocal only"
+      "text": "Your day lives on this deviceNo account, no server"
     },
     {
       "tag": "h3",
@@ -456,7 +452,7 @@
     {
       "tag": "h3",
       "id": null,
-      "text": "Accountability partnerShared streak &middot; 0 days"
+      "text": "Accountability partnerYour streak &middot; 0 days"
     },
     {
       "tag": "h3",

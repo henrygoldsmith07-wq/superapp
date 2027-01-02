@@ -10766,7 +10766,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (codeEl) codeEl.textContent = state.partner.code;
     var streak = partnerStreakDays();
     var meta = $('#partnerStreak');
-    if (meta) meta.textContent = 'Shared streak · ' + streak + (streak === 1 ? ' day' : ' days');
+    if (meta) meta.textContent = 'Your streak · ' + streak + (streak === 1 ? ' day' : ' days');
     var linked = !!state.partner.linked;
     var linkRow = $('#partnerLinkRow'), linkedRow = $('#partnerLinkedRow');
     if (linkRow) linkRow.hidden = linked;

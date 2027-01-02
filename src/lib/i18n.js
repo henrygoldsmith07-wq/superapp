@@ -220,7 +220,7 @@
     'settings.backupAria': { en: 'Backup JSON', cy: 'JSON wrth gefn' },
     'settings.importPlaceholder': { en: 'Paste dayward.v1 JSON', cy: 'Gludia JSON dayward.v1' },
     'settings.aiTitle': { en: 'Bring your own AI key', cy: 'Defnyddia dy allwedd AI' },
-    'settings.aiNote': { en: 'Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.', cy: "Dewisol — bydd yn gallu rhoi atebion llawnach yn nes ymlaen. Ni chaiff ei anfon i unman yn y fersiwn hwn; dim ond ar y ddyfais hon y caiff ei storio." },
+    'settings.aiNote': { en: 'Optional — stored in this browser only. Never sent anywhere in this build; nothing reads it, so no answer changes.', cy: "Dewisol — caiff ei gadw yn y porwr hwn yn unig. Ni chaiff ei anfon i unman yn y fersiwn hwn; nid oes dim yn ei ddarllen, felly nid yw'r un ateb yn newid." },
     'settings.keyPlaceholder': { en: 'Paste a key', cy: 'Gludia allwedd' },
     'settings.keyAria': { en: 'Your AI key (optional)', cy: 'Dy allwedd AI (dewisol)' },
     'settings.clearKey': { en: 'Clear key', cy: 'Dileu allwedd' },

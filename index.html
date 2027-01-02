@@ -1728,7 +1728,7 @@
 
         <section class="set-group">
           <h3 class="set-gh"><span data-i18n="settings.aiTitle">Bring your own AI key</span></h3>
-          <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
+          <p class="byok-note" data-i18n="settings.aiNote">Optional — stored in this browser only. Never sent anywhere in this build; nothing reads it, so no answer changes.</p>
           <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
           <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
           <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
@@ -1745,28 +1745,11 @@
           <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
         </section>
 
-        <section class="set-group">
-          <h3 class="set-gh"><span>Account</span><span class="set-gh-meta" id="acctStatus">Local only</span></h3>
-          <div class="acct" id="acctCard">
-            <p class="acct-note" id="acctNote">Dayward works on this device alone. Sign in to sync your day.</p>
-            <label class="acct-label" for="acctEmail">Email</label>
-            <input class="acct-input" id="acctEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" />
-            <label class="acct-label" for="acctPassword">Password</label>
-            <input class="acct-input" id="acctPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" />
-            <div class="acct-row">
-              <button class="acct-btn primary" id="acctSignUp" type="button">Sign up</button>
-              <button class="acct-btn" id="acctSignIn" type="button">Sign in</button>
-              <button class="acct-btn" id="acctSignOut" type="button" hidden>Sign out</button>
-              <button class="acct-btn" id="acctSync" type="button" hidden>Sync now</button>
-            </div>
-            <div class="acct-social" role="group" aria-label="Continue with a provider">
-              <button class="acct-prov" data-provider="google" type="button" aria-label="Continue with Google"><svg class="ic acct-glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>Google</button>
-              <button class="acct-prov" data-provider="apple" type="button" aria-label="Continue with Apple"><svg class="ic acct-glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8-1.29-1.82-2.32-4.63-2.32-7.28 0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.38 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.95 4.45z"/></svg>Apple</button>
-              <button class="acct-prov" data-provider="github" type="button" aria-label="Continue with GitHub"><svg class="ic acct-glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.2 11.4.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.04-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.49 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.3 0 .32.21.7.82.58C20.56 22.3 24 17.8 24 12.5 24 5.87 18.63.5 12 .5z"/></svg>GitHub</button>
-            </div>
-            <button class="acct-link" id="acctMagic" type="button">Email me a sign-in link</button>
-            <p class="acct-msg" id="acctMsg" role="status" aria-live="polite"></p>
-          </div>
+        <section class="set-group" id="dataGroup">
+          <h3 class="set-gh"><span>Your day lives on this device</span><span class="set-gh-meta">No account, no server</span></h3>
+          <p class="dev-lead" id="dataNote">Everything you log &mdash; days, study, food, money, notes &mdash; is stored in this browser on this device. There is no Dayward account and no server; nothing leaves this device.</p>
+          <p class="dev-lead" id="dataMove">To back up or move your day: tap <strong>Export dayward.v1.json</strong> above and keep the file. On the other device, or after a reinstall, paste it into <strong>Restore a backup</strong> and tap Restore.</p>
+          <p class="dev-lead" id="dataCaveat">Clearing this site&rsquo;s data in your browser wipes the day with it, so export a copy first.</p>
         </section>
 
         <section class="set-group">
@@ -1776,7 +1759,8 @@
         </section>
 
         <section class="set-group">
-          <h3 class="set-gh"><span data-i18n="card.partner">Accountability partner</span><span class="set-gh-meta" id="partnerStreak">Shared streak &middot; 0 days</span></h3>
+          <h3 class="set-gh"><span data-i18n="card.partner">Accountability partner</span><span class="set-gh-meta" id="partnerStreak">Your streak &middot; 0 days</span></h3>
+          <p class="dev-lead" id="partnerNote">There is no server, so Dayward cannot see your partner&rsquo;s days. The code is a label you swap by hand, and the streak below counts your own days.</p>
           <div class="pr-code-row">
             <span class="pr-label">Your code</span>
             <span class="pr-code" id="partnerCode">DAY-••••</span>

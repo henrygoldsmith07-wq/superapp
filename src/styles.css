@@ -6684,27 +6684,6 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .ns-mic::after{content:"";position:absolute;inset:-4px}
 .bill-input:focus-visible,.bill-screen .text-btn:focus-visible,.fp-close:focus-visible,.fp-switch:focus-visible,.fp-seg button:focus-visible,.pr-btn:focus-visible,.pr-input:focus-visible,.partner-card .text-btn:focus-visible,.ns-mic:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 
-/* ---- account + sync (D14 cloud): one accent (screen --sun), tinted surfaces only ---- */
-.acct{margin:14px 0 4px;padding:14px;border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);display:grid;gap:8px}
-.acct-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.acct-title{margin:0;font-size:15px;font-weight:700;color:var(--t-strong)}
-.acct-status{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted)}
-.acct-note{margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
-.acct-label{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-.acct-input{width:100%;min-height:40px;padding:9px 11px;border-radius:var(--r-inner);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px}
-.acct-input:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
-.acct-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
-.acct-btn{--pill-h:40px;padding:0 var(--pill-pad-text);min-height:40px;border-radius:var(--pill-r);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;font-weight:600}
-.acct-btn.primary{background:var(--sun);color:var(--ink);border-color:transparent}
-.acct-btn:disabled{opacity:.45}
-.acct-social{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.acct-prov{min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border-radius:var(--r-inner);border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;font-weight:600;transition:background .16s,transform .12s var(--ease-out)}
-.acct-prov:active{transform:scale(.97)}
-.acct-glyph{width:14px;height:14px;flex:none}
-.acct-link{justify-self:start;padding:4px 0;border:0;background:none;color:var(--sun);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:2px}
-.acct-msg{margin:0;min-height:16px;font-size:12px;line-height:1.4;color:var(--muted)}
-.acct-msg.bad{color:var(--warn)}
-.acct-msg.good{color:var(--supps)}
 .note-body p{margin:0}
 .note-body strong{color:var(--t-strong);font-weight:650}
 .note-body em{font-style:italic}
@@ -6723,7 +6702,6 @@ html[data-theme="paper"] .set-btn.primary:hover{filter:brightness(.94)}
 .hb-move-btn:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
 .habit.hb-ghost{opacity:.35}
 .habit.hb-chosen{border-color:var(--line-strong);box-shadow:0 12px 28px -12px rgba(0,0,0,.6)}
-@media (prefers-reduced-motion:reduce){.acct-prov{transition:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* Touch targets — 44x44 minimum hit area at 390x844 without changing the visual size */
 .icon-btn,.note-btn,.coach-tally,.coach-send,.wt-btn,.st-time,.st-main,.st-check,.fc-fridge,.fc-order,.text-btn,.sel,.coach-input{position:relative}
@@ -7541,7 +7519,7 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .nt-sect{margin-top:14px}
 /* 44px tap targets: pass 2 (Today, Move, Screen, Sleep, Week, Calendar, Settings, Money, Bill, Habits) */
 .icon-btn{min-width:44px;min-height:44px}
-.dg-next,.note-btn,.why-hit,.theme-mode,.note-copy,.text-btn,.acct-link,.bk-link{display:inline-flex;align-items:center;min-height:44px}
+.dg-next,.note-btn,.why-hit,.theme-mode,.note-copy,.text-btn,.bk-link{display:inline-flex;align-items:center;min-height:44px}
 .note-clear{min-width:44px;min-height:44px}
 .st-main{display:flex;align-items:center;min-height:44px}
 #runKm,#runTime,.run-save{min-height:44px}
@@ -7552,7 +7530,7 @@ html[data-theme="paper"] .wd-reveal{color:var(--t-strong);border-color:rgba(163,
 .wi-range{height:44px}
 #noteSearch{min-height:44px}
 .ec-date,.ec-repeat{min-height:44px}
-.acct-input,.acct-btn,.acct-prov,.byok-input,.amt-input,.add-btn{min-height:44px}
+.byok-input,.amt-input,.add-btn{min-height:44px}
 .heat-pick{min-width:44px}
 .switch,.st-check{position:relative}
 .switch::after,.st-check::after{content:"";position:absolute;inset:-8px;border-radius:var(--pill-r)}
@@ -8135,18 +8113,18 @@ html[data-theme="paper"] .lg-wk-bar{background:rgba(0,0,0,.05)}
 .screen.settings .set-gh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:500}
 .screen.settings .set-gh-meta{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:none;color:var(--dim)}
 .screen.settings .set-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.screen.settings .bk-btn,.screen.settings .acct-btn,.screen.settings .pr-btn,.screen.settings .text-btn,.screen.settings .bk-clear,.screen.settings .acct-prov,.screen.settings .lang-btn{min-height:44px}
+.screen.settings .bk-btn,.screen.settings .pr-btn,.screen.settings .text-btn,.screen.settings .bk-clear,.screen.settings .lang-btn{min-height:44px}
 .screen.settings .bk-btn{flex:1 1 auto;min-width:140px}
 .screen.settings .lang-seg{display:inline-flex;gap:6px}
 .screen.settings .lang-btn{--pill-h:30px;--pill-icon:15px;--pill-pad:18px;padding:0 var(--pill-pad-text);border-radius:var(--pill-r);border:1px solid var(--line);background:transparent;color:var(--muted);font-family:var(--font);font-size:13px}
 .screen.settings .lang-btn.on{background:rgba(var(--ac),.16);border-color:rgba(var(--ac),.5);color:var(--ac)}
 .screen.settings .set-status{margin-top:8px;font-family:var(--mono);font-size:9px;letter-spacing:.04em;color:var(--dim)}
-.screen.settings .acct,.screen.settings .src-list,.screen.settings .dev-grid{background:transparent;border:0;padding:0}
-.screen.settings .acct-input,.screen.settings .byok-input,.screen.settings .pr-input{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:15px}
+.screen.settings .src-list,.screen.settings .dev-grid{background:transparent;border:0;padding:0}
+.screen.settings .byok-input,.screen.settings .pr-input{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--w-1);color:var(--text);font-family:var(--font);font-size:15px}
 .screen.settings .bk-json{width:100%;min-height:88px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--w-1);color:var(--text);font-family:var(--mono);font-size:12px}
-.screen.settings .acct-row,.screen.settings .acct-social,.screen.settings .bk-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.screen.settings .bk-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .screen.settings .dropzone{min-height:96px;border:1px dashed var(--line-strong);border-radius:14px;background:transparent}
-.screen.settings .src-note,.screen.settings .dev-lead,.screen.settings .byok-note,.screen.settings .acct-note{margin:0 0 10px;font-family:var(--font);font-size:13px;line-height:1.5;color:var(--muted)}
+.screen.settings .src-note,.screen.settings .dev-lead,.screen.settings .byok-note{margin:0 0 10px;font-family:var(--font);font-size:13px;line-height:1.5;color:var(--muted)}
 .screen.settings .bk-clear{margin-top:10px;color:#FF6B6B;border-color:rgba(255,107,107,.35)}
 /* clean-open-275 */
 .screen[data-screen="weather"] .wx-card{padding:14px 16px;margin-top:10px}
@@ -8413,17 +8391,17 @@ html[data-theme="paper"] .rh-cell{background:rgba(0,0,0,.05)}
 .rh-pair-o{grid-column:1/-1;font-family:var(--mono);font-size:9.5px;color:var(--muted)}
 
 /* one height re-centres radius and both paddings: derived on the pill itself, not at :root */
-.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.acct-btn,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag{--pill-r:calc(var(--pill-h) / 2);--pill-pad-icon:calc((var(--pill-h) - var(--pill-icon)) / 2);--pill-pad-text:calc(var(--pill-pad) + .21 * var(--pill-r))}
+.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag{--pill-r:calc(var(--pill-h) / 2);--pill-pad-icon:calc((var(--pill-h) - var(--pill-icon)) / 2);--pill-pad-text:calc(var(--pill-pad) + .21 * var(--pill-r))}
 /* pills: shared states - pressed spring, focus ring keeps the pill radius, disabled, quiet variant */
-.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.acct-btn,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag:focus-visible{border-radius:var(--pill-r);outline:2px solid var(--t-strong);outline-offset:2px}
-.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.acct-btn,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag:active{transform:scale(var(--press-scale));transition:transform var(--dur-tap) var(--ease-out)}
-.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.acct-btn,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag:disabled{opacity:.42;cursor:not-allowed}
+.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag:focus-visible{border-radius:var(--pill-r);outline:2px solid var(--t-strong);outline-offset:2px}
+.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag:active{transform:scale(var(--press-scale));transition:transform var(--dur-tap) var(--ease-out)}
+.back-btn,.test-log-btn,.test-cancel,.test-save,.cta,.f-all-btn,.step-btn,.w-done,.ob-cta,.rc-reveal,.rest-cta,.rv-reveal,.ls-link,.ls-done,.ns-save,.ci-open,.ci-chip,.rest-btn,.rest-opt,.ln-act,.flow-pill,.fp-seg button,.wt-btn,.q-back,.rb-tab,.rb-add,.rb-done,.rb-tpl-btn,.w-share,.rv-share,.ask-chip,.tt-chip,.tt-save,.cat-chip,.add-btn,.ack-undo,.bk-btn,.sr-skip,.sr-log,.sr-got,.ms-logrun,.ms-save,.lib-chip,.lib-more,.lib-recent-chip,.empty-act,.tip-next,.chg-btn,.srep-apply,.srep-later,.ns-chip,.ns-stop,.read-btn,.src-pill,.src-btn,.rec-log-save,.hw-open,.mem-btn,.body-add,.body-import,.read-tab,.rd-act,.rd-btn,.tk-toast-undo,.tk-menu-btn,.tk-save,.wins-go,.src-mday,.wd-reveal,.wd-learn,.tq-next,.tq-ghost,.wx-pick,.hw-vital,.sl-addbtn,.sl-chip,.sl-act,.lg-band,.off-act,.bva-month,.screen.memories .mem-btn,.screen.memories .mem-save,.screen.breath .br-pat,.screen.breath .br-len,.screen.breath .br-start,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag:disabled{opacity:.42;cursor:not-allowed}
 /* quiet pill: translucent secondary on any surface */
 .pill-ghost{background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--rule);border-radius:var(--pill-r)}
 
 /* sub-44 pills keep their drawn size; the touch target is 44px tall (docs/taste-2027.md) */
-.test-log-btn,.test-cancel,.test-save,.f-all-btn,.rc-reveal,.ns-save,.ci-chip,.rest-btn,.rest-opt,.ln-act,.fp-seg button,.q-back,.rb-tab,.rb-tpl-btn,.rv-share,.tt-chip,.sr-skip,.sr-got,.ms-logrun,.lib-chip,.ns-chip,.acct-btn,.src-pill,.src-mday,.wx-pick,.hw-vital,.sl-chip,.sl-act,.lg-band,.bva-month,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag{position:relative}
-.test-log-btn::after,.test-cancel::after,.test-save::after,.f-all-btn::after,.rc-reveal::after,.ns-save::after,.ci-chip::after,.rest-btn::after,.rest-opt::after,.ln-act::after,.fp-seg button::after,.q-back::after,.rb-tab::after,.rb-tpl-btn::after,.rv-share::after,.tt-chip::after,.sr-skip::after,.sr-got::after,.ms-logrun::after,.lib-chip::after,.ns-chip::after,.acct-btn::after,.src-pill::after,.src-mday::after,.wx-pick::after,.hw-vital::after,.sl-chip::after,.sl-act::after,.lg-band::after,.bva-month::after,.screen.settings .lang-btn::after,.m-clear::after,.fr-vote-pill::after,.fr-plan-tag::after{content:"";position:absolute;left:0;top:50%;width:100%;height:max(100%,44px);transform:translateY(-50%)}
+.test-log-btn,.test-cancel,.test-save,.f-all-btn,.rc-reveal,.ns-save,.ci-chip,.rest-btn,.rest-opt,.ln-act,.fp-seg button,.q-back,.rb-tab,.rb-tpl-btn,.rv-share,.tt-chip,.sr-skip,.sr-got,.ms-logrun,.lib-chip,.ns-chip,.src-pill,.src-mday,.wx-pick,.hw-vital,.sl-chip,.sl-act,.lg-band,.bva-month,.screen.settings .lang-btn,.m-clear,.fr-vote-pill,.fr-plan-tag{position:relative}
+.test-log-btn::after,.test-cancel::after,.test-save::after,.f-all-btn::after,.rc-reveal::after,.ns-save::after,.ci-chip::after,.rest-btn::after,.rest-opt::after,.ln-act::after,.fp-seg button::after,.q-back::after,.rb-tab::after,.rb-tpl-btn::after,.rv-share::after,.tt-chip::after,.sr-skip::after,.sr-got::after,.ms-logrun::after,.lib-chip::after,.ns-chip::after,.src-pill::after,.src-mday::after,.wx-pick::after,.hw-vital::after,.sl-chip::after,.sl-act::after,.lg-band::after,.bva-month::after,.screen.settings .lang-btn::after,.m-clear::after,.fr-vote-pill::after,.fr-plan-tag::after{content:"";position:absolute;left:0;top:50%;width:100%;height:max(100%,44px);transform:translateY(-50%)}
 /* atlas-open-261 */
 .lift-bar{display:block;width:100%;height:72px;color:rgb(var(--acrgb));margin:2px 0 2px}
 .lift-num{display:flex;align-items:baseline;gap:6px}
