@@ -8508,3 +8508,13 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .wk-more[open] > summary::after{content:'–'}
 .wk-more[open] > summary{border-bottom:1px solid var(--line)}
 .wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+
+/* clean-open-279 - teacher: one main thing. The question leads; topic, progress and score are quiet meta. */
+.screen.teacher .area-title h2{font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--t-body)}
+.screen.teacher .area-source{text-align:right}
+.screen.teacher .anchor{display:none}
+.screen.teacher.is-done .anchor{display:block;margin-top:8px}
+.screen.teacher .tq-card{padding:0;border:0;border-radius:0;background:none}
+.screen.teacher .tq-q{margin:10px 0 18px;font-size:27px;line-height:1.18;letter-spacing:-.03em}
+.screen.teacher .tq-opts{gap:10px}
+.screen.teacher .tq-opt{min-height:56px;font-size:15px}
