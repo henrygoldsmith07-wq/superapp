@@ -5846,16 +5846,17 @@ $('#studyReview').addEventListener('click', function (ev) {
   var coursesBodyEl = $('#coursesBody');
   if (coursesBodyEl) coursesBodyEl.addEventListener('click', function (ev) {
     var cs = $('.screen[data-screen="courses"]');
+    if (ev.target.closest('.c-fold-sum')) { coursesView.listOpen = !coursesView.listOpen; return; }
     var strand = ev.target.closest('[data-strand]');
     if (strand) {
-      coursesView = { strandId: strand.getAttribute('data-strand'), courseId: null, pick: null, lesson: 0 };
+      coursesView = { strandId: strand.getAttribute('data-strand'), courseId: null, pick: null, lesson: 0, listOpen: coursesView.listOpen };
       renderCourses();
       if (cs) cs.scrollTop = 0;
       return;
     }
     var course = ev.target.closest('[data-course]');
     if (course) {
-      coursesView = { strandId: coursesView.strandId, courseId: course.getAttribute('data-course'), pick: null, lesson: 0 };
+      coursesView = { strandId: coursesView.strandId, courseId: course.getAttribute('data-course'), pick: null, lesson: 0, listOpen: coursesView.listOpen };
       renderCourses();
       if (cs) cs.scrollTop = 0;
       return;
@@ -11261,6 +11262,8 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       var sp = CRS.strandProgress(strand, state.courses);
       var next = CRS.nextUnread(strand, state.courses);
       coursesAnchor(sp.read, 'of ' + sp.total + ' read', strand.blurb || '');
+      var ssteps = $('#coursesSteps');
+      if (ssteps) ssteps.innerHTML = '<i><b style="width:' + sp.pct + '%"></b></i>';
       body.innerHTML = '<div class="c-list">' + strand.courses.map(function (c) {
         var done = CRS.isRead(state.courses, c.id);
         var isNext = !done && next && next.id === c.id;
@@ -11277,20 +11280,16 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     $('#coursesBig').textContent = 'Courses';
     coursesAnchor(tot.read, 'of ' + tot.total + ' read', '');
     var steps = $('#coursesSteps');
-    if (steps) steps.innerHTML = strands.map(function (s) {
-      var sp2 = CRS.strandProgress(s, state.courses);
-      return '<i><b style="width:' + sp2.pct + '%"></b></i>';
-    }).join('');
-    body.innerHTML = '<div class="c-list">' + strands.map(function (s) {
-      var p = CRS.strandProgress(s, state.courses);
-      var len = 2 * Math.PI * 13;
-      var full = p.total > 0 && p.read >= p.total;
-      return '<button class="c-mod' + (full ? ' full' : '') + '" data-strand="' + s.id + '" type="button">' +
-        '<svg class="c-ring" viewBox="0 0 32 32" aria-hidden="true"><circle class="c-ring-bg" cx="16" cy="16" r="13"/>' +
-        '<circle class="c-ring-fg" cx="16" cy="16" r="13" stroke-dasharray="' + len.toFixed(1) + '" stroke-dashoffset="' + (len * (1 - p.pct / 100)).toFixed(1) + '"/></svg>' +
-        '<span class="c-mod-name">' + escapeHtml(s.name) + '</span>' +
-        '<span class="c-mod-count">' + p.read + '/' + p.total + '</span></button>';
-    }).join('') + '</div>';
+    if (steps) steps.innerHTML = '<i><b style="width:' + tot.pct + '%"></b></i>';
+    body.innerHTML = '<details class="c-fold" id="coursesFold"' + (coursesView.listOpen ? ' open' : '') + '>' +
+      '<summary class="c-fold-sum"><span class="c-fold-k">All ' + strands.length + ' strands</span><span class="c-fold-go" aria-hidden="true"><svg class="ic"><use href="#i-right"/></svg></span></summary>' +
+      '<div class="c-list">' + strands.map(function (s) {
+        var p = CRS.strandProgress(s, state.courses);
+        var full = p.total > 0 && p.read >= p.total;
+        return '<button class="c-mod' + (full ? ' full' : '') + '" data-strand="' + s.id + '" type="button">' +
+          '<span class="c-mod-name">' + escapeHtml(s.name) + '</span>' +
+          '<span class="c-mod-count">' + p.read + '/' + p.total + '</span></button>';
+      }).join('') + '</div></details>';
   }
 
   function drawDotMatrixCanvas(c, text, cx, top, o) {
