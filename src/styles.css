@@ -8597,3 +8597,15 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen[data-screen="habits"] .heat-kicker{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .screen[data-screen="habits"] .heat-num{font-size:26px}
 .screen[data-screen="habits"] .habit-list{margin-top:18px}
+/* clean-open-268 */
+/* one main thing: the ring; rhythm + length fold behind one quiet row; fits 360 and 390 with 44px targets */
+.screen.breath .breath-ring{width:clamp(210px,62vw,268px);height:clamp(210px,62vw,268px)}
+.screen.breath .br-opts{width:100%;max-width:340px;margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+.screen.breath .br-opts-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+.screen.breath .br-opts-sum::-webkit-details-marker{display:none}
+.screen.breath .br-opts-sum::after{content:'+';font-size:16px;line-height:1;color:var(--muted)}
+.screen.breath .br-opts[open] .br-opts-sum::after{content:'\2212'}
+.screen.breath .br-opts-sum:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px;border-radius:8px}
+.screen.breath .breath-patterns,.screen.breath .breath-lengths{width:100%;max-width:340px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}
+.screen.breath .br-len,.screen.breath .br-pat{min-height:44px;padding:0 8px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.screen.breath .br-sum{max-width:100%}
