@@ -1851,6 +1851,28 @@ test('pricedrop: the module still loads for saved data, and the Money screen no 
   }
 });
 
+test('money screen: the total is the only main thing and the rest folds behind quiet rows', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="money"');
+  const sec = html.slice(start, html.indexOf('</section>', start));
+  assert.equal((sec.match(/class="big"/g) || []).length, 1, 'one big number on the screen');
+  assert.equal((sec.match(/<details/g) || []).length, 3, 'three quiet folds');
+  for (const id of ['moneyWentFold', 'moneyAddFold', 'moneyLogFold']) assert.ok(sec.includes('id="' + id + '"'), 'missing #' + id);
+  for (const id of ['moneyKey', 'spendCats', 'spendAdd', 'spendAck', 'moneyEntries', 'moneyEntriesEmpty', 'addDateMeta', 'moneyCatsMeta']) {
+    assert.ok(sec.includes('id="' + id + '"'), 'still mounted: ' + id);
+  }
+  assert.ok(sec.indexOf('money-hero') < sec.indexOf('moneyWentFold'), 'the anchor reads first');
+  assert.ok(sec.indexOf('id="spendAdd"') > sec.indexOf('id="moneyAddFold"'), 'no filled button competes above the folds');
+  assert.equal((sec.match(/class="card /g) || []).length, 0, 'no card chrome left on money');
+});
+
+test('money screen: the log fold owns the remove and clear clicks it renders', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("document.getElementById('moneyLogFold')"), 'the delegated click handler is bound to the live fold');
+  assert.ok(!app.includes("querySelector('.money-recent')"), 'no listener bound to markup that no longer exists');
+  assert.ok(app.includes("if (moneyFilter) { var lf = document.getElementById('moneyLogFold'); if (lf) lf.open = true; }"), 'tapping a category opens the log');
+});
+
 test('screens: one DIRTY map and it lists every screen renderScreen can draw', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.equal([...app.matchAll(/var DIRTY = \{/g)].length, 1, 'a second DIRTY map shadows the first and kills those tabs');
@@ -1883,7 +1905,8 @@ test('money screen: one anchor, one categories card, add spend and the logged li
   for (const id of ['moneyBig', 'moneyMonthLabel', 'budgetFill', 'moneySub', 'moneyKey', 'moneyCatsMeta', 'spendAmount', 'spendMerchant', 'spendCats', 'spendAdd', 'spendAck', 'addDateMeta', 'moneyEntries', 'moneyEntriesMeta', 'moneyEntriesEmpty']) {
     assert.ok(sec.includes('id="' + id + '"'), 'missing #' + id);
   }
-  assert.equal((sec.match(/class="card /g) || []).length, 3, 'money keeps three cards: categories, add, logged');
+  assert.equal((sec.match(/class="card /g) || []).length, 0, 'no card chrome on money: the blocks are quiet folds');
+  assert.equal((sec.match(/class="money-fold"/g) || []).length, 3, 'categories, add, logged');
   assert.equal((sec.match(/money-entries|class="money-cats"/g) || []).length, 2);
   for (const gone of ['nwSeries', 'bvaBars', 'pdList', 'envList', 'moneyChart', 'moneyMerchants', 'momList', 'moneyStack', 'budgetBar', 'moneyBudget']) {
     assert.ok(!sec.includes('id="' + gone + '"'), 'money screen should not mount #' + gone);
