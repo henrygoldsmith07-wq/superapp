@@ -8516,17 +8516,18 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen[data-screen="move"] .ot-fold[open] .ot-sum::after{content:"\2212"}
 .screen[data-screen="move"] .ot-body{padding:4px 0 14px}
 
-/* clean-open-274 */
-.screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.screen.week .wk-entries .wx-entry{margin-top:0}
-.wk-more{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
-.wk-more > summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;min-height:44px}
-.wk-more > summary::-webkit-details-marker{display:none}
-.wk-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
-.wk-more[open] > summary::after{content:'–'}
-.wk-more[open] > summary{border-bottom:1px solid var(--line)}
-.wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
-
+/* omt-open-277 — challenge: one main thing (today's check-in), everything else secondary */
+.chg .omt-main{margin-top:2px}
+.chg .omt-main .chg-goal-text{margin:0;font-size:25px;font-weight:700;letter-spacing:-.03em;line-height:1.15;color:var(--t-strong)}
+.chg .omt-main .chg-goal-text.omt-done-line{font-size:18px;font-weight:600;color:var(--t-title)}
+.chg .omt-sub{margin:16px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chg .chg-grid.omt-quiet{margin:10px 0 0;gap:4px}
+.chg .chg-grid.omt-quiet .chg-cell{min-height:34px;border-radius:10px;font-size:10px}
+.chg .chg-grid.omt-quiet .chg-cell .ic{width:12px;height:12px}
+.chg .chg-grid.omt-quiet .chg-cell.done{background:rgba(var(--ac),.16);border-color:transparent;color:rgb(var(--ac))}
+.chg .chg-grid.omt-quiet .chg-cell.today{border-color:rgba(var(--ac),.85);background:transparent;box-shadow:none}
+.chg .chg-controls{margin-top:8px;gap:4px}
+.chg .chg-btn{flex:0 0 auto;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;font-family:var(--font);font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--muted)}
 /* clean-open-279 - teacher: one main thing. The question leads; topic, progress and score are quiet meta. */
 .screen.teacher .area-title h2{font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--t-body)}
 .screen.teacher .area-source{text-align:right}
@@ -8675,3 +8676,13 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen.week .wk-quiet[open] > summary::after{content:'–'}
 .screen.week .wk-quiet[open] > summary{border-bottom:1px solid var(--line)}
 .screen.week .wk-quiet[open] > .card,.screen.week .wk-quiet[open] > div[id]{margin:12px}
+/* clean-open-274 */
+.screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.screen.week .wk-entries .wx-entry{margin-top:0}
+.wk-more{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
+.wk-more > summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.wk-more > summary::-webkit-details-marker{display:none}
+.wk-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
+.wk-more[open] > summary::after{content:'–'}
+.wk-more[open] > summary{border-bottom:1px solid var(--line)}
+.wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
