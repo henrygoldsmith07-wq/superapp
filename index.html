@@ -1871,27 +1871,41 @@
           <div class="anchor-sub" id="moneySub"></div>
         </div>
 
-        <div class="card money-went">
-          <div class="card-head"><span class="card-title">Where it went</span><span class="card-meta" id="moneyCatsMeta"></span></div>
+        <details class="money-fold" id="moneyWentFold">
+          <summary class="mfold-sum">
+            <span class="mfold-title">Where it went</span>
+            <span class="mfold-meta" id="moneyCatsMeta"></span>
+            <svg class="ic mfold-ic" aria-hidden="true"><use href="#i-right"/></svg>
+          </summary>
           <div class="money-cats" id="moneyKey"></div>
-        </div>
+        </details>
 
-        <div class="card money-add">
-          <div class="card-head"><span class="card-title" data-i18n="card.addSpend">Add spend</span><span class="card-meta" id="addDateMeta">Today</span></div>
-          <div class="add-row">
-            <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
-            <input id="spendMerchant" class="merchant-input" autocomplete="off" maxlength="24" placeholder="Merchant" aria-label="Merchant, optional">
+        <details class="money-fold" id="moneyAddFold">
+          <summary class="mfold-sum">
+            <span class="mfold-title" data-i18n="card.addSpend">Add spend</span>
+            <span class="mfold-meta" id="addDateMeta">Today</span>
+            <svg class="ic mfold-ic" aria-hidden="true"><use href="#i-right"/></svg>
+          </summary>
+          <div class="mfold-body">
+            <div class="add-row">
+              <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
+              <input id="spendMerchant" class="merchant-input" autocomplete="off" maxlength="24" placeholder="Merchant" aria-label="Merchant, optional">
+            </div>
+            <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
+            <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
+            <div class="add-ack" id="spendAck" role="status" aria-live="polite"></div>
           </div>
-          <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
-          <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
-          <div class="add-ack" id="spendAck" role="status" aria-live="polite"></div>
-        </div>
+        </details>
 
-        <div class="card money-recent">
-          <div class="card-head"><span class="card-title">Logged</span><span class="card-meta" id="moneyEntriesMeta"></span></div>
+        <details class="money-fold" id="moneyLogFold">
+          <summary class="mfold-sum">
+            <span class="mfold-title">Logged</span>
+            <span class="mfold-meta" id="moneyEntriesMeta"></span>
+            <svg class="ic mfold-ic" aria-hidden="true"><use href="#i-right"/></svg>
+          </summary>
           <ul class="money-entries" id="moneyEntries"></ul>
           <p class="m-empty" id="moneyEntriesEmpty" hidden>Nothing logged yet — add the first spend above.</p>
-        </div>
+        </details>
       </section>
 
       <section class="screen" data-screen="weather" aria-label="Weather" style="--ac:255,209,102;--acrgb:255,209,102">
