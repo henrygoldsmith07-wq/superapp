@@ -2786,6 +2786,10 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       list.appendChild(row);
     });
 
+    var suppEmptyEl = $('#suppEmpty');
+    var suppHeadEl = document.querySelector('[data-screen="supps"] .area-head');
+    if (suppEmptyEl) suppEmptyEl.hidden = D.supps.length > 0;
+    if (suppHeadEl) suppHeadEl.hidden = D.supps.length === 0;
     var magDays = HISTORY.filter(function (day) { return day.supps[3]; }).map(function (day) { return day.date; });
     if (!state.supps[3]) magDays = magDays.filter(function (x) { return x !== TODAY; });
     if (D.supps[3]) {
@@ -6257,6 +6261,7 @@ document.addEventListener('keydown', function (ev) {
     state.wind[i] = !state.wind[i];
     save('wind-down ' + (i + 1)); renderAll();
   });
+  if ($('#suppAddEmpty')) $('#suppAddEmpty').addEventListener('click', function () { var nb = $('#openNutrition'); if (nb) nb.click(); });
   $('#suppList').addEventListener('click', function (ev) {
     var row = ev.target.closest('.list-row');
     if (!row) return;
