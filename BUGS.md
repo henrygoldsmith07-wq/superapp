@@ -31,7 +31,7 @@ that sha, fixed on this branch, and the gates re-run after each fix: `node --tes
 ## Left open
 
 - **`#moveCta` has two click handlers** (`app.js:6255` toggles every exercise off/on and saves, `app.js:6279` calls `openRunner()`). Clicking the Move call-to-action flips all of today's exercise ticks before opening the session. Not fixed here: it is not obvious which of the two was intended, and changing it would change behaviour.
-- **`$('#openSettings')` still has two identical click listeners** (`app.js:7805`, `app.js:8416`). Idempotent, so no visible effect.
-- **`#excuseForm` submit is bound inside two render functions** (`app.js:5280`, `app.js:5749`), so re-renders can stack listeners. Left as-is — it needs a decision about which render owns it.
+- ~~**`$('#openSettings')` still has two identical click listeners**~~ — fixed 2 Jan (guardrail pass): one binding removed.
+- ~~**`#excuseForm` submit is bound inside two render functions**~~ — fixed 2 Jan: the block inside `setTab` (which re-bound the excuse list, tally, input and form on every tab switch) was removed; the init block now owns all four handlers once.
 - **Still tangled (23 functions over 20 branches).** Worst: `digestModel` (`src/lib/digest.js`) and `buildModel` (`src/lib/goalvideo.js`) at 29, `buildData` (`src/lib/aicontext.js`) at 28, `parseHealthCsv` (26), `renderScreen` (25), `parseQuickAdd` (25), `check` (`src/lib/excuse.js`) at 24. The bilingual copy strings in digest/goalvideo make them the next target.
 - **Boot payload is still 2.97 MB.** 139 files load before the menu: `app.js` 662.9 KB, `styles.css` 524.8 KB, Chart.js 201.1 KB. Deferring the ~500 KB of `src/data/canon-*.js` until Learn/Teacher open is the next real win; it was not tried here because it changes when those globals exist for the tests.

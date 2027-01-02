@@ -89,7 +89,6 @@
   var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var AREAS = ['move', 'screen', 'sleep', 'supps'];
-  var AREA_NAMES = ['Move', 'Screen', 'Sleep', 'Supps'];
   var BY_DATE = {};
   HISTORY.forEach(function (d) { BY_DATE[d.date] = d; });
   function emptyState(copy, label, act) {
@@ -489,9 +488,6 @@
   }
 
   /* ---------- themes: dusk (ink blue), dawn (warm charcoal + orange), forest (deep green ink). Auto = system (paper on light); Auto by time = dawn before 08:00, dusk after 19:00, system in between ---------- */
-  var THEME_COLOR = T.GROUND;
-  var mqLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-
   save(); // persist a migrated (schema 1 → 2) or first-run state straight away
 
   /* ---------- themes: dusk (ink blue), dawn (warm charcoal + orange), forest (deep green ink). Auto = system (paper on light); Auto by time = dawn before 08:00, dusk after 19:00, system in between ---------- */
@@ -3227,12 +3223,6 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function deleteNote() { commitNote(''); }
 
   /* ---------- year log: mood heat-strip, average line, check-in ---------- */
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
   function renderCheckinCard() {
     var e = state.checkins[TODAY];
     var body = $('#moodCheckBody'), meta = $('#moodCheckMeta');
@@ -5245,34 +5235,6 @@ function studyExtra() {
     if (name === 'study') { studyState.revealed = false; }
     if (DIRTY[name]) renderScreen(name);
     document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-screen') === name); });
-    var excuseListEl = $("#excuseList");
-  if (excuseListEl) {
-    excuseListEl.addEventListener("click", function (ev) {
-      if (ev.target.closest("#excuseMore")) { excuseListAll = !excuseListAll; renderExcuse(); }
-    });
-  }
-  var tallyBtn = $("#excuseTally");
-  if (tallyBtn) {
-    tallyBtn.addEventListener("click", function () { excuseLogOpen = !excuseLogOpen; renderExcuse(); });
-  }
-  var excuseInput = $("#excuseInput");
-  if (excuseInput) {
-    excuseInput.addEventListener('input', function () {
-      $('#excuseSend').disabled = !excuseInput.value.trim();
-    });
-    $('#excuseForm').addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var text = excuseInput.value.trim().replace(/\s+/g, ' ');
-      if (!text) return;
-      var res = X.check(text, excuseCtx());
-      state.excuses.push({ date: TODAY, text: text.slice(0, 120), real: !!(res && res.real) });
-      save();
-      excuseInput.value = '';
-      $('#excuseSend').disabled = true;
-      excuseListAll = false;
-      renderExcuse();
-    });
-  }
 
   $$('.tab').forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
@@ -5731,6 +5693,16 @@ function studyExtra() {
 
 
 
+  var excuseListEl = $("#excuseList");
+  if (excuseListEl) {
+    excuseListEl.addEventListener("click", function (ev) {
+      if (ev.target.closest("#excuseMore")) { excuseListAll = !excuseListAll; renderExcuse(); }
+    });
+  }
+  var tallyBtn = $("#excuseTally");
+  if (tallyBtn) {
+    tallyBtn.addEventListener("click", function () { excuseLogOpen = !excuseLogOpen; renderExcuse(); });
+  }
   var excuseInput = $('#excuseInput');
   if (excuseInput) {
     excuseInput.addEventListener('input', function () {
@@ -5745,6 +5717,7 @@ function studyExtra() {
       save();
       excuseInput.value = '';
       $('#excuseSend').disabled = true;
+      excuseListAll = false;
       renderExcuse();
     });
   }
@@ -8577,7 +8550,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       document.body.removeChild(ta);
     } catch (e) {}
   }
-  $('#openSettings').addEventListener('click', openSettings);
   var scEl = $('#settingsClose'); if (scEl) scEl.addEventListener('click', closeSettings);
   var ctxBackupEl = $('#ctxBackup'); if (ctxBackupEl) ctxBackupEl.addEventListener('click', closeSettings);
   var settingsEl = $('#settings'); if (settingsEl) settingsEl.addEventListener('click', function (ev) { if (ev.target === settingsEl) closeSettings(); });
@@ -9424,9 +9396,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     if (el) el.addEventListener('input', renderWhatIf);
   });
 
-  var FOOD_PANE = 'week';
-  var foodWeekCache = [];
-
   function renderEaten() {
     var top = F.topCooked(state.foodCooked, 3);
     var eat = '<div class="fc-eaten-head"><span class="sec-label">Recipes I ate most</span></div>';
@@ -9806,8 +9775,6 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     var p = target ? Math.min(1, done / target) : 0;
     return '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="hr-bg" cx="22" cy="22" r="17"/><circle class="hr-fg" cx="22" cy="22" r="17" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 22 22)"/></svg>';
   }
-
-  var hfDays = 3, hfIcon = HB.ICONS[0].icon;
 
   function renderHabitTemplates() {
     var el = $('#habitTemplates');
