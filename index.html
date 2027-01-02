@@ -1083,7 +1083,20 @@
 
         <div class="list" id="suppList"></div>
 
-        <div class="supp-empty" id="suppEmpty" hidden>
+        <form class="supp-add-form" id="suppAddForm" hidden>
+                    <label class="supp-add-lbl" for="suppAddName">Name</label>
+                    <input class="supp-add-in" id="suppAddName" maxlength="40" placeholder="e.g. Vitamin D3" autocomplete="off">
+                    <label class="supp-add-lbl" for="suppAddDose">Dose (optional)</label>
+                    <input class="supp-add-in" id="suppAddDose" maxlength="30" placeholder="e.g. 1000 IU" autocomplete="off">
+                    <label class="supp-add-lbl" for="suppAddTime">Time (optional)</label>
+                    <input class="supp-add-in" id="suppAddTime" maxlength="12" placeholder="e.g. 08:00" autocomplete="off">
+                    <p class="supp-add-msg" id="suppAddMsg" role="alert"></p>
+                    <div class="supp-add-row">
+                      <button class="supp-add-cancel" id="suppAddCancel" type="button">Cancel</button>
+                      <button class="supp-add-save" id="suppAddSave" type="submit">Add</button>
+                    </div>
+                  </form>
+                  <div class="supp-empty" id="suppEmpty" hidden>
           <p class="supp-empty-line">No supplements yet — add what you take and Dayward will track the streak.</p>
           <button class="supp-empty-add" id="suppAddEmpty" type="button">Add supplement</button>
         </div>

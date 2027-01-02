@@ -213,6 +213,7 @@
       habits: [],
       savelater: [],
       health: null,
+      suppsOwn: [],
       word: { date: '', pick: null },
       learned: {},
       flow: { enabled: true, strictness: 'full', vocab: [] },
@@ -447,6 +448,12 @@
       if (Array.isArray(saved.savelater)) next.savelater = SLE ? SLE.normalise(saved.savelater) : [];
       if (Array.isArray(saved.runs)) next.runs = saved.runs.filter(function (r) { return r && Number.isFinite(r.km) && r.km > 0; }).slice(-40);
       if (typeof saved.aiKey === 'string') next.aiKey = saved.aiKey.slice(0, 120);
+      if (Array.isArray(saved.suppsOwn)) {
+        next.suppsOwn = saved.suppsOwn.filter(function (e) { return e && typeof e.name === 'string' && e.name.trim(); })
+          .map(function (e) {
+            return { name: String(e.name).trim().slice(0, 40), dose: typeof e.dose === 'string' ? e.dose.trim().slice(0, 30) : '', time: typeof e.time === 'string' ? e.time.trim().slice(0, 12) : '' };
+          }).slice(0, 20);
+      }
       if (typeof saved.sample === 'boolean') next.sample = saved.sample;
       if (Array.isArray(saved.tasks)) next.tasks = TK.normalise(saved.tasks);
       if (saved.game) next.game = TK.normaliseGame(saved.game);
@@ -2758,7 +2765,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
   function renderSupps() {
     var d = derive(), m = d.m;
     var count = state.supps.filter(Boolean).length;
-    $('#suppCount').textContent = D.supps.length ? (count + ' / ' + D.supps.length) : '0';
+    var own = Array.isArray(state.suppsOwn) ? state.suppsOwn : [];
+    var totalSupps = D.supps.length + own.length;
+    $('#suppCount').textContent = totalSupps ? (count + ' / ' + totalSupps) : '0';
     var taken = [], missed = [];
     D.supps.forEach(function (s, i) { (state.supps[i] ? taken : missed).push(s.name + ' ' + s.dose); });
     setWhy('supps', '<b>Why ' + count + ' / ' + D.supps.length + ':</b> today Tue 29 Dec — taken: ' + (taken.join(', ') || 'none') + ' · missed: ' + (missed.join(', ') || 'none'));
@@ -2786,10 +2795,34 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
       list.appendChild(row);
     });
 
+    own.forEach(function (o, i) {
+      var row = document.createElement('div');
+      row.className = 'list-row supp-own';
+      var body = document.createElement('span');
+      body.className = 'lr-body';
+      var nm = document.createElement('span');
+      nm.className = 'lr-name';
+      nm.textContent = o.name;
+      var sub = document.createElement('span');
+      sub.className = 'lr-sub';
+      sub.textContent = (o.dose || 'own supplement') + (o.time ? ' \u00b7 ' + o.time : '');
+      body.appendChild(nm);
+      body.appendChild(sub);
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'supp-own-del';
+      del.setAttribute('data-supp-own-del', String(i));
+      del.setAttribute('aria-label', 'Remove ' + o.name);
+      del.textContent = 'Remove';
+      row.appendChild(body);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+
     var suppEmptyEl = $('#suppEmpty');
     var suppHeadEl = document.querySelector('[data-screen="supps"] .area-head');
-    if (suppEmptyEl) suppEmptyEl.hidden = D.supps.length > 0;
-    if (suppHeadEl) suppHeadEl.hidden = D.supps.length === 0;
+    if (suppEmptyEl) suppEmptyEl.hidden = totalSupps > 0;
+    if (suppHeadEl) suppHeadEl.hidden = totalSupps === 0;
     var magDays = HISTORY.filter(function (day) { return day.supps[3]; }).map(function (day) { return day.date; });
     if (!state.supps[3]) magDays = magDays.filter(function (x) { return x !== TODAY; });
     if (D.supps[3]) {
@@ -6261,8 +6294,39 @@ document.addEventListener('keydown', function (ev) {
     state.wind[i] = !state.wind[i];
     save('wind-down ' + (i + 1)); renderAll();
   });
-  if ($('#suppAddEmpty')) $('#suppAddEmpty').addEventListener('click', function () { var nb = $('#openNutrition'); if (nb) nb.click(); });
+  function toggleSuppAddForm(show) {
+    var f = $('#suppAddForm');
+    if (!f) return;
+    f.hidden = !show;
+    if (show) { var n = $('#suppAddName'); if (n) n.focus(); }
+  }
+  if ($('#suppAddEmpty')) $('#suppAddEmpty').addEventListener('click', function () { toggleSuppAddForm(true); });
+  if ($('#suppAddCancel')) $('#suppAddCancel').addEventListener('click', function () { toggleSuppAddForm(false); });
+  if ($('#suppAddForm')) $('#suppAddForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nm = ($('#suppAddName').value || '').trim().slice(0, 40);
+    var msg = $('#suppAddMsg');
+    if (!nm) { if (msg) msg.textContent = 'Give the supplement a name.'; return; }
+    if (!Array.isArray(state.suppsOwn)) state.suppsOwn = [];
+    if (state.suppsOwn.some(function (o) { return o.name.toLowerCase() === nm.toLowerCase(); })) { if (msg) msg.textContent = 'That one is already in your stack.'; return; }
+    state.suppsOwn.push({ name: nm, dose: ($('#suppAddDose').value || '').trim().slice(0, 30), time: ($('#suppAddTime').value || '').trim().slice(0, 12) });
+    save('own supplement');
+    if (msg) msg.textContent = '';
+    $('#suppAddForm').reset();
+    toggleSuppAddForm(false);
+    renderSupps();
+  });
   $('#suppList').addEventListener('click', function (ev) {
+    var ownDel = ev.target.closest('[data-supp-own-del]');
+    if (ownDel) {
+      var oi = parseInt(ownDel.getAttribute('data-supp-own-del'), 10);
+      if (Array.isArray(state.suppsOwn) && Number.isFinite(oi) && oi >= 0 && oi < state.suppsOwn.length) {
+        state.suppsOwn.splice(oi, 1);
+        save('own supplement removed');
+        renderSupps();
+      }
+      return;
+    }
     var row = ev.target.closest('.list-row');
     if (!row) return;
     var i = parseInt(row.getAttribute('data-supp'), 10);
