@@ -8518,3 +8518,17 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen.teacher .tq-q{margin:10px 0 18px;font-size:27px;line-height:1.18;letter-spacing:-.03em}
 .screen.teacher .tq-opts{gap:10px}
 .screen.teacher .tq-opt{min-height:56px;font-size:15px}
+/* one-main-sleep */
+.screen[data-screen="sleep"] .sl-hero{padding:0 0 18px;margin-bottom:0;border-bottom:0}
+.screen[data-screen="sleep"] .sl-k{color:var(--sleep)}
+.screen[data-screen="sleep"] .sl-big{margin-top:6px}
+.screen[data-screen="sleep"] .sl-big .why-hit{font-size:78px;line-height:.9}
+.screen[data-screen="sleep"] .sl-meta{font-size:13px;color:var(--muted)}
+.screen[data-screen="sleep"] .sl-fold{margin-top:10px}
+.screen[data-screen="sleep"] .sl-fold-sum{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none;font-size:13.5px;font-weight:600;color:var(--text);border-top:1px solid var(--line)}
+.screen[data-screen="sleep"] .sl-fold-sum::-webkit-details-marker{display:none}
+.screen[data-screen="sleep"] .sl-fold-sum::after{content:"+";font-family:var(--mono);font-size:15px;line-height:1;color:var(--muted)}
+.screen[data-screen="sleep"] .sl-fold[open] .sl-fold-sum::after{content:"\2212"}
+.screen[data-screen="sleep"] .sl-fold-body{padding:8px 0 0}
+.screen[data-screen="sleep"] .sl-fold .card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 0 14px;margin:0}
+.screen[data-screen="sleep"] .sl-fold .card-head{padding:0}
