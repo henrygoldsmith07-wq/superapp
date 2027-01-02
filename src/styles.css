@@ -8550,3 +8550,15 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen[data-screen="sleep"] .sl-fold-body{padding:8px 0 0}
 .screen[data-screen="sleep"] .sl-fold .card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 0 14px;margin:0}
 .screen[data-screen="sleep"] .sl-fold .card-head{padding:0}
+
+
+/* mob-open-260: ten tabs in a 5 x 2 grid so Money and Breath sit in the bar instead of wrapping out of it */
+.nav{grid-template-columns:repeat(5,1fr);height:calc(114px + env(safe-area-inset-bottom));padding:6px 4px env(safe-area-inset-bottom);align-content:start}
+.nav .tab{min-height:48px;padding-top:3px;gap:4px}
+.nav .tab .tab-label{line-height:1.15}
+.screen{padding-bottom:168px}
+@media (min-width:520px){
+  .nav{grid-template-columns:repeat(10,1fr);height:calc(76px + env(safe-area-inset-bottom));padding:8px 6px env(safe-area-inset-bottom)}
+  .screen{padding-bottom:112px}
+}
+/* /mob-open-260 */
