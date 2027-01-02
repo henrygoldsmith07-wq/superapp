@@ -8623,3 +8623,19 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen.medals .aw-name{font-size:14px}
 .screen.medals .aw-pips i{width:5px;height:5px}
 
+/* one-main-thing-learn */
+.screen.learn .area-head .area-title h2{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+.screen.learn .area-head .area-source{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--dim)}
+.screen.learn .learn-card{margin-top:8px;padding:24px 20px 20px}
+.screen.learn .learn-card .lc-title{font-size:27px;line-height:1.16;letter-spacing:-.035em}
+.screen.learn .learn-card .lc-open{margin-top:18px;font-size:14.5px}
+.screen.learn .rc{margin-top:22px;padding:0;border:0;background:transparent;box-shadow:none}
+.screen.learn .rc .card-head{margin-bottom:4px}
+.screen.learn .rc .card-title{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;text-transform:none}
+.screen.learn .rc .rc-anchor{gap:6px;margin:0 0 4px}
+.screen.learn .rc .rc-num{font-family:var(--font);font-size:16px;font-weight:600;letter-spacing:0;line-height:1.25;color:var(--muted)}
+.screen.learn .rc .rc-unit{font-family:var(--font);font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.screen.learn .rc .rc-row{padding:7px 0;font-size:12px}
+.screen.learn .rc .rc-k{font-size:8.5px;letter-spacing:.08em}
+.screen.learn .rc .rc-v{font-size:12px;color:var(--muted)}
+.screen.learn .rc .learn-entry.rc-start{display:none}

@@ -6865,3 +6865,15 @@ test('sleep: one main thing above the fold, everything else folded but still mou
   });
   assert.ok(sec.indexOf('<div class="card">') > foldIdx, 'no card competes with the hero above the fold');
 });
+
+test('learn screen one-main-thing: one anchor card, quiet recap, hidden duplicate CTA', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const at = css.indexOf('/* one-main-thing-learn */');
+  assert.ok(at > 0, 'one-main-thing-learn block exists');
+  const block = css.slice(at);
+  assert.ok(!/gradient/i.test(block), 'no gradients in the learn override block');
+  assert.match(block, /\.screen\.learn \.learn-card \.lc-title\{font-size:27px/, 'lesson title is the single anchor');
+  assert.match(block, /\.screen\.learn \.rc\{[^}]*background:transparent/, 'recap is flattened to secondary');
+  assert.match(block, /\.screen\.learn \.rc \.rc-num\{[^}]*font-size:16px/, 'recap number is no longer a second big number');
+  assert.match(block, /\.screen\.learn \.rc \.learn-entry\.rc-start\{display:none\}/, 'duplicate lesson CTA is hidden (id stays mounted)');
+});
