@@ -8498,16 +8498,23 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .today-more .tm-actions{display:flex;gap:8px}
 /* end today-one-282 */
 
-/* clean-open-274 */
-.screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.screen.week .wk-entries .wx-entry{margin-top:0}
-.wk-more{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
-.wk-more > summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;min-height:44px}
-.wk-more > summary::-webkit-details-marker{display:none}
-.wk-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
-.wk-more[open] > summary::after{content:'–'}
-.wk-more[open] > summary{border-bottom:1px solid var(--line)}
-.wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+/* onething-move-261 */
+.screen[data-screen="move"].active{display:flex;flex-direction:column}
+.screen[data-screen="move"] .area-head{margin-bottom:10px}
+.screen[data-screen="move"] .anchor-label{font-size:8.5px}
+.screen[data-screen="move"] .anchor-num .big{font-size:22px;color:var(--muted);letter-spacing:-.01em}
+.screen[data-screen="move"] .anchor-num .unit{font-size:9px;color:var(--muted)}
+.screen[data-screen="move"] .mv-bar-wrap{display:none}
+.screen[data-screen="move"] .anchor-sub{font-size:11px;color:var(--muted)}
+.screen[data-screen="move"] .why-btn{width:22px;height:22px;min-width:0;min-height:0;font-size:10px;opacity:.6}
+.screen[data-screen="move"] > .cta{min-height:56px;font-size:16px;font-weight:700;border-radius:16px;margin:6px 0 16px;letter-spacing:0}
+.screen[data-screen="move"] > .cta:not(.done){background:rgb(var(--acrgb));color:#191207;border-color:transparent}
+.screen[data-screen="move"] .ot-fold{border-top:1px solid var(--line)}
+.screen[data-screen="move"] .ot-sum{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none;font-size:14px;font-weight:600;color:var(--text)}
+.screen[data-screen="move"] .ot-sum::-webkit-details-marker{display:none}
+.screen[data-screen="move"] .ot-sum::after{content:"+";font-family:var(--mono);font-size:15px;line-height:1;color:var(--muted)}
+.screen[data-screen="move"] .ot-fold[open] .ot-sum::after{content:"\2212"}
+.screen[data-screen="move"] .ot-body{padding:4px 0 14px}
 
 /* omt-open-277 — challenge: one main thing (today's check-in), everything else secondary */
 .chg .omt-main{margin-top:2px}
@@ -8521,3 +8528,37 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .chg .chg-grid.omt-quiet .chg-cell.today{border-color:rgba(var(--ac),.85);background:transparent;box-shadow:none}
 .chg .chg-controls{margin-top:8px;gap:4px}
 .chg .chg-btn{flex:0 0 auto;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;font-family:var(--font);font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--muted)}
+/* clean-open-279 - teacher: one main thing. The question leads; topic, progress and score are quiet meta. */
+.screen.teacher .area-title h2{font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--t-body)}
+.screen.teacher .area-source{text-align:right}
+.screen.teacher .anchor{display:none}
+.screen.teacher.is-done .anchor{display:block;margin-top:8px}
+.screen.teacher .tq-card{padding:0;border:0;border-radius:0;background:none}
+.screen.teacher .tq-q{margin:10px 0 18px;font-size:27px;line-height:1.18;letter-spacing:-.03em}
+.screen.teacher .tq-opts{gap:10px}
+.screen.teacher .tq-opt{min-height:56px;font-size:15px}
+/* one-main-sleep */
+.screen[data-screen="sleep"] .sl-hero{padding:0 0 18px;margin-bottom:0;border-bottom:0}
+.screen[data-screen="sleep"] .sl-k{color:var(--sleep)}
+.screen[data-screen="sleep"] .sl-big{margin-top:6px}
+.screen[data-screen="sleep"] .sl-big .why-hit{font-size:78px;line-height:.9}
+.screen[data-screen="sleep"] .sl-meta{font-size:13px;color:var(--muted)}
+.screen[data-screen="sleep"] .sl-fold{margin-top:10px}
+.screen[data-screen="sleep"] .sl-fold-sum{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none;font-size:13.5px;font-weight:600;color:var(--text);border-top:1px solid var(--line)}
+.screen[data-screen="sleep"] .sl-fold-sum::-webkit-details-marker{display:none}
+.screen[data-screen="sleep"] .sl-fold-sum::after{content:"+";font-family:var(--mono);font-size:15px;line-height:1;color:var(--muted)}
+.screen[data-screen="sleep"] .sl-fold[open] .sl-fold-sum::after{content:"\2212"}
+.screen[data-screen="sleep"] .sl-fold-body{padding:8px 0 0}
+.screen[data-screen="sleep"] .sl-fold .card{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 0 14px;margin:0}
+.screen[data-screen="sleep"] .sl-fold .card-head{padding:0}
+
+/* clean-open-274 */
+.screen.week .wk-entries{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.screen.week .wk-entries .wx-entry{margin-top:0}
+.wk-more{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
+.wk-more > summary{list-style:none;cursor:pointer;padding:14px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.wk-more > summary::-webkit-details-marker{display:none}
+.wk-more > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
+.wk-more[open] > summary::after{content:'–'}
+.wk-more[open] > summary{border-bottom:1px solid var(--line)}
+.wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
