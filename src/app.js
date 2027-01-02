@@ -5065,7 +5065,7 @@ function studyExtra() {
     else if (name === 'food') renderFoodScreen();
     else if (name === 'habits') renderHabits();
     else if (name === 'savelater') renderSavelater();
-    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); renderRuns(); renderLongevity(); renderRhythm(); }
+    else if (name === 'move') { renderMove(); renderRecords(); renderHistory(); renderMiles(); renderStrain(); renderMoveImported(); renderRuns(); renderLongevity(); renderRhythm(); renderLift(); }
     else if (name === 'screen') renderScreenTime();
     else if (name === 'sleep') renderSleep();
     else if (name === 'supps') renderSupps();
@@ -7299,6 +7299,74 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       return '<div class="rw-row"><div class="rw-top"><span class="rw-name">' + r.name + '</span><span class="rw-e1">' + (r.bestE1rm ? r.bestE1rm.e1rm : '—') + ' kg e1RM</span></div><div class="rw-bands">' + bands + '</div></div>';
     }).join('');
   }
+
+  function drawBarbell(svg, perSide) {
+    if (!svg) return;
+    var midY = 36;
+    var out = ['<line x1="10" y1="' + midY + '" x2="290" y2="' + midY + '" stroke="currentColor" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>'];
+    var x = 96;
+    (perSide || []).forEach(function (pl) {
+      var h = Math.min(58, 14 + pl * 1.7);
+      var w = Math.max(4, 3 + pl * 0.32);
+      out.push('<rect x="' + (x - w) + '" y="' + (midY - h / 2) + '" width="' + w + '" height="' + h + '" rx="2" fill="currentColor" fill-opacity=".85"/>');
+      out.push('<rect x="' + (300 - x) + '" y="' + (midY - h / 2) + '" width="' + w + '" height="' + h + '" rx="2" fill="currentColor" fill-opacity=".85"/>');
+      x -= (w + 2);
+    });
+    svg.innerHTML = out.join('');
+  }
+
+  function renderLift() {
+    var card = $('#liftCard'), L = window.DaywardLiftplan;
+    if (!card || !L) return;
+    var plan = state.lift && state.lift.exercise ? state.lift : null;
+    var meta = $('#liftMeta'), kgEl = $('#liftKg'), platesEl = $('#liftPlates'), lastEl = $('#liftLast'), svg = $('#liftBar'), err = $('#liftError');
+    if (err) err.textContent = '';
+    if (plan) {
+      var adv = L.advance(plan, state.sessions || []);
+      if (adv && adv.changed) { plan.kg = adv.kg; plan.from = adv.last ? adv.last.date : plan.from; }
+      plan.reason = adv && adv.reason ? adv.reason : '';
+    }
+    if (!plan) {
+      if (meta) meta.textContent = 'No plan yet';
+      if (kgEl) kgEl.textContent = '\u2014';
+      if (platesEl) platesEl.textContent = 'Write a line like 3 sets of 8 at 60 kg and Dayward loads the bar.';
+      drawBarbell(svg, []);
+    } else {
+      var pl = L.plates(plan.kg);
+      if (meta) meta.textContent = plan.exercise + ' \u00b7 ' + plan.sets + ' \u00d7 ' + plan.reps;
+      if (kgEl) kgEl.textContent = String(plan.kg);
+      if (platesEl) platesEl.textContent = pl.ok
+        ? (pl.barKg + ' kg bar' + (pl.perSide.length ? ' + ' + pl.perSide.join(' + ') + ' a side' : '') + ' = ' + pl.totalKg + ' kg')
+        : pl.error;
+      drawBarbell(svg, pl.perSide || []);
+    }
+    var last = plan ? L.lastTime(state.sessions || [], plan.exercise) : null;
+    if (lastEl) {
+      if (last) lastEl.textContent = 'Last time \u00b7 ' + last.date.slice(5).replace('-', '/') + ' \u00b7 ' + last.sets + ' \u00d7 ' + last.reps + ' at ' + last.kg + ' kg' + (plan && plan.reason ? ' \u00b7 ' + plan.reason : '');
+      else lastEl.textContent = plan ? 'No earlier session for this lift yet.' : 'No sets logged yet.';
+    }
+  }
+
+  (function initLift() {
+    var form = $('#liftForm');
+    if (!form) return;
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var L = window.DaywardLiftplan;
+      if (!L) return;
+      var input = $('#liftPlan'), err = $('#liftError');
+      var parsed = L.parsePlan(input ? input.value : '');
+      if (!parsed.ok) {
+        if (err) err.textContent = parsed.error;
+        return;
+      }
+      var name = (state.lift && state.lift.exercise) || (D.exercises && D.exercises[0] && D.exercises[0].name) || 'Bench press';
+      state.lift = { exercise: name, sets: parsed.sets, reps: parsed.reps, kg: parsed.kg, from: TODAY };
+      save('lift plan');
+      if (input) input.value = '';
+      renderLift();
+    });
+  })();
 
   function renderRhythm() {
     var card = $('#rhythmCard'), R = window.DaywardRhythm;
