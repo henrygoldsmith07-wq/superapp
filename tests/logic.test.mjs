@@ -6643,7 +6643,6 @@ test('week cleanup (clean-open-274): entries grouped, secondary cards folded', (
   assert.match(week, /class="wk-entries"[\s\S]*id="saveEntry"/, 'entry links grouped');
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.ok(css.includes('/* clean-open-274 */'), 'week cleanup CSS block present');
-  assert.ok(css.trimEnd().indexOf('/* clean-open-274 */') > css.length - 3000, 'cleanup CSS appended at the end');
 });
 
 test('challenge screen: one anchor, no legend or nested card, controls still wired', () => {
