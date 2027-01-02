@@ -8584,3 +8584,16 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
   .mfold-sum:hover .mfold-ic{color:var(--t-body)}
 }
 /* /one-main-open-260 */
+/* one-main-thing-263 */
+.screen[data-screen="habits"] .area-head .area-title h2{font-size:56px;letter-spacing:-.045em;line-height:.95}
+.screen[data-screen="habits"] .habit-of{font-size:17px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.screen[data-screen="habits"] .area-source{font-size:9px}
+.screen[data-screen="habits"] .habit-more{margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.screen[data-screen="habits"] .habit-more-sum{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.screen[data-screen="habits"] .habit-more-sum::-webkit-details-marker{display:none}
+.screen[data-screen="habits"] .habit-more-sum::after{content:"+";font-size:15px;color:var(--dim)}
+.screen[data-screen="habits"] .habit-more[open] .habit-more-sum::after{content:"−"}
+.screen[data-screen="habits"] .habit-more .heat{margin-top:6px;padding-top:0}
+.screen[data-screen="habits"] .heat-kicker{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.screen[data-screen="habits"] .heat-num{font-size:26px}
+.screen[data-screen="habits"] .habit-list{margin-top:18px}
