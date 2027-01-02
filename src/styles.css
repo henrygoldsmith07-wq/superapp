@@ -8508,3 +8508,25 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .wk-more[open] > summary::after{content:'–'}
 .wk-more[open] > summary{border-bottom:1px solid var(--line)}
 .wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+
+
+/* one-main-open-260 */
+.money-hero{margin-bottom:20px}
+.money-fold{border-top:1px solid var(--line);margin:0}
+.mfold-sum{list-style:none;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 2px;cursor:pointer}
+.mfold-sum::-webkit-details-marker{display:none}
+.mfold-sum::marker{content:""}
+.mfold-title{font-size:13.5px;font-weight:500;color:var(--t-body)}
+.money-fold[open] .mfold-title{color:var(--t-title)}
+.mfold-meta{margin-left:auto;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.mfold-ic{flex:none;width:13px;height:13px;stroke-width:2.2;color:var(--dim);transition:transform .2s var(--ease-out)}
+.money-fold[open] .mfold-ic{transform:rotate(90deg)}
+.mfold-body{padding-bottom:16px}
+.money-fold .money-cats{padding-bottom:12px}
+.money-fold .money-entries{margin:0 0 8px}
+.money-fold .m-empty{padding-bottom:12px}
+@media (hover:hover){
+  .mfold-sum:hover .mfold-title{color:var(--t-strong)}
+  .mfold-sum:hover .mfold-ic{color:var(--t-body)}
+}
+/* /one-main-open-260 */

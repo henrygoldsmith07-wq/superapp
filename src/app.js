@@ -9079,11 +9079,12 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
       if (!b) return;
       var k = b.getAttribute('data-cat');
       moneyFilter = moneyFilter === k ? null : k;
+      if (moneyFilter) { var lf = document.getElementById('moneyLogFold'); if (lf) lf.open = true; }
       renderMoney();
     });
-    var recent = document.querySelector('.money-recent');
+    var recent = document.getElementById('moneyLogFold');
     if (recent) recent.addEventListener('click', function (ev) {
-      if (ev.target.closest('#moneyFilterClear')) { moneyFilter = null; renderMoney(); return; }
+      if (ev.target.closest('#moneyFilterClear')) { ev.preventDefault(); moneyFilter = null; renderMoney(); return; }
       var del = ev.target.closest('.me-del');
       if (del) removeSpend(Number(del.getAttribute('data-idx')));
     });
