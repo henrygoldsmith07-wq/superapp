@@ -6736,3 +6736,85 @@ test('stations: the Move screen carries the Stations card with honest empty stat
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\/\* rhythm-open-261 \*\//);
 });
+
+
+/* ---------- Next set: plate maths, plan line, plan advance (atlas-open-261) ---------- */
+const LP = require('../src/lib/liftplan.js');
+
+test('lift plan: plates load the target from the bar out and refuse what they cannot make', () => {
+  const sixty = LP.plates(60);
+  assert.equal(sixty.ok, true);
+  assert.deepEqual(sixty.perSide, [20]);
+  assert.equal(sixty.totalKg, 60);
+  const hundred = LP.plates(100);
+  assert.equal(hundred.ok, true);
+  assert.deepEqual(hundred.perSide, [25, 15]);
+  assert.equal(hundred.totalKg, 100);
+  const odd = LP.plates(61);
+  assert.equal(odd.ok, false);
+  assert.equal(odd.totalKg, 60);
+  assert.match(odd.error, /nearest is 60 kg/);
+  assert.equal(LP.plates(10).ok, false);
+  assert.equal(LP.plates(0).ok, false);
+  assert.equal(LP.plates(55, { barKg: 15, plates: [20, 10, 5] }).ok, true);
+  assert.equal(LP.plates(60, { barKg: 15, plates: [20, 10, 5] }).ok, false);
+});
+
+test('lift plan: a vague plan line is refused until it names a number you can lift', () => {
+  const vague = LP.parsePlan('8 to 12 reps, fairly hard');
+  assert.equal(vague.ok, false);
+  assert.match(vague.error, /Name the numbers/);
+  const range = LP.parsePlan('3 sets of 8-12 at 60 kg');
+  assert.equal(range.ok, false);
+  assert.match(range.error, /one rep count/);
+  const noKg = LP.parsePlan('3 sets of 8 reps');
+  assert.equal(noKg.ok, false);
+  assert.match(noKg.error, /weight in kg/);
+  const good = LP.parsePlan('3 sets of 8 at 60 kg');
+  assert.deepEqual(good, { ok: true, sets: 3, reps: 8, kg: 60 });
+  const short = LP.parsePlan('3x8 @ 60');
+  assert.deepEqual(short, { ok: true, sets: 3, reps: 8, kg: 60 });
+  assert.equal(LP.parsePlan('').ok, false);
+  assert.equal(LP.parsePlan('3 sets of 8 at 10 kg').ok, false);
+});
+
+test('lift plan: last time reads the log and the plan moves on from what you lifted', () => {
+  const sessions = [
+    { date: '2026-12-22', exercises: [{ name: 'Bench press', sets: [{ kg: 57.5, reps: 8 }, { kg: 57.5, reps: 8 }] }] },
+    { date: '2026-12-29', exercises: [{ name: 'Bench press', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }] }
+  ];
+  const last = LP.lastTime(sessions, 'bench press');
+  assert.equal(last.date, '2026-12-29');
+  assert.equal(last.sets, 3);
+  assert.equal(last.kg, 60);
+  assert.equal(last.reps, 8);
+  assert.equal(LP.lastTime(sessions, 'Squat'), null);
+  const up = LP.advance({ exercise: 'Bench press', sets: 3, reps: 8, kg: 60, from: '2026-12-28' }, sessions);
+  assert.equal(up.kg, 62.5);
+  assert.equal(up.changed, true);
+  assert.match(up.reason, /bar goes up 2.5 kg/);
+  const hold = LP.advance({ exercise: 'Bench press', sets: 4, reps: 8, kg: 60, from: '2026-12-28' }, sessions);
+  assert.equal(hold.kg, 60);
+  assert.equal(hold.changed, false);
+  assert.match(hold.reason, /weight holds/);
+  const same = LP.advance({ exercise: 'Bench press', sets: 3, reps: 8, kg: 60, from: '2026-12-29' }, sessions);
+  assert.equal(same.changed, false);
+  assert.equal(LP.advance(null, sessions), null);
+});
+
+test('lift plan: the Move screen carries the Next set card with its empty state', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['liftCard', 'liftMeta', 'liftBar', 'liftKg', 'liftPlates', 'liftLast', 'liftForm', 'liftPlan', 'liftSave', 'liftError']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from index.html');
+  }
+  assert.match(html, /src="\.\/src\/lib\/liftplan\.js"/);
+  const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /renderLift\(\)/);
+  assert.match(app, /No sets logged yet\./);
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /src\/lib\/liftplan\.js/);
+  const mod = fs.readFileSync(new URL('../docs/MODULES.md', import.meta.url), 'utf8');
+  assert.match(mod, /src\/lib\/liftplan\.js/);
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\/\* atlas-open-261 \*\//);
+});

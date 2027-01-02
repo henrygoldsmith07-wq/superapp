@@ -81,7 +81,15 @@ Rules:
 | `--ctl-h-lg` | **54 px** | Suno 54–55 (m); Frenzy 55.9 (m) — the single CTA on a gate screen |
 | `--ctl-gap` | **10 px** | Wabi 10.4 pt gap (m); Suno 7.5–8.2 (m); setlog 18 (m) was the outlier |
 | `--ctl-pad-x` | 20 px | screen gutter already `0 20px` in `styles.css` |
-| `--r-pill` | 999 px | 125 uses today; every primary button in both decks is a pill except daplit's square bar |
+| `--r-pill` | `var(--pill-r)` = half the pill height | 125 uses today; every primary button in both decks is a pill except daplit's square bar |
+
+**Concentric pills (Apple, WWDC25 "Design with the concentric layout")** — the round end of a pill is a circle, so:
+
+- the radius is half the height: `--pill-r:calc(var(--pill-h) / 2)`;
+- an **icon** sits `(height − icon) / 2` from the edge: `--pill-pad-icon:calc((var(--pill-h) - var(--pill-icon)) / 2)` (32 px pill, 16 px icon → 8 px; 44 px pill, 18 px icon → 13 px);
+- the **text** side gets the optical step: `--pill-pad-text:calc(var(--pill-pad) + .21 * var(--pill-r))` (44 px pill → 18.62 px, not 14 px). "Same padding on both sides" is the bad example — it looks off at any height.
+
+Every pill rule sets only `--pill-h` (plus `--pill-icon`/`--pill-pad` for chips) and the derived tokens resolve on the pill itself, so any height re-centres itself. Defaults: `--pill-h:44px;--pill-icon:18px;--pill-pad:14px`. Chip heights are probed in a headless browser, not guessed (auto-height chips run 14–42 px). One shared state block: `:active` springs from `--press-scale`, `:focus-visible` keeps `--pill-r` instead of the global 8 px outline radius, `:disabled` dims to .42, `.pill-ghost` is the quiet translucent variant. `tests/pill-tokens.test.mjs` guards it: no raw 999 px, every pill sets its height, every horizontal padding comes from the tokens, and every pill under 44 px carries a 44 px hit area.
 
 Rules:
 - A primary button is **48 px** tall, full width, pill, one per screen; a **54 px** variant is allowed only for the single gate CTA on a modal/onboarding screen.

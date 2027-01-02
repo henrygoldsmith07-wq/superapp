@@ -75,7 +75,7 @@ Every fix from the design loop and the animated-apps recipe goes here so the nex
 
 ## PWA offline
 
-- manifest.webmanifest at the root, icons in icons/ (SVG + 192 + 512 + maskable 512) drawn from the route-line mark: ink ground, Move/Screen/Sleep dots.
+- manifest.webmanifest at the root, icons in icons/ (SVG + 192 + 512 + maskable 512) drawn from the sunrise mark: ink `#0B0E14` ground, one vivid `#FF6B1A` sun disc with two ink-dot eyes behind a bone `#F7F4EC` horizon bar. Masters: `icon.svg`, `icon-maskable.svg`, `favicon.svg`, `safari-pinned-tab.svg` (mono mask). `assets/icon-only.png`, `icon-foreground.png`, `icon-background.png` are the Capacitor native asset masters (1024). Regenerate everything with `node scripts/make-icons.mjs` (local Chrome over CDP, no npm deps).
 - sw.js precaches the whole shell (SHELL) and serves it cache-first; bump VERSION in sw.js whenever any shell file changes, and add any new shell file to SHELL.
 - src/install.js registers the worker and drives the topbar install chip (#installChip, inside Today topbar .top-right): it appears on beforeinstallprompt, calls prompt(), hides on appinstalled, and on iOS shows Add to Home with a Share > Add tip. The chip is 34px tall so it lines up with .icon-btn; at <=359px (and on iOS) the decorative date hides while the chip shows.
 - tests/pwa-shell.test.mjs runs with no dependencies: sw.js SHELL must cover every local link/script in index.html, every precached file must exist, and manifest icon sizes must match the PNG headers.
