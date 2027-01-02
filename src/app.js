@@ -2016,6 +2016,40 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     root.setAttribute('aria-label', 'Sunrise ' + c.rise + ', sunset ' + c.set + ', ' + c.daylight + '. ' + c.countdown + '. Sample weather.');
   }
 
+  /* the count trades places with the one it replaced: the old number lifts and
+     strikes out, the new one lands on the spring. One shot per tick. */
+  var doneCountTimer = 0;
+  function paintDoneCount(num, rest) {
+    var el = $('#doneCount');
+    if (!el) return;
+    var text = String(num);
+    var prev = el.getAttribute('data-n');
+    el.setAttribute('data-n', text);
+    el.textContent = '';
+    var n = document.createElement('b');
+    n.className = 'dc-n';
+    n.textContent = text;
+    el.appendChild(n);
+    el.appendChild(document.createTextNode(rest));
+    var CR = window.DaywardCountRoll;
+    var plan = CR && CR.plan ? CR.plan(prev, text) : null;
+    if (!plan) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var ghost = document.createElement('span');
+    ghost.className = 'dc-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.textContent = plan.ghost;
+    n.appendChild(ghost);
+    n.classList.remove('dc-roll');
+    void n.offsetWidth;
+    n.classList.add('dc-roll');
+    clearTimeout(doneCountTimer);
+    doneCountTimer = setTimeout(function () {
+      n.classList.remove('dc-roll');
+      if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    }, 720);
+  }
+
   function renderToday() {
     var d = derive(), m = d.m;
     var cy = currentLang() === 'cy';
@@ -2066,9 +2100,9 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
     var sleepTime = $('.station[data-key="sleep"] [data-f="time"]');
     if (sleepTime) sleepTime.textContent = m.lights;
     var rp = R.overall(state.routines);
-    $('#doneCount').textContent = currentLang() === 'cy'
-      ? (done + rp.done) + ' o ' + (5 + rp.total) + " wedi'u gwneud"
-      : (done + rp.done) + ' of ' + (5 + rp.total) + ' done';
+    paintDoneCount(done + rp.done, currentLang() === 'cy'
+      ? ' o ' + (5 + rp.total) + " wedi'u gwneud"
+      : ' of ' + (5 + rp.total) + ' done');
     renderTodayDigest(d, m);
     renderNoteAffordance();
     renderWxHourly(); /* wx:job2 */
@@ -5602,6 +5636,13 @@ function studyExtra() {
     }
     save('log ' + key);
     renderAll();
+    var st = $('.station[data-key="' + key + '"]');
+    if (st && st.getAttribute('data-done') === 'true') {
+      st.classList.remove('tick-land');
+      void st.offsetWidth;
+      st.classList.add('tick-land');
+      setTimeout(function () { st.classList.remove('tick-land'); }, 620);
+    }
   }
 
   function stepSleepPlan(which, delta) {

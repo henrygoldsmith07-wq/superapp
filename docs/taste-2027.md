@@ -372,3 +372,19 @@ Two more that are behaviours, not tokens:
 --press-scale:.96;--scrim:rgba(0,0,0,.55);--badge-h:22px;--bar-h:4px;--tick:6px;
 --num-unit:.25;--num-feat:tabular-nums;--blur-swap:8px;--hold-ms:600;
 ```
+
+---
+
+## 10. Signature interaction — the tick lands
+
+Reference: @raroque's interaction demo (2 Jan drop, 2048×2560, 13 s, sampled at 10 fps). The one move worth copying: when the list edits itself, every figure that changes **trades places** with the one it replaced — the old number lifts above the new one, strikes out and fades over ~0.6 s, while the new number lands from scale .82 → 1.06 → 1 in ~0.34 s. The squiggle highlight and the confetti in the clip are decoration and stay out.
+
+Dayward's version: **the route count on Today** and **the station check it comes from**.
+
+- The count is painted as `<b class="dc-n">` inside `#doneCount`, so the number can be animated without touching the label around it.
+- `src/lib/countroll.js` (`plan(prev, next)`) decides whether a change rolls — never on first paint, never on the same number — and what the ghost shows.
+- Tapping a station check adds `.tick-land` for 620 ms: the ring springs in (`st-check-in`) and the tick mark draws (`st-check-mark`); unticking never celebrates.
+- `prefers-reduced-motion` skips the ghost and the roll, and the global reduced-motion block flattens the keyframes too.
+- One shot per tap, never a loop; the ghost is `aria-hidden` and clears itself after 720 ms.
+
+Guards: `tests/tick-roll.test.mjs` (the plan, the ghost, the tick-land gating, one-shot + spring + line-through).

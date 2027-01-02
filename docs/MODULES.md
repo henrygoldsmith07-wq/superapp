@@ -207,3 +207,5 @@ Full paths: src/lib/lineage.js, src/lib/series.js, src/lib/dailyword.js, src/lib
 | **Open Food Facts** | **openfoodfacts** (openfoodfacts/openfoodfacts-server, ODbL data / AGPL-3.0 code) | `src/lib/openfoodfacts.js` + `src/openfoodfacts-ui.js` — OFF product shape (per 100 g nutriments, serving size, Nutri-Score, NOVA), Nutri-Score points table, per-portion scaling, search over a bundled 5-product sample, portion log; Food screen card |
 
 - src/lib/jury.js - the five-judge first-run vote: the five judges each return free or cash from goal, days, blockers and strictness, with one dissenter when the majority decides.
+
+- src/lib/countroll.js - the count roll: a tick changes the route count, the old number trades places with the new one (struck ghost lifts, new number lands on the spring); pure plan(prev, next).
