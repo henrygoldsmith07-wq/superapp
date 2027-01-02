@@ -1498,20 +1498,25 @@
             <div class="yl-key-note" data-i18n="mood.cellDay">1 cell = 1 day</div>
           </section>
 
-          <section class="yl-movers" id="ylMovers" hidden>
-            <div class="yl-sec-head"><span class="yl-sec-title">What moved your mood</span><span class="yl-sec-meta" id="moversMeta"></span></div>
-            <div class="movers" id="moversList"></div>
-          </section>
+          <details class="yl-more" id="ylMore">
+            <summary class="ylm-sum">Check-in, what moved your mood, memories</summary>
+            <div class="ylm-body">
+              <section class="yl-movers" id="ylMovers" hidden>
+                <div class="yl-sec-head"><span class="yl-sec-title">What moved your mood</span><span class="yl-sec-meta" id="moversMeta"></span></div>
+                <div class="movers" id="moversList"></div>
+              </section>
 
-          <section class="yl-checkin" id="moodCheckCard">
-            <div class="yl-sec-head"><span class="yl-sec-title">Today's check-in</span><span class="yl-sec-meta" id="moodCheckMeta"></span></div>
-            <div id="moodCheckBody"></div>
-          </section>
+              <section class="yl-checkin" id="moodCheckCard">
+                <div class="yl-sec-head"><span class="yl-sec-title">Today's check-in</span><span class="yl-sec-meta" id="moodCheckMeta"></span></div>
+                <div id="moodCheckBody"></div>
+              </section>
 
-          <button class="mem-entry" id="openMemories" type="button">
-            <span class="mem-entry-k">Memories</span>
-            <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
-          </button>
+              <button class="mem-entry" id="openMemories" type="button">
+                <span class="mem-entry-k">Memories</span>
+                <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
+              </button>
+            </div>
+          </details>
         </div>
       </section>
       <!-- ================= YEAR LOG / CALENDAR ================= -->

@@ -8508,3 +8508,27 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .wk-more[open] > summary::after{content:'–'}
 .wk-more[open] > summary{border-bottom:1px solid var(--line)}
 .wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+
+/* one-main-273 — yearlog: one number (the 30-day average) at full weight, the year as quiet context, the rest folded */
+.screen.yearlog .yl-title{margin:12px 0 0;font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.screen.yearlog .yl-anchor{margin-top:10px}
+.screen.yearlog .yl-anchor .anchor-num{margin-top:3px}
+.screen.yearlog .yl-anchor .anchor-num .big{font-size:72px;line-height:.86;letter-spacing:-.05em;color:var(--sun)}
+.screen.yearlog .yl-anchor .anchor-num .unit{font-size:15px;font-weight:500;color:var(--muted)}
+.screen.yearlog .yl-anchor .anchor-sub{margin-top:9px;font-size:12px;color:var(--muted)}
+.screen.yearlog .yl-year{margin-top:24px}
+.screen.yearlog .yl-year-grid .yl-yc{opacity:.8}
+.screen.yearlog .yl-key-note{color:var(--muted);opacity:.75}
+.screen.yearlog .yl-more{margin:24px 0 0;border-top:1px solid var(--line)}
+.screen.yearlog .yl-more > summary{list-style:none;cursor:pointer;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.screen.yearlog .yl-more > summary::-webkit-details-marker{display:none}
+.screen.yearlog .yl-more > summary::after{content:"+";font-size:16px;line-height:1;color:var(--dim)}
+.screen.yearlog .yl-more[open] > summary::after{content:"–"}
+.screen.yearlog .yl-more:not([open]) .ylm-body{display:none}
+.screen.yearlog .ylm-body{display:flex;flex-direction:column;padding:4px 0 8px}
+.screen.yearlog .ylm-body .yl-movers{margin-top:18px}
+.screen.yearlog .ylm-body .yl-checkin{margin-top:24px}
+.screen.yearlog .ylm-body .ci-open{min-height:46px;border:1px solid var(--line-strong);border-radius:14px;background:none;color:var(--t-title);font-weight:600}
+.screen.yearlog .ylm-body .ci-open:hover{background:var(--w-1);border-color:var(--line-strong);filter:none}
+.screen.yearlog .ylm-body .mem-entry{margin-top:14px}
+/* end one-main-273 */
