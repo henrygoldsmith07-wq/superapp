@@ -1323,10 +1323,6 @@
           <div class="area-title"><h2 data-i18n="today.last7">Last 7 days</h2><span class="area-source" id="weekRange">Wed 23 – Tue 29 Dec</span></div>
         </div>
 
-        <div id="weekReview"></div>
-
-        <div id="weekWins"></div>
-
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="week.weave">The weave</span><span class="card-meta">4 areas · 7 days</span></div>
           <div class="weave" id="weaveBig"></div>
@@ -1338,8 +1334,19 @@
           </div>
         </div>
 
-        <div class="card" id="weekBest" aria-label="Best day of the week"></div>
+        <details class="wk-quiet">
+          <summary>This week in words</summary>
+        <div id="weekReview"></div>
 
+        <div id="weekWins"></div>
+
+
+        <div class="card" id="weekBest" aria-label="Best day of the week"></div>
+        </details>
+
+
+        <details class="wk-quiet">
+          <summary>Appearance</summary>
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.theme">Theme</span><span class="theme-modes" role="group" aria-label="Automatic theme"><button class="theme-mode" id="themeAuto" aria-pressed="true">System</button><button class="theme-mode" id="themeAutoTime" aria-pressed="false">By time</button></span></div>
           <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
@@ -1348,6 +1355,8 @@
             <button class="theme-pick" role="radio" aria-checked="false" data-theme="forest"><span class="theme-swatch sw-forest" aria-hidden="true"><i class="ts-line"></i><i class="ts-dot d1"></i><i class="ts-dot d2"></i><i class="ts-dot d3"></i></span><span class="theme-name">Forest</span></button>
           </div>
         </div>
+
+        </details>
         <button class="year-card" id="openCalendar" aria-label="Open the 2026 year log calendar">
           <span class="yc-top"><span class="sec-label">Year log</span><span class="yc-year">2026</span><svg class="ic"><use href="#i-cal"/></svg></span>
           <span class="yc-bars" id="yearBars" aria-hidden="true"></span>
@@ -1571,6 +1580,8 @@
           <div class="ec-list" id="evList"></div>
           <div class="ec-week" id="evWeek" hidden></div>
 
+          <details class="cal-more" id="calAddMore">
+            <summary class="cal-summary">Add an event</summary>
           <form class="ec-add" id="evForm" autocomplete="off">
             <div class="ec-add-row">
               <input class="ec-input" id="evInput" aria-label="Quick add" maxlength="80" type="text" placeholder="Dentist tomorrow 9:30" aria-describedby="evHint" />
@@ -1590,6 +1601,7 @@
             </div>
             <p class="ec-hint" id="evHint" role="status" aria-live="polite">Dentist tomorrow 9:30 · Gym every Mon, Wed 18:00</p>
           </form>
+          </details>
         </div>
 
         <div class="cal-log" id="calLog" role="tabpanel" aria-label="Year log" hidden>
@@ -1718,6 +1730,19 @@
           <span class="set-hero-meta" id="backupMeta">dayward.v1 · schema 2</span>
         </div>
 
+
+        <section class="set-group set-anchor">
+          <p class="set-anchor-lead">Your whole day, in one file.</p>
+          <button class="set-primary" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
+          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
+          <details class="set-fold set-anchor-more">
+            <summary class="set-gh"><span data-i18n="settings.backupTitle">What&rsquo;s in the file</span><span class="set-gh-meta" id="backupCount">13 fields · today</span></summary>
+            <div class="bk-rows" id="backupRows"></div>
+            <div class="bk-extra" id="backupExtra"></div>
+            <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
+          </details>
+        </section>
+
         <section class="set-group">
           <h3 class="set-gh"><span data-i18n="settings.language">Language</span></h3>
           <div class="lang-seg" id="langSeg" role="group" aria-label="Language / Iaith">
@@ -1726,19 +1751,8 @@
           </div>
         </section>
 
-        <section class="set-group">
-          <h3 class="set-gh"><span data-i18n="settings.backupTitle">In your backup</span><span class="set-gh-meta" id="backupCount">13 fields · today</span></h3>
-          <div class="bk-rows" id="backupRows"></div>
-          <div class="bk-extra" id="backupExtra"></div>
-          <div class="set-row-actions">
-            <button class="bk-btn" id="exportBtn" data-i18n="settings.export">Export dayward.v1.json</button>
-            <button class="bk-link" id="exportSettingsBtn" data-i18n="settings.exportSettings">Export settings only</button>
-          </div>
-          <div class="set-status" id="exportStatus" role="status" data-i18n="settings.notExported">Not exported yet</div>
-        </section>
-
-        <section class="set-group">
-          <h3 class="set-gh"><span data-i18n="settings.restoreTitle">Restore a backup</span></h3>
+        <details class="set-fold">
+          <summary class="set-gh"><span data-i18n="settings.restoreTitle">Restore a backup</span></summary>
           <textarea class="bk-json" id="backupJson" spellcheck="false" autocomplete="off" aria-label="Backup JSON" data-i18n-aria="settings.backupAria" placeholder="Paste dayward.v1 JSON" data-i18n-placeholder="settings.importPlaceholder"></textarea>
           <div class="bk-actions">
             <button class="bk-btn ghost" id="pickFile" data-i18n="settings.chooseFile">Choose file</button>
@@ -1747,29 +1761,29 @@
           <input type="file" id="backupFile" accept=".json,application/json" hidden>
           <div class="set-status" id="importStatus" role="status"></div>
           <div class="bk-diff" id="restoreDiff" aria-live="polite"></div>
-        </section>
+        </details>
 
-        <section class="set-group">
-          <h3 class="set-gh"><span data-i18n="settings.aiTitle">Bring your own AI key</span></h3>
+        <details class="set-fold">
+          <summary class="set-gh"><span data-i18n="settings.aiTitle">Bring your own AI key</span></summary>
           <p class="byok-note" data-i18n="settings.aiNote">Optional — powers fuller answers later. Never sent anywhere in this build; stored only on this device.</p>
           <input class="byok-input" id="aiKeyInput" type="password" maxlength="120" placeholder="Paste a key" data-i18n-placeholder="settings.keyPlaceholder" aria-label="Your AI key (optional)" data-i18n-aria="settings.keyAria" autocomplete="off" spellcheck="false">
           <div class="bk-actions"><button class="bk-btn ghost" id="aiKeyClear" data-i18n="settings.clearKey">Clear key</button></div>
           <div class="set-status" id="aiKeyStatus" role="status" data-i18n="settings.noKey">No key saved · local coach works without one</div>
-        </section>
+        </details>
 
 
-        <section class="set-group">
-          <h3 class="set-gh"><span>Connections</span><span class="set-gh-meta" id="sourcesMeta">0 connected</span></h3>
+        <details class="set-fold">
+          <summary class="set-gh"><span>Connections</span><span class="set-gh-meta" id="sourcesMeta">0 connected</span></summary>
           <p class="src-note" id="sourcesNote">Dayward only reads health and screen data with your permission. A browser can&rsquo;t &mdash; import an export instead.</p>
           <div class="src-list" id="sourcesList"></div>
           <p class="src-empty" id="sourcesEmpty">No imported data yet — pick a source, import an export, and steps, sleep and workouts fill in here.</p>
           <div class="src-preview" id="sourcePreview" hidden></div>
           <input type="file" id="sourceFile" accept=".xml,.csv,.json,.zip" hidden>
           <div class="set-status" id="sourcesStatus" role="status" aria-live="polite"></div>
-        </section>
+        </details>
 
-        <section class="set-group">
-          <h3 class="set-gh"><span>Account</span><span class="set-gh-meta" id="acctStatus">Local only</span></h3>
+        <details class="set-fold">
+          <summary class="set-gh"><span>Account</span><span class="set-gh-meta" id="acctStatus">Local only</span></summary>
           <div class="acct" id="acctCard">
             <p class="acct-note" id="acctNote">Dayward works on this device alone. Sign in to sync your day.</p>
             <label class="acct-label" for="acctEmail">Email</label>
@@ -1790,16 +1804,16 @@
             <button class="acct-link" id="acctMagic" type="button">Email me a sign-in link</button>
             <p class="acct-msg" id="acctMsg" role="status" aria-live="polite"></p>
           </div>
-        </section>
+        </details>
 
-        <section class="set-group">
-          <h3 class="set-gh"><span>Device</span><span class="set-gh-meta" id="devMeta">No device yet</span></h3>
+        <details class="set-fold">
+          <summary class="set-gh"><span>Device</span><span class="set-gh-meta" id="devMeta">No device yet</span></summary>
           <p class="dev-lead" id="devLead">A watch or band can hand Dayward five things: steps, heart rate, sleep, SpO2 and battery. Nothing is shown until a source actually delivers it.</p>
           <div class="dev-grid" id="devGrid" role="list"></div>
-        </section>
+        </details>
 
-        <section class="set-group">
-          <h3 class="set-gh"><span data-i18n="card.partner">Accountability partner</span><span class="set-gh-meta" id="partnerStreak">Shared streak &middot; 0 days</span></h3>
+        <details class="set-fold">
+          <summary class="set-gh"><span data-i18n="card.partner">Accountability partner</span><span class="set-gh-meta" id="partnerStreak">Shared streak &middot; 0 days</span></summary>
           <div class="pr-code-row">
             <span class="pr-label">Your code</span>
             <span class="pr-code" id="partnerCode">DAY-••••</span>
@@ -1814,7 +1828,7 @@
             <button class="text-btn" id="partnerUnlink" type="button">Unlink</button>
           </div>
           <p class="pr-feedback" id="partnerFeedback" aria-live="polite"></p>
-        </section>
+        </details>
 
         <section class="set-group set-danger">
           <h3 class="set-gh"><span>This device</span></h3>
@@ -1871,8 +1885,11 @@
           <div class="br-center"><span class="br-phase" id="brPhase">Box</span><span class="br-count" id="brCount" aria-live="off">4</span></div>
         </div>
         <p class="br-note" id="brNote">4 in · 4 hold · 4 out · 4 hold</p>
-        <div class="breath-patterns" id="brPatterns" role="group" aria-label="Breathing pattern"></div>
-        <div class="breath-lengths" id="brLengths" role="group" aria-label="Session length"></div>
+        <details class="br-opts" id="brOpts">
+          <summary class="br-opts-sum">Rhythm and length</summary>
+          <div class="breath-patterns" id="brPatterns" role="group" aria-label="Breathing pattern"></div>
+          <div class="breath-lengths" id="brLengths" role="group" aria-label="Session length"></div>
+        </details>
         <button class="br-start" id="brStart" type="button">Start 1 min</button>
         <p class="br-sum" id="brSum" aria-live="polite">No minutes yet · your first session starts the streak.</p>
       </section>
@@ -1894,27 +1911,41 @@
           <div class="anchor-sub" id="moneySub"></div>
         </div>
 
-        <div class="card money-went">
-          <div class="card-head"><span class="card-title">Where it went</span><span class="card-meta" id="moneyCatsMeta"></span></div>
+        <details class="money-fold" id="moneyWentFold">
+          <summary class="mfold-sum">
+            <span class="mfold-title">Where it went</span>
+            <span class="mfold-meta" id="moneyCatsMeta"></span>
+            <svg class="ic mfold-ic" aria-hidden="true"><use href="#i-right"/></svg>
+          </summary>
           <div class="money-cats" id="moneyKey"></div>
-        </div>
+        </details>
 
-        <div class="card money-add">
-          <div class="card-head"><span class="card-title" data-i18n="card.addSpend">Add spend</span><span class="card-meta" id="addDateMeta">Today</span></div>
-          <div class="add-row">
-            <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
-            <input id="spendMerchant" class="merchant-input" autocomplete="off" maxlength="24" placeholder="Merchant" aria-label="Merchant, optional">
+        <details class="money-fold" id="moneyAddFold">
+          <summary class="mfold-sum">
+            <span class="mfold-title" data-i18n="card.addSpend">Add spend</span>
+            <span class="mfold-meta" id="addDateMeta">Today</span>
+            <svg class="ic mfold-ic" aria-hidden="true"><use href="#i-right"/></svg>
+          </summary>
+          <div class="mfold-body">
+            <div class="add-row">
+              <label class="amt-wrap"><span class="amt-cur">£</span><input id="spendAmount" class="amt-input" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in pounds"></label>
+              <input id="spendMerchant" class="merchant-input" autocomplete="off" maxlength="24" placeholder="Merchant" aria-label="Merchant, optional">
+            </div>
+            <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
+            <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
+            <div class="add-ack" id="spendAck" role="status" aria-live="polite"></div>
           </div>
-          <div class="cat-row" id="spendCats" role="group" aria-label="Category"></div>
-          <button class="add-btn" id="spendAdd" disabled><svg class="ic"><use href="#i-check"/></svg><span>Add spend</span></button>
-          <div class="add-ack" id="spendAck" role="status" aria-live="polite"></div>
-        </div>
+        </details>
 
-        <div class="card money-recent">
-          <div class="card-head"><span class="card-title">Logged</span><span class="card-meta" id="moneyEntriesMeta"></span></div>
+        <details class="money-fold" id="moneyLogFold">
+          <summary class="mfold-sum">
+            <span class="mfold-title">Logged</span>
+            <span class="mfold-meta" id="moneyEntriesMeta"></span>
+            <svg class="ic mfold-ic" aria-hidden="true"><use href="#i-right"/></svg>
+          </summary>
           <ul class="money-entries" id="moneyEntries"></ul>
           <p class="m-empty" id="moneyEntriesEmpty" hidden>Nothing logged yet — add the first spend above.</p>
-        </div>
+        </details>
       </section>
 
       <section class="screen" data-screen="weather" aria-label="Weather" style="--ac:255,209,102;--acrgb:255,209,102">
@@ -1970,6 +2001,8 @@
         <div class="area-head">
           <div class="area-title"><h2><span id="habitDoneToday">0</span> <span class="habit-of" id="habitOf">of 5</span></h2><span class="area-source">done today</span></div>
         </div>
+        <details class="habit-more" id="habitMore">
+          <summary class="habit-more-sum">Streak calendar</summary>
         <section class="heat" id="habitHeat" aria-labelledby="heatTitle">
           <div class="heat-head">
             <span class="heat-kicker" id="heatTitle">Streak calendar</span>
@@ -1993,6 +2026,7 @@
             <span aria-hidden="true">Less</span><i class="lv0" aria-hidden="true"></i><i class="lv1" aria-hidden="true"></i><i class="lv2" aria-hidden="true"></i><i class="lv3" aria-hidden="true"></i><i class="lv4" aria-hidden="true"></i><span aria-hidden="true">More</span>
           </div>
         </section>
+        </details>
         <div class="habit-list" id="habitList" role="list"></div>
         <button class="habit-add" id="habitsAdd" type="button" aria-expanded="false" aria-controls="habitForm"><span aria-hidden="true">+</span>Add a habit</button>
         <form class="habit-form" id="habitForm" hidden>
