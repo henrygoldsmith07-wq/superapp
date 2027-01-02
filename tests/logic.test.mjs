@@ -1,3 +1,14 @@
+test('nav: ten tabs fit the phone - the bar is a 5 x 2 grid with 48px targets', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('<nav class="nav"');
+  const nav = html.slice(start, html.indexOf('</nav>', start));
+  assert.equal((nav.match(/<button class="tab[ "]/g) || []).length, 10, 'ten tabs in the bar');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('.nav{grid-template-columns:repeat(5,1fr)'), 'five columns so the last two tabs sit inside the bar');
+  assert.ok(css.includes('.nav .tab{min-height:48px'), 'targets stay above 44px');
+  assert.ok(css.includes('.screen{padding-bottom:168px}'), 'content still clears the taller bar');
+});
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
