@@ -1323,10 +1323,6 @@
           <div class="area-title"><h2 data-i18n="today.last7">Last 7 days</h2><span class="area-source" id="weekRange">Wed 23 – Tue 29 Dec</span></div>
         </div>
 
-        <div id="weekReview"></div>
-
-        <div id="weekWins"></div>
-
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="week.weave">The weave</span><span class="card-meta">4 areas · 7 days</span></div>
           <div class="weave" id="weaveBig"></div>
@@ -1338,8 +1334,19 @@
           </div>
         </div>
 
-        <div class="card" id="weekBest" aria-label="Best day of the week"></div>
+        <details class="wk-quiet">
+          <summary>This week in words</summary>
+        <div id="weekReview"></div>
 
+        <div id="weekWins"></div>
+
+
+        <div class="card" id="weekBest" aria-label="Best day of the week"></div>
+        </details>
+
+
+        <details class="wk-quiet">
+          <summary>Appearance</summary>
         <div class="card">
           <div class="card-head"><span class="card-title" data-i18n="card.theme">Theme</span><span class="theme-modes" role="group" aria-label="Automatic theme"><button class="theme-mode" id="themeAuto" aria-pressed="true">System</button><button class="theme-mode" id="themeAutoTime" aria-pressed="false">By time</button></span></div>
           <div class="themes" id="themes" role="radiogroup" aria-label="Theme">
@@ -1348,6 +1355,8 @@
             <button class="theme-pick" role="radio" aria-checked="false" data-theme="forest"><span class="theme-swatch sw-forest" aria-hidden="true"><i class="ts-line"></i><i class="ts-dot d1"></i><i class="ts-dot d2"></i><i class="ts-dot d3"></i></span><span class="theme-name">Forest</span></button>
           </div>
         </div>
+
+        </details>
         <button class="year-card" id="openCalendar" aria-label="Open the 2026 year log calendar">
           <span class="yc-top"><span class="sec-label">Year log</span><span class="yc-year">2026</span><svg class="ic"><use href="#i-cal"/></svg></span>
           <span class="yc-bars" id="yearBars" aria-hidden="true"></span>

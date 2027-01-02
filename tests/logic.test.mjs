@@ -6877,3 +6877,18 @@ test('learn screen one-main-thing: one anchor card, quiet recap, hidden duplicat
   assert.match(block, /\.screen\.learn \.rc \.rc-num\{[^}]*font-size:16px/, 'recap number is no longer a second big number');
   assert.match(block, /\.screen\.learn \.rc \.learn-entry\.rc-start\{display:none\}/, 'duplicate lesson CTA is hidden (id stays mounted)');
 });
+
+test('week one-main-thing: the weave leads and write-up + appearance are folded', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const w = html.indexOf('data-screen="week"');
+  const week = html.slice(w, html.indexOf('</section>', w) + 10);
+  const weave = week.indexOf('id="weaveBig"');
+  const rev = week.indexOf('id="weekReview"');
+  assert.ok(weave > 0, 'weave present in week');
+  assert.ok(rev > weave, 'the weave comes before the week review');
+  const sum = week.indexOf('This week in words');
+  assert.ok(sum > weave && sum < rev, 'the fold summary sits between the weave and the review');
+  assert.ok(week.includes('<summary>Appearance</summary>'), 'appearance is folded');
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('/* week-one-thing */'), 'week one-thing css block present');
+});

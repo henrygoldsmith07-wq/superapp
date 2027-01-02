@@ -8667,3 +8667,11 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen.settings .set-anchor-more{border-top:0}
 .screen.settings .set-anchor-more>summary{padding:14px 0 10px}
 .screen.settings .set-group+.set-group,.screen.settings .set-fold+.set-fold{border-top:1px solid var(--line)}
+/* week-one-thing */
+.screen.week .wk-quiet{margin-top:12px;border-radius:16px;border:1px solid var(--line);background:var(--card-top);overflow:hidden}
+.screen.week .wk-quiet > summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.screen.week .wk-quiet > summary::-webkit-details-marker{display:none}
+.screen.week .wk-quiet > summary::after{content:'+';font-size:16px;line-height:1;color:var(--dim)}
+.screen.week .wk-quiet[open] > summary::after{content:'–'}
+.screen.week .wk-quiet[open] > summary{border-bottom:1px solid var(--line)}
+.screen.week .wk-quiet[open] > .card,.screen.week .wk-quiet[open] > div[id]{margin:12px}
