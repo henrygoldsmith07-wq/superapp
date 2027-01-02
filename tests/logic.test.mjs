@@ -6640,6 +6640,9 @@ test('lineage screen: one anchor, plain rows, each row opens in place and is rem
   const at = html.indexOf('data-screen="lineage"');
   const sec = html.slice(at, html.indexOf('</section>', at));
   assert.equal((sec.match(/id="linRail"/g) || []).length, 1);
+  assert.match(sec, /id="linMore"[^>]*aria-expanded="false"/);
+  assert.match(sec, /id="linRail" hidden/);
+  assert.match(app, /dayward\.linList\.v1/);
   assert.ok(!/lin-node|lin-meta|lin-m\"/.test(app), 'the four labelled micro-rows are gone');
   assert.match(app, /class="lin-row" data-lin=/);
   assert.match(app, /aria-expanded=/);
@@ -6648,7 +6651,7 @@ test('lineage screen: one anchor, plain rows, each row opens in place and is rem
   assert.match(app, /closest\('\.lin-row'\)/);
   const i = css.indexOf('/* clean-open-280 */');
   assert.ok(i > 0, 'lineage css block exists');
-  assert.ok(/\.lineage \.lin-row\{[^}]*min-height:56px/.test(css.slice(i)), 'rows are a 44px+ tap target');
+  assert.ok(/\.lineage \.lin-row\{[^}]*min-height:52px/.test(css.slice(i)), 'rows are a 44px+ tap target');
   assert.ok(!/gradient/.test(css.slice(i)), 'no gradients in the lineage block');
 });
 

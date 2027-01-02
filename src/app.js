@@ -3387,12 +3387,32 @@ moveTitle: moveTitle, studyLeft: studyLeft, studyDone: studyLeft === 0 || !!stat
         '</dl>' +
       '</li>';
     }).join('');
+    var moreText = $('#linMoreText');
+    if (moreText) moreText.textContent = out.rows.length + ' numbers traced';
+    applyLinList();
   }
 
   /* Lineage rows open one at a time; the open one is remembered across reloads. */
   var LIN_OPEN_KEY = 'dayward.linOpen.v1';
-  var linOpen = '';
-  try { linOpen = window.localStorage.getItem(LIN_OPEN_KEY) || ''; } catch (e) { linOpen = ''; }
+  var LIN_LIST_KEY = 'dayward.linList.v1';
+  var linOpen = '', linListOpen = false;
+  try {
+    linOpen = window.localStorage.getItem(LIN_OPEN_KEY) || '';
+    linListOpen = window.localStorage.getItem(LIN_LIST_KEY) === '1';
+  } catch (e) { linOpen = ''; linListOpen = false; }
+
+  function applyLinList() {
+    var more = $('#linMore'), rail = $('#linRail');
+    if (!more || !rail) return;
+    more.setAttribute('aria-expanded', linListOpen ? 'true' : 'false');
+    rail.hidden = !linListOpen;
+  }
+
+  function toggleLinList() {
+    linListOpen = !linListOpen;
+    applyLinList();
+    try { window.localStorage.setItem(LIN_LIST_KEY, linListOpen ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
 
   function toggleLinRow(btn) {
     if (!btn) return;
@@ -6215,6 +6235,8 @@ document.addEventListener('keydown', function (ev) {
     var btn = e.target && e.target.closest ? e.target.closest('.lin-row') : null;
     if (btn) toggleLinRow(btn);
   });
+  var linMoreEl = $('#linMore');
+  if (linMoreEl) linMoreEl.addEventListener('click', toggleLinList);
   $('#ciCta').addEventListener('click', function () {
     if (CI.step < 3) { uiTick(); CI.step += 1; renderCi(); return; }
     ciFinish(false);
