@@ -8521,12 +8521,10 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 /* one-thing-study */
 /* Study's one job: start the review. "N cards due" is the only full-weight element. */
 .screen[data-screen="study"] .area-head{align-items:flex-end;margin-bottom:10px}
-.screen[data-screen="study"] #studyBig{font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:.95}
-.screen[data-screen="study"] #studyMeta{display:none}
+.screen[data-screen="study"] #studyBig{font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:.95}
 .screen[data-screen="study"] .area-head .anchor{display:none}
 .screen[data-screen="study"] .area-source{font-size:11px;color:var(--muted)}
-.screen[data-screen="study"] .why-btn{opacity:.45}
-.screen[data-screen="study"] .why-btn:focus-visible{opacity:1}
+.screen[data-screen="study"] .why-btn{opacity:.45}
 .screen[data-screen="study"] .review{box-shadow:none}
 .screen[data-screen="study"] #learnCard,
 .screen[data-screen="study"] .series-card,
@@ -8538,5 +8536,4 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .screen[data-screen="study"] .series-card .series-title,
 .screen[data-screen="study"] #wordCard .wd-word{font-size:19px}
 .screen[data-screen="study"] #retentionCard .ret-top .anchor-num .big{font-size:22px}
-.screen[data-screen="study"] .series-cta{background:none;border:1px solid var(--line);color:var(--muted)}
-.screen[data-screen="study"] .card{border-radius:18px}
+.screen[data-screen="study"] .series-cta{background:none;border:1px solid var(--line);color:var(--muted)}
