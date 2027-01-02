@@ -1913,18 +1913,21 @@
           <p class="wx-wear" id="wxWearRow"><svg class="ic" aria-hidden="true"><use id="wxWearUse" href="#i-w-rain"/></svg><span id="wxWearText">&mdash;</span></p>
           <p class="wx-sunline" id="wxSunRow"><svg class="ic" aria-hidden="true"><use href="#i-w-sun"/></svg><span id="wxSunText">&mdash;</span></p>
         </div>
-        <ul class="wx-nudges" id="wxNudges" aria-label="Weather nudges" hidden></ul>
-        <div class="card wx-card">
-          <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span></div>
-          <div id="wxHourly"></div>
-          <div id="wxGraph" class="wxg-wrap"></div>
-          <p class="wxg-sum" id="wxGraphSum"></p>
-        </div>
-        <div class="card wx-card">
-          <div class="card-head"><span class="card-title" data-i18n="card.outlook7">7-day outlook</span></div>
-          <div class="wx-days" id="wxDays"></div>
-          <p class="wx-weekline" id="wxWeekLine"></p>
-        </div>
+        <details class="wx-more" id="wxMore">
+          <summary class="wx-more-sum">Next 24 hours &amp; 7-day outlook</summary>
+          <ul class="wx-nudges" id="wxNudges" aria-label="Weather nudges" hidden></ul>
+          <div class="card wx-card">
+            <div class="card-head"><span class="card-title" data-i18n="card.next24">Next 24 hours</span></div>
+            <div id="wxHourly"></div>
+            <div id="wxGraph" class="wxg-wrap"></div>
+            <p class="wxg-sum" id="wxGraphSum"></p>
+          </div>
+          <div class="card wx-card">
+            <div class="card-head"><span class="card-title" data-i18n="card.outlook7">7-day outlook</span></div>
+            <div class="wx-days" id="wxDays"></div>
+            <p class="wx-weekline" id="wxWeekLine"></p>
+          </div>
+        </details>
         <p class="wx-note" id="wxNote">Sample data</p>
         <div class="wx-picker" id="wxPicker" hidden>
           <label class="wx-pick-lbl" for="wxCity">City</label>

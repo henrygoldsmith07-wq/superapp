@@ -6585,7 +6585,7 @@ test('weather screen: trimmed to two cards, no sample chips, picker intact', () 
   assert.ok(!/deterministic prototype dataset/.test(s), 'no prototype filler copy');
   assert.match(s, /id="wxNote">Sample data</);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /el\.textContent = wxLive \? 'Live forecast · ' \+ W\.attribution : 'Sample data'/);
+  assert.match(app, /setText\('#wxNote', wxLive \? 'Live forecast · ' \+ W\.attribution : 'Sample data'\)/);
   for (const id of ['wxTemp', 'wxCond', 'wxHiLo', 'wxHourly', 'wxGraph', 'wxGraphSum', 'wxDays', 'wxWeekLine', 'wxWearText', 'wxSunText', 'wxPick', 'wxPicker', 'wxCity', 'wxSearch', 'wxGeo', 'wxSample']) {
     assert.ok(s.includes('id="' + id + '"'), 'weather keeps #' + id);
   }

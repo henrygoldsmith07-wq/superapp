@@ -8508,3 +8508,14 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .wk-more[open] > summary::after{content:'–'}
 .wk-more[open] > summary{border-bottom:1px solid var(--line)}
 .wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+
+/* one-main-thing-weather */
+.screen[data-screen="weather"] .wx-more{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.screen[data-screen="weather"] .wx-more-sum{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);list-style:none}
+.screen[data-screen="weather"] .wx-more-sum::-webkit-details-marker{display:none}
+.screen[data-screen="weather"] .wx-more-sum::after{content:"+";font-size:14px;color:var(--dim)}
+.screen[data-screen="weather"] .wx-more[open] .wx-more-sum::after{content:"–"}
+.screen[data-screen="weather"] .wx-more-sum:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px;border-radius:8px}
+.screen[data-screen="weather"] .wx-more .card{background:transparent;border:0;box-shadow:none;padding:0;margin-top:10px}
+.screen[data-screen="weather"] .wx-more .card .card-head{margin-bottom:4px}
+/* end one-main-thing-weather */

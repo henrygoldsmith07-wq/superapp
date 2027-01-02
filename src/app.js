@@ -10986,7 +10986,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
     setText('#wxEntryLine', line);
     setText('#wxEntrySub', nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°');
     setText('#wxPlaceLabel', wxLive ? W.place : 'London · sample');
-    setText('#wxNote', wxLive ? 'Live forecast · ' + W.attribution : 'Sample weather · deterministic prototype dataset');
+    setText('#wxNote', wxLive ? 'Live forecast · ' + W.attribution : 'Sample data');
     var nudgeLib = window.DaywardWeatherNudges;
     var nudgeHost = $('#wxNudges');
     if (nudgeHost && nudgeLib) {
@@ -11001,19 +11001,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cl
         return '<li class="wx-nudge" data-k="' + n.key + '"><svg class="ic" aria-hidden="true"><use href="#' + n.icon + '"/></svg><span>' + n.text + '</span></li>';
       }).join('');
       nudgeHost.hidden = ns.length === 0;
-    }
-    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
-    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
-    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
-    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
-    el = $('#wxHourly'); if (el) el.innerHTML = wxStripSvg(W);
-    el = $('#wxDays'); if (el) el.innerHTML = wxDaysHtml(W);
-    el = $('#wxWeekLine'); if (el) el.textContent = WL.weekLine(W);
-    el = $('#wxEntryArt'); if (el) el.innerHTML = '<svg class="ic"><use href="#i-w-' + W.cond + '"/></svg>';
-    el = $('#wxEntryLine'); if (el) el.textContent = line;
-    el = $('#wxEntrySub'); if (el) el.textContent = nowT + '° now · H ' + W.hi + '° · L ' + W.lo + '°';
-    el = $('#wxPlaceLabel'); if (el) el.textContent = wxLive ? W.place : 'London · sample';
-    el = $('#wxNote'); if (el) el.textContent = wxLive ? 'Live forecast · ' + W.attribution : 'Sample data';
+    }
   }
 
   function wxSetLive(live) {
