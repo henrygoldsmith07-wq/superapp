@@ -6640,6 +6640,9 @@ test('lineage screen: one anchor, plain rows, each row opens in place and is rem
   const at = html.indexOf('data-screen="lineage"');
   const sec = html.slice(at, html.indexOf('</section>', at));
   assert.equal((sec.match(/id="linRail"/g) || []).length, 1);
+  assert.match(sec, /id="linMore"[^>]*aria-expanded="false"/);
+  assert.match(sec, /id="linRail" hidden/);
+  assert.match(app, /dayward\.linList\.v1/);
   assert.ok(!/lin-node|lin-meta|lin-m\"/.test(app), 'the four labelled micro-rows are gone');
   assert.match(app, /class="lin-row" data-lin=/);
   assert.match(app, /aria-expanded=/);
@@ -6648,7 +6651,7 @@ test('lineage screen: one anchor, plain rows, each row opens in place and is rem
   assert.match(app, /closest\('\.lin-row'\)/);
   const i = css.indexOf('/* clean-open-280 */');
   assert.ok(i > 0, 'lineage css block exists');
-  assert.ok(/\.lineage \.lin-row\{[^}]*min-height:56px/.test(css.slice(i)), 'rows are a 44px+ tap target');
+  assert.ok(/\.lineage \.lin-row\{[^}]*min-height:52px/.test(css.slice(i)), 'rows are a 44px+ tap target');
   assert.ok(!/gradient/.test(css.slice(i)), 'no gradients in the lineage block');
 });
 
@@ -6691,7 +6694,7 @@ test('challenge screen: one anchor, no legend or nested card, controls still wir
   assert.ok(!/chg-gridcard/.test(block), 'the grid is not wrapped in a second card');
   assert.ok(!/chg-goal-kicker/.test(block), 'the redundant goal kicker line is gone');
   assert.ok(!/insight-line/.test(block), 'the trailing helper line is gone');
-  assert.match(block, /Pick one\. Check in once a day\./, 'empty state gives the first action in one line');
+  assert.match(block, /One check a day for 30 days\./, 'empty state says what the screen is for in one line');
   for (const id of ['chgCheck', 'chgPause', 'chgResume', 'chgRestart', 'chgChange', 'data-chg-check', 'data-chg=']) assert.ok(block.includes(id), id + ' still rendered');
   assert.match(css, /\/\* clean-open-277 /, 'sweep CSS block present');
 });
@@ -6853,6 +6856,18 @@ test('lift plan: the Move screen carries the Next set card with its empty state'
   assert.match(css, /\/\* atlas-open-261 \*\//);
 });
 
+test('challenge screen: one main thing — today goal and check-in come before the grid, the grid is quiet', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const start = app.indexOf('function chgEmptyHtml(');
+  const end = app.indexOf('function openChallenge(');
+  const block = app.slice(start, end);
+  assert.ok(block.indexOf('<div class="omt-main">') > 0 && block.indexOf('<div class="omt-main">') < block.lastIndexOf('chg-grid omt-quiet'), 'the main thing renders before the grid');
+  assert.match(block, /chgCtaHtml\(p, complete, todayCell\)/, 'the primary action sits inside the main block');
+  assert.ok(!/anchor-num/.test(block.slice(block.indexOf("var html ="), block.indexOf('chg-grid omt-quiet'))), 'no second big number in the active state');
+  assert.match(css, /\/\* omt-open-277 /, 'sweep CSS block present');
+  assert.match(css, /\.chg \.chg-grid\.omt-quiet \.chg-cell\.done\{background:rgba\(var\(--ac\),\.16\)/, 'done cells drop to a tint so only the action carries full accent');
+});
 test('sleep: one main thing above the fold, everything else folded but still mounted', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const sec = html.slice(html.indexOf('data-screen="sleep"'), html.indexOf('data-screen="food"'));
@@ -6891,4 +6906,17 @@ test('week one-main-thing: the weave leads and write-up + appearance are folded'
   assert.ok(week.includes('<summary>Appearance</summary>'), 'appearance is folded');
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.ok(css.includes('/* week-one-thing */'), 'week one-thing css block present');
+});
+
+test('one main thing: plan has a single hero anchor and one quiet details row', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('data-screen="plan"');
+  const chunk = html.slice(start, html.indexOf('</section>', start));
+  assert.match(chunk, /class="plan-hero"/);
+  assert.match(chunk, /<details class="plan-more" id="planMore">/);
+  const hero = chunk.slice(0, chunk.indexOf('</details>'));
+  for (const id of ['planFocus', 'planMins', 'planDetail']) assert.ok(hero.includes('id="' + id + '"'), id);
+  for (const id of ['planWhy', 'planProtein', 'planWeek', 'reviewCard', 'revStats', 'revTrend', 'revEmpty', 'revNext']) assert.ok(chunk.includes('id="' + id + '"'), id);
+  assert.ok(!/class="card/.test(chunk));
+  assert.equal((chunk.match(/<h2/g) || []).length, 1, 'one heading');
 });

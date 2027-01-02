@@ -273,13 +273,7 @@
         <div class="mood">
           
           
-          <button class="readout" id="readout" aria-live="polite">
-            <span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span>
-            <span class="rt-body">
-              <span class="rt-text" id="rtText">Slept 7h 20m, 2 wake-ups. Steady: Push day, screens off 22:30. Left: screen log, 18 cards, magnesium, wind-down.</span>
-            </span>
-            <span class="rt-go"><span id="rtGo">Screen</span><svg class="ic"><use href="#i-right"/></svg></span>
-          </button>
+          
           
         </div>
 
@@ -384,6 +378,14 @@
         </div>
 
         <!-- today-more: mood, energy, evening check-in and the note/schedule buttons fold below the stations -->
+        <button class="readout" id="readout" aria-live="polite">
+            <span class="rt-ic"><svg class="ic"><use href="#i-route"/></svg></span>
+            <span class="rt-body">
+              <span class="rt-text" id="rtText">Slept 7h 20m, 2 wake-ups. Steady: Push day, screens off 22:30. Left: screen log, 18 cards, magnesium, wind-down.</span>
+            </span>
+            <span class="rt-go"><span id="rtGo">Screen</span><svg class="ic"><use href="#i-right"/></svg></span>
+          </button>
+
         <details class="today-more" id="todayMore">
           <summary class="tm-sum">Mood, energy, evening check-in</summary>
           <div class="tm-body">
@@ -1530,20 +1532,25 @@
             <div class="yl-key-note" data-i18n="mood.cellDay">1 cell = 1 day</div>
           </section>
 
-          <section class="yl-movers" id="ylMovers" hidden>
-            <div class="yl-sec-head"><span class="yl-sec-title">What moved your mood</span><span class="yl-sec-meta" id="moversMeta"></span></div>
-            <div class="movers" id="moversList"></div>
-          </section>
+          <details class="yl-more" id="ylMore">
+            <summary class="ylm-sum">Check-in, what moved your mood, memories</summary>
+            <div class="ylm-body">
+              <section class="yl-movers" id="ylMovers" hidden>
+                <div class="yl-sec-head"><span class="yl-sec-title">What moved your mood</span><span class="yl-sec-meta" id="moversMeta"></span></div>
+                <div class="movers" id="moversList"></div>
+              </section>
 
-          <section class="yl-checkin" id="moodCheckCard">
-            <div class="yl-sec-head"><span class="yl-sec-title">Today's check-in</span><span class="yl-sec-meta" id="moodCheckMeta"></span></div>
-            <div id="moodCheckBody"></div>
-          </section>
+              <section class="yl-checkin" id="moodCheckCard">
+                <div class="yl-sec-head"><span class="yl-sec-title">Today's check-in</span><span class="yl-sec-meta" id="moodCheckMeta"></span></div>
+                <div id="moodCheckBody"></div>
+              </section>
 
-          <button class="mem-entry" id="openMemories" type="button">
-            <span class="mem-entry-k">Memories</span>
-            <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
-          </button>
+              <button class="mem-entry" id="openMemories" type="button">
+                <span class="mem-entry-k">Memories</span>
+                <span class="mem-entry-v">On this day, earlier years<svg class="ic"><use href="#i-right"/></svg></span>
+              </button>
+            </div>
+          </details>
         </div>
       </section>
       <!-- ================= YEAR LOG / CALENDAR ================= -->
@@ -1715,7 +1722,11 @@
         <p class="lin-zero"><span class="big" id="linZero">0</span><span class="unit" id="linZeroUnit">bytes</span></p>
         <p class="lin-sub" id="linSub"></p>
 
-        <ul class="lin-list" id="linRail"></ul>
+        <button type="button" class="lin-more" id="linMore" aria-expanded="false" aria-controls="linRail">
+          <span class="lin-more-k" id="linMoreText">The numbers</span>
+          <span class="lin-cue" aria-hidden="true"></span>
+        </button>
+        <ul class="lin-list" id="linRail" hidden></ul>
       </section>
 
       <!-- ================= SETTINGS / BACKUP ================= -->
@@ -2133,10 +2144,9 @@
         </div>
         <p class="fp-fallback" id="flowFallback" hidden>Voice needs Chrome or Safari. Type in the test field, or use the day note.</p>
       </div>
-                    <section class="screen plan" data-screen="plan" aria-label="My plan" style="--ac:154,151,255;--acrgb:154,151,255">
+                              <section class="screen plan" data-screen="plan" aria-label="My plan" style="--ac:154,151,255;--acrgb:154,151,255">
         <header class="area-top">
           <button class="back-btn" id="planBack"><svg class="ic"><use href="#i-left"/></svg>Today</button>
-          <span class="area-kicker">Coach plan</span>
         </header>
 
         <div class="plan-hero">
@@ -2144,21 +2154,21 @@
           <h2 class="plan-focus" id="planFocus">Walk</h2>
           <p class="plan-mins" id="planMins"></p>
           <p class="plan-detail" id="planDetail"></p>
+        </div>
+
+        <details class="plan-more" id="planMore">
+          <summary>Why, and the rest of the week</summary>
           <p class="plan-why" id="planWhy"></p>
           <p class="plan-protein" id="planProtein"></p>
-        </div>
-
-        <h3 class="plan-h">This week</h3>
-        <div class="plan-list" id="planWeek"></div>
-        <p class="plan-empty" id="planEmpty" hidden>Not enough data yet — log sleep, steps or HRV for 3 days and the week fills in.</p>
-
-        <div id="reviewCard">
-          <h3 class="plan-h">Week in review</h3>
-          <div class="rev-stats" id="revStats"></div>
-          <p class="rev-note" id="revTrend"></p>
-          <p class="rev-empty" id="revEmpty" hidden>Not enough data yet — log sleep, steps, HRV or meals for 3 days to see your week.</p>
-          <div class="rev-next" id="revNext"></div>
-        </div>
+          <div class="plan-list" id="planWeek"></div>
+          <p class="plan-empty" id="planEmpty" hidden>Not enough data yet — log sleep, steps or HRV for 3 days and the week fills in.</p>
+          <div id="reviewCard">
+            <div class="rev-stats" id="revStats"></div>
+            <p class="rev-note" id="revTrend"></p>
+            <p class="rev-empty" id="revEmpty" hidden>Not enough data yet — log sleep, steps, HRV or meals for 3 days to see your week.</p>
+            <div class="rev-next" id="revNext"></div>
+          </div>
+        </details>
 </section>
 
           <section class="screen health" data-screen="health" aria-label="Health" style="--ac:154,151,255;--acrgb:154,151,255">
