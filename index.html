@@ -682,7 +682,20 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><span class="card-title" data-i18n="card.recordsWall">Records wall</span><span class="card-meta" id="recordsMeta">No lifts</span></div>
+          <div class="card" id="liftCard">
+          <div class="card-head"><span class="card-title">Next set</span><span class="card-meta" id="liftMeta">No plan yet</span></div>
+          <svg class="lift-bar" id="liftBar" viewBox="0 0 300 72" role="img" aria-label="Barbell with the plates to load"></svg>
+          <div class="lift-num"><span class="big" id="liftKg">—</span><span class="unit">kg</span></div>
+          <p class="lift-plates" id="liftPlates"></p>
+          <p class="lift-last" id="liftLast"></p>
+          <form class="lift-form" id="liftForm" novalidate>
+            <input class="lift-input" id="liftPlan" type="text" autocomplete="off" placeholder="3 sets of 8 at 60 kg" aria-label="Plan line: sets, reps and kg">
+            <button class="lift-save" id="liftSave" type="submit">Set plan</button>
+          </form>
+          <p class="lift-error" id="liftError" role="alert"></p>
+        </div>
+
+        <div class="card-head"><span class="card-title" data-i18n="card.recordsWall">Records wall</span><span class="card-meta" id="recordsMeta">No lifts</span></div>
           <div id="recordsWall" aria-live="polite"></div>
         </div>
 
@@ -2607,6 +2620,7 @@
 <script defer src="./src/lib/runs.js"></script>
 <script defer src="./src/lib/longevity.js"></script>
 <script defer src="./src/lib/rhythm.js"></script>
+<script defer src="./src/lib/liftplan.js"></script>
 <script defer src="./src/lib/dayplan.js"></script>
 <script defer src="./src/lib/healthage.js"></script>
 <script defer src="./src/lib/sources-parse.js"></script>
