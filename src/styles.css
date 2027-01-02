@@ -8521,6 +8521,3 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .chg .chg-grid.omt-quiet .chg-cell.today{border-color:rgba(var(--ac),.85);background:transparent;box-shadow:none}
 .chg .chg-controls{margin-top:8px;gap:4px}
 .chg .chg-btn{flex:0 0 auto;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;font-family:var(--font);font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--muted)}
-.chg .chg-btn:hover{background:var(--w-1);color:var(--text)}
-.chg .chg-btn.armed{color:var(--warn)}
-.chg .chg-btn:focus-visible{outline:2px solid rgb(var(--ac));outline-offset:2px}
