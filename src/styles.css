@@ -8508,3 +8508,16 @@ html[data-theme="paper"] .light-nudge{background:var(--surface);border-color:rgb
 .wk-more[open] > summary::after{content:'–'}
 .wk-more[open] > summary{border-bottom:1px solid var(--line)}
 .wk-more > .year-card,.wk-more > .wrap-card{margin:12px}
+
+/* main-one-calendar */
+.cal .cal-month{font-size:30px}
+.cal .cal-sub{font-size:10px;letter-spacing:.05em;opacity:.85}
+.cal .cal-tabs,.cal .ev-views{font-size:11px}
+.cal .cal-tabs .fseg-btn,.cal .ev-views .fseg-btn{min-height:30px;padding:0 12px}
+.cal-more{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.cal-summary{list-style:none;cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 0}
+.cal-summary::-webkit-details-marker{display:none}
+.cal-summary::after{content:'+';float:right;font-size:14px;line-height:1}
+.cal-more[open] .cal-summary::after{content:'−'}
+.cal .cal-more .ec-add{padding-top:6px}
+.cal .ec-add-opts,.cal .ec-hint{font-size:10.5px;opacity:.8}
